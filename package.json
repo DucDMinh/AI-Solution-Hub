@@ -10,8 +10,9 @@
     "lint": "eslint apps packages eslint.config.mjs",
     "typecheck": "pnpm -r run typecheck",
     "test": "vitest run packages apps",
-    "db:migrate": "echo \"[db:migrate] skipped — no migration in layer 0/task 0.01; migration gate: none\"",
-    "seed": "echo \"[seed] skipped — no seed in this task\""
+    "db:generate": "pnpm --filter @aih/db run db:generate",
+    "db:migrate": "pnpm --filter @aih/db run db:migrate",
+    "seed": "pnpm --filter @aih/db run seed"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",
