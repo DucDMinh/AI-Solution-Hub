@@ -1,0 +1,46 @@
+{
+  "specVersion": "1.0.1",
+  "scopeVersion": 2,
+  "generatedAt": "2026-12-07T17:36:31+07:00",
+  "trigger": "initial-build",
+  "workItem": "start/ai-solutions-hub",
+  "specRefs": [
+    "R-01", "R-02", "R-03", "R-04", "R-05", "R-06", "R-07", "R-08", "R-09", "R-10",
+    "R-11", "R-12", "R-13", "R-14", "R-15", "R-16", "R-17", "R-18", "R-19", "R-20",
+    "R-21", "R-22", "R-23", "R-24", "R-25", "R-26", "R-27", "R-28", "R-29", "R-30",
+    "R-31", "R-32", "R-33", "R-34", "R-35", "R-36", "R-37", "R-38", "R-39", "R-40",
+    "R-41", "R-42"
+  ],
+  "changed": {
+    "files": [
+      "SPECIFICATIONS.md",
+      "spec/CHANGELOG.md",
+      "spec/updates/2026-12-07-reconcile-docs-baseline.md",
+      "spec/test-scope/current.json",
+      "docs/API_SPEC.md",
+      "docs/ERD.md",
+      "docs/PERMISSION.md",
+      "docs/DESIGN.md",
+      "docs/INDEX.md",
+      ".context/doc-index.json",
+      ".context/project-config.md"
+    ],
+    "modules": ["auth", "data-model", "google-sheets-sync", "catalog-filter-search", "notifications", "api", "docs"]
+  },
+  "impact": {
+    "direct": ["auth", "data-model", "catalog-filter-search", "notifications", "api"],
+    "dependents": ["google-sheets-sync", "compare", "portfolio"],
+    "regression": []
+  },
+  "acceptance": [
+    "SPECIFICATIONS.md R-01..R-42 vẫn đầy đủ, mỗi R-xx cite dòng nguồn BRD",
+    "Session dùng opaque database cookie + Argon2id + 7 ngày; đổi mật khẩu thu hồi mọi phiên",
+    "ORM/migration là Drizzle + PostgreSQL, versioned migrations; không dùng db push/reset",
+    "Outbox enum kết thúc duy nhất là cancelled; skipped chỉ là alias mô tả trong BRD",
+    "Notification có delivery row theo channel; notified_at chỉ set khi Telegram + Email đều sent",
+    "Danh sách solutions luôn ẩn archived; không có includeArchived hoặc chế độ quản trị riêng",
+    "Sort/tag search/filter/API envelope khớp docs/API_SPEC.md và design §9",
+    "OPEN-01 Email provider chặn Phase 3 Email; PENDING-UI-01 chặn chia task/code UI"
+  ],
+  "risk": "high"
+}

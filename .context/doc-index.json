@@ -1,0 +1,77 @@
+{
+  "entry_mode": "partial_docs",
+  "classification_confirmed_at": "2026-12-07",
+  "classification_confirmed_by": "user",
+  "documents": [
+    {
+      "file": "docs/BRD.md",
+      "type": "business_requirements",
+      "canonical": true,
+      "status": "confirmed_baseline",
+      "notes": "AI Solutions Hub v1.1, Product Owner baseline; nguồn chính của SPECIFICATIONS.md R-01..R-42."
+    },
+    {
+      "file": "docs/DESIGN.md",
+      "type": "design_spec",
+      "canonical": true,
+      "status": "architecture_baseline_visual_pending",
+      "notes": "Chỉ canonical cho technical architecture/index và visual-design gate. Design tokens/visual screens chờ mẫu bên ngoài."
+    },
+    {
+      "file": "docs/API_SPEC.md",
+      "type": "api_spec",
+      "canonical": true,
+      "status": "design_baseline",
+      "notes": "Typed JSON + database session contract đã chốt. Chưa as-built; reconcile với routes/runtime schemas sau implementation."
+    },
+    {
+      "file": "docs/ERD.md",
+      "type": "database_schema",
+      "canonical": true,
+      "status": "design_baseline",
+      "notes": "Logical schema Drizzle/PostgreSQL đã chốt. Chưa có migration; reconcile với packages/db và versioned migrations."
+    },
+    {
+      "file": "docs/PERMISSION.md",
+      "type": "business_rules",
+      "canonical": true,
+      "status": "design_baseline",
+      "notes": "Một tài khoản cố định, database session, không RBAC; business guards theo design đã duyệt."
+    },
+    {
+      "file": "docs/generated/",
+      "type": "generated",
+      "canonical": false,
+      "status": "generated_inventory",
+      "notes": "Inventory tooling, không phải intent; chạy lại khi có app code."
+    },
+    {
+      "file": "docs/diagrams/",
+      "type": "other",
+      "canonical": false,
+      "status": "historical_or_illustrative",
+      "notes": "Architecture diagram đã validate nhưng vẫn là minh họa; phải verify với design/code trước khi tin."
+    },
+    {
+      "file": "BRIEF.md",
+      "type": "other",
+      "canonical": false,
+      "status": "template_placeholder",
+      "notes": "Trống; không có requirement bổ sung."
+    },
+    {
+      "file": ".context/arch/ai-solutions-hub.architecture.json",
+      "type": "architecture",
+      "canonical": false,
+      "status": "validated_architecture_baseline",
+      "notes": "Archify candidate cho topology đã qua 5-section review; showcase 9/9 PASS, 0 errors/warnings."
+    },
+    {
+      "file": "docs/specs/2026-12-07-ai-solutions-hub-design.md",
+      "type": "design_spec",
+      "canonical": true,
+      "status": "architecture_baseline_visual_pending",
+      "notes": "Architecture/components/data flow/errors/testing đã review; visual/UI design chờ mẫu bên ngoài."
+    }
+  ]
+}

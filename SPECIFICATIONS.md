@@ -1,0 +1,232 @@
+---
+spec_version: 1.0.1
+updated_at: 2026-12-07
+---
+
+# SPECIFICATIONS — AI Solutions Hub
+
+## 0. Nguồn và nguyên tắc diễn giải
+
+- **Nguồn canonical:** `docs/BRD.md` v1.1 (07/12/2026), baseline nghiệp vụ đã được Product Owner xác nhận.
+- Repo chưa có application code (`has_app=false`; source roots mục tiêu `apps`/`packages` chưa có file), vì vậy bản spec này trích yêu cầu từ BRD thay vì reverse-engineer hành vi code.
+- `BRIEF.md` đang trống. `docs/DESIGN.md`, `docs/API_SPEC.md`, `docs/ERD.md`, `docs/PERMISSION.md` đã được reconcile thành **design baseline** từ BRD + quyết định Brainstorm/Design; các file này bổ sung chi tiết kỹ thuật đã chốt, không thay đổi business intent và chưa phải as-built.
+- Chỉ các mục còn mở được ghi rõ là `OPEN-01` (Email provider trước Phase 3) và `PENDING-UI-01` (visual reference); không tự biến đề xuất triển khai thành KPI, SLA hoặc điều kiện nghiệm thu.
+- Mỗi requirement dưới đây được trích từ BRD; citation là vị trí nguồn tại thời điểm tạo spec v1.0.0.
+
+## 1. Tổng quan và phạm vi
+
+### R-01 — Kho giải pháp AI tập trung
+Hệ thống web nội bộ tập hợp các giải pháp AI đã triển khai thực tế trong Tourism & Hospitality, F&B và Museums/Heritage/Temples; gồm phần cứng, phần mềm hoặc hybrid. Dữ liệu từ Google Sheet được đồng bộ vào PostgreSQL để tra cứu, lọc, xem chi tiết, đánh giá khả năng áp dụng tại Việt Nam, so sánh và tạo Portfolio.  
+**Nguồn:** `docs/BRD.md:45-57,66-93,161-190`.
+
+### R-02 — Một người dùng nội bộ duy nhất
+Chỉ có một tài khoản cố định với toàn quyền nghiệp vụ; đăng nhập bắt buộc. Không có đăng ký, quản lý nhiều người dùng, RBAC, cổng khách/đối tác hoặc phê duyệt đánh giá nhiều cấp.  
+**Nguồn:** `docs/BRD.md:113-123,203-219,232-241`.
+
+### R-03 — Nguyên tắc phạm vi và nghiệm thu
+Hoàn thiện chức năng lõi trước add-on; không mở rộng thành đa người dùng; không quản lý các version V2/V3 cho cùng một Portfolio. Không tự đặt KPI định lượng hoặc SLA ngoài các chỉ tiêu đã được Product Owner xác nhận; nghiệm thu dựa trên hành vi và phạm vi nghiệp vụ.  
+**Nguồn:** `docs/BRD.md:29-37,95-111,203-228`.
+
+## 2. Xác thực và tài khoản
+
+### R-04 — Đăng nhập, đăng xuất và đổi mật khẩu
+Cung cấp đăng nhập bằng username/password của tài khoản cố định; thông tin sai không được truy cập. Đăng xuất phải vô hiệu hóa phiên hiện tại. Người dùng đổi được mật khẩu ngay từ Phase 1. Không có chức năng tự đăng ký.  
+**Nguồn:** `docs/BRD.md:243-271`.
+
+### R-05 — Bảo vệ trang và API
+Các trang và API nghiệp vụ được bảo vệ phải từ chối truy cập chưa xác thực. Người dùng đã đăng nhập có toàn quyền nghiệp vụ; không xây role guard/RBAC.  
+**Nguồn:** `docs/BRD.md:240-241,254-262`.
+
+### R-06 — Lưu mật khẩu và không khóa tài khoản
+Mật khẩu phải được hash an toàn, không lưu plaintext. Không triển khai khóa tài khoản tự động sau nhiều lần nhập sai theo quyết định Product Owner.  
+**Nguồn:** `docs/BRD.md:272-279`.
+
+### R-07 — Khả năng mở rộng tài khoản tương lai
+Supabase Auth chỉ là hướng xem xét khi cần nhiều tài khoản/phân quyền, không thuộc phạm vi hiện tại. Phiên hiện tại dùng opaque database session cookie, Argon2id và PostgreSQL theo `docs/API_SPEC.md` + `docs/PERMISSION.md`; tài khoản cố định được bootstrap từ env một lần.  
+**Nguồn:** `docs/BRD.md:121-123,281-285`.
+
+## 3. Google Sheets và đồng bộ
+
+### R-08 — Kết nối Sheet và giới hạn quyền ghi
+Nguồn là spreadsheet `AI Solutions Hub - Database`, tab `Solutions`, range `A:W`. Kết nối bằng Google Sheets API + Service Account có quyền Editor; không dùng CSV công khai làm phương thức chính. App/Worker chỉ được ghi cột E (`status`), V (`statusUpdatedAt`), W (`statusUpdatedBy`). Apps Script `onEdit` phải cập nhật V và ghi W=`sheet` khi E bị sửa trực tiếp.  
+**Nguồn:** `docs/BRD.md:291-305`.
+
+### R-09 — Schema nguồn 23 trường A–W
+Mapping và validation bắt buộc gồm: A `id` (slug không dấu, required), B `title` (required), C `domain` (required), D `techType`=`hybrid|software` (required), E `status`=`new|archive` (required), F `addedDate`=`YYYY-MM-DD` (required), G `deployYear` (optional), H `location` (required), I `summary` (required), J `hardware` (required chỉ với `hybrid`, được rỗng với `software`), K `software` (required), L `reason` (required), M `impact` (required), N `metrics` (optional, phân tách `|`), O `sources` (optional, `Tên::URL || Tên 2::URL2`), P `operationDetails` (required), Q `imageUrl` (optional, nhiều URL phân tách `|`), R `videoUrl` (optional, nhiều URL phân tách `|`), S `tags` (optional, nhiều tag phân tách `|`), T `scaleTier`=`small|medium|large` (optional), U `updatedAt`=`YYYY-MM-DD HH:mm` (required), V `statusUpdatedAt` (ISO timestamp hoặc `YYYY-MM-DD HH:mm:ss`, tự sinh), W `statusUpdatedBy`=`app|sheet` (tự sinh).  
+**Nguồn:** `docs/BRD.md:307-363,446-454`.
+
+### R-10 — Lịch sync và khóa đồng thời
+Worker chạy lúc 08:15, 14:15, 20:15 theo `Asia/Ho_Chi_Minh`; hỗ trợ Sync Now. Cron và manual không được chạy đồng thời: yêu cầu mới phải bị từ chối hoặc báo đang chạy. Sync Now hiển thị trạng thái, kết quả/lỗi và làm mới danh sách sau khi hoàn tất.  
+**Nguồn:** `docs/BRD.md:365-380,456-481`.
+
+### R-11 — UPSERT theo `id`
+`id` là khóa định danh duy nhất. Bản ghi mới được thêm và đếm `new_added`; bản ghi đang hoạt động được cập nhật các trường nguồn và đếm `updated_rows`; không tạo duplicate theo cùng `id`.  
+**Nguồn:** `docs/BRD.md:382-394`.
+
+### R-12 — Bảo toàn dữ liệu nội bộ
+Đồng bộ tuyệt đối không ghi đè `feasibility`, `internal_note`, `is_shortlisted`, `custom_tags`.  
+**Nguồn:** `docs/BRD.md:396-405`.
+
+### R-13 — Đồng bộ `status` hai chiều
+Sửa trên App phải kiểm tra/tăng `status_version` theo Optimistic Locking, lưu `status`, `status_updated_at`, `status_updated_by='app'` và tạo Outbox trong cùng transaction. Worker đẩy E/V/W lên Sheet ngay; lỗi API vẫn giữ thay đổi trong DB và retry từ Outbox. Sửa trên Sheet được kéo về ở lần sync tiếp theo. LWW theo `statusUpdatedAt`/`status_updated_at`; Cron không được ghi đè ngược giá trị mới hơn đang có Outbox chờ. Chỉ đẩy Outbox khi nguồn là `app`. Mọi thay đổi status từ App/Sheet phải lưu old/new/time/source vào `status_history` từ Phase 1.  
+**Nguồn:** `docs/BRD.md:407-428,1013-1017`.
+
+### R-14 — Mất khỏi Sheet và khôi phục
+Bản ghi có trong DB nhưng mất khỏi tập Sheet hợp lệ phải đặt `is_archived=TRUE`, ẩn khỏi danh sách chính, không xóa vật lý hoặc xóa đánh giá; khóa đổi status trên App. Outbox chờ retry khi không tìm thấy `id` được chuyển sang `cancelled`; `skipped` trong BRD chỉ là mô tả/alias, không phải enum riêng. Nếu xuất hiện lại: đặt `is_archived=FALSE`, khôi phục dữ liệu nguồn mới nhất, bảo toàn dữ liệu nội bộ, đếm `restored_rows`, không tính `new_added` và không thông báo.  
+**Nguồn:** `docs/BRD.md:430-444,650-658`.
+
+### R-15 — Bản ghi lỗi và partial sync
+Bản ghi thiếu required hoặc sai format/enum theo R-09 không được đưa vào dữ liệu hoạt động nhưng phải được ghi nhận để kiểm tra. Các bản ghi hợp lệ khác vẫn sync; một row lỗi không làm hỏng toàn bộ đợt.  
+**Nguồn:** `docs/BRD.md:446-454`.
+
+### R-16 — Trạng thái và lịch sử sync
+Header hiển thị thời điểm sync gần nhất `DD/MM/YYYY HH:mm`, số `new_added` của lần sync và trạng thái `running|success|failed`. Bấm vào mở lịch sử tối thiểu 10 lần gần nhất với `new_added`, `updated_rows`, `restored_rows` và lỗi nếu có.  
+**Nguồn:** `docs/BRD.md:461-481,677-684`.
+
+## 4. Mô hình dữ liệu nghiệp vụ
+
+### R-17 — Bảng `ai_solutions`
+Lưu các trường nguồn và nội bộ: `id`, `title`, `domain`, `tech_type`, `status`, `status_updated_at`, `status_updated_by`, `status_version` (default 1), `added_date`, `deploy_year`, `location`, `summary`, `hardware`, `software`, `reason`, `impact`, `metrics_json`, `sources_json`, `operation_details`, `images_json`, `videos_json`, `tags_json`, `scale_tier`, `sheet_updated_at`, `feasibility`=`pending|feasible|not_feasible`, `internal_note`, `is_shortlisted` (default false), `custom_tags`, `evaluated_at`, `synced_at`, `notified_at`, `is_archived` (default false). Mô hình triển khai dùng PostgreSQL/Supabase + Drizzle, versioned migrations; logical schema chi tiết tại `docs/ERD.md`.  
+**Nguồn:** `docs/BRD.md:485-575`.
+
+### R-18 — Tag, metadata và alias
+`tags_json` và `custom_tags` là mảng slug, quản lý độc lập và cùng tham gia lọc/tìm kiếm. `tag_definitions` gồm `id`, `group_key`, `slug`, `display_label`, `color_hex`, `sort_order`, `is_active`, `aliases`; unique (`group_key`,`slug`). Đổi label không đổi slug; chỉ gộp tag cùng nhóm và lưu alias để các lần sync sau ánh xạ về slug chuẩn; ẩn tag chỉ ẩn khỏi UI chọn lọc, không xóa dữ liệu.  
+**Nguồn:** `docs/BRD.md:577-604`.
+
+### R-19 — Bảng sync, status và Portfolio
+`sync_logs` gồm `id`, `trigger_type=cron|manual`, `started_at`, `finished_at`, `status=running|success|failed`, `total_rows`, `new_added`, `updated_rows`, `restored_rows`, `error_message`. `status_outbox` gồm `solution_id`, `new_status`, `status_updated_at`, `status_version`, `retry_count`, `state=pending|completed|failed|cancelled`. `status_history` gồm `solution_id`, `old_status`, `new_status`, `changed_at`, `source=app|sheet`. `portfolio_exports` gồm `id`, `portfolio_title`, `creator_info`, `introduction`, `solution_ids`, `format=pdf|html|md`, `include_images`, `include_summary_table`, `include_notes` (default false), `storage_path`, `created_at`.  
+**Nguồn:** `docs/BRD.md:606-658`.
+
+## 5. Danh sách, tìm kiếm và chi tiết
+
+### R-20 — List/Grid và solution card
+Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`, chia hai nhóm `status=new` và `status=archive`; sort Mới nhất/Cũ nhất/Khả thi trước. Card gồm thumbnail 16:9 hoặc placeholder, badge domain/techType/status/feasibility, biểu tượng shortlist, tên, địa điểm, summary và tối đa 3 metrics.  
+**Nguồn:** `docs/BRD.md:675-688,741-757`.
+
+### R-21 — Filter AND/OR cố định
+Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag động từ dữ liệu, status, feasibility, scaleTier và shortlist. Bất biến: AND giữa các nhóm, OR giữa các giá trị trong cùng nhóm; không có toggle AND/OR toàn cục và không dùng tham số `tagMode`.  
+**Nguồn:** `docs/BRD.md:690-729`.
+
+### R-22 — Full-text search và selected filters
+Tìm toàn văn trên tên giải pháp, địa điểm, hardware, software, hiệu quả và ghi chú nội bộ. Hiển thị các điều kiện đã chọn, cho bỏ từng điều kiện và reset toàn bộ. Cách tag tham gia tìm kiếm (filter/tag query hay full-text) cần được làm rõ ở Brainstorm/Design mà không mở rộng scope ngoài R-18.  
+**Nguồn:** `docs/BRD.md:577-584,731-739`.
+
+### R-23 — Chọn nhanh Compare/Portfolio
+Cho phép chọn giải pháp từ danh sách để Compare hoặc đưa vào Portfolio. Compare hỗ trợ 2–3 giải pháp; Portfolio mới chỉ chấp nhận `feasibility=feasible` và `is_archived=FALSE`.  
+**Nguồn:** `docs/BRD.md:759-763,838-862`.
+
+### R-24 — URL chi tiết, header và media
+Trang chi tiết có URL riêng `/solutions/:id`, không chỉ là modal, hỗ trợ deep-link từ Telegram/Email và reload. Đầu trang gồm tiêu đề, địa điểm, năm triển khai, ngày cập nhật, tag và nút shortlist. Có gallery nhiều ảnh, lightbox và nhúng video YouTube.  
+**Nguồn:** `docs/BRD.md:765-780`.
+
+### R-25 — Nội dung, nguồn và previous/next
+Hiển thị summary, hardware, software/AI, lý do áp dụng, hiệu quả/metrics, `operationDetails` và nguồn chính thức. Mỗi nguồn có tên + URL mở tab mới. Bài trước/Bài tiếp đi theo thứ tự danh sách với filter và sort hiện tại.  
+**Nguồn:** `docs/BRD.md:782-795`.
+
+### R-26 — Đổi status từ chi tiết
+Cho phép chuyển `new|archive` và đồng bộ hai chiều theo R-13; khóa thao tác khi `is_archived=TRUE`.  
+**Nguồn:** `docs/BRD.md:792-797`.
+
+## 6. Đánh giá và shortlist
+
+### R-27 — Feasibility và shortlist
+`feasibility` gồm `pending|feasible|not_feasible`. `is_shortlisted` mặc định false, bật/tắt được trên danh sách và chi tiết.  
+**Nguồn:** `docs/BRD.md:801-803,833-836`.
+
+### R-28 — Lưu đánh giá tường minh
+Khi chọn `not_feasible`, bắt buộc `internal_note` không rỗng và thể hiện lý do; note cũ chỉ là nhận xét/ước tính chi phí phải được xác nhận hoặc chỉnh sửa. Không autosave: nút **Lưu đánh giá** phải cập nhật feasibility và note thành công cùng nhau. Đánh giá áp dụng trực tiếp, không có phê duyệt nhiều cấp.  
+**Nguồn:** `docs/BRD.md:805-826`.
+
+### R-29 — Một note và bảo toàn đánh giá
+Mỗi giải pháp có một `internal_note` duy nhất trong phạm vi lõi. Feasibility, note và shortlist phải được bảo toàn khi sync theo R-12.  
+**Nguồn:** `docs/BRD.md:814-816,828-836`.
+
+## 7. Compare Mode
+
+### R-30 — So sánh 2–3 giải pháp
+Hiển thị cạnh nhau tên, domain, hardware, software, địa điểm, hiệu quả, scaleTier và feasibility. Không lưu lịch sử Compare Mode.  
+**Nguồn:** `docs/BRD.md:838-855`.
+
+### R-31 — Xuất Compare
+Xuất bảng so sánh thành PDF và Excel.  
+**Nguồn:** `docs/BRD.md:849-851`.
+
+## 8. Portfolio Builder
+
+### R-32 — Điều kiện chọn, preset và thứ tự
+Backend phải kiểm tra chỉ giải pháp `feasible` và không archived mới vào Portfolio mới. Hỗ trợ chọn từ list/Builder, chọn tất cả/bỏ chọn, không giới hạn số lượng. Có 6 preset: tất cả lĩnh vực, Tourism, F&B, Heritage, theo scale tier, tùy chỉnh. Sắp xếp bằng kéo-thả hoặc nút lên/xuống.  
+**Nguồn:** `docs/BRD.md:857-877`.
+
+### R-33 — Cấu hình và bố cục Portfolio
+Nhập tên Portfolio, đơn vị/người lập, lời mở đầu. Tùy chọn ảnh, bảng tổng hợp và ghi chú nội bộ; `include_notes` mặc định false ở DB/API/UI. Bố cục gồm bìa (tên, người lập, lời mở đầu, ngày xuất, tổng số, phân bổ domain), mục lục/bảng tổng hợp và chi tiết từng giải pháp gồm ảnh nếu bật, hardware, software, lý do, `operationDetails` theo bước, hiệu quả, note nếu bật và link nguồn. Thiết kế trung tính, rõ ràng cho nội bộ.  
+**Nguồn:** `docs/BRD.md:879-898,915-917`.
+
+### R-34 — Export, storage và tính bất biến
+Xuất PDF, HTML độc lập và Markdown. Lưu file trên Supabase Storage và metadata vào `portfolio_exports`; hỗ trợ lịch sử, tải lại và xóa bản xuất mà không xóa giải pháp gốc. Nội dung Portfolio đã xuất phải bất biến khi dữ liệu nguồn/đánh giá thay đổi sau đó; đây không phải chức năng quản lý version V2/V3.  
+**Nguồn:** `docs/BRD.md:900-913`.
+
+## 9. Tag Manager và thông báo
+
+### R-35 — Tag Manager
+Quản lý tag động qua `tag_definitions`; tạo tag ở trang quản trị hoặc ngay trang chi tiết; sửa label không đổi slug; đổi màu, thứ tự, ẩn/hiện. Gộp tag chỉ trong cùng nhóm (Sheet với Sheet, custom với custom), lưu alias để tránh tạo trùng lại ở các lần sync sau.  
+**Nguồn:** `docs/BRD.md:919-929`.
+
+### R-36 — Thông báo tổng hợp 08:15
+Chỉ sau Cron 08:15 giờ Việt Nam, gửi Telegram + Email khi có giải pháp mới thực sự, `notified_at IS NULL` và `is_archived=FALSE`. Bài mới từ Cron 14:15/20:15/Sync Now được cộng dồn tới 08:15 hôm sau; không gửi ngay ở các trigger này. Nội dung tóm tắt danh sách và deep-link `/solutions/:id`. Không gửi cho restored rows, thay đổi bài cũ hoặc lỗi sync riêng lẻ. Mỗi giải pháp có delivery row riêng cho từng channel; retry chỉ ở channel `failed|pending`, không gửi lại channel đã `sent`; `notified_at` chỉ được set khi cả Telegram và Email của giải pháp đều `sent`.  
+**Nguồn:** `docs/BRD.md:931-951`.
+
+## 10. API nghiệp vụ dự kiến
+
+### R-37 — Nhóm API dự kiến
+BRD định hướng: `GET /api/solutions`; `GET /api/solutions/:id`; `PATCH /api/solutions/:id/evaluation`; `GET /api/tags` (danh sách tag động và số lượng theo nhóm); `POST /api/tags`; `PATCH /api/tags` hoặc endpoint theo ID; `POST /api/sync`; `GET /api/sync/status`; `POST /api/compare`; `POST /api/compare/export`; `POST /api/portfolio/export`. API auth (`POST /api/auth/login`, logout, change-password, `GET /api/auth/session`) và Portfolio history/download/delete đã được đặc tả tại `docs/API_SPEC.md`; response envelope `{data}` / `{error:{code,message,details?}}`, pagination `page=1`/`pageSize=20`/max 100 và PATCH tag theo ID là contract canonical của design baseline. Không lấy endpoint register/users/RBAC từ template.  
+**Nguồn:** `docs/BRD.md:1074-1114`.
+
+## 11. Roadmap
+
+### R-38 — Phase 1: Core/MVP
+Gồm auth + đổi mật khẩu, Google Sheets Service Account, UPSERT + Outbox hai chiều status + status history, 3 Cron, Sync Now, List/Grid, filter/search, trang chi tiết + media + previous/next, đánh giá bằng nút Lưu, note và shortlist.  
+**Nguồn:** `docs/BRD.md:1118-1126`.
+
+### R-39 — Phase 2: Portfolio & Compare
+Gồm Portfolio Builder + 6 preset, PDF/HTML/MD với `operationDetails` và `include_notes=false`, Supabase Storage + metadata, Compare 2–3 và export PDF/Excel.  
+**Nguồn:** `docs/BRD.md:1127-1130`.
+
+### R-40 — Phase 3: Tag & Notification
+Gồm Tag Manager đầy đủ và thông báo Telegram/Email tổng hợp 08:15 cho giải pháp mới.  
+**Nguồn:** `docs/BRD.md:1131-1133`.
+
+### R-41 — Phase 4: Add-ons
+Gồm lịch sử đánh giá, log sync chi tiết theo dòng, kiểm tra URL nguồn sau sync hoặc thủ công nhưng chỉ cảnh báo/không xóa/không chặn sync, export danh sách Excel theo filter, Dashboard (active, status archive trong active, missing Sheet, phân bố domain/tech/scale/feasibility, shortlist và số Portfolio), backup/restore hằng ngày toàn DB + Storage với retention tối thiểu 30 ngày, và Gemini search tùy chọn khi có API key + được xác nhận.  
+**Nguồn:** `docs/BRD.md:953-972,1134-1137`.
+
+## 12. Hạ tầng dự kiến
+
+### R-42 — Nền tảng triển khai dự kiến
+Next.js Web App trên Vercel; Supabase PostgreSQL + Storage; Worker/Background Service riêng cho Cron, Sync, Outbox, PDF render (Playwright hoặc tương đương), Backup/Restore. Phát triển localhost trước, triển khai hạ tầng mục tiêu ở giai đoạn deploy. Đây là định hướng dự kiến, không thay thế các quyết định config tại Brainstorm.  
+**Nguồn:** `docs/BRD.md:23-26,192-201`.
+
+## 13. Quyết định đã chốt và các điểm còn mở
+
+Các quyết định ảnh hưởng phạm vi/contract/schema đã được chốt tại Brainstorm/Design và ghi trong `docs/specs/2026-12-07-ai-solutions-hub-design.md`, `docs/API_SPEC.md`, `docs/ERD.md`, `docs/PERMISSION.md` và `.context/project-config.md`:
+
+1. **ORM/migration:** PostgreSQL/Supabase + Drizzle, versioned migrations; migration gate có hiệu lực qua `pnpm run db:migrate`.
+2. **Worker/PDF:** Node.js Worker trên Render; Cron 08:15/14:15/20:15 `Asia/Ho_Chi_Minh` dùng advisory lock + catch-up tối đa một slot bị lỡ trong 24h; PDF render bằng Playwright.
+3. **Phiên và tài khoản cố định:** opaque database session cookie, Argon2id, hết hạn sau 7 ngày; đổi mật khẩu thu hồi mọi phiên; một tài khoản bootstrap từ environment, không register/multi-user/RBAC.
+4. **API contract:** envelope `{data}` / `{error:{code,message,details?}}`; pagination `page=1`, `pageSize=20`, max 100; Portfolio/Compare export bất đồng bộ trả `202`; chi tiết tại `docs/API_SPEC.md`.
+5. **Sort và tag search:** sort mặc định `sheet_updated_at` → `added_date` → `id`; full-text 6 trường OR tag predicate `slug`/`display_label`; filter AND giữa các nhóm, OR trong cùng nhóm.
+6. **Outbox/LWW:** enum kết thúc duy nhất là `cancelled`; `skipped` trong BRD chỉ là alias mô tả, không phải enum riêng. Timestamp không offset được hiểu là `Asia/Ho_Chi_Minh` rồi chuyển UTC; hai timestamp bằng nhau thì giữ giá trị trong DB.
+7. **Archived:** ẩn khỏi danh sách chính; vẫn xem/evaluate/shortlist/tag/Compare; khóa đổi status; không vào Portfolio mới. Không có tham số `includeArchived` và không có chế độ quản trị riêng.
+8. **Thông báo:** Telegram hoạt động ngay; Email provider/người nhận/secrets chốt trước Phase 3 (OPEN-01). Mỗi giải pháp có delivery row riêng theo channel; retry chỉ channel lỗi; `notified_at` chỉ set khi cả Telegram và Email đều `sent`.
+9. **Docs/config:** BRD là canonical cho business intent; API_SPEC/ERD/PERMISSION/DESIGN là design baseline và phải reconcile với code/migrations sau implementation; `.context/project-config.md` chứa giá trị runtime (pnpm, branch `staging`, Vercel/Render, model mapping).
+
+### Còn mở — gate
+
+1. **OPEN-01 — Email provider:** provider, sender/recipients và tên secrets; chặn implementation Email ở Phase 3.
+2. **PENDING-UI-01 — Visual reference:** design tokens, visual language và detailed screen specs chờ mẫu bên ngoài từ Product Owner; chặn chia task UI và code UI production.
+
+**Gate:** Không chia task/code UI trước khi PENDING-UI-01 được chốt; không build notification Email trước OPEN-01. Các quyết định đã chốt ở trên không được builder tự thay đổi.
+
+---
+
+*Generated by: `/start` spec-init từ canonical BRD (không có app code để reverse-engineer).*  
+*Validation target: `.agent/spec-validator.md`.*

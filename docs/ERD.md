@@ -1,0 +1,250 @@
+# AI Solutions Hub — Logical ERD
+
+- **Status:** Design baseline for initial build
+- **Version:** 1.0.1
+- **Updated:** 2026-12-07
+- **Database target:** Supabase PostgreSQL + Drizzle ORM
+- **Requirements:** `SPECIFICATIONS.md` R-08..R-19, R-32..R-36, R-41
+
+> Đây là logical schema đã chốt, chưa phải DDL as-built. Source of truth sau implementation là versioned migrations + Drizzle schema trong `packages/db`; file này phải được reconcile khi schema thật thay đổi. Không sửa migration đã apply và không dùng `db push`/`migrate reset` cho staging/production.
+
+## 1. Entity Overview
+
+| Entity | Mục đích | Quan hệ chính |
+|---|---|---|
+| `app_users` | Một tài khoản cố định | 1 — N `auth_sessions` |
+| `auth_sessions` | Opaque database sessions | N — 1 `app_users` |
+| `ai_solutions` | Solution từ Sheet + dữ liệu nội bộ | 1 — N status history/outbox/deliveries |
+| `tag_definitions` | Dynamic tag metadata + aliases | Gắn gián tiếp qua slug arrays |
+| `sync_logs` | Lịch sử từng lần sync | Độc lập; row details ở Phase 4 |
+| `status_outbox` | App-originated status changes | N — 1 `ai_solutions` |
+| `status_history` | Lịch sử status từ App/Sheet | N — 1 `ai_solutions` |
+| `export_jobs` | Background export jobs | Có thể tạo `portfolio_exports` |
+| `portfolio_exports` | Config + metadata export bất biến | Tham chiếu ordered solution IDs |
+| `notification_deliveries` | Delivery theo solution + channel | N — 1 `ai_solutions` |
+
+Không có bảng roles/permissions hoặc user ownership vì hệ thống chỉ có một account.
+
+## 2. `app_users`
+
+| Field | Type đề xuất | Rules |
+|---|---|---|
+| `id` | UUID/identity PK | Một fixed account |
+| `username` | VARCHAR unique | Không public register |
+| `password_hash` | TEXT | Argon2id, không plaintext |
+| `password_updated_at` | TIMESTAMPTZ | Cập nhật khi đổi password |
+| `created_at` | TIMESTAMPTZ | Required |
+
+Bootstrap từ `ADMIN_USERNAME`/`ADMIN_PASSWORD` một lần; plaintext secret không được lưu.
+
+## 3. `auth_sessions`
+
+| Field | Type đề xuất | Rules |
+|---|---|---|
+| `id` | UUID/identity PK | |
+| `user_id` | FK → `app_users.id` | Required |
+| `token_hash` | VARCHAR/TEXT unique | Hash của opaque token, không lưu raw token |
+| `created_at` | TIMESTAMPTZ | Required |
+| `expires_at` | TIMESTAMPTZ | 7 ngày theo design |
+| `last_seen_at` | TIMESTAMPTZ nullable | Cập nhật theo chính sách request |
+| `revoked_at` | TIMESTAMPTZ nullable | Logout/change-password |
+
+Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revocation/session lookup.
+
+## 4. `ai_solutions`
+
+| Field | Type đề xuất | Nguồn/rules |
+|---|---|---|
+| `id` | VARCHAR(120) PK | Google Sheet A; unique slug |
+| `title` | VARCHAR(255) | Sheet B |
+| `domain` | VARCHAR(64) | Sheet C |
+| `tech_type` | VARCHAR(32) | `hybrid|software` |
+| `status` | VARCHAR(16) | `new|archive`, sync hai chiều |
+| `status_updated_at` | TIMESTAMPTZ nullable | Chuẩn hóa UTC cho LWW |
+| `status_updated_by` | VARCHAR(16) nullable | `app|sheet` |
+| `status_version` | INTEGER default 1 | Optimistic lock, tăng khi App đổi status |
+| `added_date` | DATE | Sheet F |
+| `deploy_year` | VARCHAR(32) nullable | Sheet G |
+| `location` | VARCHAR(255) | Sheet H |
+| `summary` | TEXT | Sheet I |
+| `hardware` | TEXT nullable | Required trên Sheet chỉ với hybrid |
+| `software` | TEXT | Sheet K |
+| `reason` | TEXT | Sheet L |
+| `impact` | TEXT | Sheet M |
+| `metrics_json` | JSONB | Array từ Sheet N delimiter `|` |
+| `sources_json` | JSONB | Parsed `{name,url}` từ Sheet O |
+| `operation_details` | TEXT | Sheet P |
+| `images_json` | JSONB | URL array từ Sheet Q |
+| `videos_json` | JSONB | URL array từ Sheet R |
+| `tags_json` | JSONB | Sheet tag slug array |
+| `scale_tier` | VARCHAR(16) nullable | `small|medium|large` |
+| `sheet_updated_at` | TIMESTAMPTZ/VARCHAR | Normalize nếu parse ổn định; giữ raw khi cần |
+| `feasibility` | VARCHAR(20) | Internal: `pending|feasible|not_feasible` |
+| `internal_note` | TEXT | Internal; bắt buộc lý do khi not_feasible |
+| `is_shortlisted` | BOOLEAN default false | Internal, bảo toàn khi sync |
+| `custom_tags` | JSONB | Custom tag slug array |
+| `evaluated_at` | TIMESTAMPTZ nullable | Lần lưu evaluation gần nhất |
+| `synced_at` | TIMESTAMPTZ | Lần sync gần nhất |
+| `notified_at` | TIMESTAMPTZ nullable | Chỉ set khi Telegram + Email sent |
+| `is_archived` | BOOLEAN default false | Technical archive khi mất khỏi Sheet |
+
+### Invariants
+
+- Sync không ghi đè `feasibility`, `internal_note`, `is_shortlisted`, `custom_tags`.
+- `is_archived=true`: ẩn khỏi main list, khóa status, vẫn xem/evaluate/shortlist/tag/Compare; cấm Portfolio mới.
+- `status` và `is_archived` là hai khái niệm độc lập.
+- `notified_at IS NULL` + active + bài mới thực sự là điều kiện eligibility cho digest.
+
+### Query indexes tối thiểu
+
+- (`is_archived`, `status`) cho main groups.
+- `feasibility`, `scale_tier`, `is_shortlisted`, `tech_type`, `domain` cho filters.
+- (`is_archived`, `feasibility`) cho Portfolio eligibility.
+- `sheet_updated_at`, `added_date`, `id` hỗ trợ sort/tie-break.
+- `notified_at`, `is_archived` cho notification selection.
+- Full-text/trigram index strategy cho 6 trường + tag predicate được quyết trong migration task, phải test query plan trên dữ liệu thật.
+
+## 5. `tag_definitions`
+
+| Field | Type đề xuất | Rules |
+|---|---|---|
+| `id` | UUID/identity PK | |
+| `group_key` | VARCHAR(64) | `domain`, `tech_type`, `device_tag`, `scale_tier`, `custom_tag` |
+| `slug` | VARCHAR(120) | Stable identifier |
+| `display_label` | VARCHAR(255) | Đổi label không đổi slug |
+| `color_hex` | VARCHAR(7) nullable | Badge color |
+| `sort_order` | INTEGER default 0 | UI ordering |
+| `is_active` | BOOLEAN default true | false chỉ ẩn khỏi filter picker |
+| `aliases` | JSONB default `[]` | Old slugs sau merge |
+
+Constraints/indexes:
+
+- Unique (`group_key`,`slug`).
+- Index `group_key`,`sort_order`,`is_active` cho picker/counts.
+- Merge chỉ trong cùng `group_key`; aliases phải được kiểm khi sync để không tái tạo duplicate tag.
+- `tags_json` và `custom_tags` trên solutions lưu slug arrays; không tạo implicit cross-group merge.
+
+## 6. `sync_logs`
+
+| Field | Type đề xuất | Rules |
+|---|---|---|
+| `id` | UUID/identity PK | |
+| `trigger_type` | VARCHAR(16) | `cron|manual` |
+| `started_at` | TIMESTAMPTZ | Required |
+| `finished_at` | TIMESTAMPTZ nullable | |
+| `status` | VARCHAR(16) | `running|success|failed` |
+| `total_rows` | INTEGER default 0 | |
+| `new_added` | INTEGER default 0 | |
+| `updated_rows` | INTEGER default 0 | |
+| `restored_rows` | INTEGER default 0 | |
+| `error_message` | TEXT nullable | Sanitized aggregate error |
+
+Index (`started_at DESC`) cho 10 logs gần nhất. Row-level validation details thuộc Phase 4.
+
+## 7. `status_outbox`
+
+| Field | Type đề xuất | Rules |
+|---|---|---|
+| `id` | UUID/identity PK | |
+| `solution_id` | FK → `ai_solutions.id` | Required |
+| `new_status` | VARCHAR(16) | `new|archive` |
+| `status_updated_at` | TIMESTAMPTZ | App write timestamp |
+| `status_version` | INTEGER | Version được push |
+| `retry_count` | INTEGER default 0 | Retry metadata |
+| `state` | VARCHAR(16) | `pending|completed|failed|cancelled` |
+| `last_error` | TEXT nullable | Sanitized Sheets error |
+| `next_retry_at` | TIMESTAMPTZ nullable | Backoff scheduling |
+| `created_at` / `updated_at` | TIMESTAMPTZ | Operational audit |
+
+- Không có enum `skipped`; missing Sheet → `cancelled`.
+- Index (`state`,`next_retry_at`) cho worker polling.
+- Unique active event strategy cho (`solution_id`,`status_version`) được enforce trong implementation để tránh duplicate processing.
+- Chỉ App-originated changes tạo Outbox; Sheet changes chỉ tạo history.
+
+## 8. `status_history`
+
+| Field | Type đề xuất | Rules |
+|---|---|---|
+| `id` | UUID/identity PK | |
+| `solution_id` | FK → `ai_solutions.id` | Required |
+| `old_status` | VARCHAR(16) nullable | Cho phép initial transition |
+| `new_status` | VARCHAR(16) | `new|archive` |
+| `changed_at` | TIMESTAMPTZ | Normalize UTC |
+| `source` | VARCHAR(16) | `app|sheet` |
+
+Index (`solution_id`,`changed_at DESC`). Chỉ ghi khi status thực sự thay đổi.
+
+## 9. `export_jobs`
+
+| Field | Type đề xuất | Rules |
+|---|---|---|
+| `id` | UUID/identity PK | |
+| `kind` | VARCHAR(32) | `compare`, `portfolio`, `solution_excel` |
+| `payload_json` | JSONB | Validated export config |
+| `state` | VARCHAR(16) | `queued|running|success|failed` |
+| `retry_count` | INTEGER default 0 | |
+| `error_message` | TEXT nullable | Sanitized |
+| `result_export_id` | UUID nullable | Link `portfolio_exports` khi phù hợp |
+| `created_at` | TIMESTAMPTZ | |
+| `started_at` / `finished_at` | TIMESTAMPTZ nullable | |
+
+Index (`state`,`created_at`) cho worker. Retry tạo file mới, không overwrite successful export.
+
+## 10. `portfolio_exports`
+
+| Field | Type đề xuất | Rules |
+|---|---|---|
+| `id` | UUID/identity PK | |
+| `portfolio_title` | TEXT | Required |
+| `creator_info` | TEXT | Required |
+| `introduction` | TEXT | Optional/empty theo validation |
+| `solution_ids` | JSONB | Ordered ID list, không giới hạn số lượng |
+| `format` | VARCHAR(8) | `pdf|html|md` |
+| `include_images` | BOOLEAN | User option |
+| `include_summary_table` | BOOLEAN | User option |
+| `include_notes` | BOOLEAN default false | Default false ở DB/API/UI |
+| `storage_path` | TEXT | File trên Supabase Storage |
+| `created_at` | TIMESTAMPTZ | Export timestamp |
+
+- Backend kiểm tra tại export time: mọi solution `feasible` + active.
+- Export file/config là snapshot bất biến; không update khi solution đổi.
+- Delete export không cascade/delete `ai_solutions`.
+- `solution_ids` là ordered snapshot references, không phải FK cascade; file đã xuất là bằng chứng nội dung tại thời điểm export.
+
+## 11. `notification_deliveries`
+
+| Field | Type đề xuất | Rules |
+|---|---|---|
+| `id` | UUID/identity PK | |
+| `digest_date` | DATE | Ngày digest theo Asia/Ho_Chi_Minh |
+| `solution_id` | FK → `ai_solutions.id` | Required |
+| `channel` | VARCHAR(16) | `telegram|email` |
+| `state` | VARCHAR(16) | `pending|sent|failed` |
+| `retry_count` | INTEGER default 0 | |
+| `last_error` | TEXT nullable | Sanitized provider error |
+| `sent_at` | TIMESTAMPTZ nullable | Per-channel success |
+| `created_at` / `updated_at` | TIMESTAMPTZ | Operational audit |
+
+- Unique (`digest_date`,`solution_id`,`channel`).
+- Index (`state`,`channel`) cho retry.
+- Retry chỉ channel failed/pending; không resend channel đã sent.
+- `ai_solutions.notified_at` chỉ set khi cả Telegram và Email rows của solution đều `sent`.
+
+## 12. Phase 4 Logical Additions
+
+Các bảng sau được tạo ở Phase 4 nếu implementation cần, với migration riêng và review tại checkpoint:
+
+- `evaluation_history`: feasibility/note old/new + changed_at/source.
+- `sync_row_errors`: sync_log_id, sheet row reference, field errors; không lưu secrets.
+- `source_url_checks`: solution/source URL, checked_at, result/status, warning only.
+- `backup_history`: DB + Storage artifact paths, started/finished, status, retention/expiry, restore verification metadata.
+
+Không tạo Gemini-related persistence ngoài nhu cầu thực tế khi chưa được Product Owner xác nhận.
+
+## 13. Migration và Data Safety
+
+- Mọi schema change dùng versioned migration qua `pnpm run db:migrate` trên môi trường được phép.
+- `DATABASE_URL_STAGING` và `DATABASE_URL_PROD` bắt buộc khác nhau; không sync data staging → production.
+- Cấm `db push`, `migrate reset`, seed/reset hoặc clone data giữa môi trường cho staging/prod.
+- Destructive changes (`DROP`, đổi type, `SET NOT NULL`, unique/FK trên data cũ, enum phá hoại, bulk backfill) phải gắn `HIGH_RISK_MIGRATION`, kiểm staging và có rollback plan trước khi xem xét production.
+- Fresh migration test + upgrade migration test chạy trên DB riêng trước close-out schema tasks.

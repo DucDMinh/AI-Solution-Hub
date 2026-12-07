@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "b9bc502b-ba3f-4a62-97d1-0ff5ae111854",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "E:\\AI Solution Hub\\.context\\arch\\ai-solutions-hub.architecture.json",
+  "output": "E:\\AI Solution Hub\\docs\\diagrams\\ai-solutions-hub-architecture.html",
+  "specification": {
+    "sha256": "d1115aa58984c264b5e60276e8c57df5bbffad28776c4440698e3b3f1764a79f",
+    "bytes": 5998
+  },
+  "artifact": {
+    "sha256": "47a1481a9a9452b84a193c1df9fb3b440f2aa41b677826a1d88b1a04fe14ccec",
+    "bytes": 947523
+  }
+}

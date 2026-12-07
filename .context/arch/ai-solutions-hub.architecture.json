@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AI Solutions Hub",
+    "subtitle": "Vercel frontend · Render API + Worker · Supabase PostgreSQL + Storage",
+    "output": "docs/diagrams/ai-solutions-hub-architecture.html",
+    "quality_profile": "showcase",
+    "feedback_links": false
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Single Internal User",
+      "sublabel": "fixed account · no RBAC",
+      "pos": [40, 270],
+      "size": [150, 70],
+      "explanation": "One authenticated internal user with full business access. No registration, multi-user management, or role-based authorization."
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Next.js Web",
+      "sublabel": "apps/web · shadcn/ui + Tailwind",
+      "pos": [260, 270],
+      "size": [190, 70],
+      "explanation": "Vercel-hosted frontend for catalog, details, compare, Portfolio, tags, and settings. Rewrites /api/* to Render so the session cookie remains same-origin."
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Fastify API",
+      "sublabel": "apps/api · stateless",
+      "pos": [540, 270],
+      "size": [180, 70],
+      "explanation": "Render-hosted typed API with database-backed session guard, runtime validation, business rules, and transactional writes."
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Node Worker",
+      "sublabel": "apps/worker · Cron + jobs",
+      "pos": [540, 480],
+      "size": [180, 70],
+      "explanation": "Render-hosted Worker for scheduled/manual sync, Outbox retries, notification delivery, Playwright PDF, URL checks, and backup/restore."
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Supabase · Drizzle + migrations",
+      "pos": [860, 270],
+      "size": [200, 70],
+      "explanation": "System of record for solutions, internal evaluations, sessions, sync logs, status Outbox/history, export metadata, jobs, and notification deliveries."
+    },
+    {
+      "id": "storage",
+      "type": "database",
+      "label": "Supabase Storage",
+      "sublabel": "immutable exports · backups",
+      "pos": [860, 480],
+      "size": [200, 70],
+      "explanation": "Stores generated Portfolio files and managed backup artifacts. Exported files are never overwritten when source data changes."
+    },
+    {
+      "id": "sheets",
+      "type": "external",
+      "label": "Google Sheets API",
+      "sublabel": "Solutions A:W · Service Account",
+      "pos": [540, 70],
+      "size": [190, 70],
+      "explanation": "Canonical source for Sheet-owned content. Worker reads A:W and only writes status columns E, V, and W."
+    },
+    {
+      "id": "telegram",
+      "type": "external",
+      "label": "Telegram Bot API",
+      "sublabel": "08:15 digest",
+      "pos": [1160, 440],
+      "size": [170, 60],
+      "explanation": "Receives new-solution digest after the 08:15 Asia/Ho_Chi_Minh Cron, with per-channel delivery retry and deduplication."
+    },
+    {
+      "id": "email",
+      "type": "external",
+      "label": "Email Provider",
+      "sublabel": "decide before Phase 3",
+      "pos": [1160, 540],
+      "size": [170, 60],
+      "explanation": "Second required notification channel. Provider and secrets remain an explicit pre-Phase-3 decision; delivery is tracked independently from Telegram."
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Vercel",
+      "wraps": ["web"]
+    },
+    {
+      "kind": "region",
+      "label": "Render",
+      "wraps": ["api", "worker"]
+    },
+    {
+      "kind": "region",
+      "label": "Supabase",
+      "wraps": ["db", "storage"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Database session + transactional Outbox",
+      "wraps": ["api", "db"]
+    }
+  ],
+  "connections": [
+    {
+      "from": "user",
+      "to": "web",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "from": "web",
+      "to": "api",
+      "label": "/api/* rewrite · session cookie",
+      "variant": "emphasis"
+    },
+    {
+      "from": "api",
+      "to": "db",
+      "label": "typed queries · transactions",
+      "variant": "emphasis"
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "label": "jobs · Outbox · advisory lock",
+      "variant": "emphasis"
+    },
+    {
+      "from": "worker",
+      "to": "sheets",
+      "label": "read A:W · write E/V/W"
+    },
+    {
+      "from": "worker",
+      "to": "storage",
+      "label": "PDF/HTML/MD · backups"
+    },
+    {
+      "from": "api",
+      "to": "storage",
+      "label": "download/delete exports",
+      "variant": "dashed"
+    },
+    {
+      "from": "worker",
+      "to": "telegram",
+      "label": "per-channel delivery"
+    },
+    {
+      "from": "worker",
+      "to": "email",
+      "label": "per-channel delivery"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Shared monorepo packages",
+      "items": [
+        "packages/db: Drizzle schema, versioned migrations, transaction helpers",
+        "packages/contracts: shared TypeScript types and runtime schemas",
+        "packages/core: Sheet parsing, LWW, filters, evaluation and Portfolio rules"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Integrity rules",
+      "items": [
+        "Sheet sync preserves feasibility, internal_note, is_shortlisted and custom_tags",
+        "Status uses transaction + Outbox + LWW; timestamp ties keep the DB value",
+        "Only feasible and non-archived solutions enter new Portfolios"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Operational safeguards",
+      "items": [
+        "PostgreSQL advisory lock prevents concurrent cron and manual sync",
+        "Worker catches up one missed slot within 24 hours without duplicate catch-up runs",
+        "Telegram and Email retry independently; notified_at requires both channels to succeed"
+      ]
+    }
+  ]
+}
