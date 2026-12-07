@@ -1,0 +1,16 @@
+{
+  "name": "@aih/worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Node.js background worker + cron (3 slot sync). Real entry at Layer 1.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "typescript": "^5.8.0"
+  }
+}

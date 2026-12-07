@@ -1,0 +1,12 @@
+node_modules/
+.pnpm-store/
+
+.next/
+dist/
+build/
+out/
+coverage/
+test-results/
+playwright-report/
+*.log
+pnpm-lock.yaml

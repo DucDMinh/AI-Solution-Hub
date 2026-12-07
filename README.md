@@ -82,3 +82,31 @@ Chi tiết validation reports và Run Journals được giữ trong workflow loc
 ## Visual Design Gate
 
 Design tokens và detailed screen specs đang chờ mẫu bên ngoài. Không triển khai UI production theo template cũ trước khi Product Owner xác nhận design.
+
+## Cấu trúc monorepo (Layer 0 scaffold)
+
+| Package | Vai trò | Công nghệ |
+|---------|---------|-----------|
+| `apps/web` | Frontend (App Router) | Next.js 15 + React 19 + Tailwind CSS v4 |
+| `apps/api` | API (autoload modules) | Fastify 5 + Drizzle ORM + Postgres |
+| `apps/worker` | Background worker + cron | Node.js (bắt đầu Layer 1) |
+| `packages/contracts` | zod schemas + shared types (source of truth) | zod |
+| `packages/core` | Domain logic thuần | zod |
+| `packages/db` | Drizzle schema + migrations + client | drizzle-orm + pg |
+
+### Lệnh kiểm chứng (root)
+
+| Lệnh | Ý nghĩa |
+|------|---------|
+| `pnpm install` | Cài dependencies toàn workspace |
+| `pnpm dev` | Chạy song song `web` + `api` |
+| `pnpm run build` | Build tất cả package workspace |
+| `pnpm run lint` | ESLint (flat config) toàn repo |
+| `pnpm run typecheck` | TypeScript `--noEmit` tất cả package |
+| `pnpm run test` | Vitest |
+| `pnpm run db:migrate` | Migration — **chưa có migration ở Layer 0/task 0.01, bỏ qua (migration gate: none)** |
+| `pnpm run seed` | Seed — **chưa có ở Layer 0, bỏ qua** |
+
+### Biến môi trường
+
+Xem `.env.example` (điền vào `.env.local`; `.env.local` **không được commit**, đã nằm trong `.gitignore`).

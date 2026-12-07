@@ -1,0 +1,26 @@
+{
+  "name": "ai-solutions-hub",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AI Solutions Hub — pnpm monorepo (Next.js web, Fastify API, Node worker, shared contracts/core/db packages).",
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "concurrently \"pnpm --filter @aih/web dev\" \"pnpm --filter @aih/api dev\"",
+    "build": "pnpm -r run build",
+    "lint": "eslint apps packages eslint.config.mjs",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "vitest run packages apps",
+    "db:migrate": "echo \"[db:migrate] skipped — no migration in layer 0/task 0.01; migration gate: none\"",
+    "seed": "echo \"[seed] skipped — no seed in this task\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.21.0",
+    "@types/node": "^22.14.0",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.21.0",
+    "prettier": "^3.5.0",
+    "typescript": "^5.8.0",
+    "typescript-eslint": "^8.25.0",
+    "vitest": "^3.0.0"
+  }
+}
