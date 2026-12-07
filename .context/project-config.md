@@ -132,7 +132,7 @@ check_commands:
 models:
   builder:        opencode/nemotron-3.5-super-vl-free
   builder_strong: opencode-go/kimi-k3.1-pro     # chỉ dùng khi user yêu cầu rõ (§7 gate)
-  reviewer:       opencode/deepseek-v4.1-flash-free  # Free model khác; retry reviewer khi provider cũ hết quota
+  reviewer:       opencode/flint-40b-free  # Free model khác; retry reviewer khi provider cũ hết quota; restart opencode
   spec_validator: opencode/big-pickle
   change_request: opencode/deepseek-v4.1-flash-free
 ```
