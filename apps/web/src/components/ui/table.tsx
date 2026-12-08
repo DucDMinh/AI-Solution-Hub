@@ -13,7 +13,7 @@ export function Table({ className, 'aria-label': ariaLabel, 'aria-labelledby': a
       tabIndex={0}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledby}
-      className={cn('w-full overflow-x-auto rounded-[var(--radius-xl)]', className)}
+      className="w-full overflow-x-auto rounded-[var(--radius-xl)]"
     >
       <table className={cn('w-full caption-bottom text-sm', className)} {...props} />
     </div>

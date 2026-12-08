@@ -241,6 +241,38 @@ describe('Dialog — keyboard / focus / a11y', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('consumer onClick preventDefault trên DialogClose → dialog vẫn mở', () => {
+    render(
+      <Dialog>
+        <DialogTrigger>Mở</DialogTrigger>
+        <DialogContent>
+          <DialogTitle>Tiêu đề</DialogTitle>
+          <DialogClose onClick={(e) => e.preventDefault()}>Đóng</DialogClose>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    fireEvent.click(screen.getByText('Mở'));
+    fireEvent.click(screen.getByText('Đóng'));
+    expect((screen.getByRole('dialog') as HTMLDialogElement).open).toBe(true);
+  });
+
+  it('native cancel (Esc ở tầng browser) bị preventDefault để controlled không desync', () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog open onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogTitle>Tiêu đề</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    const dialog = screen.getByRole('dialog') as HTMLDialogElement;
+    const notPrevented = fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(notPrevented).toBe(false);
+    expect(dialog.open).toBe(true);
+  });
+
   it('consumer onClick trên DialogClose được gọi và dialog vẫn đóng', () => {
     const onCloseClick = vi.fn();
     render(

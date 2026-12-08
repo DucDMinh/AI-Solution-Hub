@@ -72,7 +72,7 @@ export function DialogTrigger({ children, className, onClick, ...props }: React.
   );
 }
 
-export function DialogContent({ children, className, ...props }: React.DialogHTMLAttributes<HTMLDialogElement>) {
+export function DialogContent({ children, className, onCancel, ...props }: React.DialogHTMLAttributes<HTMLDialogElement>) {
   const { open, setOpen, triggerRef, titleId, descId, hasDescription } = useDialog();
   const dialogRef = React.useRef<HTMLDialogElement | null>(null);
 
@@ -142,6 +142,12 @@ export function DialogContent({ children, className, ...props }: React.DialogHTM
       aria-modal="true"
       aria-labelledby={titleId}
       aria-describedby={hasDescription ? descId : undefined}
+      onCancel={(event) => {
+        // Ngăn browser tự đóng dialog khi Esc: mọi thay đổi open phải đi qua state,
+        // nếu không controlled parent giữ open=true sẽ desync với dialog đã đóng.
+        event.preventDefault();
+        onCancel?.(event);
+      }}
       className={cn(
         'fixed inset-0 z-[var(--z-scrim)] flex items-center justify-center p-4',
         className,
