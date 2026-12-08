@@ -1,19 +1,13 @@
 'use client';
 
 import * as React from 'react';
-import { ApiError } from './api-client';
-
-export function redirectToLogin(): void {
-  const next = `${window.location.pathname}${window.location.search}`;
-  window.location.assign(`/login?expired=1&next=${encodeURIComponent(next)}`);
-}
 
 export type Resource<T> =
   | { status: 'loading' }
   | { status: 'ready'; data: T }
   | { status: 'error'; error: Error };
 
-/** Fetch phía client theo `key`; 401 thì chuyển về đăng nhập. */
+/** Fetch phía client theo `key`. */
 export function useResource<T>(key: string, load: () => Promise<T>): Resource<T> & { reload: () => void } {
   const [attempt, setAttempt] = React.useState(0);
   const requestKey = `${key}#${attempt}`;
@@ -28,9 +22,7 @@ export function useResource<T>(key: string, load: () => Promise<T>): Resource<T>
         if (active) setResult({ key: requestKey, resource: { status: 'ready', data } });
       },
       (error: Error) => {
-        if (!active) return;
-        if (error instanceof ApiError && error.status === 401) redirectToLogin();
-        else setResult({ key: requestKey, resource: { status: 'error', error } });
+        if (active) setResult({ key: requestKey, resource: { status: 'error', error } });
       },
     );
     return () => {

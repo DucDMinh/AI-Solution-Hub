@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api, ApiError } from '@/lib/api-client';
-import { redirectToLogin, useResource, type Resource } from '@/lib/use-resource';
+import { useResource, type Resource } from '@/lib/use-resource';
 
 type RunStatus = 'idle' | 'running' | 'success' | 'failed';
 
@@ -87,8 +87,7 @@ function useRunSync(onDone: () => void) {
           : { ok: false, text: `Đồng bộ thất bại: ${result.errorMessage ?? 'không rõ nguyên nhân'}` },
       );
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) redirectToLogin();
-      else setNotice({ ok: false, text: failureMessage(error) });
+      setNotice({ ok: false, text: failureMessage(error) });
     } finally {
       setRunning(false);
       onDone();

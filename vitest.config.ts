@@ -7,6 +7,7 @@ export default defineConfig({
     exclude: [
       '**/node_modules/**',
       '**/.worktrees/**',
+      '**/.claude/**',
       '**/dist/**',
       '**/build/**',
       '**/.next/**',

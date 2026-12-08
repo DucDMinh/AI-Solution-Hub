@@ -67,10 +67,6 @@ export async function apiEnvelope<T extends { data: unknown }>(path: string): Pr
   return (await send(path)) as T;
 }
 
-export async function apiRequestVoid(path: string, init: RequestInit = {}): Promise<void> {
-  await send(path, init);
-}
-
 export const api = {
   get: <T>(path: string): Promise<T> => apiRequest<T>(path),
   post: <T>(path: string, body?: unknown): Promise<T> =>

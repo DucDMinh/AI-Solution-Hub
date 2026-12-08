@@ -43,6 +43,13 @@ describe('AppShell', () => {
     expect(screen.getByRole('link', { name: 'Nhật ký đồng bộ' }).getAttribute('href')).toBe('/sync');
   });
 
+  it('không còn link tài khoản / đăng nhập', () => {
+    render(<AppShell>x</AppShell>);
+    const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+    expect(hrefs).not.toContain('/account');
+    expect(hrefs).not.toContain('/login');
+  });
+
   it('count > 0 mới hiện pill', () => {
     const { rerender } = render(<AppShell counts={{ shortlist: 0 }}>x</AppShell>);
     expect(screen.queryByText('mục đã chọn')).toBeNull();

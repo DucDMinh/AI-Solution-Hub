@@ -4,8 +4,8 @@ import * as React from 'react';
 import type { SolutionDTO } from '@aih/contracts';
 import { ErrorCallout } from '@/components/common/error-callout';
 import { useToast } from '@/components/common/toast-provider';
-import { api, ApiError, apiEnvelope } from '@/lib/api-client';
-import { redirectToLogin, useResource } from '@/lib/use-resource';
+import { api, apiEnvelope } from '@/lib/api-client';
+import { useResource } from '@/lib/use-resource';
 
 export const MAX_COMPARE = 3;
 
@@ -74,10 +74,9 @@ function useShortlist() {
     setPicked(id, picked);
     try {
       await api.patch(`/api/solutions/${encodeURIComponent(id)}/evaluation`, { is_shortlisted: picked });
-    } catch (error) {
+    } catch {
       setPicked(id, !picked);
-      if (error instanceof ApiError && error.status === 401) redirectToLogin();
-      else toast('Không lưu được shortlist. Thử lại sau.');
+      toast('Không lưu được shortlist. Thử lại sau.');
     } finally {
       pending.current.delete(id);
     }

@@ -10,7 +10,6 @@ import { SkipLink } from './skip-link';
 import { Topbar, type SyncState } from './topbar';
 
 const SCREEN_TITLES: Record<string, string> = {
-  '/account': 'Tài khoản',
   '/compare': 'So sánh',
   '/portfolio': 'Portfolio',
   '/analytics': 'Phân tích',

@@ -8,7 +8,6 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { api, ApiError } from '@/lib/api-client';
 import { FEASIBILITY } from '@/lib/solution-view';
-import { redirectToLogin } from '@/lib/use-resource';
 import { useUnsavedWarning } from './use-unsaved-warning';
 
 const LEVELS = ['pending', 'feasible', 'not_feasible'] as const;
@@ -46,7 +45,6 @@ function useEvaluation({ solution, onSaved }: EvaluationPanelProps) {
       setFeasibility(saved.feasibility);
       setNotice({ kind: 'saved', text: 'Đã lưu đánh giá.' });
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) redirectToLogin();
       const text = error instanceof ApiError ? error.message : 'Không lưu được đánh giá. Kiểm tra kết nối rồi thử lại.';
       setNotice({ kind: 'error', text });
     } finally {
