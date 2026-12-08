@@ -9,9 +9,10 @@ import { EmptyState } from '@/components/common/empty-state';
 import { ErrorCallout } from '@/components/common/error-callout';
 import { PageHead } from '@/components/common/page-head';
 import { Button } from '@/components/ui/button';
-import { apiEnvelope } from '@/lib/api-client';
+import { fetchAllSolutions } from '@/lib/fetch-all-solutions';
 import {
-  clearedQuery, FILTER_KEYS, libraryQueryString, parseLibraryQuery, readView, writeView, type LibraryQuery, type LibraryView,
+  clearedQuery, FILTER_KEYS, libraryQueryString, parseLibraryQuery, readView, solutionsApiQueryString, writeView,
+  type LibraryQuery, type LibraryView,
 } from '@/lib/library-query';
 import { STATUS } from '@/lib/solution-view';
 import { useResource } from '@/lib/use-resource';
@@ -75,12 +76,13 @@ function EmptyResults({ query, onClear }: { query: LibraryQuery; onClear: () => 
 
 const STATUS_GROUPS = ['new', 'archive'] as const;
 
-// Một trang 100 mục; phân trang đầy đủ chưa làm.
+// Tải đủ mọi trang (API giới hạn 100 mục/trang) để không cắt im lặng danh sách >100.
 function Results({ query, view, domains, onClear }: ResultsProps) {
   const queryString = libraryQueryString(query);
-  const separator = queryString ? '&' : '?';
-  const url = `/api/solutions${queryString}${separator}pageSize=100`;
-  const page = useResource(url, () => apiEnvelope<Page>(url));
+  const page = useResource(`solutions${queryString}`, async (): Promise<Page> => {
+    const solutions = await fetchAllSolutions(solutionsApiQueryString(query));
+    return { data: solutions, pagination: { total: solutions.length } };
+  });
 
   if (page.status === 'loading') return <SolutionGridSkeleton />;
   if (page.status === 'error') return <ErrorCallout message="Không tải được danh sách giải pháp." onRetry={page.reload} />;

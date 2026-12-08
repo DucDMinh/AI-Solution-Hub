@@ -17,13 +17,16 @@ export interface LibraryQuery extends LibraryFilters {
   sort: Sort;
 }
 
-/** Giá trị hợp lệ của filter enum; giá trị lạ trên URL bị bỏ để API không trả 400. */
+/**
+ * Giá trị hợp lệ của filter enum; giá trị lạ trên URL bị bỏ để API không trả 400.
+ * `shortlisted` nhận `1` (URL canonical, spec 1.0.3) và `true` (link cũ) — luôn chuẩn hoá về `1`.
+ */
 export const FILTER_VALUES: Partial<Record<FilterKey, readonly string[]>> = {
   techType: ['hybrid', 'software'],
   scaleTier: ['small', 'medium', 'large'],
   status: ['new', 'archive'],
   feasibility: ['feasible', 'pending', 'not_feasible'],
-  shortlisted: ['true'],
+  shortlisted: ['1', 'true'],
 };
 
 export function parseLibraryQuery(params: Record<string, string | string[] | undefined>): LibraryQuery {
@@ -31,22 +34,35 @@ export function parseLibraryQuery(params: Record<string, string | string[] | und
   const query: LibraryQuery = { search: typeof params.search === 'string' ? params.search : '', sort };
   for (const key of FILTER_KEYS) {
     const value = params[key];
-    if (typeof value === 'string' && value && (FILTER_VALUES[key]?.includes(value) ?? true)) query[key] = value;
+    if (typeof value !== 'string' || !value || !(FILTER_VALUES[key]?.includes(value) ?? true)) continue;
+    query[key] = key === 'shortlisted' ? '1' : value;
   }
   return query;
 }
 
-/** Query string (có `?`) giữ ngữ cảnh search + sort + filter; rỗng khi là mặc định. */
-export function libraryQueryString(query: LibraryQuery): string {
+function filterParams(query: LibraryQuery): URLSearchParams {
   const params = new URLSearchParams();
   if (query.search.trim()) params.set('search', query.search.trim());
   if (query.sort !== 'newest') params.set('sort', query.sort);
   for (const key of FILTER_KEYS) {
     const value = query[key];
-    if (value) params.set(key, value);
+    // URL dùng `shortlisted=1`; API dùng `shortlisted=true` (xem `solutionsApiQueryString`).
+    if (value) params.set(key, key === 'shortlisted' ? '1' : value);
   }
-  const text = params.toString();
+  return params;
+}
+
+/** Query string (có `?`) giữ ngữ cảnh search + sort + filter; rỗng khi là mặc định. */
+export function libraryQueryString(query: LibraryQuery): string {
+  const text = filterParams(query).toString();
   return text ? `?${text}` : '';
+}
+
+/** Query cho `GET /api/solutions` (không có `?`); backend chỉ nhận `shortlisted=true|false`. */
+export function solutionsApiQueryString(query: LibraryQuery): string {
+  const params = filterParams(query);
+  if (params.has('shortlisted')) params.set('shortlisted', 'true');
+  return params.toString();
 }
 
 /** Bỏ mọi điều kiện lọc và tìm kiếm, giữ cách sắp xếp. */

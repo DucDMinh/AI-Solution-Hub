@@ -7,12 +7,16 @@ import { cn } from '@/lib/utils';
 
 const TOGGLE = 'flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-[var(--radius-md)] border px-2 text-sm';
 
-export function PickButtons({ id, title, showLabel = false }: { id: string; title: string; showLabel?: boolean }) {
+type PickKind = 'shortlist' | 'compare';
+
+/** `only` để trang chi tiết tách hai nút: shortlist ở header (R-24), so sánh ở rail. Bỏ trống = cả hai. */
+export function PickButtons({ id, title, showLabel = false, only }: { id: string; title: string; showLabel?: boolean; only?: PickKind }) {
   const picks = usePicks();
-  const buttons = [
-    { icon: Bookmark, name: 'Shortlist', pressed: picks.shortlist.has(id), toggle: picks.toggleShortlist, disabled: !picks.ready },
-    { icon: Columns2, name: 'So sánh', pressed: picks.compare.has(id), toggle: picks.toggleCompare, disabled: false },
-  ];
+  const byKind = {
+    shortlist: { icon: Bookmark, name: 'Shortlist', pressed: picks.shortlist.has(id), toggle: picks.toggleShortlist, disabled: !picks.ready },
+    compare: { icon: Columns2, name: 'So sánh', pressed: picks.compare.has(id), toggle: picks.toggleCompare, disabled: false },
+  };
+  const buttons = only ? [byKind[only]] : [byKind.shortlist, byKind.compare];
   return (
     <div className="flex gap-2">
       {buttons.map(({ icon: Icon, name, pressed, toggle, disabled }) => (

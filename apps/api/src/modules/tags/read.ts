@@ -1,16 +1,6 @@
 import type { Pool } from 'pg';
+import type { TagDefinitionDTO, TagGroupDTO, TagGroupKey, TagItemDTO } from '@aih/contracts';
 import { stringList } from '../solutions/list-query.ts';
-
-export interface TagDefinitionRow {
-  id: number;
-  group_key: string;
-  slug: string;
-  display_label: string;
-  color_hex: string | null;
-  sort_order: number;
-  is_active: boolean;
-  aliases: unknown;
-}
 
 function lower(value: string): string {
   return value.toLowerCase();
@@ -41,8 +31,8 @@ const FREE_TAG_SOURCES = [
 
 /** Thêm vào cuối nhóm các tag chỉ có trong dữ liệu (SPECIFICATIONS §13 mục 11). */
 function appendUndefinedTags(
-  groups: Map<string, Array<Record<string, unknown>>>,
-  definitions: TagDefinitionRow[],
+  groups: Map<TagGroupKey, TagItemDTO[]>,
+  definitions: TagDefinitionDTO[],
   liveSolutions: SolutionTagRow[],
 ): void {
   // Khớp definition ở bất kỳ nhóm nào (kể cả đang ẩn) thì không trả lặp.
@@ -72,20 +62,20 @@ function appendUndefinedTags(
   }
 }
 
-export async function readTagGroups(pool: Pool): Promise<Array<{ groupKey: string; tags: Array<Record<string, unknown>> }>> {
+export async function readTagGroups(pool: Pool): Promise<TagGroupDTO[]> {
   const [tagResult, solutionResult] = await Promise.all([
-    pool.query<TagDefinitionRow>('SELECT * FROM tag_definitions ORDER BY group_key, sort_order, display_label'),
+    pool.query<TagDefinitionDTO>('SELECT * FROM tag_definitions ORDER BY group_key, sort_order, display_label'),
     pool.query<SolutionTagRow>('SELECT domain, tech_type, scale_tier, tags_json, custom_tags, is_archived FROM ai_solutions'),
   ]);
 
   const liveSolutions = solutionResult.rows.filter((row) => !row.is_archived);
 
-  const groups = new Map<string, Array<Record<string, unknown>>>();
+  const groups = new Map<TagGroupKey, TagItemDTO[]>();
   for (const tag of tagResult.rows) {
     const aliases = stringList(tag.aliases);
     const acceptedNames = [tag.slug, tag.display_label, ...aliases].map(lower);
     const count = liveSolutions.filter((row) => valuesFor(row, tag.group_key).some((value) => acceptedNames.includes(value))).length;
-    const item: Record<string, unknown> = {
+    const item: TagItemDTO = {
       id: tag.id,
       groupKey: tag.group_key,
       slug: tag.slug,

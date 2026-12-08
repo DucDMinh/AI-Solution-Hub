@@ -2,7 +2,7 @@ import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { PicksProvider } from '@/components/layout/picks-provider';
-import { mockSolutions } from '@/lib/mock-adapter';
+import { mockSolutions } from '@/lib/solutions-fixture';
 import { CompareScreen, CompareTable } from './compare-screen';
 
 afterEach(() => {

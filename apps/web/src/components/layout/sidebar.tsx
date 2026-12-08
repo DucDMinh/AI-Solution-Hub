@@ -27,7 +27,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: 'Khám phá',
     items: [
       { label: 'Thư viện giải pháp', icon: LayoutGrid, href: '/' },
-      { label: 'Shortlist', icon: Bookmark, count: 'shortlist', href: '/?shortlisted=true' },
+      { label: 'Shortlist', icon: Bookmark, count: 'shortlist', href: '/?shortlisted=1' },
       { label: 'So sánh', icon: Columns2, count: 'compare', href: '/compare' },
       { label: 'Portfolio', icon: Folder, count: 'portfolio', href: '/portfolio' },
     ],
@@ -45,7 +45,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   },
 ];
 
-const SHORTLIST_HREF = '/?shortlisted=true';
+const SHORTLIST_HREF = '/?shortlisted=1';
 
 /** Thư viện và Shortlist cùng pathname `/`, phân biệt bằng query `shortlisted`. */
 function isActive(href: string | undefined, pathname: string, shortlisted: boolean): boolean {

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ToastProvider } from '@/components/common/toast-provider';
 import { PicksProvider } from '@/components/layout/picks-provider';
-import { mockSolutions } from '@/lib/mock-adapter';
+import { mockSolutions } from '@/lib/solutions-fixture';
 import { LibraryScreen } from './library-screen';
 
 const url = vi.hoisted(() => ({ search: '' }));
@@ -23,15 +23,7 @@ const groups = [
 ];
 const solution = { ...mockSolutions[0], domain: 'tourism', metrics: 'a|b|c|d' };
 
-function renderLibrary(patchStatus = 200) {
-  const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
-    if (init?.method === 'PATCH') {
-      return patchStatus === 200 ? json({ data: solution }) : json({ error: { code: 'INTERNAL', message: 'x' } }, patchStatus);
-    }
-    if (path.startsWith('/api/tags')) return json({ data: groups });
-    if (path.includes('shortlisted=true&pageSize=100')) return json({ data: [] });
-    return json({ data: [solution], pagination: { total: 1 } });
-  });
+function renderWith(fetchMock: ReturnType<typeof vi.fn>) {
   vi.stubGlobal('fetch', fetchMock);
   render(
     <ToastProvider>
@@ -41,6 +33,18 @@ function renderLibrary(patchStatus = 200) {
     </ToastProvider>,
   );
   return fetchMock;
+}
+
+function renderLibrary(patchStatus = 200) {
+  const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
+    if (init?.method === 'PATCH') {
+      return patchStatus === 200 ? json({ data: solution }) : json({ error: { code: 'INTERNAL', message: 'x' } }, patchStatus);
+    }
+    if (path.startsWith('/api/tags')) return json({ data: groups });
+    if (path.includes('shortlisted=true&pageSize=100')) return json({ data: [] });
+    return json({ data: [solution], pagination: { total: 1 } });
+  });
+  return renderWith(fetchMock);
 }
 
 const select = (name: string, value: string) =>
@@ -56,7 +60,7 @@ describe('Lọc thư viện', () => {
     select('Khả thi', 'feasible');
     expect(window.location.search).toBe('?domain=tourism&feasibility=feasible&tags=camera');
     await waitFor(() =>
-      expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/solutions?domain=tourism&feasibility=feasible&tags=camera&pageSize=100'),
+      expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/solutions?domain=tourism&feasibility=feasible&tags=camera&pageSize=100&page=1'),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Bỏ điều kiện Lĩnh vực: Du lịch' }));
     expect(window.location.search).toBe('?feasibility=feasible&tags=camera');
@@ -65,11 +69,45 @@ describe('Lọc thư viện', () => {
   });
 
   it('khôi phục filter từ URL, bỏ giá trị enum lạ', async () => {
-    url.search = 'shortlisted=true&status=bogus';
+    url.search = 'shortlisted=1&status=bogus';
     window.history.replaceState(null, '', `/?${url.search}`);
     renderLibrary();
-    expect((screen.getByRole('combobox', { name: 'Lọc theo Shortlist' }) as HTMLSelectElement).value).toBe('true');
-    expect(window.location.search).toBe('?shortlisted=true');
+    expect(screen.getByRole('button', { name: 'Chỉ mục đã chọn' }).getAttribute('aria-pressed')).toBe('true');
+    expect(window.location.search).toBe('?shortlisted=1');
+  });
+
+  it('link cũ ?shortlisted=true vẫn bật filter (chuẩn hoá về shortlisted=1)', async () => {
+    url.search = 'shortlisted=true';
+    window.history.replaceState(null, '', `/?${url.search}`);
+    renderLibrary();
+    expect(screen.getByRole('button', { name: 'Chỉ mục đã chọn' }).getAttribute('aria-pressed')).toBe('true');
+    expect(window.location.search).toBe('?shortlisted=1');
+  });
+
+  it('bật/tắt filter Shortlist: URL shortlisted=1, API shortlisted=true, tắt thì tải lại đủ', async () => {
+    const shortlistedOnly = { ...solution, id: 'short-1', title: 'Đã chọn', isShortlisted: true };
+    const other = { ...solution, id: 'other-1', title: 'Chưa chọn' };
+    const fetchMock = vi.fn(async (path: string) => {
+      if (path.startsWith('/api/tags')) return json({ data: groups });
+      if (path === '/api/solutions?shortlisted=true&pageSize=100') return json({ data: [shortlistedOnly] });
+      if (path.includes('shortlisted=true')) return json({ data: [shortlistedOnly], pagination: { total: 1 } });
+      return json({ data: [shortlistedOnly, other], pagination: { total: 2 } });
+    });
+    renderWith(fetchMock);
+    const cards = () => screen.findAllByRole('link', { name: /^Chi tiết:/ });
+    expect(await cards()).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chỉ mục đã chọn' }));
+    expect(window.location.search).toBe('?shortlisted=1');
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/solutions?shortlisted=true&pageSize=100&page=1'),
+    );
+    expect(await cards()).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chỉ mục đã chọn' }));
+    expect(window.location.search).toBe('');
+    await waitFor(() => expect(fetchMock.mock.calls.map(([path]) => path).at(-1)).toBe('/api/solutions?pageSize=100&page=1'));
+    expect(await cards()).toHaveLength(2);
   });
 
   it('card: nhãn domain, tối đa 3 metrics, nhóm theo status', async () => {

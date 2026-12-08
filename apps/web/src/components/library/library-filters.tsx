@@ -26,10 +26,14 @@ const ENUM_LABEL: Partial<Record<FilterKey, Record<string, string>>> = {
     pending: FEASIBILITY.pending.label,
     not_feasible: FEASIBILITY.not_feasible.label,
   },
-  shortlisted: { true: 'Chỉ mục đã chọn' },
+  shortlisted: { '1': 'Chỉ mục đã chọn' },
 };
 
 const MULTI: readonly FilterKey[] = ['domain', 'tags'];
+
+/** Shortlist là toggle một chạm, không phải select như các filter enum khác. */
+const SHORTLIST_KEY: FilterKey = 'shortlisted';
+const SELECT_KEYS = FILTER_KEYS.filter((key) => key !== SHORTLIST_KEY);
 
 function optionsFor(key: FilterKey, groups: TagGroup[]): TagOption[] {
   if (key === 'domain') return tagOptions(groups, 'domain');
@@ -102,11 +106,30 @@ function ActiveFilters({ query, groups, onChange }: LibraryFiltersProps) {
   );
 }
 
+function ShortlistToggle({ query, onChange }: LibraryFiltersProps) {
+  const active = query.shortlisted === '1';
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={() => onChange({ ...query, shortlisted: active ? undefined : '1' })}
+      className={
+        active
+          ? 'min-h-11 rounded-[var(--radius-pill)] border border-brand bg-brand-soft px-4 text-sm font-semibold text-brand'
+          : 'min-h-11 rounded-[var(--radius-pill)] border border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-sage'
+      }
+    >
+      {ENUM_LABEL[SHORTLIST_KEY]?.['1']}
+    </button>
+  );
+}
+
 export function LibraryFilters(props: LibraryFiltersProps) {
   return (
     <div className="mb-4 flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        {FILTER_KEYS.map((key) => <FilterSelect key={key} field={key} {...props} />)}
+        {SELECT_KEYS.map((key) => <FilterSelect key={key} field={key} {...props} />)}
+        <ShortlistToggle {...props} />
       </div>
       <ActiveFilters {...props} />
     </div>

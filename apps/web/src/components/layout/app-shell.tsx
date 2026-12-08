@@ -24,7 +24,9 @@ function screenTitle(pathname: string): string {
 
 /** Tách riêng để `useSearchParams` nằm trong Suspense (yêu cầu của Next khi prerender). */
 function QuerySidebar({ pathname, counts }: { pathname: string; counts: NavCounts }) {
-  const shortlisted = useSearchParams().get('shortlisted') === 'true';
+  // URL canonical dùng `shortlisted=1`; nhận cả `true` của link cũ.
+  const value = useSearchParams().get('shortlisted');
+  const shortlisted = value === '1' || value === 'true';
   return <SidebarContent pathname={pathname} counts={counts} shortlisted={shortlisted} />;
 }
 

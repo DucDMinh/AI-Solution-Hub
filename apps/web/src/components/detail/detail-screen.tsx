@@ -86,8 +86,8 @@ export function DetailScreen({ id, query }: { id: string; query: string }) {
         <aside className="flex min-w-0 flex-col gap-4 lg:self-start">
           <Card className="flex flex-col gap-3 p-4">
             <h2 className="font-bold">Hành động</h2>
-            <PickButtons id={solution.id} title={solution.title} showLabel />
-            <p className="text-xs text-ink-muted">Shortlist được lưu ngay. Lựa chọn so sánh chỉ giữ trong phiên này.</p>
+            <PickButtons id={solution.id} title={solution.title} only="compare" showLabel />
+            <p className="text-xs text-ink-muted">Lựa chọn so sánh chỉ giữ trong phiên này.</p>
           </Card>
           <EvaluationPanel key={solution.id} solution={solution} onSaved={setSaved} />
         </aside>

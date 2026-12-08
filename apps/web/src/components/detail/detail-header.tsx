@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
+import { PickButtons } from '@/components/library/pick-buttons';
 import { Badge } from '@/components/ui/badge';
 import { FEASIBILITY, parseSources, splitPipe, STATUS, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, tagOptions, useTagGroups } from '@/lib/use-tags';
@@ -37,7 +38,10 @@ export function DetailHeader({ solution, backHref }: { solution: SolutionDTO; ba
         <Badge variant={status.variant}>{status.label}</Badge>
         {solution.isArchived ? <Badge variant="danger">Thiếu khỏi Sheet</Badge> : null}
       </div>
-      <h1 className="mt-3 text-[clamp(1.75rem,1.5rem+1vw,2.5rem)] leading-tight font-bold">{solution.title}</h1>
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
+        <h1 className="min-w-0 break-words text-[clamp(1.75rem,1.5rem+1vw,2.5rem)] leading-tight font-bold">{solution.title}</h1>
+        <PickButtons id={solution.id} title={solution.title} only="shortlist" showLabel />
+      </div>
       <p className="mt-2 max-w-[68ch] text-[1.0625rem] text-ink-muted">{solution.summary}</p>
       {tags.length > 0 ? (
         <ul aria-label="Thẻ" className="mt-3 flex flex-wrap gap-2">

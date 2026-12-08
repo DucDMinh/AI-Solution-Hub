@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
-import { mockSolutions } from '@/lib/mock-adapter';
+import { mockSolutions } from '@/lib/solutions-fixture';
 import { AnalyticsScreen } from './analytics-screen';
 
 afterEach(() => {

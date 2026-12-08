@@ -2,7 +2,7 @@ import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { PicksProvider, ShortlistErrorNotice } from '@/components/layout/picks-provider';
-import { mockSolutions } from '@/lib/mock-adapter';
+import { mockSolutions } from '@/lib/solutions-fixture';
 import { LibraryScreen } from './library-screen';
 
 const url = vi.hoisted(() => ({ search: '' }));
@@ -48,6 +48,25 @@ describe('LibraryScreen', () => {
     expect(bookmark.getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(bookmark);
     expect(bookmark.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('tải đủ 150 dòng qua nhiều trang, không cắt ở 100', async () => {
+    const many = Array.from({ length: 150 }, (_, index) => ({
+      ...mockSolutions[index % mockSolutions.length],
+      id: `bulk-${index}`,
+      title: `Giải pháp ${index}`,
+    }));
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+      if (path.startsWith('/api/tags')) return json({ data: [{ tags: [{}, {}] }] });
+      if (path.includes('shortlisted=true')) return json({ data: [] });
+      if (path.includes('pageSize=1&') || path.endsWith('pageSize=1')) return json({ data: [], pagination: { total: 150 } });
+      const page = Number(/[?&]page=(\d+)/.exec(path)?.[1] ?? 1);
+      const start = (page - 1) * 100;
+      return json({ data: many.slice(start, start + 100), pagination: { total: 150, totalPages: 2 } });
+    }));
+    renderScreen();
+    expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 })).toHaveLength(150);
+    expect(screen.getByText('150 giải pháp')).toBeTruthy();
   });
 
   it('đổi view lưu localStorage', async () => {
