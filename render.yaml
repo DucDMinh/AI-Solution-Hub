@@ -1,0 +1,30 @@
+# Môi trường DEMO (dữ liệu mẫu), không phải production. Web chạy trên Vercel, database trên Supabase.
+# Giá trị `sync: false` điền trong dashboard Render khi tạo Blueprint, không ghi vào repo.
+services:
+  - type: web
+    name: ai-solutions-hub-demo-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: staging
+    autoDeployTrigger: checksPass
+    # Ghim pnpm đúng `packageManager`; --prod=false vì NODE_ENV=production sẽ bỏ devDependencies.
+    buildCommand: npx --yes pnpm@10.28.0 install --frozen-lockfile --prod=false --filter "@aih/api..."
+    startCommand: cd apps/api && node_modules/.bin/tsx src/server.ts
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.0
+      - key: NODE_ENV
+        value: production
+      # Origin của web: API từ chối mọi request ghi (kể cả đăng nhập) từ origin khác.
+      - key: APP_ORIGIN
+        value: https://ai-solution-hub-coral.vercel.app
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
