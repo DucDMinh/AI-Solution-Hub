@@ -15,6 +15,8 @@ interface DialogContextValue {
   triggerRef: React.MutableRefObject<HTMLElement | null>;
   titleId: string;
   descId: string;
+  hasDescription: boolean;
+  setHasDescription: (present: boolean) => void;
 }
 
 const DialogContext = React.createContext<DialogContextValue | null>(null);
@@ -27,6 +29,7 @@ function useDialog(): DialogContextValue {
 
 export function Dialog({ children, open, onOpenChange }: DialogProps) {
   const [internalOpen, setInternalOpen] = React.useState(false);
+  const [hasDescription, setHasDescription] = React.useState(false);
   const triggerRef = React.useRef<HTMLElement | null>(null);
   const isOpen = open ?? internalOpen;
   const titleId = React.useId();
@@ -41,13 +44,13 @@ export function Dialog({ children, open, onOpenChange }: DialogProps) {
   );
 
   return (
-    <DialogContext.Provider value={{ open: isOpen, setOpen, triggerRef, titleId, descId }}>
+    <DialogContext.Provider value={{ open: isOpen, setOpen, triggerRef, titleId, descId, hasDescription, setHasDescription }}>
       {children}
     </DialogContext.Provider>
   );
 }
 
-export function DialogTrigger({ children, className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+export function DialogTrigger({ children, className, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const { setOpen, triggerRef } = useDialog();
   const ref = React.useCallback((node: HTMLElement | null) => {
     triggerRef.current = node;
@@ -58,7 +61,10 @@ export function DialogTrigger({ children, className, ...props }: React.ButtonHTM
       ref={ref}
       type="button"
       className={cn('min-h-[44px] min-w-[44px] inline-flex items-center justify-center', className)}
-      onClick={() => setOpen(true)}
+      onClick={(event) => {
+        onClick?.(event);
+        if (!event.defaultPrevented) setOpen(true);
+      }}
       {...props}
     >
       {children}
@@ -67,7 +73,7 @@ export function DialogTrigger({ children, className, ...props }: React.ButtonHTM
 }
 
 export function DialogContent({ children, className, ...props }: React.DialogHTMLAttributes<HTMLDialogElement>) {
-  const { open, setOpen, triggerRef, titleId, descId } = useDialog();
+  const { open, setOpen, triggerRef, titleId, descId, hasDescription } = useDialog();
   const dialogRef = React.useRef<HTMLDialogElement | null>(null);
 
   React.useEffect(() => {
@@ -135,10 +141,9 @@ export function DialogContent({ children, className, ...props }: React.DialogHTM
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      aria-describedby={descId}
+      aria-describedby={hasDescription ? descId : undefined}
       className={cn(
-        'fixed inset-0 z-[var(--z-scrim)] flex items-center justify-center',
-        'bg-black/40 backdrop-blur-sm p-4',
+        'fixed inset-0 z-[var(--z-scrim)] flex items-center justify-center p-4',
         className,
       )}
       {...props}
@@ -160,7 +165,11 @@ export function DialogTitle({ className, tabIndex = -1, ...props }: React.HTMLAt
 }
 
 export function DialogDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  const { descId } = useDialog();
+  const { descId, setHasDescription } = useDialog();
+  React.useEffect(() => {
+    setHasDescription(true);
+    return () => setHasDescription(false);
+  }, [setHasDescription]);
   return <p id={descId} className={cn('text-sm text-muted-foreground', className)} {...props} />;
 }
 
@@ -168,13 +177,16 @@ export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLD
   return <div className={cn('flex justify-end gap-2', className)} {...props} />;
 }
 
-export function DialogClose({ children, className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+export function DialogClose({ children, className, onClick, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const { setOpen } = useDialog();
   return (
     <button
       type="button"
       className={cn('min-h-[44px] min-w-[44px] inline-flex items-center justify-center', className)}
-      onClick={() => setOpen(false)}
+      onClick={(event) => {
+        onClick?.(event);
+        if (!event.defaultPrevented) setOpen(false);
+      }}
       {...props}
     >
       {children}

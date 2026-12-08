@@ -28,6 +28,15 @@ describe('Switch — controlled / uncontrolled', () => {
     expect(input.checked).toBe(false);
   });
 
+  it('controlled true→false: onCheckedChange nhận false khi click', () => {
+    const changeCalls: boolean[] = [];
+    render(<Switch checked={true} onCheckedChange={(v) => changeCalls.push(v)} />);
+    const input = screen.getByRole('switch') as HTMLInputElement;
+
+    fireEvent.click(input);
+    expect(changeCalls).toEqual([false]);
+  });
+
   it('controlled: onCheckedChange receives new value on toggle', () => {
     const changeCalls: boolean[] = [];
     render(<Switch checked={false} onCheckedChange={(v) => changeCalls.push(v)} />);

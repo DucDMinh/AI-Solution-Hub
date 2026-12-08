@@ -193,4 +193,71 @@ describe('Dialog — keyboard / focus / a11y', () => {
     const description = screen.getByText('Mô tả bổ sung');
     expect(dialog.getAttribute('aria-describedby')).toBe(description.id);
   });
+
+  it('không có DialogDescription → dialog không gắn aria-describedby trỏ tới id không tồn tại', () => {
+    render(
+      <Dialog>
+        <DialogTrigger>Mở</DialogTrigger>
+        <DialogContent>
+          <DialogTitle>Tiêu đề</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    fireEvent.click(screen.getByText('Mở'));
+    const dialog = screen.getByRole('dialog') as HTMLDialogElement;
+    expect(dialog.getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it('consumer onClick trên DialogTrigger được gọi và dialog vẫn mở', () => {
+    const onTriggerClick = vi.fn();
+    render(
+      <Dialog>
+        <DialogTrigger onClick={onTriggerClick}>Mở</DialogTrigger>
+        <DialogContent>
+          <DialogTitle>Tiêu đề</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    fireEvent.click(screen.getByText('Mở'));
+    expect(onTriggerClick).toHaveBeenCalledTimes(1);
+    expect((screen.getByRole('dialog') as HTMLDialogElement).open).toBe(true);
+  });
+
+  it('consumer onClick preventDefault trên DialogTrigger → dialog không mở', () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog onOpenChange={onOpenChange}>
+        <DialogTrigger onClick={(e) => e.preventDefault()}>Mở</DialogTrigger>
+        <DialogContent>
+          <DialogTitle>Tiêu đề</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    fireEvent.click(screen.getByText('Mở'));
+    expect(onOpenChange).not.toHaveBeenCalledWith(true);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('consumer onClick trên DialogClose được gọi và dialog vẫn đóng', () => {
+    const onCloseClick = vi.fn();
+    render(
+      <Dialog>
+        <DialogTrigger>Mở</DialogTrigger>
+        <DialogContent>
+          <DialogTitle>Tiêu đề</DialogTitle>
+          <DialogClose onClick={onCloseClick}>Đóng</DialogClose>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    fireEvent.click(screen.getByText('Mở'));
+    expect((screen.getByRole('dialog') as HTMLDialogElement).open).toBe(true);
+
+    fireEvent.click(screen.getByText('Đóng'));
+    expect(onCloseClick).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
 });
