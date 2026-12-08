@@ -16,7 +16,7 @@ export default tseslint.config(
       "apps/web/next-env.d.ts",
       "pnpm-lock.yaml",
       "*.lock",
-      // Công cụ/template pre-existing (không thuộc task layer-0/task-01) — không quét để tránh noise lỗi cũ
+      // Công cụ/template pre-existing — không quét để tránh noise lỗi cũ
       ".claude/**",
       ".opencode/**",
       "scripts/**",

@@ -1,25 +1,40 @@
+import { readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import autoload from '@fastify/autoload';
 import type { FastifyInstance } from 'fastify';
 
 const here = dirname(fileURLToPath(import.meta.url));
+const ROUTE_FILE = /^routes\.(ts|js)$/;
 
-function isProductionEnv(): boolean {
-  return process.env.NODE_ENV === 'production';
+async function countRouteFiles(dir: string): Promise<number> {
+  let total = 0;
+  const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  for (const entry of entries) {
+    if (entry.isDirectory()) {
+      total += await countRouteFiles(join(dir, entry.name));
+    } else if (ROUTE_FILE.test(entry.name)) {
+      total += 1;
+    }
+  }
+  return total;
 }
 
-// Môi trường dev/test (tsx/vitest) chỉ có file nguồn `.ts`; môi trường production
-// build (dist) chỉ có artifact `.js`. Mỗi môi trường nạp đúng 1 loại artifact, nên
-// không bao giờ double-registration cùng 1 route cho dù cả hai cùng tồn tại (mixed).
-const TARGET_SUFFIX = isProductionEnv() ? 'routes.js' : 'routes.ts';
-
 export async function registerAutoload(app: FastifyInstance, dir?: string): Promise<void> {
+  // Production runtime là tsx chạy source `.ts` (xem apps/api/package.json `start`),
+  // dev/test cũng vậy; artifact `.js` (nếu build) dùng cùng cơ chế. Chấp nhận cả hai
+  // suffix để không phụ thuộc NODE_ENV, nhưng fail-fast khi 0 module: autoload của
+  // Fastify không throw với thư mục rỗng nên thiếu routes sẽ là silent failure.
+  const modulesDir = dir ?? join(here, '..', 'modules');
+  const routeCount = await countRouteFiles(modulesDir);
+  if (routeCount === 0) {
+    throw new Error(`Không tìm thấy module route nào trong ${modulesDir} (mong đợi routes.ts/routes.js).`);
+  }
   await app.register(autoload, {
-    dir: dir ?? join(here, '..', 'modules'),
+    dir: modulesDir,
     matchFilter: (path: string) => {
       const base = path.replace(/\\/g, '/').split('/').pop() ?? '';
-      return base === TARGET_SUFFIX;
+      return ROUTE_FILE.test(base);
     },
     dirNameRoutePrefix: false,
   });

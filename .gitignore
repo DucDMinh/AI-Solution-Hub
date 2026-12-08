@@ -12,6 +12,7 @@ playwright-report/
 test-results/
 
 # Runtime and logs
+*.tsbuildinfo
 *.log
 *.pid
 *.tmp
