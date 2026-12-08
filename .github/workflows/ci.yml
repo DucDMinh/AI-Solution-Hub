@@ -12,10 +12,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Phiên bản pnpm lấy từ `packageManager` trong package.json.
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 10
 
       - name: Setup Node
         uses: actions/setup-node@v4
