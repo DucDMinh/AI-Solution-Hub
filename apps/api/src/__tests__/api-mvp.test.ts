@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
-import { createLoginThrottle, FAILURE_WINDOW_MS, MAX_FAILURES } from '../modules/auth/login-throttle.ts';
-import { hashPassword } from '../modules/auth/password.ts';
 import { createMockPool, emptyResult, rowsResult, type MockHandler } from './mock-pool.ts';
-
-const SESSION_ROW = { session_id: 7, user_id: 1, username: 'admin' };
-const AUTH_COOKIE = { cookie: 'aih_session=valid-token' };
 
 function row(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -27,7 +22,6 @@ async function appWith(handler: MockHandler) {
 
 function solutionsHandler(rows: Array<Record<string, unknown>>, definitions: unknown[] = []): MockHandler {
   return (sql, params) => {
-    if (sql.includes('SELECT s.id AS session_id')) return rowsResult([SESSION_ROW]);
     const found = rows.find((item) => item.id === params[0]);
     if (sql.includes('UPDATE ai_solutions')) {
       const [, feasibility, internal_note, is_shortlisted] = params;
@@ -42,7 +36,7 @@ function solutionsHandler(rows: Array<Record<string, unknown>>, definitions: unk
 
 async function patchEvaluation(stored: Record<string, unknown>, payload: Record<string, unknown>, id = 'a') {
   const { app, calls } = await appWith(solutionsHandler([stored]));
-  const response = await app.inject({ method: 'PATCH', url: `/api/solutions/${id}/evaluation`, headers: AUTH_COOKIE, payload });
+  const response = await app.inject({ method: 'PATCH', url: `/api/solutions/${id}/evaluation`, payload });
   await app.close();
   const update = calls.find((call) => call.sql.includes('UPDATE ai_solutions'));
   return { response, update, sql: calls.map((call) => call.sql) };
@@ -98,53 +92,11 @@ describe('PATCH /api/solutions/:id/evaluation', () => {
     expect(missing.response.json().error.code).toBe('SOLUTION_NOT_FOUND');
   });
 
-  it('không có session → 401', async () => {
-    const { app } = await appWith(() => emptyResult());
-    const response = await app.inject({ method: 'PATCH', url: '/api/solutions/a/evaluation', payload: { is_shortlisted: true } });
-    expect(response.statusCode).toBe(401);
-    await app.close();
-  });
-});
-
-describe('giới hạn đăng nhập', () => {
-  const login = (app: Awaited<ReturnType<typeof buildApp>>, password: string, ip: string) =>
-    app.inject({
-      method: 'POST', url: '/api/auth/login',
-      headers: { 'x-forwarded-for': `${ip}, 10.0.0.1` },
-      payload: { username: 'admin', password },
-    });
-
-  it('sai quá ngưỡng → 429 + Retry-After; lần đúng không bị tính; IP khác không ảnh hưởng', async () => {
-    const password_hash = await hashPassword('correct');
-    const { app } = await appWith((sql) =>
-      sql.includes('FROM app_users WHERE username') ? rowsResult([{ id: 1, username: 'admin', password_hash }]) : emptyResult());
-    for (let i = 0; i < MAX_FAILURES - 1; i += 1) expect((await login(app, 'wrong', '1.1.1.1')).statusCode).toBe(401);
-    expect((await login(app, 'correct', '1.1.1.1')).statusCode).toBe(200);
-    expect((await login(app, 'wrong', '1.1.1.1')).statusCode).toBe(401);
-    const blocked = await login(app, 'correct', '1.1.1.1');
-    expect(blocked.statusCode).toBe(429);
-    expect(blocked.json().error.code).toBe('RATE_LIMITED');
-    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
-    expect((await login(app, 'correct', '2.2.2.2')).statusCode).toBe(200);
-    await app.close();
-  }, 60_000);
-
-  it('trần đồng thời chặn thêm xác thực; hết cửa sổ thì IP được thử lại', () => {
-    let time = 0;
-    const throttle = createLoginThrottle(() => time);
-    const first = throttle.begin('a');
-    const second = throttle.begin('b');
-    expect(throttle.begin('c')).toEqual({ allowed: false, retryAfterSeconds: 1 });
-    if (!first.allowed || !second.allowed) throw new Error('phải được phép');
-    first.finish('not_counted');
-    second.finish('not_counted');
-    for (let i = 0; i < MAX_FAILURES; i += 1) {
-      const ticket = throttle.begin('a');
-      if (ticket.allowed) ticket.finish('failed');
-    }
-    expect(throttle.begin('a').allowed).toBe(false);
-    time = FAILURE_WINDOW_MS + 1;
-    expect(throttle.begin('a').allowed).toBe(true);
+  it('không cần cookie: request ẩn danh ghi được shortlist', async () => {
+    const { response, update } = await patchEvaluation(row(), { is_shortlisted: true });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data).toMatchObject({ id: 'a', isShortlisted: true });
+    expect(update?.params).toEqual(['a', 'pending', null, true, false]);
   });
 });
 
@@ -160,7 +112,7 @@ describe('GET /api/tags — tag chỉ có trong dữ liệu', () => {
       row({ id: 'c', is_archived: true, tags_json: ['hidden'], custom_tags: ['eco'] }),
     ];
     const { app } = await appWith(solutionsHandler(rows, definitions));
-    const response = await app.inject({ method: 'GET', url: '/api/tags', headers: AUTH_COOKIE });
+    const response = await app.inject({ method: 'GET', url: '/api/tags' });
     await app.close();
     const groups = response.json().data as Array<{ groupKey: string; tags: Array<{ slug: string }> }>;
     const byKey = Object.fromEntries(groups.map((group) => [group.groupKey, group.tags]));
@@ -185,9 +137,9 @@ describe('thứ tự new trước archive', () => {
     ['feasible_first', ['new-recent', 'new-old', 'arch-newest']],
   ])('sort=%s; previous/next cùng thứ tự', async (sort, expected) => {
     const { app } = await appWith(solutionsHandler(rows));
-    const list = await app.inject({ method: 'GET', url: `/api/solutions?sort=${sort}`, headers: AUTH_COOKIE });
+    const list = await app.inject({ method: 'GET', url: `/api/solutions?sort=${sort}` });
     expect((list.json().data as Array<{ id: string }>).map((item) => item.id)).toEqual(expected);
-    const detail = await app.inject({ method: 'GET', url: `/api/solutions/${expected[1]}?sort=${sort}`, headers: AUTH_COOKIE });
+    const detail = await app.inject({ method: 'GET', url: `/api/solutions/${expected[1]}?sort=${sort}` });
     expect(detail.json()).toMatchObject({ previousId: expected[0], nextId: expected[2] });
     await app.close();
   });

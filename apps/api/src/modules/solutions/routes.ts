@@ -3,7 +3,6 @@ import type { Pool } from 'pg';
 import { EvaluationPatchSchema } from '@aih/contracts';
 import { ApiError, ok } from '../../plugins/errors.ts';
 import { updateEvaluation } from './evaluation.ts';
-import { requireAuth } from '../auth/service.ts';
 import { filterAndSortSolutions, paginate, parseListQuery, stringList, type RawSolutionRow } from './list-query.ts';
 import { serializeSolution, type SolutionRowForSerialize } from './serialize.ts';
 import { navigation } from './detail.ts';
@@ -35,7 +34,6 @@ async function tagLabels(pool: Pool): Promise<Map<string, string[]>> {
 
 const routes: FastifyPluginAsync = async (app) => {
   app.get('/api/solutions', async (request) => {
-    await requireAuth(request);
     const query = parseListQuery(request.query);
     const pool = (app as typeof app & { pool: Pool }).pool;
     const [rows, labels] = await Promise.all([allSolutionRows(pool), tagLabels(pool)]);
@@ -53,7 +51,6 @@ const routes: FastifyPluginAsync = async (app) => {
   });
 
   app.get<{ Params: { id: string } }>('/api/solutions/:id', async (request) => {
-    await requireAuth(request);
     const query = parseListQuery(request.query);
     const pool = (app as typeof app & { pool: Pool }).pool;
     // Archived vẫn trả detail để deep-link / read / evaluation / Compare (API_SPEC §5).
@@ -73,7 +70,6 @@ const routes: FastifyPluginAsync = async (app) => {
   });
 
   app.patch<{ Params: { id: string } }>('/api/solutions/:id/evaluation', async (request) => {
-    await requireAuth(request);
     const patch = EvaluationPatchSchema.parse(request.body);
     const pool = (app as typeof app & { pool: Pool }).pool;
     const row = await updateEvaluation(pool, request.params.id, patch);
