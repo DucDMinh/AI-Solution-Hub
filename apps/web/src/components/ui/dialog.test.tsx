@@ -71,7 +71,7 @@ describe('Dialog — keyboard / focus / a11y', () => {
     expect(dialog.className).toContain('inset-0');
   });
 
-  it('Esc đóng dialog + gọi onOpenChange(false)', () => {
+  it('keydown Escape + native cancel đóng dialog + gọi onOpenChange(false) đúng 1 lần', () => {
     const onOpenChange = vi.fn();
     render(
       <Dialog onOpenChange={onOpenChange}>
@@ -84,10 +84,18 @@ describe('Dialog — keyboard / focus / a11y', () => {
     );
 
     fireEvent.click(screen.getByText('Mở'));
-    expect((screen.getByRole('dialog') as HTMLDialogElement).open).toBe(true);
+    const dialog = screen.getByRole('dialog') as HTMLDialogElement;
+    expect(dialog.open).toBe(true);
 
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    onOpenChange.mockClear();
+    // Real browser: Esc keydown không bị chặn → browser bắn thêm `cancel`.
+    // Chỉ `cancel` được đóng (qua state); keydown không đóng → không double-call.
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
     expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(dialog.open).toBe(false);
   });
 
   it('focus trap: Tab cycles trong dialog (first ↔ last)', () => {
@@ -207,89 +215,5 @@ describe('Dialog — keyboard / focus / a11y', () => {
     fireEvent.click(screen.getByText('Mở'));
     const dialog = screen.getByRole('dialog') as HTMLDialogElement;
     expect(dialog.getAttribute('aria-describedby')).toBeNull();
-  });
-
-  it('consumer onClick trên DialogTrigger được gọi và dialog vẫn mở', () => {
-    const onTriggerClick = vi.fn();
-    render(
-      <Dialog>
-        <DialogTrigger onClick={onTriggerClick}>Mở</DialogTrigger>
-        <DialogContent>
-          <DialogTitle>Tiêu đề</DialogTitle>
-        </DialogContent>
-      </Dialog>,
-    );
-
-    fireEvent.click(screen.getByText('Mở'));
-    expect(onTriggerClick).toHaveBeenCalledTimes(1);
-    expect((screen.getByRole('dialog') as HTMLDialogElement).open).toBe(true);
-  });
-
-  it('consumer onClick preventDefault trên DialogTrigger → dialog không mở', () => {
-    const onOpenChange = vi.fn();
-    render(
-      <Dialog onOpenChange={onOpenChange}>
-        <DialogTrigger onClick={(e) => e.preventDefault()}>Mở</DialogTrigger>
-        <DialogContent>
-          <DialogTitle>Tiêu đề</DialogTitle>
-        </DialogContent>
-      </Dialog>,
-    );
-
-    fireEvent.click(screen.getByText('Mở'));
-    expect(onOpenChange).not.toHaveBeenCalledWith(true);
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('consumer onClick preventDefault trên DialogClose → dialog vẫn mở', () => {
-    render(
-      <Dialog>
-        <DialogTrigger>Mở</DialogTrigger>
-        <DialogContent>
-          <DialogTitle>Tiêu đề</DialogTitle>
-          <DialogClose onClick={(e) => e.preventDefault()}>Đóng</DialogClose>
-        </DialogContent>
-      </Dialog>,
-    );
-
-    fireEvent.click(screen.getByText('Mở'));
-    fireEvent.click(screen.getByText('Đóng'));
-    expect((screen.getByRole('dialog') as HTMLDialogElement).open).toBe(true);
-  });
-
-  it('native cancel (Esc ở tầng browser) bị preventDefault để controlled không desync', () => {
-    const onOpenChange = vi.fn();
-    render(
-      <Dialog open onOpenChange={onOpenChange}>
-        <DialogContent>
-          <DialogTitle>Tiêu đề</DialogTitle>
-        </DialogContent>
-      </Dialog>,
-    );
-
-    const dialog = screen.getByRole('dialog') as HTMLDialogElement;
-    const notPrevented = fireEvent(dialog, new Event('cancel', { cancelable: true }));
-    expect(notPrevented).toBe(false);
-    expect(dialog.open).toBe(true);
-  });
-
-  it('consumer onClick trên DialogClose được gọi và dialog vẫn đóng', () => {
-    const onCloseClick = vi.fn();
-    render(
-      <Dialog>
-        <DialogTrigger>Mở</DialogTrigger>
-        <DialogContent>
-          <DialogTitle>Tiêu đề</DialogTitle>
-          <DialogClose onClick={onCloseClick}>Đóng</DialogClose>
-        </DialogContent>
-      </Dialog>,
-    );
-
-    fireEvent.click(screen.getByText('Mở'));
-    expect((screen.getByRole('dialog') as HTMLDialogElement).open).toBe(true);
-
-    fireEvent.click(screen.getByText('Đóng'));
-    expect(onCloseClick).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

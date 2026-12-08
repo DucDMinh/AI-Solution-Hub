@@ -27,6 +27,99 @@ function useDialog(): DialogContextValue {
   return context;
 }
 
+const FOCUSABLE =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Đồng bộ native <dialog> theo state `open`. `resync` đổi khi browser tự đóng dialog. */
+function useNativeDialogSync(open: boolean, dialogRef: React.RefObject<HTMLDialogElement | null>, resync: number) {
+  React.useEffect(() => {
+    const el = dialogRef.current;
+    if (!el) return;
+    if (open && !el.open) el.showModal();
+    else if (!open && el.open) el.close();
+  }, [open, dialogRef, resync]);
+}
+
+/** Focus title khi mở; trả focus về trigger chỉ khi chuyển true → false (không phải lúc mount đóng). */
+function useDialogFocus(open: boolean, dialogRef: React.RefObject<HTMLDialogElement | null>, resync: number) {
+  const { triggerRef, titleId } = useDialog();
+  const wasOpenRef = React.useRef(open);
+  React.useEffect(() => {
+    const wasOpen = wasOpenRef.current;
+    wasOpenRef.current = open;
+    if (open) {
+      dialogRef.current?.querySelector<HTMLElement>(`[id="${titleId}"]`)?.focus({ preventScroll: true });
+    } else if (wasOpen) {
+      triggerRef.current?.focus({ preventScroll: true });
+    }
+  }, [open, titleId, dialogRef, triggerRef, resync]);
+}
+
+/** Tab / Shift+Tab xoay vòng first ↔ last trong dialog, kể cả khi focus đang ở title. */
+function useFocusTrap(open: boolean, dialogRef: React.RefObject<HTMLDialogElement | null>) {
+  React.useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const active = document.activeElement;
+      if (event.key !== 'Tab' || !active) return;
+      // Đọc lại mỗi lần bấm: nội dung dialog có thể đổi sau khi mở.
+      const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+      const direction = event.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+      if (items.some((item) => item !== active && active.compareDocumentPosition(item) & direction)) return;
+      event.preventDefault();
+      items.at(event.shiftKey ? -1 : 0)?.focus({ preventScroll: true });
+    };
+
+    dialog.addEventListener('keydown', handleKeyDown);
+    return () => dialog.removeEventListener('keydown', handleKeyDown);
+  }, [open, dialogRef]);
+}
+
+type DismissHandlers = Pick<React.DialogHTMLAttributes<HTMLDialogElement>, 'onCancel' | 'onClose' | 'onSubmitCapture'>;
+
+/**
+ * Yêu cầu đóng đến từ native <dialog>. Browser có thể tự đóng dù `cancel` đã bị chặn
+ * (Chrome: Esc lần hai không kèm thao tác người dùng) hoặc đóng qua form method="dialog",
+ * nên state phải được đồng bộ lại ở `close`.
+ */
+function useNativeDismiss(consumer: DismissHandlers) {
+  const { open, setOpen } = useDialog();
+  const vetoedRef = React.useRef(false);
+  const [resync, setResync] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!open) vetoedRef.current = false;
+  }, [open]);
+
+  const handlers: DismissHandlers = {
+    onCancel: (event) => {
+      // `cancel` của phần tử con (vd input file) nổi lên đây: không phải yêu cầu đóng dialog.
+      if (event.target !== event.currentTarget) return;
+      // Gọi consumer trước để họ veto bằng event.preventDefault() nếu muốn giữ dialog.
+      consumer.onCancel?.(event);
+      vetoedRef.current = event.defaultPrevented;
+      // Ngăn browser tự đóng: mọi thay đổi open phải đi qua state.
+      event.preventDefault();
+      if (!vetoedRef.current) setOpen(false);
+    },
+    onSubmitCapture: (event) => {
+      vetoedRef.current = false; // submit form method="dialog" là yêu cầu đóng chủ động
+      consumer.onSubmitCapture?.(event);
+    },
+    onClose: (event) => {
+      if (event.target !== event.currentTarget) return;
+      consumer.onClose?.(event);
+      // state đã đóng (close() do mình gọi) hoặc dialog đã mở lại: không còn gì để đồng bộ
+      if (!open || event.currentTarget.open) return;
+      if (!vetoedRef.current) setOpen(false);
+      setResync((count) => count + 1); // state vẫn mở → effect sync mở lại dialog
+    },
+  };
+  return { resync, handlers };
+}
+
 export function Dialog({ children, open, onOpenChange }: DialogProps) {
   const [internalOpen, setInternalOpen] = React.useState(false);
   const [hasDescription, setHasDescription] = React.useState(false);
@@ -72,68 +165,16 @@ export function DialogTrigger({ children, className, onClick, ...props }: React.
   );
 }
 
-export function DialogContent({ children, className, onCancel, ...props }: React.DialogHTMLAttributes<HTMLDialogElement>) {
-  const { open, setOpen, triggerRef, titleId, descId, hasDescription } = useDialog();
+export function DialogContent({ children, className, onCancel, onClose, onSubmitCapture, ...props }: React.DialogHTMLAttributes<HTMLDialogElement>) {
+  const { open, titleId, descId, hasDescription } = useDialog();
   const dialogRef = React.useRef<HTMLDialogElement | null>(null);
+  const { resync, handlers } = useNativeDismiss({ onCancel, onClose, onSubmitCapture });
 
-  React.useEffect(() => {
-    const el = dialogRef.current;
-    if (!el) return;
-    if (open && !el.open) {
-      el.showModal();
-    } else if (!open && el.open) {
-      el.close();
-    }
-  }, [open, dialogRef]);
-
-  // Focus title when dialog opens
-  React.useEffect(() => {
-    if (!open || !dialogRef.current) return;
-    const title = dialogRef.current.querySelector<HTMLElement>(`#${titleId}`);
-    title?.focus({ preventScroll: true });
-  }, [open, titleId, dialogRef]);
-
-  // Restore focus to trigger when dialog closes
-  React.useEffect(() => {
-    if (open || !triggerRef.current) return;
-    triggerRef.current.focus?.({ preventScroll: true });
-  }, [open, triggerRef]);
-
-  // Focus trap + Esc
-  React.useEffect(() => {
-    if (!open || !dialogRef.current) return;
-    const dialog = dialogRef.current;
-
-    const focusable = dialog.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    );
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        return;
-      }
-      if (e.key !== 'Tab') return;
-      if (e.shiftKey) {
-        if (!first) return;
-        if (document.activeElement === first || document.activeElement === dialog) {
-          e.preventDefault();
-          last?.focus?.({ preventScroll: true });
-        }
-      } else {
-        if (!last) return;
-        if (document.activeElement === last) {
-          e.preventDefault();
-          first?.focus?.({ preventScroll: true });
-        }
-      }
-    };
-
-    dialog.addEventListener('keydown', handleKeyDown);
-    return () => dialog.removeEventListener('keydown', handleKeyDown);
-  }, [open, dialogRef, setOpen]);
+  // Thứ tự bắt buộc: showModal()/close() phải chạy TRƯỚC khi chuyển focus
+  // (dialog đóng thì title không focus được; modal còn mở thì trigger đang inert).
+  useNativeDialogSync(open, dialogRef, resync);
+  useDialogFocus(open, dialogRef, resync);
+  useFocusTrap(open, dialogRef);
 
   return (
     <dialog
@@ -142,14 +183,10 @@ export function DialogContent({ children, className, onCancel, ...props }: React
       aria-modal="true"
       aria-labelledby={titleId}
       aria-describedby={hasDescription ? descId : undefined}
-      onCancel={(event) => {
-        // Ngăn browser tự đóng dialog khi Esc: mọi thay đổi open phải đi qua state,
-        // nếu không controlled parent giữ open=true sẽ desync với dialog đã đóng.
-        event.preventDefault();
-        onCancel?.(event);
-      }}
+      {...handlers}
       className={cn(
-        'fixed inset-0 z-[var(--z-scrim)] flex items-center justify-center p-4',
+        // `hidden open:flex`: không đè display:none của dialog đóng. Phần còn lại bỏ box mặc định của browser.
+        'fixed inset-0 z-[var(--z-scrim)] hidden h-full max-h-none w-full max-w-none items-center justify-center bg-transparent p-4 open:flex',
         className,
       )}
       {...props}
@@ -171,7 +208,7 @@ export function DialogTitle({ className, tabIndex = -1, ...props }: React.HTMLAt
 }
 
 export function DialogDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  const { descId, setHasDescription } = useDialog();
+  const { setHasDescription, descId } = useDialog();
   React.useEffect(() => {
     setHasDescription(true);
     return () => setHasDescription(false);
