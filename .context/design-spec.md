@@ -58,7 +58,7 @@
 | Nav nhóm 2 "Vận hành" | Phân tích (`ChartColumn`), Nhật ký đồng bộ (`RefreshCw`), Quản lý thẻ (`Tag`), Thông báo (`Bell`), Kiểm tra nguồn (`Link2`), Sao lưu & khôi phục (`Database`) |
 | Nav item | cao 44px, radius 9px, icon 20px + label 14px; active: bg `--brand-soft`, ink `--brand`, weight 600, `aria-current="page"`; hover: bg `--surface-sage` |
 | Nav count | pill nhỏ bên phải cho Shortlist / So sánh / Portfolio khi > 0; `aria-label` đầy đủ ở link |
-| Sidefoot | note "Google Sheets là nguồn dữ liệu mẫu" có icon `Sheet`; link "Danh mục màn hình" (`CircleHelp`) |
+| Sidefoot | Đã bỏ (CR-006): sidebar kết thúc sau nav, không có khối chân |
 | Topbar crumb | "Không gian làm việc" (muted) › tên screen hiện tại (600) |
 | Topbar actions | sync summary (dot trạng thái + text + "mới" + giờ) |
 
