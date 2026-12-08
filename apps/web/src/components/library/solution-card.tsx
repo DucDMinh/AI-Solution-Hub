@@ -45,8 +45,9 @@ export function SolutionCard({ solution, view, query, domains }: SolutionCardPro
           </ul>
         ) : null}
         <div className="mt-auto flex flex-col gap-1 text-xs text-ink-muted">
-          <p className="flex items-center gap-2">
-            <MapPin aria-hidden="true" className="size-4 shrink-0" /> {solution.location}
+          <p className="flex items-start gap-2">
+            <MapPin aria-hidden="true" className="size-4 shrink-0" />
+            <span className="min-w-0 whitespace-pre-wrap break-words">{solution.location}</span>
           </p>
           {solution.hardware ? (
             <p className="flex items-center gap-2">

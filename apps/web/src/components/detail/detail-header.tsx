@@ -24,7 +24,7 @@ export function DetailHeader({ solution, backHref }: { solution: SolutionDTO; ba
     ['Lĩnh vực', labelFor(tagOptions(groups, 'domain'), solution.domain)],
     ['Công nghệ', TECH_LABEL[solution.techType]],
     ['Địa điểm', solution.location],
-    ['Năm triển khai', solution.deployYear ? String(solution.deployYear) : 'Chưa có'],
+    ['Năm triển khai', solution.deployYear || 'Chưa có'],
     ['Ngày cập nhật', formatDate(solution.updatedAt)],
     ['Nguồn', parseSources(solution.sources)[0]?.name ?? 'Chưa có'],
   ];
@@ -52,7 +52,7 @@ export function DetailHeader({ solution, backHref }: { solution: SolutionDTO; ba
         {meta.map(([label, value]) => (
           <div key={label} className="min-w-0 rounded-[var(--radius-lg)] border border-line bg-surface p-3">
             <dt className="text-xs text-ink-muted">{label}</dt>
-            <dd className="mt-1 text-sm font-semibold break-words">{value}</dd>
+            <dd className="mt-1 whitespace-pre-wrap text-sm font-semibold break-words">{value}</dd>
           </div>
         ))}
       </dl>

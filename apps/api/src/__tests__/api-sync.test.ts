@@ -8,11 +8,11 @@ import { createMockPool, emptyResult, rowsResult } from './mock-pool.ts';
 
 const HEADER = [...SHEET_COLUMNS];
 
-function sheetRow(id: string, title = 'T'): string[] {
+function sheetRow(id: string, title = 'T', fields: { deployYear?: string; metrics?: string } = {}): string[] {
   const values: Record<string, string> = {
     id, title, domain: 'Nông nghiệp', techType: 'software', status: 'archive', addedDate: '2026-12-01',
     location: 'Huế', summary: 'S', software: 'AI', reason: 'R', impact: 'I', operationDetails: 'O',
-    updatedAt: '2026-12-01 09:30',
+    updatedAt: '2026-12-01 09:30', ...fields,
   };
   return SHEET_COLUMNS.map((column) => values[column] ?? '');
 }
@@ -57,6 +57,22 @@ async function sync(options: Options) {
 }
 
 describe('POST /api/sync', () => {
+  it('ghi deployYear nguyên văn và thay cả hai dạng metrics khi cập nhật', async () => {
+    const deployYear = '  2023 - nay  ';
+    const metrics = '  5 ms  |  | 10 ms ';
+    const { response, calls } = await sync({
+      rows: [HEADER, sheetRow('old', 'T', { deployYear, metrics }), sheetRow('back')],
+    });
+    expect(response.json().data).toMatchObject({ status: 'success' });
+    const upserts = calls.filter((call) => call.sql.startsWith('INSERT INTO ai_solutions'));
+    expect(upserts).toHaveLength(2);
+    expect(upserts[0]?.sql).toContain('metrics_raw = EXCLUDED.metrics_raw, metrics_json = EXCLUDED.metrics_json');
+    expect(upserts[0]?.params?.[6]).toBe(deployYear);
+    expect(upserts[0]?.params?.slice(13, 15)).toEqual([metrics, '["5 ms","10 ms"]']);
+    expect(upserts[1]?.params?.[6]).toBeNull();
+    expect(upserts[1]?.params?.slice(13, 15)).toEqual(['', '[]']);
+  });
+
   it('UPSERT, đếm new/updated/restored, archive phần còn lại trong một transaction', async () => {
     const { response, calls, sql, archived } = await sync({
       rows: [HEADER, sheetRow('old'), sheetRow('back'), sheetRow('fresh'), sheetRow('bad', '')],

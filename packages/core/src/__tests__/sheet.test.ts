@@ -41,7 +41,7 @@ describe('parseSheetRows', () => {
     const parsed = parseSheetRows(
       [
         sheetRow({ techType: 'hybrid' }),
-        [],
+        [' ', '\t', ''],
         sheetRow({ id: 'ok' }),
         sheetRow({ id: 'ok' }),
         sheetRow({ id: 'c', domain: '***' }),
@@ -55,6 +55,37 @@ describe('parseSheetRows', () => {
     expect(parsed.totalRows).toBe(7);
     expect(parsed.rowErrors.map((error) => error.row)).toEqual([2, 5, 6, 7, 8, 9]);
     expect(parsed.rowErrors[0]?.reason).toBe('thiếu hardware');
+  });
+
+  it.each(['2025', '2023-2025', '  2024 - nay  ', 'Q3/2024', '', '  '])(
+    'giữ nguyên giá trị hiển thị của deployYear %j và các ô mô tả',
+    (deployYear) => {
+      const description = {
+        title: `  ${'t'.repeat(260)}  `,
+        location: `  ${'l'.repeat(260)}  `,
+        summary: '  S  ',
+        hardware: '  H  ',
+        software: '  AI ',
+        reason: ' R ',
+        impact: ' I ',
+        operationDetails: ' O ',
+      };
+      const metricsRaw = '  5 ms  |  |\t10 ms ';
+      const parsed = parseSheetRows(
+        [sheetRow({ ...description, deployYear, metrics: metricsRaw, id: ' a ', techType: ' hybrid ' })],
+        DEFINITIONS,
+      );
+      expect(parsed.rowErrors).toEqual([]);
+      expect(parsed.solutions[0]).toMatchObject({
+        ...description, id: 'a', techType: 'hybrid', deployYear: deployYear || null,
+        metricsRaw, metrics: ['5 ms', '10 ms'],
+      });
+    },
+  );
+
+  it('vẫn ghi nhận lỗi với mô tả bắt buộc chỉ có khoảng trắng', () => {
+    const parsed = parseSheetRows([sheetRow({ title: ' \t ' })], DEFINITIONS);
+    expect(parsed.rowErrors).toEqual([{ row: 2, reason: 'thiếu title' }]);
   });
 
   it('file mẫu khớp 23 cột và hai dòng ví dụ hợp lệ', () => {

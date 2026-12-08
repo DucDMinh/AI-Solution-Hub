@@ -1,5 +1,5 @@
 ---
-spec_version: 2.0.0
+spec_version: 3.0.0
 updated_at: 2026-12-08
 ---
 
@@ -63,7 +63,11 @@ Nguồn là spreadsheet `AI Solutions Hub - Database`, tab `Solutions`, range `A
 
 ### R-09 — Schema nguồn 23 trường A–W
 Mapping và validation bắt buộc gồm: A `id` (slug không dấu, required), B `title` (required), C `domain` (required), D `techType`=`hybrid|software` (required), E `status`=`new|archive` (required), F `addedDate`=`YYYY-MM-DD` (required), G `deployYear` (optional), H `location` (required), I `summary` (required), J `hardware` (required chỉ với `hybrid`, được rỗng với `software`), K `software` (required), L `reason` (required), M `impact` (required), N `metrics` (optional, phân tách `|`), O `sources` (optional, `Tên::URL || Tên 2::URL2`), P `operationDetails` (required), Q `imageUrl` (optional, nhiều URL phân tách `|`), R `videoUrl` (optional, nhiều URL phân tách `|`), S `tags` (optional, nhiều tag phân tách `|`), T `scaleTier`=`small|medium|large` (optional), U `updatedAt`=`YYYY-MM-DD HH:mm` (required), V `statusUpdatedAt` (ISO timestamp hoặc `YYYY-MM-DD HH:mm:ss`, tự sinh), W `statusUpdatedBy`=`app|sheet` (tự sinh).  
+
+CR-008 lưu nguyên văn giá trị hiển thị từ Sheet, kể cả khoảng trắng đầu và cuối, cho `title`, `deployYear`, `location`, `summary`, `hardware`, `software`, `reason`, `impact`, `operationDetails` và `metrics`. Ô chỉ có khoảng trắng vẫn được tính là thiếu đối với trường bắt buộc. `deployYear` chấp nhận mọi chuỗi, gồm `2025`, `2023-2025`, `2024 - nay` và `Q3/2024`. API trả `deployYear` dưới dạng chuỗi nguyên văn hoặc `null` khi ô trống. Web hiển thị giá trị đó ở nơi có năm triển khai. API tiếp tục trả `metrics` dưới dạng chuỗi tùy chọn phân tách bằng `|`, cắt khoảng trắng của từng mục và bỏ mục rỗng như trước. Web tiếp tục hiển thị danh sách chỉ số.
+
 **Nguồn:** `docs/BRD.md:307-363,446-454`.
+**Điều chỉnh CR-008:** `spec/changes/2026-12-08-deploy-year-range.md`.
 
 ### R-10 — Lịch sync và khóa đồng thời
 Worker chạy lúc 08:15, 14:15, 20:15 theo `Asia/Ho_Chi_Minh`; hỗ trợ Sync Now. Cron và manual không được chạy đồng thời: yêu cầu mới phải bị từ chối hoặc báo đang chạy. Sync Now hiển thị trạng thái, kết quả/lỗi và làm mới danh sách sau khi hoàn tất.  
@@ -87,6 +91,9 @@ Bản ghi có trong DB nhưng mất khỏi tập Sheet hợp lệ phải đặt 
 
 ### R-15 — Bản ghi lỗi và partial sync
 Bản ghi thiếu required hoặc sai format/enum theo R-09 không được đưa vào dữ liệu hoạt động nhưng phải được ghi nhận để kiểm tra. Các bản ghi hợp lệ khác vẫn sync; một row lỗi không làm hỏng toàn bộ đợt.  
+
+CR-008 bỏ kiểm định định dạng cho các cột chữ mô tả. `title`, `location` và `deployYear` dùng cột `text` để độ dài vượt giới hạn cũ vẫn đồng bộ được. Các quy tắc required, kiểm tra ID, liên kết, cột lọc/sắp xếp và guard archive theo R-14 tiếp tục áp dụng.
+
 **Nguồn:** `docs/BRD.md:446-454`.
 
 ### R-16 — Trạng thái và lịch sử sync
@@ -97,6 +104,9 @@ Header hiển thị thời điểm sync gần nhất `DD/MM/YYYY HH:mm`, số `n
 
 ### R-17 — Bảng `ai_solutions`
 Lưu các trường nguồn và nội bộ: `id`, `title`, `domain`, `tech_type`, `status`, `status_updated_at`, `status_updated_by`, `status_version` (default 1), `added_date`, `deploy_year`, `location`, `summary`, `hardware`, `software`, `reason`, `impact`, `metrics_json`, `sources_json`, `operation_details`, `images_json`, `videos_json`, `tags_json`, `scale_tier`, `sheet_updated_at`, `feasibility`=`pending|feasible|not_feasible`, `internal_note`, `is_shortlisted` (default false), `custom_tags`, `evaluated_at`, `synced_at`, `notified_at`, `is_archived` (default false). Mô hình triển khai dùng PostgreSQL/Supabase + Drizzle, versioned migrations; logical schema chi tiết tại `docs/ERD.md`. `domain` lưu mã slug (§13 mục 10).  
+
+CR-008 lưu thêm ô `metrics` nguyên văn bên cạnh danh sách đã tách trong `metrics_json`. Các bản ghi cũ chỉ có `metrics_json` vẫn trả danh sách chỉ số như trước.
+
 **Nguồn:** `docs/BRD.md:485-575`.
 
 ### R-18 — Tag, metadata và alias

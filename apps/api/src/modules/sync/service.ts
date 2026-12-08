@@ -61,7 +61,7 @@ async function claimRun(pool: Pool): Promise<number> {
 // R-12: feasibility, internal_note, is_shortlisted, custom_tags, evaluated_at không có mặt ở đây.
 const SOURCE_COLUMNS = [
   'id', 'title', 'domain', 'tech_type', 'status', 'added_date', 'deploy_year', 'location', 'summary',
-  'hardware', 'software', 'reason', 'impact', 'metrics_json', 'sources_json', 'operation_details',
+  'hardware', 'software', 'reason', 'impact', 'metrics_raw', 'metrics_json', 'sources_json', 'operation_details',
   'images_json', 'videos_json', 'tags_json', 'scale_tier', 'sheet_updated_at', 'status_updated_at',
   'status_updated_by',
 ];
@@ -76,7 +76,7 @@ function upsertParams(item: SheetSolution): unknown[] {
   return [
     item.id, item.title, item.domain, item.techType, item.status, item.addedDate, item.deployYear,
     item.location, item.summary, item.hardware, item.software, item.reason, item.impact,
-    JSON.stringify(item.metrics), JSON.stringify(item.sources), item.operationDetails,
+    item.metricsRaw, JSON.stringify(item.metrics), JSON.stringify(item.sources), item.operationDetails,
     JSON.stringify(item.images), JSON.stringify(item.videos), JSON.stringify(item.tags), item.scaleTier,
     item.sheetUpdatedAt, item.statusUpdatedAt, item.statusUpdatedBy,
   ];

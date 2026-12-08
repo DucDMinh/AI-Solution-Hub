@@ -60,7 +60,7 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 | Field | Type đề xuất | Nguồn/rules |
 |---|---|---|
 | `id` | VARCHAR(120) PK | Google Sheet A; unique slug |
-| `title` | VARCHAR(255) | Sheet B |
+| `title` | TEXT NOT NULL | Giá trị hiển thị của ô Sheet B |
 | `domain` | VARCHAR(64) | Sheet C; lưu mã slug, label ở `tag_definitions` nhóm `domain` |
 | `tech_type` | VARCHAR(32) | `hybrid|software` |
 | `status` | VARCHAR(16) | `new|archive`, sync hai chiều |
@@ -68,14 +68,15 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 | `status_updated_by` | VARCHAR(16) nullable | `app|sheet` |
 | `status_version` | INTEGER default 1 | Optimistic lock, tăng khi App đổi status |
 | `added_date` | DATE | Sheet F |
-| `deploy_year` | VARCHAR(32) nullable | Sheet G |
-| `location` | VARCHAR(255) | Sheet H |
+| `deploy_year` | TEXT nullable | Giá trị hiển thị của ô Sheet G, ô rỗng lưu NULL |
+| `location` | TEXT NOT NULL | Giá trị hiển thị của ô Sheet H |
 | `summary` | TEXT | Sheet I |
 | `hardware` | TEXT nullable | Required trên Sheet chỉ với hybrid |
 | `software` | TEXT | Sheet K |
 | `reason` | TEXT | Sheet L |
 | `impact` | TEXT | Sheet M |
-| `metrics_json` | JSONB | Array từ Sheet N delimiter `|` |
+| `metrics_raw` | TEXT nullable | Giá trị hiển thị của ô Sheet N, có thể là chuỗi rỗng |
+| `metrics_json` | JSONB NOT NULL DEFAULT `[]` | Danh sách từ Sheet N, tách theo dấu gạch đứng, cắt khoảng trắng và bỏ mục rỗng |
 | `sources_json` | JSONB | Parsed `{name,url}` từ Sheet O |
 | `operation_details` | TEXT | Sheet P |
 | `images_json` | JSONB | URL array từ Sheet Q |
@@ -93,6 +94,8 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 | `is_archived` | BOOLEAN default false | Technical archive khi mất khỏi Sheet |
 
 ### Invariants
+
+- Migration `packages/db/drizzle/0004_descriptive_sheet_text.sql` nới kiểu của `title`, `deploy_year` và `location` lên TEXT, rồi thêm `metrics_raw`. Bản ghi cũ có `metrics_raw` là NULL. API tiếp tục đọc danh sách từ `metrics_json` cho cả bản ghi cũ và mới. Schema Drizzle nằm tại `packages/db/src/schema/solutions.ts`.
 
 - Sync không ghi đè `feasibility`, `internal_note`, `is_shortlisted`, `custom_tags`.
 - `is_archived=true`: ẩn khỏi main list, khóa status, vẫn xem/evaluate/shortlist/tag/Compare; cấm Portfolio mới.

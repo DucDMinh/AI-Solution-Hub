@@ -144,3 +144,23 @@ describe('thứ tự new trước archive', () => {
     await app.close();
   });
 });
+
+describe('GET /api/solutions — cột chữ mô tả từ Sheet', () => {
+  it.each([
+    ['  2024 - nay  ', '  2024 - nay  '],
+    ['2025', '2025'],
+    [null, null],
+  ])('danh sách và chi tiết giữ deployYear %j cùng metrics_json cũ', async (storedYear, expectedYear) => {
+    const title = `  ${'t'.repeat(260)}  `;
+    const stored = row({ deploy_year: storedYear, title, metrics_json: ['5 ms', '10 ms'] });
+    const { app } = await appWith(solutionsHandler([stored]));
+    const list = await app.inject({ method: 'GET', url: '/api/solutions' });
+    const detail = await app.inject({ method: 'GET', url: '/api/solutions/a' });
+    await app.close();
+    expect(list.statusCode).toBe(200);
+    expect(detail.statusCode).toBe(200);
+    const expected = { title, deployYear: expectedYear, metrics: '5 ms|10 ms' };
+    expect(list.json().data).toMatchObject([expected]);
+    expect(detail.json().data).toMatchObject(expected);
+  });
+});

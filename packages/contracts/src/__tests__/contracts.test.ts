@@ -25,7 +25,7 @@ const validSolution = {
   techType: 'hybrid',
   status: 'new',
   addedDate: '2026-11-01',
-  deployYear: 2026,
+  deployYear: '2026',
   location: 'TP. Hồ Chí Minh',
   summary: 'Chatbot tư vấn đặt phòng',
   hardware: 'Tablet tại lễ tân',
@@ -49,6 +49,10 @@ describe('contracts envelope', () => {
     const parsed = SuccessSchema.parse({ data: validSolution });
     expect(parsed.data.id).toBe('ai-chatbot-hotel');
     expect(parsed.data.title).toBe('AI Chatbot cho khách sạn');
+  });
+
+  it.each(['2023-2025', '  2024 - nay  ', 'Q3/2024', null])('giữ deployYear %j', (deployYear) => {
+    expect(SolutionSchema.parse({ ...validSolution, deployYear }).deployYear).toBe(deployYear);
   });
 
   it('parse error envelope { error }', () => {

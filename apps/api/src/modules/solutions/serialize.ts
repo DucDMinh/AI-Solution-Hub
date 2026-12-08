@@ -74,8 +74,7 @@ export function serializeSolution(row: SolutionRowForSerialize): SolutionDTO {
   const evaluatedAt = iso(row.evaluated_at);
   const syncedAt = iso(row.synced_at);
   const notifiedAt = iso(row.notified_at);
-  const parsedDeployYear = typeof row.deploy_year === 'string' ? Number(row.deploy_year) : row.deploy_year;
-  const deployYear = Number.isInteger(parsedDeployYear) ? parsedDeployYear : null;
+  const deployYear = row.deploy_year == null || row.deploy_year === '' ? null : String(row.deploy_year);
   const techType = row.tech_type === 'hybrid' ? 'hybrid' : 'software';
 
   return SolutionSchema.parse({

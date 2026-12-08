@@ -76,6 +76,19 @@ describe('LibraryScreen', () => {
     expect(window.localStorage.getItem('aih.libraryView')).toBe('list');
   });
 
+  it('cho địa điểm dài xuống dòng trong cả hai chế độ hiển thị', async () => {
+    const location = 'Huế'.repeat(100);
+    stubApi(() => json({ data: [{ ...mockSolutions[0], location }], pagination: { total: 1 } }));
+    renderScreen();
+
+    for (const view of ['lưới', 'danh sách']) {
+      fireEvent.click(screen.getByRole('button', { name: `Xem dạng ${view}` }));
+      const locationText = await screen.findByText(location);
+      expect(locationText.classList.contains('min-w-0')).toBe(true);
+      expect(locationText.classList.contains('break-words')).toBe(true);
+    }
+  });
+
   it('empty khi chưa seed', async () => {
     stubApi(() => json({ data: [], pagination: { total: 0 } }));
     renderScreen();

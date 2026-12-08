@@ -80,7 +80,7 @@ describe('DetailScreen', () => {
     const solution = {
       ...mockSolutions[0],
       domain: 'tourism',
-      deployYear: 2024,
+      deployYear: '  2024 - nay  ',
       updatedAt: '2026-03-15T00:00:00Z',
       tags: 'camera|pos',
       customTags: 'pilot',
@@ -96,7 +96,7 @@ describe('DetailScreen', () => {
     // Tag định nghĩa nạp sau detail: chờ tới khi header hiển thị display label thay cho slug.
     expect(await screen.findByText('Du lịch')).toBeTruthy();
     expect(metaValue('Lĩnh vực')).toBe('Du lịch');
-    expect(metaValue('Năm triển khai')).toBe('2024');
+    expect(metaValue('Năm triển khai')).toBe(solution.deployYear);
     expect(metaValue('Ngày cập nhật')).toBe(new Date(solution.updatedAt).toLocaleDateString('vi-VN'));
 
     const tagList = screen.getByRole('list', { name: 'Thẻ' });

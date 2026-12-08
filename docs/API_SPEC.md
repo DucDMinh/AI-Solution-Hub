@@ -97,6 +97,8 @@ Không có endpoint xác thực. Mọi path `/api/auth/*` trả `404` (CR-004). 
 
 ## 5. Solution Endpoints
 
+CR-008 áp dụng cho payload `Solution` của danh sách, chi tiết và phản hồi lưu đánh giá. `deployYear` có kiểu `string | null`. API trả giá trị hiển thị trên Sheet như `"2025"`, `"2023-2025"`, `"2024 - nay"` hoặc `"Q3/2024"`, giữ khoảng trắng đầu cuối và trả `null` khi ô rỗng. `metrics` là chuỗi tùy chọn gồm các mục phân cách bằng `|`, lấy từ `metrics_json`. Contract và serializer nằm tại `packages/contracts/src/solution.ts` và `apps/api/src/modules/solutions/serialize.ts`.
+
 ### GET `/api/solutions`
 
 Không xác thực. Trả danh sách `ai_solutions` theo filter/search/sort/pagination.
@@ -173,6 +175,8 @@ Không xác thực. Không cần body (nếu gửi `content-type: application/js
 - `503 SYNC_NOT_CONFIGURED`: thiếu `GOOGLE_SERVICE_ACCOUNT_JSON` hoặc `GOOGLE_SHEET_ID`.
 
 Quy tắc: đọc `Solutions!A:W` (scope `spreadsheets.readonly`), dòng 1 là header 23 cột (mẫu: `docs/sheet-template.csv`). UPSERT theo `id`, không ghi `feasibility`, `internal_note`, `is_shortlisted`, `custom_tags`, `evaluated_at`. Bản ghi không còn trong tập hợp lệ được đặt `is_archived=true`. Fetch lỗi, header sai hoặc 0 dòng hợp lệ: `failed`, không ghi/archive. Guard fail-closed (R-14, CR-003): sau khi đã qua kiểm tra 0 dòng hợp lệ, nếu `số dòng lỗi / totalRows` > 30% (`totalRows` không tính header và dòng trống) thì cả đợt `failed`, không UPSERT/archive dòng nào; đúng 30% vẫn chạy bình thường. Đợt bị guard chặn vẫn trả `200` với `status:"failed"`, `errorMessage` nêu tỷ lệ % và tóm tắt dòng lỗi. Dữ liệu được ghi trong một transaction.
+
+CR-008 lưu giá trị hiển thị của các ô mô tả, giữ khoảng trắng đầu cuối và loại ký tự NUL mà PostgreSQL không lưu được. Ô bắt buộc chỉ chứa khoảng trắng vẫn được tính là thiếu. ID, liên kết và các trường dùng để lọc hoặc sắp xếp giữ quy tắc kiểm tra hiện hành. Đồng bộ ghi cả `metrics_raw` nguyên văn và `metrics_json` đã tách theo `|`, cắt khoảng trắng từng mục và bỏ mục rỗng. Khi Sheet xóa nội dung ô `metrics`, hai cột lần lượt nhận chuỗi rỗng và danh sách rỗng. Xem `packages/core/src/sheet/parse.ts` và `apps/api/src/modules/sync/service.ts`.
 
 ### GET `/api/sync/status`
 

@@ -21,7 +21,7 @@ export const SolutionSchema = z.object({
   addedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, {
     message: 'addedDate phải định dạng YYYY-MM-DD',
   }),
-  deployYear: z.number().int().min(1900).max(2100).optional().nullable(),
+  deployYear: z.string().optional().nullable(),
   location: z.string().min(1),
   summary: z.string().min(1),
   hardware: z.string().optional(),

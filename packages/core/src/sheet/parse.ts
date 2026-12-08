@@ -32,6 +32,7 @@ export interface SheetSolution {
   software: string;
   reason: string;
   impact: string;
+  metricsRaw: string;
   metrics: string[];
   sources: Array<{ name: string; url: string }>;
   operationDetails: string;
@@ -58,6 +59,10 @@ export interface ParsedSheet {
 
 const DOMAIN_MAX = 64;
 const COLUMN_GROUPS = new Set(['domain', 'tech_type', 'scale_tier']);
+const DESCRIPTIVE_COLUMNS = new Set<Column>([
+  'title', 'deployYear', 'location', 'summary', 'hardware', 'software',
+  'reason', 'impact', 'operationDetails', 'metrics',
+]);
 
 class RowError extends Error {}
 
@@ -87,7 +92,7 @@ function lookupOf(definitions: SheetTagDefinition[]): Map<string, string> {
 
 function required(cells: Cells, column: Column, maxLength?: number): string {
   const value = cells[column];
-  if (!value) throw new RowError(`thiếu ${column}`);
+  if (!value.trim()) throw new RowError(`thiếu ${column}`);
   if (maxLength && value.length > maxLength) throw new RowError(`${column} dài quá ${maxLength} ký tự`);
   return value;
 }
@@ -130,15 +135,6 @@ function sourceList(value: string): SheetSolution['sources'] {
   });
 }
 
-function deployYear(value: string): string | null {
-  if (!value) return null;
-  // Contract API chỉ nhận năm 1900–2100; giá trị ngoài khoảng sẽ làm hỏng cả danh sách khi đọc.
-  if (!/^\d{4}$/.test(value) || Number(value) < 1900 || Number(value) > 2100) {
-    throw new RowError('deployYear phải là năm 1900–2100');
-  }
-  return value;
-}
-
 function tagSlugs(value: string, lookup: Map<string, string>): string[] {
   const slugs = list(value).map((raw) => {
     const slug = slugifyVietnamese(raw, 120);
@@ -164,17 +160,18 @@ function parseRow(cells: Cells, tags: Map<string, string>): Omit<SheetSolution, 
   if (!isCalendarDate(addedDate)) throw new RowError('addedDate phải là YYYY-MM-DD');
   return {
     id,
-    title: required(cells, 'title', 255),
+    title: required(cells, 'title'),
     techType,
     status: oneOf(required(cells, 'status'), ['new', 'archive'] as const, 'status'),
     addedDate,
-    deployYear: deployYear(cells.deployYear),
-    location: required(cells, 'location', 255),
+    deployYear: cells.deployYear || null,
+    location: required(cells, 'location'),
     summary: required(cells, 'summary'),
     hardware: techType === 'hybrid' ? required(cells, 'hardware') : cells.hardware || null,
     software: required(cells, 'software'),
     reason: required(cells, 'reason'),
     impact: required(cells, 'impact'),
+    metricsRaw: cells.metrics,
     metrics: list(cells.metrics),
     sources: sourceList(cells.sources),
     operationDetails: required(cells, 'operationDetails'),
@@ -193,8 +190,11 @@ function parseRow(cells: Cells, tags: Map<string, string>): Omit<SheetSolution, 
 /** Sheets API bỏ các ô rỗng ở cuối dòng nên đọc theo chỉ số và coi ô thiếu là rỗng. */
 function cellsOf(row: unknown[]): Cells {
   return Object.fromEntries(
-    // Postgres không nhận ký tự NUL trong text.
-    SHEET_COLUMNS.map((column, index) => [column, String(row[index] ?? '').replaceAll('\u0000', '').trim()]),
+    SHEET_COLUMNS.map((column, index) => {
+      // Postgres không nhận ký tự NUL trong text.
+      const value = String(row[index] ?? '').replaceAll('\u0000', '');
+      return [column, DESCRIPTIVE_COLUMNS.has(column) ? value : value.trim()];
+    }),
   ) as Cells;
 }
 
@@ -213,7 +213,7 @@ export function parseSheetRows(rows: unknown[][], definitions: SheetTagDefinitio
 
   rows.forEach((row, index) => {
     const cells = cellsOf(row);
-    if (Object.values(cells).every((value) => value === '')) return;
+    if (Object.values(cells).every((value) => value.trim() === '')) return;
     result.totalRows += 1;
     try {
       const parsed = parseRow(cells, tags);

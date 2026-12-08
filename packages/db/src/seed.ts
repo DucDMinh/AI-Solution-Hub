@@ -334,6 +334,7 @@ const INSERT_SOLUTION_SQL = `
     software = EXCLUDED.software,
     reason = EXCLUDED.reason,
     impact = EXCLUDED.impact,
+    metrics_raw = NULL,
     metrics_json = EXCLUDED.metrics_json,
     sources_json = EXCLUDED.sources_json,
     operation_details = EXCLUDED.operation_details,

@@ -3,15 +3,315 @@
 > ⚠️ AUTO-GENERATED — **không sửa tay**. Chạy lại:
 > `pnpm docs:inventory` hoặc `node scripts/generate-inventory.mjs`.
 
-- Git: `no-git`
+- Git: `bb689fb`
 - Source roots: `apps`, `packages`
-- Total files: 0
+- Total files: 162
 
 ## By extension
 
 | Ext | Count |
 |-----|-------|
+| `.ts` | 71 |
+| `.tsx` | 64 |
+| `.json` | 19 |
+| `.sql` | 4 |
+| `.css` | 1 |
+| `.md` | 1 |
+| `.mjs` | 1 |
+| `.tsbuildinfo` | 1 |
 
 ## Files
 
-_Chưa có source files. Chạy lại sau khi code._
+### apps/api
+
+- `apps\api\package.json`
+- `apps\api\tsconfig.build.json`
+- `apps\api\tsconfig.json`
+
+### apps/api/src
+
+- `apps\api\src\app.ts`
+- `apps\api\src\env.ts`
+- `apps\api\src\index.ts`
+- `apps\api\src\server.ts`
+
+### apps/api/src/__tests__
+
+- `apps\api\src\__tests__\api-acceptance.test.ts`
+- `apps\api\src\__tests__\api-domain-filter.test.ts`
+- `apps\api\src\__tests__\api-foundation.test.ts`
+- `apps\api\src\__tests__\api-mvp.test.ts`
+- `apps\api\src\__tests__\api-sync.test.ts`
+- `apps\api\src\__tests__\mock-pool.ts`
+
+### apps/api/src/modules/solutions
+
+- `apps\api\src\modules\solutions\detail.ts`
+- `apps\api\src\modules\solutions\evaluation.ts`
+- `apps\api\src\modules\solutions\list-query.ts`
+- `apps\api\src\modules\solutions\routes.ts`
+- `apps\api\src\modules\solutions\serialize.ts`
+
+### apps/api/src/modules/sync
+
+- `apps\api\src\modules\sync\routes.ts`
+- `apps\api\src\modules\sync\service.ts`
+- `apps\api\src\modules\sync\sheets-client.ts`
+- `apps\api\src\modules\sync\status.ts`
+
+### apps/api/src/modules/tags
+
+- `apps\api\src\modules\tags\read.ts`
+- `apps\api\src\modules\tags\routes.ts`
+
+### apps/api/src/plugins
+
+- `apps\api\src\plugins\autoload.ts`
+- `apps\api\src\plugins\errors.ts`
+- `apps\api\src\plugins\request-context.ts`
+
+### apps/web
+
+- `apps\web\components.json`
+- `apps\web\next-env.d.ts`
+- `apps\web\next.config.ts`
+- `apps\web\package.json`
+- `apps\web\postcss.config.mjs`
+- `apps\web\tsconfig.json`
+- `apps\web\tsconfig.tsbuildinfo`
+
+### apps/web/src
+
+- `apps\web\src\next-redirects.test.ts`
+
+### apps/web/src/app
+
+- `apps\web\src\app\globals.css`
+- `apps\web\src\app\layout.tsx`
+- `apps\web\src\app\not-found.tsx`
+
+### apps/web/src/app/(app)
+
+- `apps\web\src\app\(app)\layout.tsx`
+- `apps\web\src\app\(app)\page.tsx`
+
+### apps/web/src/app/(app)/analytics
+
+- `apps\web\src\app\(app)\analytics\page.tsx`
+
+### apps/web/src/app/(app)/compare
+
+- `apps\web\src\app\(app)\compare\page.tsx`
+
+### apps/web/src/app/(app)/portfolio
+
+- `apps\web\src\app\(app)\portfolio\page.tsx`
+
+### apps/web/src/app/(app)/solutions/[id]
+
+- `apps\web\src\app\(app)\solutions\[id]\page.tsx`
+
+### apps/web/src/app/(app)/sync
+
+- `apps\web\src\app\(app)\sync\page.tsx`
+
+### apps/web/src/components/analytics
+
+- `apps\web\src\components\analytics\analytics-screen.test.tsx`
+- `apps\web\src\components\analytics\analytics-screen.tsx`
+
+### apps/web/src/components/common
+
+- `apps\web\src\components\common\data-table.tsx`
+- `apps\web\src\components\common\empty-state.tsx`
+- `apps\web\src\components\common\error-callout.tsx`
+- `apps\web\src\components\common\page-head.tsx`
+- `apps\web\src\components\common\stat-card.tsx`
+- `apps\web\src\components\common\toast-provider.tsx`
+
+### apps/web/src/components/compare
+
+- `apps\web\src\components\compare\compare-bar.tsx`
+- `apps\web\src\components\compare\compare-screen.test.tsx`
+- `apps\web\src\components\compare\compare-screen.tsx`
+
+### apps/web/src/components/detail
+
+- `apps\web\src\components\detail\content-sections.tsx`
+- `apps\web\src\components\detail\detail-header.tsx`
+- `apps\web\src\components\detail\detail-screen.test.tsx`
+- `apps\web\src\components\detail\detail-screen.tsx`
+- `apps\web\src\components\detail\evaluation-panel.test.tsx`
+- `apps\web\src\components\detail\evaluation-panel.tsx`
+- `apps\web\src\components\detail\media-gallery.tsx`
+- `apps\web\src\components\detail\use-unsaved-warning.ts`
+
+### apps/web/src/components/layout
+
+- `apps\web\src\components\layout\app-shell.test.tsx`
+- `apps\web\src\components\layout\app-shell.tsx`
+- `apps\web\src\components\layout\mobile-drawer.tsx`
+- `apps\web\src\components\layout\offline-banner.tsx`
+- `apps\web\src\components\layout\picks-provider.tsx`
+- `apps\web\src\components\layout\sidebar.tsx`
+- `apps\web\src\components\layout\skip-link.tsx`
+- `apps\web\src\components\layout\topbar.tsx`
+
+### apps/web/src/components/library
+
+- `apps\web\src\components\library\cover-image.tsx`
+- `apps\web\src\components\library\library-filters.test.tsx`
+- `apps\web\src\components\library\library-filters.tsx`
+- `apps\web\src\components\library\library-screen.test.tsx`
+- `apps\web\src\components\library\library-screen.tsx`
+- `apps\web\src\components\library\library-stats.tsx`
+- `apps\web\src\components\library\library-toolbar.tsx`
+- `apps\web\src\components\library\pick-buttons.tsx`
+- `apps\web\src\components\library\solution-card.tsx`
+- `apps\web\src\components\library\solution-grid.tsx`
+
+### apps/web/src/components/portfolio
+
+- `apps\web\src\components\portfolio\portfolio-screen.test.tsx`
+- `apps\web\src\components\portfolio\portfolio-screen.tsx`
+
+### apps/web/src/components/sync
+
+- `apps\web\src\components\sync\sync-screen.test.tsx`
+- `apps\web\src\components\sync\sync-screen.tsx`
+
+### apps/web/src/components/ui
+
+- `apps\web\src\components\ui\badge.tsx`
+- `apps\web\src\components\ui\button.tsx`
+- `apps\web\src\components\ui\card.tsx`
+- `apps\web\src\components\ui\dialog.dismiss.test.tsx`
+- `apps\web\src\components\ui\dialog.native.test.tsx`
+- `apps\web\src\components\ui\dialog.test.tsx`
+- `apps\web\src\components\ui\dialog.tsx`
+- `apps\web\src\components\ui\input.tsx`
+- `apps\web\src\components\ui\label.tsx`
+- `apps\web\src\components\ui\skeleton.tsx`
+- `apps\web\src\components\ui\switch.test.tsx`
+- `apps\web\src\components\ui\switch.tsx`
+- `apps\web\src\components\ui\table.test.tsx`
+- `apps\web\src\components\ui\table.tsx`
+- `apps\web\src\components\ui\textarea.tsx`
+
+### apps/web/src/lib
+
+- `apps\web\src\lib\api-client.test.ts`
+- `apps\web\src\lib\api-client.ts`
+- `apps\web\src\lib\fetch-all-solutions.test.ts`
+- `apps\web\src\lib\fetch-all-solutions.ts`
+- `apps\web\src\lib\fonts.ts`
+- `apps\web\src\lib\layer0-lib.test.ts`
+- `apps\web\src\lib\library-query.ts`
+- `apps\web\src\lib\solution-view.ts`
+- `apps\web\src\lib\solutions-fixture.ts`
+- `apps\web\src\lib\use-resource.ts`
+- `apps\web\src\lib\use-tags.ts`
+- `apps\web\src\lib\utils.ts`
+
+### apps/worker
+
+- `apps\worker\package.json`
+- `apps\worker\tsconfig.json`
+
+### apps/worker/src
+
+- `apps\worker\src\index.ts`
+
+### packages/contracts
+
+- `packages\contracts\package.json`
+- `packages\contracts\tsconfig.json`
+
+### packages/contracts/src
+
+- `packages\contracts\src\enums.ts`
+- `packages\contracts\src\envelope.ts`
+- `packages\contracts\src\evaluation.ts`
+- `packages\contracts\src\filters.ts`
+- `packages\contracts\src\index.ts`
+- `packages\contracts\src\solution.ts`
+- `packages\contracts\src\tags.ts`
+
+### packages/contracts/src/__tests__
+
+- `packages\contracts\src\__tests__\contracts.test.ts`
+- `packages\contracts\src\__tests__\tags.test.ts`
+
+### packages/core
+
+- `packages\core\package.json`
+- `packages\core\tsconfig.json`
+
+### packages/core/src
+
+- `packages\core\src\core.test.ts`
+- `packages\core\src\index.ts`
+- `packages\core\src\slug.ts`
+
+### packages/core/src/__tests__
+
+- `packages\core\src\__tests__\core.test.ts`
+- `packages\core\src\__tests__\sheet.test.ts`
+
+### packages/core/src/sheet
+
+- `packages\core\src\sheet\parse.ts`
+
+### packages/core/src/sort
+
+- `packages\core\src\sort\comparator.ts`
+
+### packages/core/src/status
+
+- `packages\core\src\status\transition.ts`
+
+### packages/core/src/time
+
+- `packages\core\src\time\tz.ts`
+
+### packages/db
+
+- `packages\db\README.md`
+- `packages\db\drizzle.config.ts`
+- `packages\db\package.json`
+- `packages\db\tsconfig.json`
+
+### packages/db/drizzle
+
+- `packages\db\drizzle\0001_auth.sql`
+- `packages\db\drizzle\0002_solutions.sql`
+- `packages\db\drizzle\0003_sync_logs.sql`
+- `packages\db\drizzle\0004_descriptive_sheet_text.sql`
+
+### packages/db/drizzle/meta
+
+- `packages\db\drizzle\meta\0001_snapshot.json`
+- `packages\db\drizzle\meta\0002_snapshot.json`
+- `packages\db\drizzle\meta\0003_snapshot.json`
+- `packages\db\drizzle\meta\0004_snapshot.json`
+- `packages\db\drizzle\meta\_journal.json`
+
+### packages/db/src
+
+- `packages\db\src\client.ts`
+- `packages\db\src\index.ts`
+- `packages\db\src\migrate.ts`
+- `packages\db\src\seed.ts`
+
+### packages/db/src/__tests__
+
+- `packages\db\src\__tests__\client.test.ts`
+- `packages\db\src\__tests__\schema.test.ts`
+
+### packages/db/src/schema
+
+- `packages\db\src\schema\auth.ts`
+- `packages\db\src\schema\index.ts`
+- `packages\db\src\schema\solutions.ts`
+- `packages\db\src\schema\sync.ts`
+- `packages\db\src\schema\tags.ts`
