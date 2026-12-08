@@ -14,7 +14,7 @@ export type MockHandler = (sql: string, params: unknown[]) => MockResult | Promi
 
 /**
  * Recording pool giả lập cho test: mọi query (kể cả qua client của transaction)
- * đều được ghi vào `calls` để assert hành vi revoke/BEGIN/COMMIT, không chỉ status.
+ * đều được ghi vào `calls` để assert hành vi BEGIN/COMMIT/ROLLBACK, không chỉ status.
  */
 export function createMockPool(handler: MockHandler): { pool: Pool; calls: QueryCall[] } {
   const calls: QueryCall[] = [];

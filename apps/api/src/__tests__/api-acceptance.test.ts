@@ -53,9 +53,6 @@ function solutionRow(overrides: Partial<SolutionRow>): SolutionRow {
   };
 }
 
-const SESSION_ROW = { session_id: 7, user_id: 1, username: 'admin' };
-const AUTH_COOKIE = { cookie: 'aih_session=valid-token' };
-
 interface AcceptanceOptions {
   failReady?: boolean;
   tagDefinitions?: unknown[];
@@ -63,7 +60,6 @@ interface AcceptanceOptions {
 
 function acceptanceHandler(rows: SolutionRow[], options: AcceptanceOptions = {}): MockHandler {
   return (sql, params) => {
-    if (sql.includes('SELECT s.id AS session_id')) return rowsResult([SESSION_ROW]);
     if (sql.includes('WHERE id = $1')) {
       const found = rows.find((r) => r.id === params[0]);
       return rowsResult(found ? [found] : []);
@@ -104,7 +100,7 @@ describe('solutions detail acceptance', () => {
   it('GET /api/solutions/:id returns detail with previous/next theo thứ tự hiện tại', async () => {
     const { app } = await appWithRows(rows);
     try {
-      const response = await app.inject({ method: 'GET', url: '/api/solutions/b', headers: AUTH_COOKIE });
+      const response = await app.inject({ method: 'GET', url: '/api/solutions/b' });
       expect(response.statusCode).toBe(200);
       const body = response.json();
       expect(body.data.id).toBe('b');
@@ -118,7 +114,7 @@ describe('solutions detail acceptance', () => {
   it('GET /api/solutions/:id không tồn tại → 404 SOLUTION_NOT_FOUND', async () => {
     const { app } = await appWithRows(rows);
     try {
-      const response = await app.inject({ method: 'GET', url: '/api/solutions/nope', headers: AUTH_COOKIE });
+      const response = await app.inject({ method: 'GET', url: '/api/solutions/nope' });
       expect(response.statusCode).toBe(404);
       expect(response.json()).toMatchObject({ error: { code: 'SOLUTION_NOT_FOUND' } });
     } finally {
@@ -130,7 +126,7 @@ describe('solutions detail acceptance', () => {
     const archived = solutionRow({ id: 'z-archived', is_archived: true });
     const { app } = await appWithRows([...rows, archived]);
     try {
-      const response = await app.inject({ method: 'GET', url: '/api/solutions/z-archived', headers: AUTH_COOKIE });
+      const response = await app.inject({ method: 'GET', url: '/api/solutions/z-archived' });
       expect(response.statusCode).toBe(200);
       const body = response.json();
       expect(body.data.id).toBe('z-archived');
@@ -155,7 +151,7 @@ describe('tags acceptance', () => {
     ];
     const { app } = await appWithRows(rows, { tagDefinitions });
     try {
-      const response = await app.inject({ method: 'GET', url: '/api/tags', headers: AUTH_COOKIE });
+      const response = await app.inject({ method: 'GET', url: '/api/tags' });
       expect(response.statusCode).toBe(200);
       const groups = response.json().data;
       expect(groups).toHaveLength(1);
@@ -189,7 +185,7 @@ describe('tags count theo cột của solution', () => {
     ];
     const { app } = await appWithRows(rows, { tagDefinitions });
     try {
-      const response = await app.inject({ method: 'GET', url: '/api/tags', headers: AUTH_COOKIE });
+      const response = await app.inject({ method: 'GET', url: '/api/tags' });
       const counts = Object.fromEntries(
         (response.json().data as Array<{ groupKey: string; tags: Array<{ count: number }> }>).map((g) => [g.groupKey, g.tags[0]?.count]),
       );
@@ -252,23 +248,20 @@ describe('filter/pagination unit acceptance', () => {
 });
 
 describe('production runtime acceptance', () => {
-  it('NODE_ENV=production vẫn đăng ký module routes (session probe authenticated, không phải route-missing 404)', async () => {
+  it('NODE_ENV=production vẫn đăng ký module routes (list trả dữ liệu, không phải route-missing 404)', async () => {
     const previousNodeEnv = process.env.NODE_ENV;
-    const previousSecret = process.env.SESSION_SECRET;
     process.env.NODE_ENV = 'production';
-    process.env.SESSION_SECRET = 'test-production-secret-32-chars-xx';
     try {
-      const { app } = await appWithRows([]);
+      const { app } = await appWithRows([solutionRow({ id: 'prod-1' })]);
       try {
-        const response = await app.inject({ method: 'GET', url: '/api/auth/session', headers: AUTH_COOKIE });
-        expect(response.statusCode).toBe(200);
-        expect(response.json()).toMatchObject({ data: { authenticated: true, user: { username: 'admin' } } });
+        const response = await app.inject({ method: 'GET', url: '/api/solutions' });
+        expect(response.statusCode, response.body).toBe(200);
+        expect(response.json()).toMatchObject({ data: [{ id: 'prod-1' }], pagination: { total: 1 } });
       } finally {
         await app.close();
       }
     } finally {
       if (previousNodeEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previousNodeEnv;
-      if (previousSecret === undefined) delete process.env.SESSION_SECRET; else process.env.SESSION_SECRET = previousSecret;
     }
   });
 

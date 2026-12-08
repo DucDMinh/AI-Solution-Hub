@@ -6,7 +6,6 @@ import { buildApp } from '../app.ts';
 import { createSheetsClient, type SheetsClient } from '../modules/sync/sheets-client.ts';
 import { createMockPool, emptyResult, rowsResult } from './mock-pool.ts';
 
-const AUTH_COOKIE = { cookie: 'aih_session=valid-token' };
 const HEADER = [...SHEET_COLUMNS];
 
 function sheetRow(id: string, title = 'T'): string[] {
@@ -35,7 +34,6 @@ interface Options {
 
 async function sync(options: Options) {
   const { pool, calls } = createMockPool((sql) => {
-    if (sql.includes('SELECT s.id AS session_id')) return rowsResult([{ session_id: 7, user_id: 1, username: 'admin' }]);
     if (sql.includes("WHERE status = 'running' LIMIT 1")) return rowsResult(options.running ? [{ id: 1 }] : []);
     if (sql.includes('INSERT INTO sync_logs')) return rowsResult([{ id: 5 }]);
     if (sql.includes('FOR UPDATE')) return rowsResult([{ status: 'running' }]);
@@ -52,7 +50,7 @@ async function sync(options: Options) {
     },
   };
   const app = await buildApp({ pool, sheetsClient });
-  const response = await app.inject({ method: 'POST', url: '/api/sync', headers: AUTH_COOKIE });
+  const response = await app.inject({ method: 'POST', url: '/api/sync' });
   await app.close();
   const sql = calls.map((call) => call.sql);
   return { response, calls, sql, archived: sql.some((query) => query.includes('SET is_archived = TRUE')) };
@@ -108,23 +106,20 @@ describe('POST /api/sync', () => {
     expect(sql.some((query) => query.includes('INSERT INTO sync_logs'))).toBe(false);
   });
 
-  it('thiếu env → 503, chưa đăng nhập → 401', async () => {
+  it('không cookie: thiếu env → 503, status trả idle', async () => {
     const saved = [process.env.GOOGLE_SERVICE_ACCOUNT_JSON, process.env.GOOGLE_SHEET_ID];
     delete process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
     delete process.env.GOOGLE_SHEET_ID;
-    const { pool } = createMockPool((sql) =>
-      sql.includes('SELECT s.id AS session_id') ? rowsResult([{ session_id: 7, user_id: 1, username: 'admin' }]) : emptyResult(),
-    );
+    const { pool } = createMockPool(() => emptyResult());
     const app = await buildApp({ pool });
-    const missing = await app.inject({ method: 'POST', url: '/api/sync', headers: AUTH_COOKIE });
-    const anonymous = await app.inject({ method: 'POST', url: '/api/sync' });
-    const status = await app.inject({ method: 'GET', url: '/api/sync/status', headers: AUTH_COOKIE });
+    const missing = await app.inject({ method: 'POST', url: '/api/sync' });
+    const status = await app.inject({ method: 'GET', url: '/api/sync/status' });
     await app.close();
     if (saved[0]) process.env.GOOGLE_SERVICE_ACCOUNT_JSON = saved[0];
     if (saved[1]) process.env.GOOGLE_SHEET_ID = saved[1];
     expect(missing.statusCode).toBe(503);
     expect(missing.json().error.code).toBe('SYNC_NOT_CONFIGURED');
-    expect(anonymous.statusCode).toBe(401);
+    expect(status.statusCode).toBe(200);
     expect(status.json().data).toEqual({ status: 'idle', lastSyncAt: null, newAdded: 0, logs: [] });
   });
 });
