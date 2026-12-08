@@ -8,7 +8,7 @@ Drizzle ORM schema + versioned migrations + Postgres client (`pg`) cho AI Soluti
 packages/db/
 ├── drizzle.config.ts          # Cấu hình drizzle-kit (schema, out, dialect)
 ├── drizzle/
-│   ├── 0001_auth.sql          # Migration: app_users, auth_sessions
+│   ├── 0001_auth.sql          # Migration: app_users, auth_sessions (không dùng)
 │   ├── 0002_solutions.sql     # Migration: ai_solutions (R-17), tag_definitions (R-18)
 │   └── meta/_journal.json     # Nhịp migration đã áp (versioned)
 ├── src/
@@ -18,11 +18,16 @@ packages/db/
 │   ├── seed.ts                # Seed 8 giải pháp mẫu + tag mẫu (idempotent upsert)
 │   └── schema/
 │       ├── index.ts
-│       ├── auth.ts            # app_users, auth_sessions
+│       ├── auth.ts            # app_users, auth_sessions (không dùng)
 │       ├── solutions.ts       # ai_solutions (32 trường) + index
 │       └── tags.ts            # tag_definitions + unique(group_key, slug)
 └── README.md
 ```
+
+## Bảng auth không còn dùng (CR-004)
+
+`app_users` và `auth_sessions` còn trong DB, kèm hash và phiên đã lưu, nhưng app không đọc/ghi.
+Giữ nguyên `src/schema/auth.ts` và `0001_auth.sql`: xoá schema sẽ khiến `db:generate` sinh `DROP TABLE`.
 
 ## Biến môi trường
 

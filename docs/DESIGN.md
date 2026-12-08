@@ -12,7 +12,7 @@
 
 ## 1. Product Scope
 
-AI Solutions Hub là hệ thống nội bộ cho một tài khoản cố định, quản lý giải pháp AI từ Google Sheets, đánh giá khả thi, Compare và xuất Portfolio. Không có register, multi-user, RBAC, public portal, Portfolio V2/V3 hoặc KPI/SLA tự đặt.
+AI Solutions Hub là hệ thống nội bộ theo mục đích sử dụng nhưng truy cập mở (không đăng nhập, CR-004; rủi ro: `docs/PERMISSION.md`), quản lý giải pháp AI từ Google Sheets, đánh giá khả thi, Compare và xuất Portfolio. Không có register, multi-user, RBAC, cổng khách/đối tác, Portfolio V2/V3 hoặc KPI/SLA tự đặt.
 
 Canonical requirements: `SPECIFICATIONS.md` v1.0.1 R-01..R-42 và `docs/BRD.md` v1.1.
 
@@ -23,9 +23,9 @@ Canonical requirements: `SPECIFICATIONS.md` v1.0.1 R-01..R-42 và `docs/BRD.md` 
 | Runtime | Responsibility |
 |---|---|
 | Next.js / Vercel | Frontend và same-origin `/api/*` rewrite |
-| Fastify / Render | Typed business API, session guard, transactions |
+| Fastify / Render | Typed business API (không xác thực), transactions |
 | Node Worker / Render | Cron, Sheet sync, Outbox, notifications, PDF/Excel, backup |
-| Supabase PostgreSQL | Business data, sessions, jobs, Outbox/history, deliveries |
+| Supabase PostgreSQL | Business data, jobs, Outbox/history, deliveries (bảng auth còn nhưng không dùng) |
 | Supabase Storage | Immutable Portfolio exports và managed backups |
 
 ### Monorepo
@@ -41,13 +41,13 @@ packages/
   db/         Drizzle schema + versioned migrations
 ```
 
-Vercel proxy giữ database session cookie `SameSite=Lax` same-origin. API không thực hiện long-running PDF/backup trong request.
+Vercel proxy `/api/*` giữ web và API same-origin; không có cookie hay phiên. API không thực hiện long-running PDF/backup trong request.
 
 ## 3. Key Design Decisions
 
 | Area | Decision |
 |---|---|
-| Auth | Opaque DB session, Argon2id, 7-day expiry; change password revokes all sessions |
+| Auth | Không xác thực (CR-004): web và API công khai; Origin check cho mutation không phải kiểm soát truy cập |
 | Sync | UPSERT theo ID; preserve internal fields; row lỗi không chặn row hợp lệ; guard fail-closed khi tỷ lệ dòng lỗi >30% (`MAX_INVALID_ROW_RATIO`) |
 | Status | Transactional Outbox + LWW + optimistic version + status history |
 | Outbox | `cancelled` duy nhất; không persist `skipped` |
@@ -82,14 +82,14 @@ Email provider/recipients/secrets là quyết định mở duy nhất, phải ch
 | `docs/specs/2026-12-07-ai-solutions-hub-design.md` | Architecture/components/data flow/errors/testing đã review |
 | `docs/API_SPEC.md` | API design baseline |
 | `docs/ERD.md` | Logical database design baseline |
-| `docs/PERMISSION.md` | Fixed-account session + business guards |
+| `docs/PERMISSION.md` | Truy cập mở, rủi ro + business guards |
 | `.context/project-config.md` | Git/package/verify/DB/models/deploy/monitoring config |
 | `.context/brainstorm-log.md` | Q&A và lý do các quyết định |
 | `.context/arch/ai-solutions-hub.architecture.json` | Archify source đã validate |
 
 ## 5. Data Flow Summary
 
-1. **Auth:** Web → Vercel rewrite → Fastify → DB session cookie.
+1. **Truy cập:** Web → Vercel rewrite → Fastify, không xác thực; `/login`, `/account` redirect 307 về `/`.
 2. **Sync:** Worker lock → read A:W → validate → UPSERT/archive/restore → LWW/Outbox/history → sync logs.
 3. **Evaluation:** API validate → single transaction; not_feasible bắt buộc lý do.
 4. **Status:** solution + history + Outbox cùng transaction → Worker ghi E/V/W và retry.

@@ -11,7 +11,7 @@
 | `specs/2026-12-07-ai-solutions-hub-design.md` | Architecture, components, data flow, error handling, testing | Architecture baseline approved; visual design pending |
 | `API_SPEC.md` | API contract, endpoint semantics, errors, integration constraints | Design baseline; chưa as-built |
 | `ERD.md` | Logical entities, fields, invariants, migration safety | Design baseline; chưa có migration |
-| `PERMISSION.md` | Fixed-account session và business guards | Design baseline; chưa sync code |
+| `PERMISSION.md` | Truy cập mở (không xác thực) và business guards | As-built theo CR-004 |
 | `DESIGN.md` | Technical design index và visual-design gate | Chỉ canonical cho architecture/index; không dùng cho visual tokens |
 
 **Precedence:**

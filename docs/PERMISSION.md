@@ -1,85 +1,73 @@
-# AI Solutions Hub — Authentication & Permission Rules
+# AI Solutions Hub — Access & Permission Rules
 
-- **Status:** Design baseline for initial build
-- **Updated:** 2026-12-07
-- **Requirements:** `SPECIFICATIONS.md` R-02, R-04..R-07, R-26..R-29, R-32
+- **Status:** As-built theo CR-004: không xác thực
+- **Updated:** 2026-12-08
+- **Requirements:** `SPECIFICATIONS.md` R-02, R-26..R-29, R-32
 
-> **CR-004 (2026-12-08): đã duyệt, CHƯA implement.** Spec 2.0.0 bỏ hoàn toàn đăng nhập; các mục xác thực/phiên/route bảo vệ bên dưới (kể cả mục 8 cấm API nghiệp vụ không xác thực) không còn là yêu cầu, nhưng vẫn mô tả code hiện tại cho tới khi task close-out reconcile.
->
-> **Sau khi implement:** không có kiểm soát truy cập. Ai có link web hoặc gọi thẳng API đều xem được mọi giải pháp kèm ghi chú nội bộ, sửa/ghi đè đánh giá, và chạy đồng bộ Google Sheet (có thể archive mục không còn trong Sheet). Kiểm tra Origin không chặn được lời gọi trực tiếp. Chi tiết: `SPECIFICATIONS.md` §13 mục 14.
+> Hệ thống **không có đăng nhập, tài khoản hay phiên**. Không có kiểm soát truy cập và không có cơ chế bảo vệ thay thế. Thêm lại xác thực phải qua change request mới.
 
-> Hệ thống có **một tài khoản cố định**, không RBAC. File này là auth/permission baseline được chốt trong Brainstorm; khi có code phải reconcile với session middleware và route guards thật.
+## 1. Access Model
 
-## 1. Account Model
-
-- Chỉ một `app_users` record được bootstrap từ environment.
-- Account có toàn quyền business sau khi đăng nhập.
+- Ai truy cập được web hoặc API đều có toàn quyền nghiệp vụ.
+- Không có chế độ chỉ xem.
 - Không có:
   - đăng ký/tạo/mời/xóa người dùng;
-  - roles `USER`/`ADMIN`;
-  - role-based route matrix;
-  - ownership self-or-admin;
-  - public customer/partner portal;
+  - roles, role-based route matrix, ownership;
+  - cổng khách hàng/đối tác;
   - approval workflow cho evaluation.
+- Web không gác route: mọi trang mở thẳng. `/login` và `/account` redirect tạm thời (307) về `/`.
+- Bảng `app_users`, `auth_sessions` còn trong DB (gồm hash đã lưu) nhưng app không dùng. Xem `docs/ERD.md`.
+- API khởi động không cần `SESSION_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`.
 
-## 2. Session Rules
+## 2. Rủi ro đã được chấp nhận
 
-- Username + password → Argon2id verification.
-- Session là opaque random token trong HttpOnly + Secure + SameSite=Lax cookie.
-- DB chỉ lưu token hash trong `auth_sessions`.
-- Session hết hạn sau 7 ngày hoặc khi bị revoke.
-- Logout revoke phiên hiện tại.
-- Đổi password yêu cầu password hiện tại, cập nhật Argon2id hash và revoke mọi phiên.
-- IP throttle login được phép; **không khóa tài khoản** sau nhiều lần nhập sai.
-- Vercel rewrite `/api/*` tới Render giữ cookie same-origin; không chuyển sang Bearer JWT/localStorage.
+Web Vercel và API Render công khai trên internet (`SPECIFICATIONS.md` §13 mục 14):
+
+- Ai có link web, hoặc gọi thẳng API, đều xem được mọi giải pháp, đánh giá, ghi chú nội bộ, shortlist và nhật ký đồng bộ (kể cả thông báo lỗi dòng Sheet).
+- Ai cũng sửa/ghi đè được feasibility, ghi chú, shortlist. Không biết ai sửa, không có lịch sử đánh giá và app không có backup/restore, nên giá trị bị ghi đè không khôi phục được từ app.
+- Ai cũng chạy được đồng bộ Google Sheet, gồm cả việc lưu trữ (archive) mục không còn trong Sheet. Khóa chống chạy đồng thời và guard 30% dòng lỗi (R-14) vẫn còn.
+- Không endpoint nào giới hạn tần suất gọi; có thể bị gọi lặp, tốn quota Google Sheets và tài nguyên hosting.
+- Kiểm tra Origin **không phải** kiểm soát truy cập: request không có header `Origin` (curl, script) vẫn được chấp nhận.
+- Repo không khai báo `robots.txt`/`noindex`, nên công cụ tìm kiếm có thể tìm thấy trang web.
 
 ## 3. Guard Order
 
-### Browser mutation/request
-
 1. **Request parsing + size limits**.
-2. **Origin/CSRF check** cho mutation.
-3. **Login IP throttle** chỉ áp dụng cho login, trước credential verification.
-4. **Session guard** cho protected endpoints: token tồn tại, hash lookup, chưa hết hạn, chưa revoke.
-5. **Runtime input validation** bằng shared schemas.
-6. **Business invariant guards** theo route.
-7. **Domain transaction/handler**.
-8. **Typed response + sanitized error/log**.
+2. **Origin check** cho mutation `/api/*`: `Origin` lạ → `403 ORIGIN_DENIED`; không có `Origin` thì cho qua.
+3. **Runtime input validation** bằng shared schemas.
+4. **Business invariant guards** theo route.
+5. **Domain transaction/handler**.
+6. **Typed response + sanitized error/log**.
 
-Không có role guard hoặc ownership guard.
+Không có session guard, role guard, ownership guard hoặc throttle.
 
-## 4. Public vs Protected Routes
+## 4. Routes
 
 | Route | Access |
 |---|---|
-| `POST /api/auth/login` | Public + IP throttle + Origin check |
-| `GET /api/auth/session` | Public probe; trả `authenticated:false` khi không có session |
-| Health/readiness endpoint nội bộ (khi được DevOps thêm) | Không chứa business data; giới hạn thông tin |
-| `POST /api/auth/logout` | Valid session |
-| `POST /api/auth/change-password` | Valid session + current password |
-| Solutions/sync/tags/compare/portfolio APIs | Valid session |
-| Worker Cron/Outbox/notification/export/backup jobs | Service-internal execution, không public session route |
+| `GET /api/solutions`, `GET /api/solutions/:id` | Công khai |
+| `PATCH /api/solutions/:id/evaluation` | Công khai + Origin check |
+| `POST /api/sync` | Công khai + Origin check |
+| `GET /api/sync/status`, `GET /api/tags` | Công khai |
+| Tag mutations, compare, portfolio APIs | Chưa implement; contract trong `docs/API_SPEC.md` cũng không xác thực |
+| `/health`, `/ready` | Công khai, không chứa business data |
+| `/api/auth/*` | Không tồn tại (`404`) |
+| Worker Cron/Outbox/notification/export/backup jobs | Chưa implement; chạy nội bộ, không phải public route |
 
-Mọi protected request chưa xác thực trả `401`, không cho phép read/write business data.
+## 5. Business Invariants
 
-## 5. Business Permission Rules
+Các invariant này áp dụng cho mọi caller. Mục 5.2, 5.4, 5.5, 5.6 gồm phần thiết kế đang hoãn (CR-002).
 
 ### 5.1 Evaluation và shortlist
 
-Sau login, account được:
-
-- đổi `feasibility`, `internal_note`, `is_shortlisted` trên solution;
-- tạo/gán custom tags theo Tag rules;
-- thực hiện trên cả archived solution.
-
-Điều kiện:
-
+- Được đổi `feasibility`, `internal_note`, `is_shortlisted`, kể cả trên archived solution.
+- Custom tags được tạo/gán theo Tag rules.
 - `not_feasible` bắt buộc note nêu lý do.
 - Feasibility + note lưu cùng một transaction qua nút **Lưu đánh giá**; không autosave.
 
 ### 5.2 Status changes
 
-Sau login, account được đổi `new|archive` khi:
+Được đổi `new|archive` khi:
 
 - solution không có `is_archived=true`;
 - request mang `status_version` hiện tại;
@@ -89,20 +77,17 @@ Archived đổi status → `ARCHIVED_STATUS_LOCKED`. Version mismatch → `STATU
 
 ### 5.3 Sync
 
-Sau login, account được:
-
-- bấm Sync Now;
-- xem trạng thái và 10 logs gần nhất.
-
-Cron và manual sync chia cùng PostgreSQL advisory lock. Request khi đang chạy → `SYNC_RUNNING`, không tạo process thứ hai.
+- Sync Now và xem trạng thái + 10 logs gần nhất.
+- Request khi đang có đợt chạy → `SYNC_RUNNING`, không tạo đợt thứ hai.
+- Guard fail-closed khi hơn 30% dòng lỗi (R-14); chi tiết tại `docs/API_SPEC.md` §6.
 
 ### 5.4 Compare
 
-Sau login, account được Compare/export 2–3 solutions, kể cả archived. Không lưu Compare history.
+Compare/export 2–3 solutions, kể cả archived. Không lưu Compare history.
 
 ### 5.5 Portfolio
 
-Sau login, account được tạo/export/history/download/delete Portfolio, nhưng **chỉ solution `feasible` và `is_archived=false` mới được đưa vào Portfolio mới**.
+**Chỉ solution `feasible` và `is_archived=false` mới được đưa vào Portfolio mới.**
 
 - Backend phải kiểm lại eligibility; UI filter không đủ.
 - `include_notes` default false.
@@ -110,8 +95,6 @@ Sau login, account được tạo/export/history/download/delete Portfolio, như
 - Export cũ không thay đổi khi solution/evaluation thay đổi sau đó.
 
 ### 5.6 Tags
-
-Sau login, account được create/edit/hide/show/merge tags.
 
 - Đổi label không đổi slug.
 - Chỉ merge cùng `group_key`.
@@ -124,33 +107,31 @@ Sau login, account được create/edit/hide/show/merge tags.
 ### Google Sheets
 
 - Service Account có quyền Editor trên Spreadsheet được chỉ định.
-- App/Worker chỉ được ghi columns E (`status`), V (`statusUpdatedAt`), W (`statusUpdatedBy`).
+- App/Worker chỉ được ghi columns E (`status`), V (`statusUpdatedAt`), W (`statusUpdatedBy`). Bản sync hiện tại chỉ đọc (`docs/API_SPEC.md` §6).
 - Không được ghi các content columns khác; Apps Script `onEdit` ghi V/W khi sửa E trực tiếp trên Sheet.
 
 ### Supabase
 
 - Browser không nhận service-role key.
 - API/Worker dùng server credentials qua env.
-- Storage download dùng authorized backend hoặc signed URL có thời hạn.
+- Storage download dùng backend hoặc signed URL có thời hạn.
 - `DATABASE_URL_STAGING` và `DATABASE_URL_PROD` phải khác nhau.
 
 ### Notifications
 
 - Telegram/Email secrets chỉ ở Worker environment.
-- Notification chỉ chứa thông tin solution cần thiết và deep-link `/solutions/:id`; không chứa session/service secrets.
-- Deep-link vẫn yêu cầu login trước khi xem nội dung.
+- Notification chỉ chứa thông tin solution cần thiết và deep-link `/solutions/:id`; không chứa service secrets.
+- Deep-link mở thẳng nội dung.
 
 ## 7. Logging và Error Disclosure
 
-- Không log password, raw session token, token hash, Service Account JSON, DB URL, notification secrets.
-- Login failure dùng message chung, không tiết lộ username tồn tại hay không.
+- Không log password, Service Account JSON, DB URL, notification secrets.
 - Production 5xx response không trả stack trace.
 - Sync/export/provider errors được sanitize trước khi lưu/log/hiển thị.
 
 ## 8. Explicitly Forbidden
 
 - Thêm `/auth/register`, `/users`, role checks hoặc admin/user separation.
-- Lưu plaintext password/session token.
-- Cho phép unauthenticated business API “chỉ đọc” ngoài contract đã duyệt.
+- Thêm lại xác thực hoặc cơ chế bảo vệ thay thế mà không qua change request.
 - Bỏ qua backend eligibility check vì UI đã disable action.
 - Tự động xóa archived solution hoặc source khi URL check thất bại.

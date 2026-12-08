@@ -1,7 +1,7 @@
 # AI Solutions Hub — Logical ERD
 
 - **Status:** Design baseline for initial build
-- **Version:** 1.0.2
+- **Version:** 1.0.3
 - **Updated:** 2026-12-08
 - **Database target:** Supabase PostgreSQL + Drizzle ORM
 - **Requirements:** `SPECIFICATIONS.md` R-08..R-19, R-32..R-36, R-41
@@ -12,8 +12,8 @@
 
 | Entity | Mục đích | Quan hệ chính |
 |---|---|---|
-| `app_users` | Một tài khoản cố định | 1 — N `auth_sessions` |
-| `auth_sessions` | Opaque database sessions | N — 1 `app_users` |
+| `app_users` | Còn trong DB, không dùng (CR-004) | 1 — N `auth_sessions` |
+| `auth_sessions` | Còn trong DB, không dùng (CR-004) | N — 1 `app_users` |
 | `ai_solutions` | Solution từ Sheet + dữ liệu nội bộ | 1 — N status history/outbox/deliveries |
 | `tag_definitions` | Dynamic tag metadata + aliases | Gắn gián tiếp qua slug arrays |
 | `sync_logs` | Lịch sử từng lần sync | Độc lập; row details ở Phase 4 |
@@ -23,9 +23,11 @@
 | `portfolio_exports` | Config + metadata export bất biến | Tham chiếu ordered solution IDs |
 | `notification_deliveries` | Delivery theo solution + channel | N — 1 `ai_solutions` |
 
-Không có bảng roles/permissions hoặc user ownership vì hệ thống chỉ có một account.
+Không có bảng roles/permissions hoặc user ownership: hệ thống không có tài khoản hay xác thực.
 
 ## 2. `app_users`
+
+> **Không dùng (CR-004).** Bảng còn trong DB (migration `0001_auth`) cùng dữ liệu cũ, nhưng app không đọc/ghi. Không xoá schema, vì `db:generate` sẽ sinh `DROP TABLE`. Mô tả dưới đây giữ để truy vết.
 
 | Field | Type đề xuất | Rules |
 |---|---|---|
@@ -35,9 +37,11 @@ Không có bảng roles/permissions hoặc user ownership vì hệ thống chỉ
 | `password_updated_at` | TIMESTAMPTZ | Cập nhật khi đổi password |
 | `created_at` | TIMESTAMPTZ | Required |
 
-Bootstrap từ `ADMIN_USERNAME`/`ADMIN_PASSWORD` một lần; plaintext secret không được lưu.
+Trước CR-004 record được bootstrap từ `ADMIN_USERNAME`/`ADMIN_PASSWORD`; hiện không còn bootstrap.
 
 ## 3. `auth_sessions`
+
+> **Không dùng (CR-004).** Bảng còn trong DB (migration `0001_auth`) cùng dữ liệu cũ, nhưng app không đọc/ghi. Không xoá schema, vì `db:generate` sẽ sinh `DROP TABLE`. Mô tả dưới đây giữ để truy vết.
 
 | Field | Type đề xuất | Rules |
 |---|---|---|

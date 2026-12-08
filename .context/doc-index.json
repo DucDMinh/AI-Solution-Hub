@@ -22,7 +22,7 @@
       "type": "api_spec",
       "canonical": true,
       "status": "design_baseline",
-      "notes": "Typed JSON + database session contract đã chốt. Chưa as-built; reconcile với routes/runtime schemas sau implementation."
+      "notes": "Typed JSON contract, không xác thực (CR-004). Reconcile với routes/runtime schemas khi code đổi."
     },
     {
       "file": "docs/ERD.md",
@@ -35,8 +35,8 @@
       "file": "docs/PERMISSION.md",
       "type": "business_rules",
       "canonical": true,
-      "status": "design_baseline",
-      "notes": "Một tài khoản cố định, database session, không RBAC; business guards theo design đã duyệt."
+      "status": "as_built",
+      "notes": "Truy cập mở, không tài khoản/phiên/RBAC (CR-004), kèm rủi ro đã chấp nhận; business guards theo design đã duyệt."
     },
     {
       "file": "docs/generated/",
