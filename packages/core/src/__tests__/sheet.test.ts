@@ -1,0 +1,72 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { hasValidHeader, parseSheetRows, SHEET_COLUMNS, slugifyVietnamese } from '../sheet/parse';
+
+const DEFINITIONS = [
+  { group_key: 'domain', slug: 'tourism', display_label: 'Tourism & Hospitality', aliases: ['du-lich'] },
+  { group_key: 'device_tag', slug: 'camera', display_label: 'Camera AI', aliases: ['cctv'] },
+];
+
+function sheetRow(overrides: Partial<Record<(typeof SHEET_COLUMNS)[number], string>> = {}): string[] {
+  const base: Record<string, string> = {
+    id: 'a', title: 'T', domain: 'tourism', techType: 'software', status: 'new', addedDate: '2026-12-01',
+    location: 'Huế', summary: 'S', software: 'AI', reason: 'R', impact: 'I', operationDetails: 'O',
+    updatedAt: '2026-12-01 09:30', ...overrides,
+  };
+  return SHEET_COLUMNS.map((column) => base[column] ?? '');
+}
+
+describe('parseSheetRows', () => {
+  it('ánh xạ domain/tag theo slug, label, alias và hiểu giờ không offset là giờ Việt Nam', () => {
+    const parsed = parseSheetRows(
+      [sheetRow({ domain: 'Tourism & Hospitality', tags: 'CCTV|Camera AI|Cảm biến' }), sheetRow({ id: 'b', domain: 'du-lich' })],
+      DEFINITIONS,
+    );
+    expect(parsed.rowErrors).toEqual([]);
+    expect(parsed.solutions.map((item) => item.domain)).toEqual(['tourism', 'tourism']);
+    expect(parsed.solutions[0]?.tags).toEqual(['camera', 'cam-bien']);
+    expect(parsed.solutions[0]?.sheetUpdatedAt.toISOString()).toBe('2026-12-01T02:30:00.000Z');
+  });
+
+  it('domain lạ được slug hoá không dấu, tạo một definition với label gốc', () => {
+    const parsed = parseSheetRows([sheetRow({ domain: 'Giáo dục Đào tạo' }), sheetRow({ id: 'b', domain: 'Giáo dục Đào tạo' })], DEFINITIONS);
+    expect(parsed.newDomains).toEqual([{ slug: 'giao-duc-dao-tao', displayLabel: 'Giáo dục Đào tạo' }]);
+    expect(slugifyVietnamese('a'.repeat(70), 64)).toHaveLength(64);
+  });
+
+  it('dòng lỗi trả số dòng + lý do, dòng khác vẫn đi tiếp, dòng trắng bỏ qua', () => {
+    const parsed = parseSheetRows(
+      [
+        sheetRow({ techType: 'hybrid' }),
+        [],
+        sheetRow({ id: 'ok' }),
+        sheetRow({ id: 'ok' }),
+        sheetRow({ id: 'c', domain: '***' }),
+        sheetRow({ id: 'd', addedDate: '2026-02-30' }),
+        sheetRow({ id: 'e', updatedAt: 'hôm qua' }),
+        sheetRow({ id: 'f', sources: 'X::javascript:alert(1)' }),
+      ],
+      DEFINITIONS,
+    );
+    expect(parsed.solutions.map((item) => item.id)).toEqual(['ok']);
+    expect(parsed.totalRows).toBe(7);
+    expect(parsed.rowErrors.map((error) => error.row)).toEqual([2, 5, 6, 7, 8, 9]);
+    expect(parsed.rowErrors[0]?.reason).toBe('thiếu hardware');
+  });
+
+  it('file mẫu khớp 23 cột và hai dòng ví dụ hợp lệ', () => {
+    const lines = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../../docs/sheet-template.csv'), 'utf8').trim().split(/\r?\n/);
+    const csv = lines.map((line) =>
+      [...line.matchAll(/(?:^|,)("(?:[^"]|"")*"|[^,]*)/g)].map((match) => (match[1] ?? '').replace(/^"|"$/g, '')),
+    );
+    expect(csv[0]).toEqual([...SHEET_COLUMNS]);
+    expect(hasValidHeader(csv[0])).toBe(true);
+    expect(csv.every((cells) => cells.length === 23)).toBe(true);
+    const parsed = parseSheetRows(csv.slice(1), DEFINITIONS);
+    expect(parsed.rowErrors).toEqual([]);
+    expect(parsed.solutions).toHaveLength(2);
+  });
+});

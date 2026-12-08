@@ -10,7 +10,7 @@ async function applyPatch(client: PoolClient, id: string, patch: EvaluationPatch
   if (!row) throw new ApiError(404, 'SOLUTION_NOT_FOUND', 'Không tìm thấy giải pháp.');
 
   const feasibility = patch.feasibility ?? row.feasibility;
-  const note = patch.internal_note === undefined ? row.internal_note : patch.internal_note || null;
+  const note = patch.internal_note === undefined ? row.internal_note : patch.internal_note?.trim() ? patch.internal_note : null;
   const touchesEvaluation = patch.feasibility !== undefined || patch.internal_note !== undefined;
   if (touchesEvaluation && feasibility === 'not_feasible' && !note?.trim()) {
     throw new ApiError(400, 'NOTE_REQUIRED', 'Cần ghi chú lý do khi đánh giá không khả thi.');

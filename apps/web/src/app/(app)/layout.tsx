@@ -9,7 +9,9 @@ function Shell({ children }: { children: React.ReactNode }) {
   const { shortlist, compare } = usePicks();
   return (
     <AppShell counts={{ shortlist: shortlist.size, compare: compare.size }}>
-      <ShortlistErrorNotice />
+      <div className="print:hidden">
+        <ShortlistErrorNotice />
+      </div>
       {children}
     </AppShell>
   );

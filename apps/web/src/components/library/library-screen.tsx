@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Search, Sheet } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import type { SolutionDTO } from '@aih/contracts';
+import { CompareBar } from '@/components/compare/compare-bar';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorCallout } from '@/components/common/error-callout';
 import { PageHead } from '@/components/common/page-head';
@@ -122,6 +123,7 @@ export function LibraryScreen() {
       />
       <LibraryFilters query={query} groups={groups} onChange={setQuery} />
       <Results query={query} view={view} domains={tagOptions(groups, 'domain')} onClear={() => setQuery(clearedQuery)} />
+      <CompareBar />
     </>
   );
 }

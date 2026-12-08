@@ -1,13 +1,13 @@
 # AI Solutions Hub — API Specification
 
-- **Status:** Design baseline for initial build
+- **Status:** As-built MVP baseline (through lot2); deferred design items are marked explicitly
 - **Version:** 1.0.2
 - **Updated:** 2026-12-08
 - **Requirements:** `SPECIFICATIONS.md` R-04..R-05, R-16, R-20..R-40
 - **Design:** `docs/specs/2026-12-07-ai-solutions-hub-design.md`
 
-> Đây là contract dự kiến đã chốt trong Brainstorm, chưa phải as-built inventory vì repo chưa có application code.
-> Khi implementation hoàn tất, source of truth cho hành vi thật là routes + runtime schemas trong `apps/api` và `packages/contracts`; file này phải được reconcile. Không tự sửa intent để hợp pháp hóa implementation sai.
+> Đây là overview contract đã được reconcile với implementation MVP hiện có. Source of truth cho hành vi thật là routes + runtime schemas trong `apps/api` và `packages/contracts`; khi code thay đổi, file này phải được reconcile cùng task.
+> Các phần chưa triển khai theo CR-002 được ghi rõ là deferred; không tự sửa intent để hợp pháp hóa implementation sai.
 
 ## 1. Topology và Base URL
 
@@ -89,7 +89,7 @@ Response:
 - `409`: sync đang chạy, optimistic version conflict hoặc business conflict.
 - `5xx`: lỗi hệ thống đã sanitize.
 
-Common error codes: `UNAUTHENTICATED`, `VALIDATION_ERROR`, `NOT_FOUND`, `SYNC_RUNNING`, `STATUS_VERSION_CONFLICT`, `ARCHIVED_STATUS_LOCKED`, `PORTFOLIO_INELIGIBLE`, `COMPARE_SIZE_INVALID`, `TAG_GROUP_MISMATCH`, `JOB_FAILED`, `INTERNAL_ERROR`.
+Common error codes: `UNAUTHENTICATED`, `VALIDATION_ERROR`, `NOT_FOUND`, `SYNC_RUNNING`, `SYNC_NOT_CONFIGURED`, `STATUS_VERSION_CONFLICT`, `ARCHIVED_STATUS_LOCKED`, `PORTFOLIO_INELIGIBLE`, `COMPARE_SIZE_INVALID`, `TAG_GROUP_MISMATCH`, `JOB_FAILED`, `INTERNAL_ERROR`.
 
 Đã implement (layer-0/task-04): `SOLUTION_NOT_FOUND` (404 detail), `ORIGIN_DENIED` (403 CSRF guard), `READY_CHECK_FAILED` (503 `/ready`). Production runtime của API là `tsx` chạy source (`pnpm --filter @aih/api start`, `tsx` là runtime dependency); `@fastify/autoload` nạp `routes.ts|routes.js` và fail-fast khi 0 module.
 
@@ -207,22 +207,26 @@ Rules:
 
 ## 6. Sync Endpoints
 
+Bản rút gọn CR-002: đồng bộ một chiều Sheet → DB, chạy ngay trong request, không có worker/cron/outbox/ghi ngược.
+
 ### POST `/api/sync`
 
-Protected. Tạo manual sync request.
+Protected. Không cần body (nếu gửi `content-type: application/json` thì body không được rỗng).
 
-- `202`: `{data:{syncId,status:"running"}}` hoặc trạng thái queued tương đương theo implementation.
-- `409 SYNC_RUNNING`: đã có cron/manual sync đang chạy.
-- Worker xử lý UPSERT/archive/restore/LWW; UI refresh status/list khi hoàn tất.
+- `200`: `{data:{syncId,status:"success"|"failed",totalRows,newAdded,updatedRows,restoredRows,errorMessage|null}}`. Đợt thất bại vẫn trả `200` với `status:"failed"`; `success` có thể kèm `errorMessage` liệt kê dòng lỗi (tối đa 20 dòng).
+- `401 UNAUTHENTICATED`.
+- `409 SYNC_RUNNING`: đã có đợt đang chạy (bản ghi `running` chưa quá 5 phút).
+- `503 SYNC_NOT_CONFIGURED`: thiếu `GOOGLE_SERVICE_ACCOUNT_JSON` hoặc `GOOGLE_SHEET_ID`.
+
+Quy tắc: đọc `Solutions!A:W` (scope `spreadsheets.readonly`), dòng 1 là header 23 cột (mẫu: `docs/sheet-template.csv`). UPSERT theo `id`, không ghi `feasibility`, `internal_note`, `is_shortlisted`, `custom_tags`, `evaluated_at`. Bản ghi không còn trong tập hợp lệ được đặt `is_archived=true`. Fetch lỗi, header sai hoặc 0 dòng hợp lệ: `failed`, không ghi/archive. Dữ liệu được ghi trong một transaction.
 
 ### GET `/api/sync/status`
 
-Protected. Trả:
+Protected. `200`:
 
-- Trạng thái `idle|running|success|failed` hiện tại/gần nhất.
-- Thời điểm sync gần nhất.
-- `new_added` của lần sync gần nhất.
-- Tối thiểu 10 `sync_logs` gần nhất với `new_added`, `updated_rows`, `restored_rows`, `error_message`.
+`{data:{status:"idle"|"running"|"success"|"failed", lastSyncAt|null, newAdded, logs:[{id,triggerType,startedAt,finishedAt,status,totalRows,newAdded,updatedRows,restoredRows,errorMessage}]}}`
+
+`status`/`newAdded` lấy từ đợt gần nhất; `lastSyncAt` là `finishedAt` gần nhất; `logs` tối đa 10, mới nhất trước. Bản ghi `running` quá 5 phút hiển thị `failed`.
 
 ## 7. Tag Endpoints
 

@@ -4,7 +4,8 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { AppShell } from './app-shell';
 import { SyncSummary } from './topbar';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
+const url = vi.hoisted(() => ({ search: '' }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/', useSearchParams: () => new URLSearchParams(url.search) }));
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
@@ -14,14 +15,32 @@ beforeAll(() => {
     this.removeAttribute('open');
   };
 });
-afterEach(cleanup);
+afterEach(() => {
+  url.search = '';
+  cleanup();
+});
 
 describe('AppShell', () => {
+  it('topbar lấy trạng thái đồng bộ từ API', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: { status: 'success' } }), { status: 200, headers: { 'content-type': 'application/json' } })));
+    render(<AppShell>x</AppShell>);
+    expect(await screen.findByText('Đã đồng bộ')).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
   it('nav đánh dấu trang hiện tại, skip link tới #main', () => {
     render(<AppShell>nội dung</AppShell>);
     expect(screen.getByRole('link', { name: 'Thư viện giải pháp' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Bỏ qua điều hướng' }).getAttribute('href')).toBe('#main');
     expect(screen.getByRole('main').id).toBe('main');
+  });
+
+  it('?shortlisted=true tô Shortlist, không tô Thư viện', () => {
+    url.search = 'shortlisted=true';
+    render(<AppShell>x</AppShell>);
+    expect(screen.getByRole('link', { name: 'Shortlist' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Thư viện giải pháp' }).getAttribute('aria-current')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Nhật ký đồng bộ' }).getAttribute('href')).toBe('/sync');
   });
 
   it('count > 0 mới hiện pill', () => {

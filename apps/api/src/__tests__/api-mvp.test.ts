@@ -77,6 +77,14 @@ describe('PATCH /api/solutions/:id/evaluation', () => {
     expect(cleared.response.statusCode).toBe(400);
   });
 
+  it('ghi chú toàn khoảng trắng lưu thành null; ký tự NUL bị từ chối', async () => {
+    const blank = await patchEvaluation(row(), { feasibility: 'feasible', internal_note: '   ' });
+    expect(blank.update?.params[2]).toBeNull();
+    const nul = await patchEvaluation(row(), { internal_note: 'a\u0000b' });
+    expect(nul.response.statusCode).toBe(400);
+    expect(nul.update).toBeUndefined();
+  });
+
   it('not_feasible dùng ghi chú đang lưu khi body không gửi note', async () => {
     const { response } = await patchEvaluation(row({ internal_note: 'Đắt' }), { feasibility: 'not_feasible' });
     expect(response.statusCode).toBe(200);

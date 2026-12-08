@@ -11,7 +11,9 @@ export type ErrorCode =
   | 'INTERNAL_ERROR'
   | 'CONFLICT'
   | 'NOTE_REQUIRED'
-  | 'RATE_LIMITED';
+  | 'RATE_LIMITED'
+  | 'SYNC_RUNNING'
+  | 'SYNC_NOT_CONFIGURED';
 
 export class ApiError extends Error {
   readonly statusCode: number;

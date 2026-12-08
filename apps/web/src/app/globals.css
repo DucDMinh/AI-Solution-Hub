@@ -205,3 +205,27 @@ dialog::backdrop {
     scroll-behavior: auto !important;
   }
 }
+
+/* In / Lưu PDF: chỉ giữ nội dung trang, bỏ khung ứng dụng. */
+@media print {
+  html,
+  body {
+    background: #ffffff;
+  }
+
+  [data-app-shell] {
+    display: block !important;
+    min-height: 0 !important;
+  }
+
+  [data-app-shell] > aside,
+  [data-app-shell] > a,
+  [data-app-shell] > dialog {
+    display: none !important;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+}

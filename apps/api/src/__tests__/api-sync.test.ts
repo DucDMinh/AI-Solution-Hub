@@ -1,0 +1,147 @@
+// @vitest-environment node
+import { createVerify, generateKeyPairSync } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { SHEET_COLUMNS } from '@aih/core';
+import { buildApp } from '../app.ts';
+import { createSheetsClient, type SheetsClient } from '../modules/sync/sheets-client.ts';
+import { createMockPool, emptyResult, rowsResult } from './mock-pool.ts';
+
+const AUTH_COOKIE = { cookie: 'aih_session=valid-token' };
+const HEADER = [...SHEET_COLUMNS];
+
+function sheetRow(id: string, title = 'T'): string[] {
+  const values: Record<string, string> = {
+    id, title, domain: 'Nông nghiệp', techType: 'software', status: 'archive', addedDate: '2026-12-01',
+    location: 'Huế', summary: 'S', software: 'AI', reason: 'R', impact: 'I', operationDetails: 'O',
+    updatedAt: '2026-12-01 09:30',
+  };
+  return SHEET_COLUMNS.map((column) => values[column] ?? '');
+}
+
+interface Options {
+  rows?: unknown[][] | Error;
+  running?: boolean;
+  failUpsert?: boolean;
+}
+
+async function sync(options: Options) {
+  const { pool, calls } = createMockPool((sql) => {
+    if (sql.includes('SELECT s.id AS session_id')) return rowsResult([{ session_id: 7, user_id: 1, username: 'admin' }]);
+    if (sql.includes("WHERE status = 'running' LIMIT 1")) return rowsResult(options.running ? [{ id: 1 }] : []);
+    if (sql.includes('INSERT INTO sync_logs')) return rowsResult([{ id: 5 }]);
+    if (sql.includes('FOR UPDATE')) return rowsResult([{ status: 'running' }]);
+    if (sql.startsWith('SELECT id, is_archived')) {
+      return rowsResult([{ id: 'old', is_archived: false }, { id: 'back', is_archived: true }]);
+    }
+    if (options.failUpsert && sql.startsWith('INSERT INTO ai_solutions')) throw new Error('db down');
+    return emptyResult();
+  });
+  const sheetsClient: SheetsClient = {
+    async readRows() {
+      if (options.rows instanceof Error) throw options.rows;
+      return options.rows ?? [];
+    },
+  };
+  const app = await buildApp({ pool, sheetsClient });
+  const response = await app.inject({ method: 'POST', url: '/api/sync', headers: AUTH_COOKIE });
+  await app.close();
+  const sql = calls.map((call) => call.sql);
+  return { response, calls, sql, archived: sql.some((query) => query.includes('SET is_archived = TRUE')) };
+}
+
+describe('POST /api/sync', () => {
+  it('UPSERT, đếm new/updated/restored, archive phần còn lại trong một transaction', async () => {
+    const { response, calls, sql, archived } = await sync({
+      rows: [HEADER, sheetRow('old'), sheetRow('back'), sheetRow('fresh'), sheetRow('bad', '')],
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data).toEqual({
+      syncId: 5, status: 'success', totalRows: 4, newAdded: 1, updatedRows: 1, restoredRows: 1,
+      errorMessage: '1 dòng lỗi. dòng 5: thiếu title',
+    });
+    const upsert = sql.find((query) => query.startsWith('INSERT INTO ai_solutions')) as string;
+    for (const column of ['feasibility', 'internal_note', 'is_shortlisted', 'custom_tags', 'evaluated_at', 'status_version']) {
+      expect(upsert).not.toContain(column);
+    }
+    expect(archived).toBe(true);
+    expect(calls.find((call) => call.sql.includes('SET is_archived = TRUE'))?.params).toEqual([['old', 'back', 'fresh']]);
+    expect(calls.find((call) => call.sql.includes('INSERT INTO tag_definitions'))?.params).toEqual(['nong-nghiep', 'Nông nghiệp']);
+    expect(sql.filter((query) => query === 'COMMIT')).toHaveLength(2);
+  });
+
+  it.each([
+    ['fetch lỗi', new Error('network secret-token')],
+    ['header sai', [['id', 'title'], sheetRow('a')]],
+    ['Sheet rỗng', []],
+    ['0 dòng hợp lệ', [HEADER, sheetRow('a', '')]],
+  ])('%s → failed, không archive, không ghi dữ liệu', async (_name, rows) => {
+    const { response, sql, archived } = await sync({ rows });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data).toMatchObject({ status: 'failed', newAdded: 0 });
+    expect(response.body).not.toContain('secret-token');
+    expect(archived).toBe(false);
+    expect(sql.some((query) => query.startsWith('INSERT INTO ai_solutions'))).toBe(false);
+    expect(sql.at(-1)).toContain('UPDATE sync_logs SET status = $2');
+  });
+
+  it('lỗi DB giữa chừng → rollback và đánh failed', async () => {
+    const { response, sql } = await sync({ rows: [HEADER, sheetRow('a')], failUpsert: true });
+    expect(response.json().data.status).toBe('failed');
+    expect(sql).toContain('ROLLBACK');
+    expect(response.body).not.toContain('db down');
+  });
+
+  it('đang có đợt chạy → 409 SYNC_RUNNING, khóa trước khi kiểm tra', async () => {
+    const { response, sql } = await sync({ running: true });
+    expect(response.statusCode).toBe(409);
+    expect(response.json().error.code).toBe('SYNC_RUNNING');
+    expect(sql.findIndex((q) => q.includes('pg_advisory_xact_lock'))).toBeLessThan(sql.findIndex((q) => q.includes('LIMIT 1') && q.includes('running')));
+    expect(sql.some((query) => query.includes('INSERT INTO sync_logs'))).toBe(false);
+  });
+
+  it('thiếu env → 503, chưa đăng nhập → 401', async () => {
+    const saved = [process.env.GOOGLE_SERVICE_ACCOUNT_JSON, process.env.GOOGLE_SHEET_ID];
+    delete process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+    delete process.env.GOOGLE_SHEET_ID;
+    const { pool } = createMockPool((sql) =>
+      sql.includes('SELECT s.id AS session_id') ? rowsResult([{ session_id: 7, user_id: 1, username: 'admin' }]) : emptyResult(),
+    );
+    const app = await buildApp({ pool });
+    const missing = await app.inject({ method: 'POST', url: '/api/sync', headers: AUTH_COOKIE });
+    const anonymous = await app.inject({ method: 'POST', url: '/api/sync' });
+    const status = await app.inject({ method: 'GET', url: '/api/sync/status', headers: AUTH_COOKIE });
+    await app.close();
+    if (saved[0]) process.env.GOOGLE_SERVICE_ACCOUNT_JSON = saved[0];
+    if (saved[1]) process.env.GOOGLE_SHEET_ID = saved[1];
+    expect(missing.statusCode).toBe(503);
+    expect(missing.json().error.code).toBe('SYNC_NOT_CONFIGURED');
+    expect(anonymous.statusCode).toBe(401);
+    expect(status.json().data).toEqual({ status: 'idle', lastSyncAt: null, newAdded: 0, logs: [] });
+  });
+});
+
+describe('createSheetsClient', () => {
+  it('ký JWT RS256, đổi token rồi đọc range; lỗi không lộ nội dung', async () => {
+    const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const json = JSON.stringify({ client_email: 'sa@example.test', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) });
+    const requests: Array<{ url: string; body: string }> = [];
+    const fetcher = (async (url: string, init?: RequestInit) => {
+      requests.push({ url, body: String(init?.body ?? '') });
+      return new Response(JSON.stringify(url.includes('oauth2') ? { access_token: 't' } : { values: [['id']] }));
+    }) as typeof fetch;
+    expect(await createSheetsClient(json, 'sheet-1', fetcher).readRows()).toEqual([['id']]);
+    const form = new URLSearchParams(requests[0]?.body ?? '');
+    const [header = '', claims = '', signature = ''] = (form.get('assertion') ?? '').split('.');
+    expect(createVerify('RSA-SHA256').update(`${header}.${claims}`).verify(publicKey, signature, 'base64url')).toBe(true);
+    expect(JSON.parse(Buffer.from(header, 'base64url').toString())).toMatchObject({ alg: 'RS256' });
+    expect(JSON.parse(Buffer.from(claims, 'base64url').toString())).toMatchObject({
+      iss: 'sa@example.test', aud: 'https://oauth2.googleapis.com/token',
+      scope: 'https://www.googleapis.com/auth/spreadsheets.readonly',
+    });
+    expect(form.get('grant_type')).toBe('urn:ietf:params:oauth:grant-type:jwt-bearer');
+    expect(requests[1]?.url).toBe('https://sheets.googleapis.com/v4/spreadsheets/sheet-1/values/Solutions!A%3AW');
+    await expect(createSheetsClient('{"private_key": "SECRET', 'x', fetcher).readRows()).rejects.toThrow(
+      'GOOGLE_SERVICE_ACCOUNT_JSON không phải JSON hợp lệ.',
+    );
+  });
+});

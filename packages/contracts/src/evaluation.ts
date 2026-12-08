@@ -8,7 +8,13 @@ import { FeasibilitySchema } from './enums.ts';
 export const EvaluationPatchSchema = z
   .object({
     feasibility: FeasibilitySchema.optional(),
-    internal_note: z.string().max(10_000).nullable().optional(),
+    // Postgres không lưu được ký tự NUL: chặn ở contract thay vì để thành lỗi 500.
+    internal_note: z
+      .string()
+      .max(10_000)
+      .refine((value) => !value.includes('\u0000'), { message: 'Ghi chú chứa ký tự không hợp lệ' })
+      .nullable()
+      .optional(),
     is_shortlisted: z.boolean().optional(),
   })
   .strict()

@@ -28,15 +28,15 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { label: 'Thư viện giải pháp', icon: LayoutGrid, href: '/' },
       { label: 'Shortlist', icon: Bookmark, count: 'shortlist', href: '/?shortlisted=true' },
-      { label: 'So sánh', icon: Columns2, count: 'compare' },
-      { label: 'Portfolio', icon: Folder, count: 'portfolio' },
+      { label: 'So sánh', icon: Columns2, count: 'compare', href: '/compare' },
+      { label: 'Portfolio', icon: Folder, count: 'portfolio', href: '/portfolio' },
     ],
   },
   {
     title: 'Vận hành',
     items: [
-      { label: 'Phân tích', icon: ChartColumn },
-      { label: 'Nhật ký đồng bộ', icon: RefreshCw },
+      { label: 'Phân tích', icon: ChartColumn, href: '/analytics' },
+      { label: 'Nhật ký đồng bộ', icon: RefreshCw, href: '/sync' },
       { label: 'Quản lý thẻ', icon: Tag },
       { label: 'Thông báo', icon: Bell },
       { label: 'Kiểm tra nguồn', icon: Link2 },
@@ -45,12 +45,27 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   },
 ];
 
+const SHORTLIST_HREF = '/?shortlisted=true';
+
+/** Thư viện và Shortlist cùng pathname `/`, phân biệt bằng query `shortlisted`. */
+function isActive(href: string | undefined, pathname: string, shortlisted: boolean): boolean {
+  if (href === SHORTLIST_HREF) return pathname === '/' && shortlisted;
+  if (href === '/') return (pathname === '/' && !shortlisted) || pathname.startsWith('/solutions');
+  return href === pathname;
+}
+
 const ITEM = 'flex min-h-11 items-center gap-3 rounded-[var(--radius-md)] px-3 text-sm';
 
-function NavEntry({ item, pathname, counts }: { item: NavItem; pathname: string; counts: NavCounts }) {
+interface SidebarProps {
+  pathname: string;
+  counts: NavCounts;
+  shortlisted?: boolean;
+}
+
+function NavEntry({ item, pathname, counts, shortlisted = false }: SidebarProps & { item: NavItem }) {
   const { icon: Icon, label, href } = item;
   const count = item.count ? (counts[item.count] ?? 0) : 0;
-  const active = href === '/' ? pathname === '/' || pathname.startsWith('/solutions') : href === pathname;
+  const active = isActive(href, pathname, shortlisted);
   const content = (
     <>
       <Icon aria-hidden="true" className="size-5 shrink-0" />
@@ -83,7 +98,7 @@ function NavEntry({ item, pathname, counts }: { item: NavItem; pathname: string;
   );
 }
 
-export function SidebarContent({ pathname, counts }: { pathname: string; counts: NavCounts }) {
+export function SidebarContent({ pathname, counts, shortlisted }: SidebarProps) {
   return (
     <div className="flex min-h-full flex-col gap-5 p-3">
       <div className="flex items-center gap-3 px-2 pt-2">
@@ -100,7 +115,7 @@ export function SidebarContent({ pathname, counts }: { pathname: string; counts:
           <div key={group.title} className="flex flex-col gap-1">
             <p className="px-3 text-xs font-semibold text-ink-muted">{group.title}</p>
             {group.items.map((item) => (
-              <NavEntry key={item.label} item={item} pathname={pathname} counts={counts} />
+              <NavEntry key={item.label} item={item} pathname={pathname} counts={counts} shortlisted={shortlisted} />
             ))}
           </div>
         ))}

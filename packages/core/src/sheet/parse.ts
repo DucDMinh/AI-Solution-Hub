@@ -1,0 +1,238 @@
+import { isValidSlug, normalizeSlug } from '../slug.ts';
+import { parseVietnamTimestamp } from '../time/tz.ts';
+
+/** 23 cột A–W của tab `Solutions`, đúng thứ tự R-09. */
+export const SHEET_COLUMNS = [
+  'id', 'title', 'domain', 'techType', 'status', 'addedDate', 'deployYear', 'location', 'summary',
+  'hardware', 'software', 'reason', 'impact', 'metrics', 'sources', 'operationDetails', 'imageUrl',
+  'videoUrl', 'tags', 'scaleTier', 'updatedAt', 'statusUpdatedAt', 'statusUpdatedBy',
+] as const;
+
+type Column = (typeof SHEET_COLUMNS)[number];
+type Cells = Record<Column, string>;
+
+export interface SheetTagDefinition {
+  group_key: string;
+  slug: string;
+  display_label: string;
+  aliases: unknown;
+}
+
+export interface SheetSolution {
+  id: string;
+  title: string;
+  domain: string;
+  techType: 'hybrid' | 'software';
+  status: 'new' | 'archive';
+  addedDate: string;
+  deployYear: string | null;
+  location: string;
+  summary: string;
+  hardware: string | null;
+  software: string;
+  reason: string;
+  impact: string;
+  metrics: string[];
+  sources: Array<{ name: string; url: string }>;
+  operationDetails: string;
+  images: string[];
+  videos: string[];
+  tags: string[];
+  scaleTier: 'small' | 'medium' | 'large' | null;
+  sheetUpdatedAt: Date;
+  statusUpdatedAt: Date | null;
+  statusUpdatedBy: 'app' | 'sheet' | null;
+}
+
+export interface SheetRowError {
+  row: number;
+  reason: string;
+}
+
+export interface ParsedSheet {
+  solutions: SheetSolution[];
+  rowErrors: SheetRowError[];
+  newDomains: Array<{ slug: string; displayLabel: string }>;
+  totalRows: number;
+}
+
+const DOMAIN_MAX = 64;
+const COLUMN_GROUPS = new Set(['domain', 'tech_type', 'scale_tier']);
+
+class RowError extends Error {}
+
+/** Slug không dấu cho giá trị tiếng Việt; `đ` không tách được bằng NFD nên thay riêng. */
+export function slugifyVietnamese(value: string, maxLength: number): string {
+  const ascii = value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd');
+  return normalizeSlug(ascii).slice(0, maxLength).replace(/-+$/, '');
+}
+
+function key(value: string): string {
+  return value.trim().normalize('NFC').toLowerCase();
+}
+
+/** Bảng tra slug / display_label / alias → slug chuẩn. Definition đứng trước được ưu tiên. */
+function lookupOf(definitions: SheetTagDefinition[]): Map<string, string> {
+  const lookup = new Map<string, string>();
+  const add = (name: string, slug: string): void => {
+    if (!lookup.has(key(name))) lookup.set(key(name), slug);
+  };
+  for (const tag of definitions) add(tag.slug, tag.slug);
+  for (const tag of definitions) {
+    const aliases = Array.isArray(tag.aliases) ? tag.aliases.filter((item) => typeof item === 'string') : [];
+    for (const name of [tag.display_label, ...aliases]) add(name, tag.slug);
+  }
+  return lookup;
+}
+
+function required(cells: Cells, column: Column, maxLength?: number): string {
+  const value = cells[column];
+  if (!value) throw new RowError(`thiếu ${column}`);
+  if (maxLength && value.length > maxLength) throw new RowError(`${column} dài quá ${maxLength} ký tự`);
+  return value;
+}
+
+function oneOf<T extends string>(value: string, allowed: readonly T[], column: Column): T {
+  const found = allowed.find((item) => item === value.toLowerCase());
+  if (!found) throw new RowError(`${column} phải là ${allowed.join('|')}`);
+  return found;
+}
+
+function isCalendarDate(value: string): boolean {
+  const date = new Date(`${value}T00:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
+/** Không offset = giờ Asia/Ho_Chi_Minh. Kiểm định dạng chặt vì parser nền chấp nhận cả chuỗi lạ. */
+function timestamp(value: string, column: Column): Date {
+  const match = /^(\d{4}-\d{2}-\d{2})[ T]([01]\d|2[0-3]):[0-5]\d(:[0-5]\d((\.\d+)?(Z|[+-]\d{2}:\d{2}))?|Z|[+-]\d{2}:\d{2})?$/.exec(value);
+  if (!match || !isCalendarDate(match[1] as string)) throw new RowError(`${column} sai định dạng thời gian`);
+  const parsed = parseVietnamTimestamp(value);
+  if (Number.isNaN(parsed.getTime())) throw new RowError(`${column} sai định dạng thời gian`);
+  return parsed;
+}
+
+function list(value: string): string[] {
+  return value.split('|').map((item) => item.trim()).filter(Boolean);
+}
+
+function httpUrl(value: string, column: Column): string {
+  if (!/^https?:\/\/\S+$/i.test(value)) throw new RowError(`${column} có URL không hợp lệ`);
+  return value;
+}
+
+function sourceList(value: string): SheetSolution['sources'] {
+  return value.split('||').map((item) => item.trim()).filter(Boolean).map((item) => {
+    const separator = item.indexOf('::');
+    const name = item.slice(0, separator).trim();
+    if (separator < 0 || !name) throw new RowError('sources phải theo dạng Tên::URL');
+    return { name, url: httpUrl(item.slice(separator + 2).trim(), 'sources') };
+  });
+}
+
+function deployYear(value: string): string | null {
+  if (!value) return null;
+  // Contract API chỉ nhận năm 1900–2100; giá trị ngoài khoảng sẽ làm hỏng cả danh sách khi đọc.
+  if (!/^\d{4}$/.test(value) || Number(value) < 1900 || Number(value) > 2100) {
+    throw new RowError('deployYear phải là năm 1900–2100');
+  }
+  return value;
+}
+
+function tagSlugs(value: string, lookup: Map<string, string>): string[] {
+  const slugs = list(value).map((raw) => {
+    const slug = slugifyVietnamese(raw, 120);
+    return lookup.get(key(raw)) ?? lookup.get(slug) ?? slug;
+  });
+  return [...new Set(slugs.filter(Boolean))];
+}
+
+function domainSlug(raw: string, lookup: Map<string, string>): { slug: string; isNew: boolean } {
+  const direct = lookup.get(key(raw));
+  if (direct) return { slug: direct, isNew: false };
+  const slug = slugifyVietnamese(raw, DOMAIN_MAX);
+  if (!slug) throw new RowError('domain không tạo được mã slug');
+  const known = lookup.get(slug);
+  return known ? { slug: known, isNew: false } : { slug, isNew: true };
+}
+
+function parseRow(cells: Cells, tags: Map<string, string>): Omit<SheetSolution, 'domain'> {
+  const id = required(cells, 'id', 120);
+  if (!isValidSlug(id)) throw new RowError('id phải là slug không dấu (a-z, 0-9, dấu -)');
+  const techType = oneOf(required(cells, 'techType'), ['hybrid', 'software'] as const, 'techType');
+  const addedDate = required(cells, 'addedDate');
+  if (!isCalendarDate(addedDate)) throw new RowError('addedDate phải là YYYY-MM-DD');
+  return {
+    id,
+    title: required(cells, 'title', 255),
+    techType,
+    status: oneOf(required(cells, 'status'), ['new', 'archive'] as const, 'status'),
+    addedDate,
+    deployYear: deployYear(cells.deployYear),
+    location: required(cells, 'location', 255),
+    summary: required(cells, 'summary'),
+    hardware: techType === 'hybrid' ? required(cells, 'hardware') : cells.hardware || null,
+    software: required(cells, 'software'),
+    reason: required(cells, 'reason'),
+    impact: required(cells, 'impact'),
+    metrics: list(cells.metrics),
+    sources: sourceList(cells.sources),
+    operationDetails: required(cells, 'operationDetails'),
+    images: list(cells.imageUrl).map((url) => httpUrl(url, 'imageUrl')),
+    videos: list(cells.videoUrl).map((url) => httpUrl(url, 'videoUrl')),
+    tags: tagSlugs(cells.tags, tags),
+    scaleTier: cells.scaleTier ? oneOf(cells.scaleTier, ['small', 'medium', 'large'] as const, 'scaleTier') : null,
+    sheetUpdatedAt: timestamp(required(cells, 'updatedAt'), 'updatedAt'),
+    statusUpdatedAt: cells.statusUpdatedAt ? timestamp(cells.statusUpdatedAt, 'statusUpdatedAt') : null,
+    statusUpdatedBy: cells.statusUpdatedBy
+      ? oneOf(cells.statusUpdatedBy, ['app', 'sheet'] as const, 'statusUpdatedBy')
+      : null,
+  };
+}
+
+/** Sheets API bỏ các ô rỗng ở cuối dòng nên đọc theo chỉ số và coi ô thiếu là rỗng. */
+function cellsOf(row: unknown[]): Cells {
+  return Object.fromEntries(
+    // Postgres không nhận ký tự NUL trong text.
+    SHEET_COLUMNS.map((column, index) => [column, String(row[index] ?? '').replaceAll('\u0000', '').trim()]),
+  ) as Cells;
+}
+
+export function hasValidHeader(header: unknown[] | undefined): boolean {
+  return SHEET_COLUMNS.every((column, index) => key(String(header?.[index] ?? '')) === column.toLowerCase());
+}
+
+/** Parse các dòng dữ liệu (không gồm header). Dòng lỗi được ghi nhận, dòng khác vẫn đi tiếp (R-15). */
+export function parseSheetRows(rows: unknown[][], definitions: SheetTagDefinition[]): ParsedSheet {
+  const domains = lookupOf(definitions.filter((tag) => tag.group_key === 'domain'));
+  const free = definitions.filter((tag) => !COLUMN_GROUPS.has(tag.group_key));
+  // Tag trên Sheet thuộc nhóm device_tag nên definition nhóm này được ưu tiên.
+  const tags = lookupOf([...free].sort((a, b) => Number(b.group_key === 'device_tag') - Number(a.group_key === 'device_tag')));
+  const result: ParsedSheet = { solutions: [], rowErrors: [], newDomains: [], totalRows: 0 };
+  const seenIds = new Set<string>();
+
+  rows.forEach((row, index) => {
+    const cells = cellsOf(row);
+    if (Object.values(cells).every((value) => value === '')) return;
+    result.totalRows += 1;
+    try {
+      const parsed = parseRow(cells, tags);
+      if (seenIds.has(parsed.id)) throw new RowError(`id "${parsed.id}" bị trùng`);
+      const rawDomain = required(cells, 'domain');
+      const domain = domainSlug(rawDomain, domains);
+      if (domain.isNew) {
+        const displayLabel = rawDomain.slice(0, 255);
+        result.newDomains.push({ slug: domain.slug, displayLabel });
+        domains.set(domain.slug, domain.slug);
+        domains.set(key(rawDomain), domain.slug);
+      }
+      seenIds.add(parsed.id);
+      result.solutions.push({ ...parsed, domain: domain.slug });
+    } catch (error) {
+      if (!(error instanceof RowError)) throw error;
+      // +2: dòng 1 là header, chỉ số mảng bắt đầu từ 0.
+      result.rowErrors.push({ row: index + 2, reason: error.message });
+    }
+  });
+  return result;
+}
