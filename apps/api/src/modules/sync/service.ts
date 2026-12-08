@@ -6,6 +6,8 @@ import { SheetsError, type SheetsClient } from './sheets-client.ts';
 const SYNC_LOCK_KEY = 815_141_520;
 export const STALE_AFTER_MINUTES = 5;
 const MAX_REPORTED_ROW_ERRORS = 20;
+// R-14: chặn archive cả đợt khi tỷ lệ dòng lỗi vượt 30% (fail-closed, đúng 30% vẫn chạy).
+const MAX_INVALID_ROW_RATIO = 0.3;
 export const STALE_MESSAGE = `Quá ${STALE_AFTER_MINUTES} phút không hoàn tất.`;
 
 export interface SyncResult {
@@ -137,6 +139,15 @@ async function applySheet(pool: Pool, client: SheetsClient, syncId: number, seen
     if (parsed.solutions.length === 0) {
       // Không archive gì khi Sheet không còn dòng hợp lệ nào (nhiều khả năng là lỗi nguồn).
       throw new SheetsError(['Không có dòng hợp lệ nào, giữ nguyên dữ liệu.', rowErrorSummary(parsed)].filter(Boolean).join(' '));
+    }
+    const invalidRatio = parsed.rowErrors.length / parsed.totalRows;
+    if (invalidRatio > MAX_INVALID_ROW_RATIO) {
+      // R-14: quá 30% dòng lỗi → không tin được Sheet, không archive/upsert dòng nào.
+      const percent = Math.round(invalidRatio * 100);
+      throw new SheetsError([
+        `Tỷ lệ dòng lỗi ${percent}% vượt ngưỡng ${Math.round(MAX_INVALID_ROW_RATIO * 100)}%, giữ nguyên toàn bộ dữ liệu.`,
+        rowErrorSummary(parsed),
+      ].filter(Boolean).join(' '));
     }
     const counts = await writeSolutions(tx, parsed);
     const result: SyncResult = {

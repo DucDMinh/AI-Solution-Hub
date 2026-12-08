@@ -18,10 +18,19 @@ function sheetRow(id: string, title = 'T'): string[] {
   return SHEET_COLUMNS.map((column) => values[column] ?? '');
 }
 
+/** `valid` dòng hợp lệ + `invalid` dòng lỗi (thiếu title) để dựng tỷ lệ lỗi mong muốn. */
+function sheetRows(valid: number, invalid: number): string[][] {
+  const rows: string[][] = [HEADER];
+  for (let index = 0; index < valid; index += 1) rows.push(sheetRow(`v${index}`));
+  for (let index = 0; index < invalid; index += 1) rows.push(sheetRow(`bad${index}`, ''));
+  return rows;
+}
+
 interface Options {
   rows?: unknown[][] | Error;
   running?: boolean;
   failUpsert?: boolean;
+  existing?: Array<{ id: string; is_archived: boolean }>;
 }
 
 async function sync(options: Options) {
@@ -31,7 +40,7 @@ async function sync(options: Options) {
     if (sql.includes('INSERT INTO sync_logs')) return rowsResult([{ id: 5 }]);
     if (sql.includes('FOR UPDATE')) return rowsResult([{ status: 'running' }]);
     if (sql.startsWith('SELECT id, is_archived')) {
-      return rowsResult([{ id: 'old', is_archived: false }, { id: 'back', is_archived: true }]);
+      return rowsResult(options.existing ?? [{ id: 'old', is_archived: false }, { id: 'back', is_archived: true }]);
     }
     if (options.failUpsert && sql.startsWith('INSERT INTO ai_solutions')) throw new Error('db down');
     return emptyResult();
@@ -117,6 +126,41 @@ describe('POST /api/sync', () => {
     expect(missing.json().error.code).toBe('SYNC_NOT_CONFIGURED');
     expect(anonymous.statusCode).toBe(401);
     expect(status.json().data).toEqual({ status: 'idle', lastSyncAt: null, newAdded: 0, logs: [] });
+  });
+});
+
+describe('POST /api/sync — R-14 guard tỷ lệ dòng lỗi', () => {
+  it('31% dòng lỗi → failed, không upsert, không archive', async () => {
+    // 4/13 ≈ 30.8% → vượt ngưỡng 30%.
+    const { response, sql, archived } = await sync({ rows: sheetRows(9, 4) });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data).toMatchObject({
+      status: 'failed', totalRows: 13, newAdded: 0, updatedRows: 0, restoredRows: 0,
+    });
+    expect(response.json().data.errorMessage).toContain('vượt ngưỡng 30%');
+    expect(archived).toBe(false);
+    expect(sql.some((query) => query.startsWith('INSERT INTO ai_solutions'))).toBe(false);
+    expect(sql).toContain('ROLLBACK');
+    expect(sql.at(-1)).toContain('UPDATE sync_logs SET status = $2');
+  });
+
+  it('đúng 30% dòng lỗi → chạy bình thường, vẫn upsert và archive', async () => {
+    // 3/10 = 30% → không chặn.
+    const { response, sql, archived } = await sync({ rows: sheetRows(7, 3) });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data).toMatchObject({ status: 'success', totalRows: 10, newAdded: 7, updatedRows: 0, restoredRows: 0 });
+    expect(response.json().data.errorMessage).toContain('3 dòng lỗi');
+    expect(archived).toBe(true);
+    expect(sql.filter((query) => query.startsWith('INSERT INTO ai_solutions'))).toHaveLength(7);
+  });
+
+  it('vượt 30% nhưng không có id nào cần archive → vẫn failed', async () => {
+    // 2/3 ≈ 67%, bảng đích rỗng nên archive sẽ không đụng dòng nào.
+    const { response, sql, archived } = await sync({ rows: sheetRows(1, 2), existing: [] });
+    expect(response.json().data).toMatchObject({ status: 'failed', newAdded: 0 });
+    expect(archived).toBe(false);
+    expect(sql.some((query) => query.startsWith('INSERT INTO ai_solutions'))).toBe(false);
+    expect(sql.at(-1)).toContain('UPDATE sync_logs SET status = $2');
   });
 });
 
