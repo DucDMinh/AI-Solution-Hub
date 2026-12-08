@@ -221,6 +221,8 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 10. **Domain (CR-001, 2026-12-08):** `ai_solutions.domain` lưu mã slug (`tourism`, `fnb`, `heritage`…); tên hiển thị lấy từ `tag_definitions` nhóm `domain`. Giá trị cột C của Sheet viết theo slug, `display_label` hoặc alias đều được ánh xạ về slug; tham số lọc `domain` nhận slug (R-17, R-18, R-21).
 11. **Tag ngoài danh mục (CR-001, 2026-12-08):** `GET /api/tags` trả cả tag có trong `tags_json`/`custom_tags` nhưng chưa có definition, kèm số lượng (R-21, R-37; `docs/BRD.md` FR-FILTER-003).
 
+12. **Bản rút gọn (CR-002, 2026-12-08, user duyệt):** đợt bàn giao này chỉ gồm đăng nhập (có giới hạn số lần thử, không khóa tài khoản), thư viện + lọc/tìm kiếm, chi tiết, đánh giá + ghi chú (nút Lưu), shortlist, đồng bộ một chiều từ Google Sheets khi bấm nút + nhật ký, so sánh 2-3, Portfolio in từ trình duyệt, phân tích đơn giản. **Hoãn:** cron/worker, ghi ngược status về Sheet + outbox + status history + đổi status trên App, Tag Manager, thông báo Telegram/Email, backup/restore, kiểm URL nguồn, Excel, PDF phía server + lịch sử export, e2e Playwright. Chi tiết: `spec/updates/2026-12-08-mvp-scope.md`.
+
 ### Còn mở — gate
 
 1. **OPEN-01 — Email provider:** provider, sender/recipients và tên secrets; chặn implementation Email ở Phase 3.
