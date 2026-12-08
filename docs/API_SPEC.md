@@ -1,8 +1,8 @@
 # AI Solutions Hub — API Specification
 
 - **Status:** Design baseline for initial build
-- **Version:** 1.0.1
-- **Updated:** 2026-12-07
+- **Version:** 1.0.2
+- **Updated:** 2026-12-08
 - **Requirements:** `SPECIFICATIONS.md` R-04..R-05, R-16, R-20..R-40
 - **Design:** `docs/specs/2026-12-07-ai-solutions-hub-design.md`
 
@@ -149,7 +149,7 @@ Query parameters:
 
 | Nhóm | Parameters | Quy tắc |
 |---|---|---|
-| Domain | `domain` | Repeatable/comma-separated theo runtime schema; dynamic values |
+| Domain | `domain` | Mã slug (`tourism`, `fnb`, `heritage`…), giá trị động; repeatable/comma-separated theo runtime schema |
 | Tech | `techType` | `hybrid` hoặc `software` |
 | Tags | `tags` | Slug từ Sheet/custom tags |
 | Status | `status` | `new` hoặc `archive` |
@@ -160,6 +160,7 @@ Query parameters:
 | Sort | `sort` | `newest`, `oldest`, `feasible_first` |
 
 - AND giữa các nhóm filter; OR trong cùng nhóm; không có `tagMode`.
+- Trường `domain` trong response (list/detail) là mã slug; tên hiển thị lấy từ `GET /api/tags` nhóm `domain` (`SPECIFICATIONS.md` §13 mục 10). Chưa as-built: seed hiện còn lưu display label, sửa ở task 1.10.
 - Danh sách luôn loại `is_archived=true`; không có `includeArchived` và không có chế độ quản trị riêng. Archived chỉ truy cập qua `GET /api/solutions/:id` từ deep-link/Compare.
 - Search full-text: `title`, `location`, `hardware`, `software`, `impact`, `internal_note`; tag predicate match `slug`/`display_label`.
 - Sort tie-break bắt buộc theo Design §9 để previous/next ổn định.
@@ -220,6 +221,10 @@ Protected. Trả:
 Protected. Trả tag definitions và solution counts, nhóm theo `group_key`.
 
 Cách đếm (không tính solution archived): nhóm `domain`, `tech_type`, `scale_tier` đếm theo cột cùng tên của solution; nhóm khác đếm theo `tags_json` + `custom_tags`. So khớp slug, `display_label` hoặc alias, không phân biệt hoa thường.
+
+Tag ngoài danh mục (`SPECIFICATIONS.md` §13 mục 11; chưa as-built, task 1.10): tag có trong `tags_json`/`custom_tags` nhưng không có definition vẫn được trả, kèm `count`.
+
+Giả định mặc định, **user chưa duyệt riêng**: tag từ `tags_json` vào nhóm `device_tag`, tag từ `custom_tags` vào nhóm `custom_tag`; `displayLabel` = slug; `colorHex` = null. Chưa chốt: giá trị `id`/`sortOrder`/`isActive`/`aliases` của mục không có definition (ảnh hưởng `PATCH /api/tags/:id`).
 
 ### POST `/api/tags`
 

@@ -1,6 +1,6 @@
 ---
-spec_version: 1.0.1
-updated_at: 2026-12-07
+spec_version: 1.0.2
+updated_at: 2026-12-08
 ---
 
 # SPECIFICATIONS — AI Solutions Hub
@@ -86,7 +86,7 @@ Header hiển thị thời điểm sync gần nhất `DD/MM/YYYY HH:mm`, số `n
 ## 4. Mô hình dữ liệu nghiệp vụ
 
 ### R-17 — Bảng `ai_solutions`
-Lưu các trường nguồn và nội bộ: `id`, `title`, `domain`, `tech_type`, `status`, `status_updated_at`, `status_updated_by`, `status_version` (default 1), `added_date`, `deploy_year`, `location`, `summary`, `hardware`, `software`, `reason`, `impact`, `metrics_json`, `sources_json`, `operation_details`, `images_json`, `videos_json`, `tags_json`, `scale_tier`, `sheet_updated_at`, `feasibility`=`pending|feasible|not_feasible`, `internal_note`, `is_shortlisted` (default false), `custom_tags`, `evaluated_at`, `synced_at`, `notified_at`, `is_archived` (default false). Mô hình triển khai dùng PostgreSQL/Supabase + Drizzle, versioned migrations; logical schema chi tiết tại `docs/ERD.md`.  
+Lưu các trường nguồn và nội bộ: `id`, `title`, `domain`, `tech_type`, `status`, `status_updated_at`, `status_updated_by`, `status_version` (default 1), `added_date`, `deploy_year`, `location`, `summary`, `hardware`, `software`, `reason`, `impact`, `metrics_json`, `sources_json`, `operation_details`, `images_json`, `videos_json`, `tags_json`, `scale_tier`, `sheet_updated_at`, `feasibility`=`pending|feasible|not_feasible`, `internal_note`, `is_shortlisted` (default false), `custom_tags`, `evaluated_at`, `synced_at`, `notified_at`, `is_archived` (default false). Mô hình triển khai dùng PostgreSQL/Supabase + Drizzle, versioned migrations; logical schema chi tiết tại `docs/ERD.md`. `domain` lưu mã slug (§13 mục 10).  
 **Nguồn:** `docs/BRD.md:485-575`.
 
 ### R-18 — Tag, metadata và alias
@@ -104,7 +104,7 @@ Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`, chia
 **Nguồn:** `docs/BRD.md:675-688,741-757`.
 
 ### R-21 — Filter AND/OR cố định
-Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag động từ dữ liệu, status, feasibility, scaleTier và shortlist. Bất biến: AND giữa các nhóm, OR giữa các giá trị trong cùng nhóm; không có toggle AND/OR toàn cục và không dùng tham số `tagMode`.  
+Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag động từ dữ liệu, status, feasibility, scaleTier và shortlist. Bất biến: AND giữa các nhóm, OR giữa các giá trị trong cùng nhóm; không có toggle AND/OR toàn cục và không dùng tham số `tagMode`. Giá trị lọc domain là slug (§13 mục 10); tag chỉ có trong dữ liệu cũng thuộc "tag động từ dữ liệu" (§13 mục 11).  
 **Nguồn:** `docs/BRD.md:690-729`.
 
 ### R-22 — Full-text search và selected filters
@@ -178,7 +178,7 @@ Chỉ sau Cron 08:15 giờ Việt Nam, gửi Telegram + Email khi có giải ph�
 ## 10. API nghiệp vụ dự kiến
 
 ### R-37 — Nhóm API dự kiến
-BRD định hướng: `GET /api/solutions`; `GET /api/solutions/:id`; `PATCH /api/solutions/:id/evaluation`; `GET /api/tags` (danh sách tag động và số lượng theo nhóm); `POST /api/tags`; `PATCH /api/tags` hoặc endpoint theo ID; `POST /api/sync`; `GET /api/sync/status`; `POST /api/compare`; `POST /api/compare/export`; `POST /api/portfolio/export`. API auth (`POST /api/auth/login`, logout, change-password, `GET /api/auth/session`) và Portfolio history/download/delete đã được đặc tả tại `docs/API_SPEC.md`; response envelope `{data}` / `{error:{code,message,details?}}`, pagination `page=1`/`pageSize=20`/max 100 và PATCH tag theo ID là contract canonical của design baseline. Không lấy endpoint register/users/RBAC từ template.  
+BRD định hướng: `GET /api/solutions`; `GET /api/solutions/:id`; `PATCH /api/solutions/:id/evaluation`; `GET /api/tags` (danh sách tag động và số lượng theo nhóm); `POST /api/tags`; `PATCH /api/tags` hoặc endpoint theo ID; `POST /api/sync`; `GET /api/sync/status`; `POST /api/compare`; `POST /api/compare/export`; `POST /api/portfolio/export`. API auth (`POST /api/auth/login`, logout, change-password, `GET /api/auth/session`) và Portfolio history/download/delete đã được đặc tả tại `docs/API_SPEC.md`; response envelope `{data}` / `{error:{code,message,details?}}`, pagination `page=1`/`pageSize=20`/max 100 và PATCH tag theo ID là contract canonical của design baseline. Không lấy endpoint register/users/RBAC từ template. `GET /api/tags` gồm cả tag chỉ xuất hiện trong dữ liệu (§13 mục 11).  
 **Nguồn:** `docs/BRD.md:1074-1114`.
 
 ## 11. Roadmap
@@ -218,6 +218,8 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 7. **Archived:** ẩn khỏi danh sách chính; vẫn xem/evaluate/shortlist/tag/Compare; khóa đổi status; không vào Portfolio mới. Không có tham số `includeArchived` và không có chế độ quản trị riêng.
 8. **Thông báo:** Telegram hoạt động ngay; Email provider/người nhận/secrets chốt trước Phase 3 (OPEN-01). Mỗi giải pháp có delivery row riêng theo channel; retry chỉ channel lỗi; `notified_at` chỉ set khi cả Telegram và Email đều `sent`.
 9. **Docs/config:** BRD là canonical cho business intent; API_SPEC/ERD/PERMISSION/DESIGN là design baseline và phải reconcile với code/migrations sau implementation; `.context/project-config.md` chứa giá trị runtime (pnpm, branch `staging`, Vercel/Render, model mapping).
+10. **Domain (CR-001, 2026-12-08):** `ai_solutions.domain` lưu mã slug (`tourism`, `fnb`, `heritage`…); tên hiển thị lấy từ `tag_definitions` nhóm `domain`. Giá trị cột C của Sheet viết theo slug, `display_label` hoặc alias đều được ánh xạ về slug; tham số lọc `domain` nhận slug (R-17, R-18, R-21).
+11. **Tag ngoài danh mục (CR-001, 2026-12-08):** `GET /api/tags` trả cả tag có trong `tags_json`/`custom_tags` nhưng chưa có definition, kèm số lượng (R-21, R-37; `docs/BRD.md` FR-FILTER-003).
 
 ### Còn mở — gate
 

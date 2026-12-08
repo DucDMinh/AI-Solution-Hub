@@ -143,9 +143,10 @@
 - Active filter summary: hàng chip removable + "Xoá tất cả"; hiện khi có filter hoặc search.
 - Result meta: "42 giải pháp · 8 đang chọn" căn trái, view toggle căn phải (trên mobile toggle xuống dưới meta).
 - Grid: `minmax(256px, 1fr)`, gap 16px; `xl` 3 cột. List: 1 cột, card nằm ngang (thumbnail 200px trái từ `sm`).
+- Kết quả mặc định (chỉ `is_archived=false`) chia hai nhóm theo `status`: "Mới cập nhật" (`new`) và "Cũ hơn / Lưu trữ" (`archive`), áp dụng cả grid và list (R-20, FR-LIST-001). Cách kết hợp với phân trang và prev/next: `OPEN-D9`.
 
 #### Components
-- **Solution card:** cover 16:9 `loading="lazy"` + `width/height`; overlay top-left = domain chip, top-right = feasibility badge; body gồm tech badge + status badge, title 17px (2 dòng clamp), summary 2 dòng clamp, meta hàng cuối (địa điểm `MapPin`, phần cứng `Cpu` nếu có), footer actions: bookmark toggle, compare toggle, "Chi tiết" (`ArrowRight`); icon button portfolio pick chỉ hiện khi feasible + chưa archive.
+- **Solution card:** cover 16:9 `loading="lazy"` + `width/height`; overlay top-left = domain chip, top-right = feasibility badge; body gồm tech badge + status badge, title 17px (2 dòng clamp), summary 2 dòng clamp, tối đa 3 chỉ số nổi bật (`metrics`, ẩn khối khi không có; R-20), meta hàng cuối (địa điểm `MapPin`, phần cứng `Cpu` nếu có), footer actions: bookmark toggle, compare toggle, "Chi tiết" (`ArrowRight`); icon button portfolio pick chỉ hiện khi feasible + chưa archive.
 - Empty cover: khối `--surface-sage` với icon `Image`, giữ đúng tỉ lệ.
 - Bookmark/compare toggle: `aria-pressed`, active dùng bg `--brand-soft` + ink `--brand`; tooltip text trạng thái kế tiếp.
 - Shortlist counter ở card thay đổi → cập nhật nav count ngay (optimistic, rollback nếu API lỗi).
@@ -196,8 +197,8 @@
 #### Layout
 - Từ `lg`: grid `1.68fr 1fr`; cột trái nội dung, cột phải rail hành động sticky (`top: 88px`).
 - Mobile: 1 cột, rail biến thành khối cuối trang (sau nội dung), không sticky.
-- Head: back link ("Về Thư viện" hoặc "Về Shortlist" theo nguồn điều hướng), hàng chip domain + tech + status + archive, h1 32-40px, summary 17px muted, hàng meta 4 ô (Lĩnh vực, Công nghệ, Địa điểm, Nguồn).
-- Media: ảnh chính 16:9 full width cột trái; nếu có nhiều ảnh → strip thumbnail 72×48 bên dưới, click đổi ảnh chính (không lightbox ở Phase 1).
+- Head: back link ("Về Thư viện" hoặc "Về Shortlist" theo nguồn điều hướng), hàng chip domain + tech + status + archive, h1 32-40px, summary 17px muted, hàng meta 4 ô (Lĩnh vực, Công nghệ, Địa điểm, Nguồn). Đầu trang còn có năm triển khai, ngày cập nhật, các tag và nút bật/tắt shortlist (R-24, FR-DETAIL-002).
+- Media: ảnh chính 16:9 full width cột trái; nếu có nhiều ảnh → strip thumbnail 72×48 bên dưới, click đổi ảnh chính. Ảnh mở được lightbox phóng to và chuyển giữa nhiều ảnh; video YouTube được nhúng trong trang (R-24, FR-DETAIL-003).
 
 #### Components
 - **Content sections:** "Vấn đề", "Giải pháp", "Kết quả & hiệu quả", "Phần cứng & phần mềm", "Ghi chú nội bộ". Mỗi section: h2 20px, body 15px `--ink-soft`, `max-width: 68ch`.
@@ -467,12 +468,12 @@
 - Nút Đăng xuất (danger ghost, confirm ngắn).
 
 #### States
-- Submit: disable + spinner; success callout xanh "Đã cập nhật mật khẩu"; error inline đúng field.
+- Submit: disable + spinner; success: chuyển về trang đăng nhập kèm thông báo đã cập nhật mật khẩu (không còn phiên để hiện tại chỗ); error inline đúng field.
 - Mật khẩu hiện tại sai → focus lại field đó, không xoá 2 field mới (trừ khi policy yêu cầu).
 
 #### Interactions
 - Không có "xoá tài khoản" (R-02, R-07).
-- Đổi mật khẩu thành công → giữ phiên hiện tại, không logout (theo R-04/R-06 nếu spec không nói khác; chốt ở Phase 1).
+- Đổi mật khẩu thành công → thu hồi **mọi** phiên, kể cả phiên hiện tại; user đăng nhập lại (`SPECIFICATIONS.md` §13 mục 3).
 
 ---
 
@@ -604,9 +605,12 @@
 | `OPEN-D1` | Có cần dark mode không? | Token, mọi screen | **Không** ở Phase 1-3; prototype light-only |
 | `OPEN-D2` | Library dùng pagination hay "Tải thêm"? | R-20 | "Tải thêm" nếu <200 record, chốt theo API Phase 1 |
 | `OPEN-D3` | Detail có autosave ghi chú? | R-29 | Không; lưu theo nút + cảnh báo rời trang |
-| `OPEN-D4` | Đổi mật khẩu có logout phiên khác? | R-04/R-06 | Giữ phiên hiện tại, thu hồi phiên khác nếu API hỗ trợ |
+| `OPEN-D4` | Đổi mật khẩu có logout phiên khác? | R-04/R-06 | **ĐÃ ĐÓNG** (CR-001): thu hồi mọi phiên, kể cả phiên hiện tại |
 | `OPEN-D5` | Compare export dạng gì? | R-31 | Copy Markdown + in/PDF qua print CSS |
 | `OPEN-D6` | Gemini có lưu lịch sử prompt? | R-41 | Không ở Phase 4 đầu; chỉ trong phiên |
+| `OPEN-D7` | Rail đánh giá ghi "chọn → lưu ngay", R-28 yêu cầu một nút "Lưu đánh giá" lưu cả feasibility + note | R-28, task 1.06 | Chưa chốt; hỏi user trước wave C |
+| `OPEN-D8` | "Archive lock" khoá cả feasibility/note, `SPECIFICATIONS.md` §13 mục 7 chỉ khoá đổi status | §13.7, R-26, task 1.06 | Chưa chốt; hỏi user trước wave C |
+| `OPEN-D9` | Hai nhóm new/archive kết hợp thế nào với phân trang, filter status và thứ tự prev/next | R-20, R-25, task 1.04/1.05 | Chưa chốt; hỏi user trước wave B |
 
 > `PENDING-UI-01` trong `SPECIFICATIONS.md` (thiếu visual reference) **đã có nguồn thay thế** là prototype này. Việc đổi trạng thái gate là thay đổi spec → phải đi qua `change-request`/`/change`, không tự sửa trong bước design.
 

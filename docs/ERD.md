@@ -1,8 +1,8 @@
 # AI Solutions Hub — Logical ERD
 
 - **Status:** Design baseline for initial build
-- **Version:** 1.0.1
-- **Updated:** 2026-12-07
+- **Version:** 1.0.2
+- **Updated:** 2026-12-08
 - **Database target:** Supabase PostgreSQL + Drizzle ORM
 - **Requirements:** `SPECIFICATIONS.md` R-08..R-19, R-32..R-36, R-41
 
@@ -57,7 +57,7 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 |---|---|---|
 | `id` | VARCHAR(120) PK | Google Sheet A; unique slug |
 | `title` | VARCHAR(255) | Sheet B |
-| `domain` | VARCHAR(64) | Sheet C |
+| `domain` | VARCHAR(64) | Sheet C; lưu mã slug, label ở `tag_definitions` nhóm `domain` |
 | `tech_type` | VARCHAR(32) | `hybrid|software` |
 | `status` | VARCHAR(16) | `new|archive`, sync hai chiều |
 | `status_updated_at` | TIMESTAMPTZ nullable | Chuẩn hóa UTC cho LWW |

@@ -7,7 +7,7 @@
 | File | Phạm vi canonical | Trạng thái |
 |---|---|---|
 | `BRD.md` | Business requirements, scope, rules, roadmap | Baseline PO v1.1 |
-| `../SPECIFICATIONS.md` | Canonical requirements R-01..R-42 (spec v1.0.1) | Canonical; design decisions reconciled |
+| `../SPECIFICATIONS.md` | Canonical requirements R-01..R-42 (spec v1.0.2) | Canonical; design decisions reconciled |
 | `specs/2026-12-07-ai-solutions-hub-design.md` | Architecture, components, data flow, error handling, testing | Architecture baseline approved; visual design pending |
 | `API_SPEC.md` | API contract, endpoint semantics, errors, integration constraints | Design baseline; chưa as-built |
 | `ERD.md` | Logical entities, fields, invariants, migration safety | Design baseline; chưa có migration |

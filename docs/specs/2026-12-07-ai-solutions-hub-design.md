@@ -212,7 +212,7 @@ List:
 | PATCH | `/api/solutions/:id/evaluation` | Feasibility/note/shortlist/status; status kèm `status_version` |
 | POST | `/api/sync` | Manual sync, trả 409 nếu đang chạy |
 | GET | `/api/sync/status` | Trạng thái + 10 logs gần nhất |
-| GET | `/api/tags` | Tag definitions + counts theo nhóm |
+| GET | `/api/tags` | Tag definitions + tag chỉ có trong dữ liệu, kèm counts theo nhóm (CR-001) |
 | POST | `/api/tags` | Tạo custom tag |
 | PATCH | `/api/tags/:id` | Label/color/order/visibility |
 | POST | `/api/tags/merge` | Chỉ cùng nhóm; giữ alias |
