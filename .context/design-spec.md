@@ -39,7 +39,7 @@
 │  brand       │ main (max 1728px, gutter 16→50px)           │
 │  nav group 1 │  page head                                  │
 │  nav group 2 │  content                                    │
-│  sidefoot    │                                             │
+│              │                                             │
 └──────────────┴─────────────────────────────────────────────┘
 ```
 

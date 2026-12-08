@@ -284,7 +284,7 @@ Cron 08:15 tạo delivery rows cho bài mới eligible. Telegram/Email gửi đ�
 - Không có kiểm soát truy cập. Origin check cho mutation được giữ; request không có `Origin` vẫn được chấp nhận.
 - Service Account chỉ dùng server-side; App/Worker chỉ ghi Sheet E/V/W.
 - Secrets chỉ từ env, không log/commit. **[ĐÃ BỎ — CR-004]** `SESSION_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` không còn dùng.
-- Runtime env dự kiến bổ sung vào config sau design approval: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, `APP_BASE_URL`, `API_INTERNAL_ORIGIN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`.
+- Runtime env dự kiến bổ sung vào config sau design approval: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, `APP_BASE_URL`, `API_BASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`.
 - Email secrets bổ sung sau OPEN-01.
 - External media/URL chỉ chấp nhận scheme an toàn; URL-check Phase 4 phải chống SSRF, không tự xóa nguồn.
 

@@ -12,7 +12,7 @@
 ## 1. Topology và Base URL
 
 - Browser chỉ gọi same-origin `/api/*` trên Next.js/Vercel.
-- Vercel rewrite `/api/*` tới Fastify API trên Render bằng `API_INTERNAL_ORIGIN`.
+- Vercel rewrite `/api/*` tới Fastify API trên Render bằng `API_BASE_URL`.
 - Local development cũng đi qua Next.js rewrite để giữ same-origin như production.
 - Worker không có public business API; Cron/jobs chạy nội bộ trên Render.
 

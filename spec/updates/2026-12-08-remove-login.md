@@ -1,9 +1,9 @@
 # Spec Delta — Bỏ hoàn toàn đăng nhập (CR-004)
 
-- **Ngày:** 2026-12-08 · **Loại:** REMOVE · **spec_version:** 1.0.3 → 2.0.0 (MAJOR) · **scopeVersion:** 4 → 5
+- **Ngày:** 2026-12-08 · **Loại:** REMOVE · **spec_version:** 1.0.3 → 2.0.0 (MAJOR) · **scopeVersion:** 4 → 5 (phát hành spec) → 6 (sau implement)
 - **Trigger:** feature-update
 - **Nguồn:** `spec/changes/2026-12-08-remove-login.md`
-- **Trạng thái:** spec đã đổi, **code chưa đổi**.
+- **Trạng thái:** **đã implement và merge** vào `staging` (HEAD `ddabab2`; commit `9881c9c`, `785930a`, `866b382`, `6bcf59b`). typecheck, lint, test 231/231, build PASS. e2e smoke chưa chạy; chưa push nên chưa kiểm bản deploy.
 - **Quyết định user đã chốt:** "Bỏ hết, mở hoàn toàn". Không có cơ chế bảo vệ thay thế, không có chế độ chỉ xem.
 
 ## Requirements
@@ -41,5 +41,6 @@ Xem `SPECIFICATIONS.md` §13 mục 14.
 
 - Module: auth (xoá), solutions, sync, tags, web shell, contracts, cấu hình deploy.
 - Test: bỏ test đăng nhập/phiên; các test 401 đổi thành test truy cập không cần phiên.
-- Docs as-built (`API_SPEC`, `PERMISSION`, `DESIGN`, `ERD`) reconcile ở task close-out; hiện chỉ có ghi chú "đã duyệt, chưa implement" trong `API_SPEC` và `PERMISSION`.
+- Docs as-built (`API_SPEC`, `PERMISSION`, `DESIGN`, `ERD`) đã reconcile theo hành vi không xác thực (commit `6bcf59b`).
 - Kế hoạch: `tasks/feature-remove-login/` (phase 1: API, web chạy song song; phase 2: docs close-out).
+- Cùng đợt close-out: CR-006 (bỏ hai dòng chân sidebar, `1b1a2ec`) không đổi requirement; phạm vi test gộp vào scope 6.

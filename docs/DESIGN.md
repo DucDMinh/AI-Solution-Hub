@@ -6,7 +6,7 @@
 - **Visual reference (source of truth):** `AI-Solutions-Hub.html` (prototype, SHA-256 `dc41b6489180238c515c7b2484c8504777bbfb8d21975f08f4ed28bcda2d1476`)
 - **Design tokens:** `skills/react-nodejs/design-tokens.md`
 - **Screen specs:** `.context/design-spec.md`
-- **Architecture diagram:** `docs/diagrams/ai-solutions-hub-architecture.html`
+- **Architecture diagram:** `docs/diagrams/ai-solutions-hub-architecture.html` (**lỗi thời từ CR-004:** còn vẽ tài khoản cố định, session guard và session cookie — những thứ này đã bỏ)
 
 > File này là entry point cho thiết kế kỹ thuật hiện tại. Visual language và screen specs đã được trích từ prototype nội bộ; `PENDING-UI-01` trong `SPECIFICATIONS.md` chỉ được đóng chính thức qua change request, không tự sửa trong bước design.
 
