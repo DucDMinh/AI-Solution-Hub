@@ -1,68 +1,45 @@
 {
-  "specVersion": "1.0.3",
-  "scopeVersion": 4,
-  "generatedAt": "2026-12-08T17:30:00+07:00",
+  "specVersion": "2.0.0",
+  "scopeVersion": 5,
+  "generatedAt": "2026-12-08T19:00:00+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/layer-1-gap-closeout",
-  "implementationStatus": "implemented: CR-003 (T01-T06) đã code, reviewer và spec-validator PASS, commit trên staging (chưa push)",
-  "specRefs": ["R-14", "R-17", "R-19", "R-20", "R-21", "R-24", "R-27", "R-37"],
+  "workItem": "feature/remove-login",
+  "implementationStatus": "planned, not implemented: CR-004 mới cập nhật spec và kế hoạch; chưa test theo scope này cho tới khi có scopeVersion mới sau close-out",
+  "specRefs": ["R-01", "R-02", "R-04", "R-05", "R-06", "R-07", "R-37", "R-38"],
   "changed": {
     "files": [
       "SPECIFICATIONS.md",
       "spec/CHANGELOG.md",
-      "spec/updates/2026-12-08-layer-1-gap-closeout.md",
+      "spec/updates/2026-12-08-remove-login.md",
       "spec/test-scope/current.json",
-      "spec/changes/2026-12-08-layer-1-gap-closeout.md",
-      "apps/web/src/lib/mock-adapter.ts",
-      "apps/web/src/lib/mock-adapter.test.ts",
-      "apps/web/src/lib/fetch-all-solutions.ts",
-      "apps/web/src/components/library/library-screen.tsx",
-      "apps/api/src/modules/sync/service.ts",
-      "apps/api/src/modules/tags/read.ts",
-      "packages/contracts/src/tags.ts",
-      "packages/contracts/src/index.ts",
-      "packages/contracts/src/__tests__/tags.test.ts",
-      "apps/api/src/__tests__/api-sync.test.ts",
-      "apps/api/src/__tests__/api-domain-filter.test.ts",
-      "apps/web/next.config.ts",
-      "apps/web/src/next-redirects.test.ts",
-      "apps/web/src/lib/library-query.ts",
-      "apps/web/src/lib/solutions-fixture.ts",
-      "apps/web/src/lib/fetch-all-solutions.test.ts",
-      "apps/web/src/components/layout/app-shell.tsx",
-      "apps/web/src/components/layout/sidebar.tsx",
-      "apps/web/src/components/library/library-filters.tsx",
-      "apps/web/src/components/library/library-filters.test.tsx",
-      "apps/web/src/components/library/library-screen.test.tsx",
-      "apps/web/src/components/library/pick-buttons.tsx",
-      "apps/web/src/components/detail/detail-header.tsx",
-      "apps/web/src/components/detail/detail-screen.tsx",
-      "apps/web/src/components/detail/detail-screen.test.tsx",
-      "apps/web/src/components/detail/evaluation-panel.test.tsx",
-      "apps/web/src/components/analytics/analytics-screen.test.tsx",
-      "apps/web/src/components/compare/compare-screen.test.tsx",
-      "apps/web/src/components/portfolio/portfolio-screen.test.tsx",
       "docs/API_SPEC.md",
-      "docs/DESIGN.md"
+      "docs/PERMISSION.md"
     ],
-    "modules": ["google-sheets-sync", "tags", "contracts", "catalog-filter-search", "solution-detail", "library", "data-model"]
+    "modules": ["auth", "solutions", "sync", "tags", "contracts", "web-shell", "deploy-config"]
   },
   "impact": {
-    "direct": ["google-sheets-sync", "tags", "contracts", "catalog-filter-search", "solution-detail", "library"],
-    "dependents": ["analytics", "portfolio", "compare", "tag-manager"],
-    "regression": ["đăng nhập", "đổi mật khẩu thu hồi mọi phiên", "library/detail trên dữ liệu seed", "số liệu thẻ ở Library", "sync một chiều từ Sheet (UPSERT + bảo toàn dữ liệu nội bộ)", "GET /api/tags shape không đổi"]
+    "direct": ["auth (xoá)", "truy cập mọi trang web", "truy cập mọi API nghiệp vụ", "khởi động API và biến môi trường"],
+    "dependents": ["library", "solution-detail", "evaluation", "shortlist", "compare", "portfolio", "analytics", "sync"],
+    "regression": [
+      "library/detail trên dữ liệu seed",
+      "lưu đánh giá và ghi chú; not_feasible vẫn bắt buộc ghi chú",
+      "bật/tắt shortlist và filter /?shortlisted=1",
+      "redirect /solutions giữ query, /solutions/:id không đổi",
+      "sync một chiều từ Sheet: UPSERT, bảo toàn dữ liệu nội bộ, guard 30%, 409 SYNC_RUNNING, 503 SYNC_NOT_CONFIGURED",
+      "GET /api/tags shape không đổi",
+      "/health và /ready"
+    ]
   },
   "acceptance": [
-    "Sync chặn archive khi tỷ lệ dòng Sheet lỗi vượt 30%: throw, sync_logs.status='failed', dữ liệu nguồn và nội bộ giữ nguyên; tỷ lệ ≤30% archive bình thường theo R-14",
-    "GET /api/solutions?domain=<slug> trả đúng các solution thuộc domain đó",
-    "ai_solutions.domain là slug; UI hiển thị display_label của definition nhóm domain",
-    "GET /api/tags trả cả tag chỉ có trong tags_json/custom_tags, kèm count; wire format giữ nguyên sau khi API dùng contract packages/contracts/src/tags.ts",
-    "fetch-all-solutions trả đủ mọi trang (không cắt im lặng); Library tải đủ dữ liệu khi tổng số dòng vượt 100 bằng pagination util",
-    "Library hỗ trợ filter /solutions?shortlisted=1 đúng các solution is_shortlisted=TRUE; không có route /shortlist riêng",
-    "Không có route /sources; trạng thái kết nối nguồn + log sync gần nhất hiển thị ở màn /sync",
-    "Đầu trang chi tiết có năm triển khai, ngày cập nhật, tag và nút shortlist; ảnh có lightbox; video YouTube được nhúng (test assertion mới)",
-    "mock-adapter* không còn trong repo; typecheck/lint/test xanh",
-    "Đổi mật khẩu thu hồi mọi phiên, kể cả phiên hiện tại"
+    "Mở web (local và deploy) không có cookie: vào thẳng trang chính, không chuyển sang /login",
+    "GET /api/solutions, GET /api/solutions/:id, PATCH /api/solutions/:id/evaluation, GET /api/tags, POST /api/sync, GET /api/sync/status dùng được không cần phiên; không trả 401",
+    "Mọi route /api/auth/* trả 404 NOT_FOUND",
+    "Không còn UI đăng nhập, đăng xuất, đổi mật khẩu, trang tài khoản hay link tới chúng",
+    "/login và /account chuyển hướng tạm thời (307) về / (đề xuất, chờ user duyệt)",
+    "Mutation /api/* với Origin ngoài allowlist vẫn trả 403 ORIGIN_DENIED",
+    "API khởi động với NODE_ENV=production khi không có ADMIN_USERNAME, ADMIN_PASSWORD, SESSION_SECRET",
+    "Không có migration mới; bảng app_users và auth_sessions còn nguyên",
+    "typecheck, lint, test, build PASS"
   ],
-  "risk": "medium"
+  "risk": "high"
 }

@@ -4,6 +4,10 @@
 - **Updated:** 2026-12-07
 - **Requirements:** `SPECIFICATIONS.md` R-02, R-04..R-07, R-26..R-29, R-32
 
+> **CR-004 (2026-12-08): đã duyệt, CHƯA implement.** Spec 2.0.0 bỏ hoàn toàn đăng nhập; các mục xác thực/phiên/route bảo vệ bên dưới (kể cả mục 8 cấm API nghiệp vụ không xác thực) không còn là yêu cầu, nhưng vẫn mô tả code hiện tại cho tới khi task close-out reconcile.
+>
+> **Sau khi implement:** không có kiểm soát truy cập. Ai có link web hoặc gọi thẳng API đều xem được mọi giải pháp kèm ghi chú nội bộ, sửa/ghi đè đánh giá, và chạy đồng bộ Google Sheet (có thể archive mục không còn trong Sheet). Kiểm tra Origin không chặn được lời gọi trực tiếp. Chi tiết: `SPECIFICATIONS.md` §13 mục 14.
+
 > Hệ thống có **một tài khoản cố định**, không RBAC. File này là auth/permission baseline được chốt trong Brainstorm; khi có code phải reconcile với session middleware và route guards thật.
 
 ## 1. Account Model

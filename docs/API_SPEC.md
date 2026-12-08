@@ -18,6 +18,10 @@
 
 ## 2. Authentication
 
+> **CR-004 (2026-12-08): đã duyệt, CHƯA implement.** Spec 2.0.0 bỏ session và toàn bộ `/api/auth/*`; mọi endpoint nghiệp vụ sẽ gọi được không cần xác thực (không còn `401 UNAUTHENTICATED`, `429 RATE_LIMITED` của login). Các dòng "Protected" trong file này mô tả code hiện tại cho tới khi task close-out reconcile.
+>
+> **Rủi ro sau khi implement:** API công khai trên internet; ai gọi thẳng đều đọc được dữ liệu kèm ghi chú nội bộ, ghi đè đánh giá và chạy `POST /api/sync`. Kiểm tra Origin được giữ nhưng không chặn client không gửi `Origin`. Chi tiết: `SPECIFICATIONS.md` §13 mục 14.
+
 - Database-backed opaque session token trong cookie:
   - `HttpOnly`
   - `Secure` ngoài local HTTP được cấu hình riêng

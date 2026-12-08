@@ -1,5 +1,5 @@
 ---
-spec_version: 1.0.3
+spec_version: 2.0.0
 updated_at: 2026-12-08
 ---
 
@@ -12,36 +12,46 @@ updated_at: 2026-12-08
 - `BRIEF.md` đang trống. `docs/DESIGN.md`, `docs/API_SPEC.md`, `docs/ERD.md`, `docs/PERMISSION.md` đã được reconcile thành **design baseline** từ BRD + quyết định Brainstorm/Design; các file này bổ sung chi tiết kỹ thuật đã chốt, không thay đổi business intent và chưa phải as-built.
 - Chỉ các mục còn mở được ghi rõ là `OPEN-01` (Email provider trước Phase 3) và `PENDING-UI-01` (visual reference); không tự biến đề xuất triển khai thành KPI, SLA hoặc điều kiện nghiệm thu.
 - Mỗi requirement dưới đây được trích từ BRD; citation là vị trí nguồn tại thời điểm tạo spec v1.0.0.
+- **CR-004 (2026-12-08, user chốt):** bỏ hoàn toàn đăng nhập. Spec này thay thế các yêu cầu xác thực của BRD (FR-AUTH-001..006, BR-022 phần "đăng nhập"); `docs/BRD.md` chưa được sửa. Xem §13 mục 14.
 
 ## 1. Tổng quan và phạm vi
 
 ### R-01 — Kho giải pháp AI tập trung
 Hệ thống web nội bộ tập hợp các giải pháp AI đã triển khai thực tế trong Tourism & Hospitality, F&B và Museums/Heritage/Temples; gồm phần cứng, phần mềm hoặc hybrid. Dữ liệu từ Google Sheet được đồng bộ vào PostgreSQL để tra cứu, lọc, xem chi tiết, đánh giá khả năng áp dụng tại Việt Nam, so sánh và tạo Portfolio.  
+Truy cập mở theo R-02: từ "nội bộ" chỉ mục đích sử dụng, không phải giới hạn truy cập (CR-004).  
 **Nguồn:** `docs/BRD.md:45-57,66-93,161-190`.
 
-### R-02 — Một người dùng nội bộ duy nhất
-Chỉ có một tài khoản cố định với toàn quyền nghiệp vụ; đăng nhập bắt buộc. Không có đăng ký, quản lý nhiều người dùng, RBAC, cổng khách/đối tác hoặc phê duyệt đánh giá nhiều cấp.  
-**Nguồn:** `docs/BRD.md:113-123,203-219,232-241`.
+### R-02 — Truy cập mở, không tài khoản (sửa bởi CR-004)
+Không có đăng nhập, tài khoản hay phiên. Mọi trang và API nghiệp vụ dùng được ngay, kể cả trên bản deploy; ai truy cập được web hoặc API đều có toàn quyền nghiệp vụ (đọc, sửa đánh giá, chạy đồng bộ). Không có chế độ chỉ xem và không có cơ chế bảo vệ thay thế. Không có đăng ký, quản lý người dùng, RBAC, cổng khách/đối tác hoặc phê duyệt đánh giá nhiều cấp. Không còn UI đăng nhập/đăng xuất/đổi mật khẩu/tài khoản, không còn endpoint `/api/auth/*`, API khởi động không cần `ADMIN_USERNAME`/`ADMIN_PASSWORD`/`SESSION_SECRET`. Rủi ro đã được chấp nhận: §13 mục 14.  
+**Nguồn:** `spec/changes/2026-12-08-remove-login.md` (CR-004); thay cho `docs/BRD.md:113-123,203-219,232-241`.
 
 ### R-03 — Nguyên tắc phạm vi và nghiệm thu
 Hoàn thiện chức năng lõi trước add-on; không mở rộng thành đa người dùng; không quản lý các version V2/V3 cho cùng một Portfolio. Không tự đặt KPI định lượng hoặc SLA ngoài các chỉ tiêu đã được Product Owner xác nhận; nghiệm thu dựa trên hành vi và phạm vi nghiệp vụ.  
 **Nguồn:** `docs/BRD.md:29-37,95-111,203-228`.
 
-## 2. Xác thực và tài khoản
+## 2. Xác thực và tài khoản (đã bỏ — CR-004)
 
-### R-04 — Đăng nhập, đăng xuất và đổi mật khẩu
+### R-04 — [DEPRECATED — CR-004] Đăng nhập, đăng xuất và đổi mật khẩu
+> Không còn hiệu lực từ spec 2.0.0; hành vi thay thế ở R-02. Nội dung cũ giữ để truy vết.
+
 Cung cấp đăng nhập bằng username/password của tài khoản cố định; thông tin sai không được truy cập. Đăng xuất phải vô hiệu hóa phiên hiện tại. Người dùng đổi được mật khẩu ngay từ Phase 1. Không có chức năng tự đăng ký.  
 **Nguồn:** `docs/BRD.md:243-271`.
 
-### R-05 — Bảo vệ trang và API
+### R-05 — [DEPRECATED — CR-004] Bảo vệ trang và API
+> Không còn hiệu lực từ spec 2.0.0: trang và API nghiệp vụ **không** từ chối truy cập chưa xác thực (R-02). Nội dung cũ giữ để truy vết.
+
 Các trang và API nghiệp vụ được bảo vệ phải từ chối truy cập chưa xác thực. Người dùng đã đăng nhập có toàn quyền nghiệp vụ; không xây role guard/RBAC.  
 **Nguồn:** `docs/BRD.md:240-241,254-262`.
 
-### R-06 — Lưu mật khẩu và không khóa tài khoản
+### R-06 — [DEPRECATED — CR-004] Lưu mật khẩu và không khóa tài khoản
+> Không còn hiệu lực từ spec 2.0.0: app không đọc/ghi mật khẩu. Hash đã lưu trong `app_users` vẫn còn trong DB (§13 mục 14).
+
 Mật khẩu phải được hash an toàn, không lưu plaintext. Không triển khai khóa tài khoản tự động sau nhiều lần nhập sai theo quyết định Product Owner.  
 **Nguồn:** `docs/BRD.md:272-279`.
 
-### R-07 — Khả năng mở rộng tài khoản tương lai
+### R-07 — [DEPRECATED — CR-004] Khả năng mở rộng tài khoản tương lai
+> Không còn hiệu lực từ spec 2.0.0: không còn opaque session, Argon2id hay bootstrap tài khoản từ env. Bảng `app_users`/`auth_sessions` được giữ nhưng không dùng. Thêm lại xác thực phải qua change request mới.
+
 Supabase Auth chỉ là hướng xem xét khi cần nhiều tài khoản/phân quyền, không thuộc phạm vi hiện tại. Phiên hiện tại dùng opaque database session cookie, Argon2id và PostgreSQL theo `docs/API_SPEC.md` + `docs/PERMISSION.md`; tài khoản cố định được bootstrap từ env một lần.  
 **Nguồn:** `docs/BRD.md:121-123,281-285`.
 
@@ -178,13 +188,13 @@ Chỉ sau Cron 08:15 giờ Việt Nam, gửi Telegram + Email khi có giải ph�
 ## 10. API nghiệp vụ dự kiến
 
 ### R-37 — Nhóm API dự kiến
-BRD định hướng: `GET /api/solutions`; `GET /api/solutions/:id`; `PATCH /api/solutions/:id/evaluation`; `GET /api/tags` (danh sách tag động và số lượng theo nhóm); `POST /api/tags`; `PATCH /api/tags` hoặc endpoint theo ID; `POST /api/sync`; `GET /api/sync/status`; `POST /api/compare`; `POST /api/compare/export`; `POST /api/portfolio/export`. API auth (`POST /api/auth/login`, logout, change-password, `GET /api/auth/session`) và Portfolio history/download/delete đã được đặc tả tại `docs/API_SPEC.md`; response envelope `{data}` / `{error:{code,message,details?}}`, pagination `page=1`/`pageSize=20`/max 100 và PATCH tag theo ID là contract canonical của design baseline. Không lấy endpoint register/users/RBAC từ template. `GET /api/tags` gồm cả tag chỉ xuất hiện trong dữ liệu (§13 mục 11).  
+BRD định hướng: `GET /api/solutions`; `GET /api/solutions/:id`; `PATCH /api/solutions/:id/evaluation`; `GET /api/tags` (danh sách tag động và số lượng theo nhóm); `POST /api/tags`; `PATCH /api/tags` hoặc endpoint theo ID; `POST /api/sync`; `GET /api/sync/status`; `POST /api/compare`; `POST /api/compare/export`; `POST /api/portfolio/export`. Không có API auth: `/api/auth/*` đã bỏ (CR-004) và mọi endpoint nghiệp vụ gọi được không cần xác thực (R-02). Portfolio history/download/delete đã được đặc tả tại `docs/API_SPEC.md`; response envelope `{data}` / `{error:{code,message,details?}}`, pagination `page=1`/`pageSize=20`/max 100 và PATCH tag theo ID là contract canonical của design baseline. Không lấy endpoint register/users/RBAC từ template. `GET /api/tags` gồm cả tag chỉ xuất hiện trong dữ liệu (§13 mục 11).  
 **Nguồn:** `docs/BRD.md:1074-1114`.
 
 ## 11. Roadmap
 
 ### R-38 — Phase 1: Core/MVP
-Gồm auth + đổi mật khẩu, Google Sheets Service Account, UPSERT + Outbox hai chiều status + status history, 3 Cron, Sync Now, List/Grid, filter/search, trang chi tiết + media + previous/next, đánh giá bằng nút Lưu, note và shortlist.  
+Gồm Google Sheets Service Account, UPSERT + Outbox hai chiều status + status history, 3 Cron, Sync Now, List/Grid, filter/search, trang chi tiết + media + previous/next, đánh giá bằng nút Lưu, note và shortlist.  
 **Nguồn:** `docs/BRD.md:1118-1126`.
 
 ### R-39 — Phase 2: Portfolio & Compare
@@ -211,18 +221,27 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 
 1. **ORM/migration:** PostgreSQL/Supabase + Drizzle, versioned migrations; migration gate có hiệu lực qua `pnpm run db:migrate`.
 2. **Worker/PDF:** Node.js Worker trên Render; Cron 08:15/14:15/20:15 `Asia/Ho_Chi_Minh` dùng advisory lock + catch-up tối đa một slot bị lỡ trong 24h; PDF render bằng Playwright.
-3. **Phiên và tài khoản cố định:** opaque database session cookie, Argon2id, hết hạn sau 7 ngày; đổi mật khẩu thu hồi mọi phiên; một tài khoản bootstrap từ environment, không register/multi-user/RBAC.
+3. **[DEPRECATED — CR-004] Phiên và tài khoản cố định:** opaque database session cookie, Argon2id, hết hạn sau 7 ngày; đổi mật khẩu thu hồi mọi phiên; một tài khoản bootstrap từ environment. Thay bằng mục 14; vẫn không có register/multi-user/RBAC.
 4. **API contract:** envelope `{data}` / `{error:{code,message,details?}}`; pagination `page=1`, `pageSize=20`, max 100; Portfolio/Compare export bất đồng bộ trả `202`; chi tiết tại `docs/API_SPEC.md`.
 5. **Sort và tag search:** sort mặc định `sheet_updated_at` → `added_date` → `id`; full-text 6 trường OR tag predicate `slug`/`display_label`; filter AND giữa các nhóm, OR trong cùng nhóm.
 6. **Outbox/LWW:** enum kết thúc duy nhất là `cancelled`; `skipped` trong BRD chỉ là alias mô tả, không phải enum riêng. Timestamp không offset được hiểu là `Asia/Ho_Chi_Minh` rồi chuyển UTC; hai timestamp bằng nhau thì giữ giá trị trong DB.
 7. **Archived:** ẩn khỏi danh sách chính; vẫn xem/evaluate/shortlist/tag/Compare; khóa đổi status; không vào Portfolio mới. Không có tham số `includeArchived` và không có chế độ quản trị riêng.
 8. **Thông báo:** Telegram hoạt động ngay; Email provider/người nhận/secrets chốt trước Phase 3 (OPEN-01). Mỗi giải pháp có delivery row riêng theo channel; retry chỉ channel lỗi; `notified_at` chỉ set khi cả Telegram và Email đều `sent`.
-9. **Docs/config:** BRD là canonical cho business intent; API_SPEC/ERD/PERMISSION/DESIGN là design baseline và phải reconcile với code/migrations sau implementation; `.context/project-config.md` chứa giá trị runtime (pnpm, branch `staging`, Vercel/Render, model mapping).
+9. **Docs/config:** BRD là canonical cho business intent; API_SPEC/ERD/PERMISSION/DESIGN là design baseline và phải reconcile với code/migrations sau implementation; `.context/project-config.md` chứa giá trị runtime (pnpm, branch `staging`, Vercel/Render, model mapping). Ngoại lệ CR-004: về đăng nhập/tài khoản, spec này thay thế BRD.
 10. **Domain (CR-001, 2026-12-08):** `ai_solutions.domain` lưu mã slug (`tourism`, `fnb`, `heritage`…); tên hiển thị lấy từ `tag_definitions` nhóm `domain`. Giá trị cột C của Sheet viết theo slug, `display_label` hoặc alias đều được ánh xạ về slug; tham số lọc `domain` nhận slug (R-17, R-18, R-21).
 11. **Tag ngoài danh mục (CR-001, 2026-12-08):** `GET /api/tags` trả cả tag có trong `tags_json`/`custom_tags` nhưng chưa có definition, kèm số lượng (R-21, R-37; `docs/BRD.md` FR-FILTER-003).
 
-12. **Bản rút gọn (CR-002, 2026-12-08, user duyệt):** đợt bàn giao này chỉ gồm đăng nhập (có giới hạn số lần thử, không khóa tài khoản), thư viện + lọc/tìm kiếm, chi tiết, đánh giá + ghi chú (nút Lưu), shortlist, đồng bộ một chiều từ Google Sheets khi bấm nút + nhật ký, so sánh 2-3, Portfolio in từ trình duyệt, phân tích đơn giản. **Hoãn:** cron/worker, ghi ngược status về Sheet + outbox + status history + đổi status trên App, Tag Manager, thông báo Telegram/Email, backup/restore, kiểm URL nguồn, Excel, PDF phía server + lịch sử export, e2e Playwright. Chi tiết: `spec/updates/2026-12-08-mvp-scope.md`.
+12. **Bản rút gọn (CR-002, 2026-12-08, user duyệt):** đợt bàn giao này chỉ gồm đăng nhập (đã bỏ bởi CR-004, mục 14), thư viện + lọc/tìm kiếm, chi tiết, đánh giá + ghi chú (nút Lưu), shortlist, đồng bộ một chiều từ Google Sheets khi bấm nút + nhật ký, so sánh 2-3, Portfolio in từ trình duyệt, phân tích đơn giản. **Hoãn:** cron/worker, ghi ngược status về Sheet + outbox + status history + đổi status trên App, Tag Manager, thông báo Telegram/Email, backup/restore, kiểm URL nguồn, Excel, PDF phía server + lịch sử export, e2e Playwright. Chi tiết: `spec/updates/2026-12-08-mvp-scope.md`.
 13. **CR-003 (2026-12-08, user duyệt):** cắt màn `/sources` (task 1.07) — "kiểm tra nguồn" gộp vào `/sync` (trạng thái kết nối + log gần nhất); shortlist không có màn riêng, dùng filter `/solutions?shortlisted=1` trong Library. Chi tiết: `spec/updates/2026-12-08-layer-1-gap-closeout.md`.
+14. **CR-004 (2026-12-08, user chốt "Bỏ hết, mở hoàn toàn"):** bỏ đăng nhập ở web và API, kể cả bản deploy. Giữ nguyên bảng `app_users`, `auth_sessions` (không migration). Giữ kiểm tra Origin cho mutation. Chi tiết: `spec/updates/2026-12-08-remove-login.md`.
+
+    **Rủi ro đã được chấp nhận** (web Vercel và API Render công khai trên internet):
+    - Ai có link web, hoặc gọi thẳng API, đều xem được mọi giải pháp, đánh giá, ghi chú nội bộ, shortlist và nhật ký đồng bộ (kể cả thông báo lỗi dòng Sheet).
+    - Ai cũng sửa/ghi đè được feasibility, ghi chú, shortlist. Không biết ai sửa, không có lịch sử đánh giá và app không có backup/restore, nên giá trị bị ghi đè không khôi phục được từ app.
+    - Ai cũng chạy được đồng bộ Google Sheet, gồm cả việc lưu trữ (archive) mục không còn trong Sheet. Khóa chống chạy đồng thời và guard 30% dòng lỗi (R-14) vẫn còn.
+    - Không endpoint nào giới hạn tần suất gọi; có thể bị gọi lặp, tốn quota Google Sheets và tài nguyên hosting.
+    - Kiểm tra Origin **không phải** kiểm soát truy cập: request không có header `Origin` (curl, script) vẫn được chấp nhận.
+    - Repo không khai báo `robots.txt`/`noindex`, nên công cụ tìm kiếm có thể tìm thấy trang web.
 
 ### Còn mở — gate
 
