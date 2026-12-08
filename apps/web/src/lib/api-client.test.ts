@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { ApiError, apiRequest, apiRequestVoid } from './api-client';
+import { ApiError, apiRequest } from './api-client';
 
 const originalFetch = globalThis.fetch;
 
@@ -39,6 +39,6 @@ describe('api-client', () => {
 
   it('accepts 204 without parsing body', async () => {
     globalThis.fetch = async () => new Response(null, { status: 204 });
-    await expect(apiRequestVoid('/api/test', { method: 'POST' })).resolves.toBeUndefined();
+    await expect(apiRequest('/api/test', { method: 'POST' })).resolves.toBeUndefined();
   });
 });

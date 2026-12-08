@@ -1,18 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { libraryQueryString, parseLibraryQuery } from './library-query';
-import { safeNext } from './safe-next';
 import { parseSources, safeHttpUrl, videoEmbed } from './solution-view';
-
-describe('safeNext', () => {
-  it.each(['https://evil.example', '//evil.example', '/\\evil.example', '/\t/evil.example', '/..//evil.example', 'solutions', '/login', undefined])(
-    'bỏ next không an toàn: %j',
-    (value) => expect(safeNext(value)).toBe('/'),
-  );
-
-  it('giữ path cùng origin kèm query', () => {
-    expect(safeNext('/solutions/a?sort=oldest')).toBe('/solutions/a?sort=oldest');
-  });
-});
 
 describe('solution-view', () => {
   it.each([

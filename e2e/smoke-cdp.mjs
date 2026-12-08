@@ -5,12 +5,9 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { writeFileSync, rmSync } from 'node:fs';
 
 const out = mkdtempSync(join(tmpdir(), 'aih-e2e-'));
-const env = Object.fromEntries(
-  readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split('\n').filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]),
-);
 const BASE = 'http://localhost:3000';
 const port = 9334;
 rmSync(`${out}/e2e-profile`, { recursive: true, force: true });
@@ -62,17 +59,7 @@ try {
     await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
 
     await go('/');
-    check('chưa đăng nhập → /login', (await js('location.pathname')) === '/login');
-    await until(`!!document.querySelector('#username')`); await sleep(2500);
-    await noOverflow('login'); await shot(`${width}-login`);
-
-    await type(`document.querySelector('#username')`, env.ADMIN_USERNAME);
-    await type(`document.querySelector('#password')`, 'sai-mat-khau-1');
-    await click(byText('button', 'Đăng nhập'));
-    check('sai mật khẩu → alert', await until(`document.querySelector('[role=alert]')?.textContent.includes('không đúng')`, 15000));
-    await type(`document.querySelector('#password')`, env.ADMIN_PASSWORD);
-    await click(byText('button', 'Đăng nhập'));
-    check('đăng nhập → thư viện', await until(`location.pathname==='/'`, 30000));
+    check('mở / vào thẳng thư viện', (await js('location.pathname')) === '/');
     check('thấy 8 giải pháp', await until(`${cards}===8`, 45000), `(${await js(cards)})`);
     await sleep(800);
     await noOverflow('library'); await shot(`${width}-library`);
@@ -107,15 +94,6 @@ try {
       await key('Escape', 'Escape', 27);
       check('drawer Esc đóng, focus về nút menu', await js(`!document.querySelector('dialog#sidebar').open && document.activeElement===${menu}`));
     }
-
-    await go('/account');
-    check('account hiện username', await until(`[...document.querySelectorAll('dd')].some(d=>d.textContent===${JSON.stringify(env.ADMIN_USERNAME)})`, 45000));
-    await sleep(1000);
-    await noOverflow('account'); await shot(`${width}-account`);
-    await click(`document.querySelector('main button.text-\\\\[var\\\\(--danger-ink\\\\)\\\\]')`);
-    check('confirm đăng xuất mở', await js(`[...document.querySelectorAll('dialog')].some(d=>d.open)`));
-    await click(`[...document.querySelectorAll('dialog[open] button')].find(b=>b.textContent.trim()==='Đăng xuất')`);
-    check('đăng xuất → /login', await until(`location.pathname==='/login'`, 30000));
   }
   console.log('--- console errors:', errors.length);
   [...new Set(errors)].slice(0, 8).forEach((e) => console.log('  ', e));

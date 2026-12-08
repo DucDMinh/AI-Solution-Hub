@@ -1,9 +1,7 @@
 // @vitest-environment node
 import { unstable_getResponseFromNextConfig } from 'next/experimental/testing/server';
-import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
 import nextConfig from '../next.config';
-import { middleware } from './middleware';
 
 const ORIGIN = 'http://localhost:3000';
 
@@ -23,12 +21,12 @@ describe('redirect /solutions → / (next.config)', () => {
     const response = await respond('/solutions/a?sort=oldest');
     expect(response.headers.get('location')).toBeNull();
   });
+});
 
-  // Next chạy redirects() trước middleware, nên `next` là đích sau redirect.
-  it('chưa đăng nhập → /login với next là đích sau redirect', async () => {
-    const redirected = locationOf(await respond('/solutions?shortlisted=1'));
-    const login = locationOf(middleware(new NextRequest(redirected)));
-    expect(login.pathname).toBe('/login');
-    expect(login.searchParams.get('next')).toBe('/?shortlisted=1');
+describe('đường dẫn đăng nhập cũ → / (next.config)', () => {
+  it.each(['/login', '/account'])('%s redirect tạm thời (307) về /', async (path) => {
+    const response = await respond(path);
+    expect(response.status).toBe(307);
+    expect(locationOf(response).pathname).toBe('/');
   });
 });

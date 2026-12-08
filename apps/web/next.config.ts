@@ -6,9 +6,14 @@ const nextConfig: NextConfig = {
   // Spec ghi URL shortlist là /solutions?shortlisted=1 nhưng Library nằm ở /. Next tự giữ query;
   // source khớp đúng path nên /solutions/:id không bị ảnh hưởng.
   async redirects() {
-    return [{ source: '/solutions', destination: '/', permanent: false }];
+    return [
+      { source: '/solutions', destination: '/', permanent: false },
+      // Không còn đăng nhập (CR-004): bookmark cũ về thư viện.
+      { source: '/login', destination: '/', permanent: false },
+      { source: '/account', destination: '/', permanent: false },
+    ];
   },
-  // Cùng origin với web để cookie session (SameSite=Lax) hoạt động.
+  // Proxy API cùng origin: client gọi /api tương đối, không cần CORS.
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${apiBaseUrl}/api/:path*` }];
   },

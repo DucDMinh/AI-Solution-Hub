@@ -1,8 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
-import { Menu, UserRound } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -53,13 +52,6 @@ export function Topbar({ title, menuOpen, onMenu, menuRef, syncState }: TopbarPr
         <span className="font-semibold">{title}</span>
       </p>
       <SyncSummary state={syncState} />
-      <Link
-        href="/account"
-        aria-label="Tài khoản"
-        className="flex size-11 items-center justify-center rounded-[var(--radius-md)] hover:bg-muted"
-      >
-        <UserRound aria-hidden="true" className="size-5" />
-      </Link>
     </header>
   );
 }
