@@ -1,11 +1,14 @@
 # AI Solutions Hub — Technical Design Index
 
-- **Status:** Architecture baseline approved; visual/UI design pending external reference
-- **Updated:** 2026-12-07
+- **Status:** Architecture baseline approved; visual/UI design extracted from `AI-Solutions-Hub.html` and confirmed (tokens)
+- **Updated:** 2026-12-08
 - **Main design doc:** `docs/specs/2026-12-07-ai-solutions-hub-design.md`
+- **Visual reference (source of truth):** `AI-Solutions-Hub.html` (prototype, SHA-256 `dc41b6489180238c515c7b2484c8504777bbfb8d21975f08f4ed28bcda2d1476`)
+- **Design tokens:** `skills/react-nodejs/design-tokens.md`
+- **Screen specs:** `.context/design-spec.md`
 - **Architecture diagram:** `docs/diagrams/ai-solutions-hub-architecture.html`
 
-> File này là entry point cho thiết kế kỹ thuật hiện tại. Nó không còn là template placeholder. Design tokens, visual language và detailed screen specs sẽ được bổ sung sau khi Product Owner cung cấp mẫu bên ngoài.
+> File này là entry point cho thiết kế kỹ thuật hiện tại. Visual language và screen specs đã được trích từ prototype nội bộ; `PENDING-UI-01` trong `SPECIFICATIONS.md` chỉ được đóng chính thức qua change request, không tự sửa trong bước design.
 
 ## 1. Product Scope
 
@@ -93,22 +96,25 @@ Email provider/recipients/secrets là quyết định mở duy nhất, phải ch
 - Không lấy nội dung generic từ template cũ làm requirement.
 - Mỗi layer/phase cần spec/reviewer PASS và human checkpoint trước khi mở layer kế tiếp.
 
-## 7. Visual/UI Design — Pending External Reference
+## 7. Visual/UI Design - Confirmed Prototype Reference
 
-Phần sau **chưa được chốt và chưa được phép suy ra từ template cũ**:
+Nguồn thị giác **đã được cung cấp và trích từ mẫu chạy được** `AI-Solutions-Hub.html`, không phải template cũ:
 
-- brand/visual direction và design references;
+- SHA-256: `dc41b6489180238c515c7b2484c8504777bbfb8d21975f08f4ed28bcda2d1476`;
+- brand/visual direction + source prototype references;
 - color/typography/spacing/radius/shadow tokens;
-- detailed layouts và component variants;
-- responsive behavior từng screen;
-- light/dark theme policy;
-- final Portfolio visual theme.
+- detailed layouts + component variants;
+- responsive behavior từng screen ở breakpoint `375` / `768` / `1280`, mobile-first, không h-scroll;
+- policy **light-only**; `color-scheme: light`, không dark mode Phase 1-3; `OPEN-D1` có thể mở sau Phase 3 không chặn `PENDING-UI-01`;
+- final Portfolio visual theme theo screen Portfolio trong prototype; Portfolio output format runtime không đổi intent.
 
-Khi Product Owner cung cấp mẫu bên ngoài, bước Design sẽ tạo/cập nhật:
+Design artifacts canonical:
 
 - `skills/react-nodejs/design-tokens.md`;
 - `.context/design-spec.md`;
 - screen/component diagrams trong `docs/diagrams/` nếu cần;
-- phần visual design của tài liệu này hoặc design spec mới có liên kết.
+- journal `.context/runs/start-ai-solutions-hub-design.md`: `design_tokens` + `layer_plan` approved.
 
-**Gate:** không chia UI implementation task theo visual design và không viết UI production code trước khi design tokens + screen specs được Product Owner xác nhận.
+**Scope confirmation:** `/design` `design_tokens` đã `ok`; screen/component/responsive specs đã sinh + user confirm. `PENDING-UI-01` (visual reference) có nguồn thay thế là `AI-Solutions-Hub.html`, nhưng **đóng chính thức `PENDING-UI-01` trong `SPECIFICATIONS.md` chỉ qua `/change` / `change-request` + Product Owner duyệt**, không silently edit trong reconcile.
+
+**Gate:** design tokens + screen specs + responsive scope đã confirm; không viết UI production code ngoài scope. `SPECIFICATIONS.md` `PENDING-UI-01` vẫn phải reconcile riêng nếu cần đóng gate.

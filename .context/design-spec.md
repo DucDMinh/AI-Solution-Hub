@@ -1,0 +1,622 @@
+# Design Spec - AI Solutions Hub
+
+- **Nguồn thị giác:** `AI-Solutions-Hub.html` (prototype chạy được, SHA-256 `dc41b6489180238c515c7b2484c8504777bbfb8d21975f08f4ed28bcda2d1476`)
+- **Token:** `skills/react-nodejs/design-tokens.md` (đã trích từ prototype, có bảng điều chỉnh a11y)
+- **Stack đích:** Next.js App Router + Tailwind CSS v4 + shadcn/ui + `lucide-react` + `next/font` (Be Vietnam Pro)
+- **Canonical requirements:** `SPECIFICATIONS.md` R-01..R-42
+- **Trạng thái:** CONFIRMED. Checkpoint `⏸ confirm design tokens` `ok`; source + token + screen/responsive/component specs đã reconcile. `PENDING-UI-01` formal close trong `SPECIFICATIONS.md` chỉ qua `/change` / `change-request`, không tự sửa trong `/design`.
+- **Phạm vi:** chỉ design. Không sửa `docs/API_SPEC.md`, `docs/ERD.md`, `docs/BRD.md`.
+
+> **Design Read (một dòng):** một workspace dữ liệu nội bộ cho một người dùng Việt Nam ngồi bàn giấy, cần quét nhanh hàng chục giải pháp AI, đánh giá khả thi, so sánh và xuất Portfolio; ngôn ngữ xanh rừng + giấy ấm, dày thông tin, chuyển động tối thiểu.
+
+**Dials:** `DESIGN_VARIANCE 3` · `MOTION_INTENSITY 2` · `VISUAL_DENSITY 7` (lý do ở token §0).
+
+---
+
+## 0. Nguyên tắc xuyên suốt
+
+1. **Shell cố định, nội dung đổi.** Sidebar + topbar là khung duy nhất; mọi screen render vào `<main>`.
+2. **Panel là khối section, card là entity.** Không lồng panel trong panel; không dùng card để bọc đoạn văn.
+3. **Bảng là công dân hạng nhất.** Mọi bảng nằm trong wrapper cuộn ngang có `tabindex=0`, `role=region`, `aria-label`.
+4. **Một accent hành động.** Chỉ `--brand` (primary, link, nav active) và `--lime` (CTA trong hero, item đang chọn) được làm nổi. Các màu khác chỉ tồn tại trong badge ngữ nghĩa.
+5. **Số liệu thật.** Stat, metrics, timestamp dùng `tabular-nums`; không hiển thị số tròn giả.
+6. **Không em-dash.** Dùng `-`, dấu phẩy, ngoặc hoặc xuống dòng.
+7. **Light only.** `color-scheme: light` toàn app; dialog, print preview cũng light.
+8. **Mọi trạng thái đều có thiết kế.** Mỗi screen định nghĩa đủ `loading / empty / error / success / disabled`.
+
+---
+
+## 1. App shell
+
+### Layout
+
+```
+┌──────────────┬─────────────────────────────────────────────┐
+│ sidebar      │ topbar (sticky, blur)                       │
+│ 232/244px    │  crumb · sync summary · account/menu        │
+│              ├─────────────────────────────────────────────┤
+│  brand       │ main (max 1728px, gutter 16→50px)           │
+│  nav group 1 │  page head                                  │
+│  nav group 2 │  content                                    │
+│  sidefoot    │                                             │
+└──────────────┴─────────────────────────────────────────────┘
+```
+
+- Desktop `lg` (≥1024px): sidebar pin dạng grid `232px 1fr`; `2xl` (≥1440px) nâng 244px. Sidebar `position: sticky; top: 0; height: 100dvh; overflow-y: auto`.
+- Mobile `<lg`: sidebar off-canvas drawer, mở bằng nút menu trong topbar; kèm scrim `rgba(19,39,29,.42)` click để đóng; đóng bằng `Esc`; focus trap; `aria-expanded` + `aria-controls="sidebar"` trên nút mở.
+- Topbar: cao 68px, `background: rgba(252,253,249,.92)`, `backdrop-filter: blur(14px)`, border-bottom `--line`, z `--z-topbar`.
+- Main: `padding: 24px var(--gutter) 56px`; `padding-top` tăng ở `md`.
+- Skip link "Bỏ qua điều hướng" hiện khi focus, nhảy tới `#main`.
+
+### Components
+
+| Vùng | Nội dung |
+|---|---|
+| Brand | brandmark 32px `Sparkles` trên nền `--brand-deep`, chữ "AI Solutions Hub" + dòng phụ "Không gian nội bộ" 12px muted |
+| Nav nhóm 1 "Khám phá" | Thư viện giải pháp (`LayoutGrid`), Shortlist (`Bookmark`), So sánh (`Columns2`), Portfolio (`Folder`) |
+| Nav nhóm 2 "Vận hành" | Phân tích (`ChartColumn`), Nhật ký đồng bộ (`RefreshCw`), Quản lý thẻ (`Tag`), Thông báo (`Bell`), Kiểm tra nguồn (`Link2`), Sao lưu & khôi phục (`Database`) |
+| Nav item | cao 44px, radius 9px, icon 20px + label 14px; active: bg `--brand-soft`, ink `--brand`, weight 600, `aria-current="page"`; hover: bg `--surface-sage` |
+| Nav count | pill nhỏ bên phải cho Shortlist / So sánh / Portfolio khi > 0; `aria-label` đầy đủ ở link |
+| Sidefoot | note "Google Sheets là nguồn dữ liệu mẫu" có icon `Sheet`; link "Danh mục màn hình" (`CircleHelp`) |
+| Topbar crumb | "Không gian làm việc" (muted) › tên screen hiện tại (600) |
+| Topbar actions | sync summary (dot trạng thái + text + "mới" + giờ), nút tài khoản |
+
+### States
+
+- **Sync summary:** `ok` (dot xanh), `running` (dot amber + text "Đang đồng bộ"), `fail` (dot đỏ + text "Thất bại"). Luôn có text, không truyền đạt chỉ bằng màu.
+- **Nav count = 0:** ẩn pill, không hiện "0".
+- **Loading shell:** sidebar + topbar render ngay; chỉ `<main>` có skeleton.
+
+### Interactions
+
+- Click nav = điều hướng client-side, giữ scroll restoration.
+- Mobile: mở drawer thì khoá scroll body; điều hướng xong tự đóng.
+- Không collapse sidebar ở desktop (một người dùng, không cần).
+
+---
+
+## 2. Screen inventory
+
+| # | Screen | Route đề xuất | Requirements | Phase |
+|---|---|---|---|---|
+| 1 | Đăng nhập | `/login` | R-04, R-05, R-06 | 1 |
+| 2 | Thư viện giải pháp | `/` hoặc `/library` | R-01, R-20, R-21, R-22, R-23 | 1 |
+| 3 | Shortlist | `/shortlist` | R-27, R-29 | 1 |
+| 4 | Chi tiết giải pháp | `/solutions/[id]` | R-24, R-25, R-26, R-27, R-28, R-29 | 1 |
+| 5 | So sánh | `/compare` | R-30, R-31 | 2 |
+| 6 | Portfolio builder | `/portfolio` | R-32, R-33, R-34 | 2 |
+| 7 | Portfolio lịch sử | `/portfolio?tab=history` | R-34 | 2 |
+| 8 | Phân tích | `/analytics` | R-16, R-19 | 1 |
+| 9 | Nhật ký đồng bộ | `/sync` | R-10..R-16 | 1 |
+| 10 | Quản lý thẻ | `/tags` | R-18, R-35 | 3 |
+| 11 | Thông báo | `/notifications` | R-36 | 3 |
+| 12 | Kiểm tra nguồn | `/sources` | R-08, R-09, R-15 | 1 |
+| 13 | Sao lưu & khôi phục | `/backup` | R-14, R-41 | 4 |
+| 14 | Tài khoản | `/account` | R-02, R-04, R-06 | 1 |
+| 15 | Danh mục màn hình | `/guide` | R-03 | 4 |
+| 16 | Tìm với Gemini | `/gemini` | R-41 | 4 |
+| 17 | Không tìm thấy | `not-found` | - | 1 |
+
+> Phase 4 (Guide, Gemini, backup/restore, source URL check, evaluation history, sync row log, export Excel, dashboard mở rộng) giữ spec ở mức khung; chi tiết chốt khi mở Phase 4.
+> Screen #12 chỉ kiểm tra kết nối/schema Sheet (Phase 1). Việc kiểm tra URL nguồn tự động sau sync (R-41) là hạng mục Phase 4, chỉ cảnh báo trong detail + sync log, không xoá record và không chặn sync.
+
+---
+
+## 3. Screen specs
+
+### Screen: Đăng nhập
+
+#### Layout
+- Split 2 cột từ `lg`: trái 44% là art panel nền `--brand-deep`, phải là form trên `--canvas`.
+- Mobile: chỉ form, header nhỏ có brandmark; art panel ẩn hoàn toàn.
+- Form cột đơn rộng tối đa 400px, căn giữa dọc.
+
+#### Components
+- Art panel: brandmark + tên app, h1 40px "Thư viện giải pháp AI của bạn", 3 dòng lợi ích ngắn có icon (`RefreshCw`, `Columns2`, `Folder`), dòng chân "Google Sheets là nguồn dữ liệu mẫu". Nền có 1 lớp pattern rất nhẹ từ token, không gradient text.
+- Form: label + input email (type `email`, `autocomplete="username"`), label + input mật khẩu (`autocomplete="current-password"`) kèm nút icon `Eye`/`EyeOff` (`aria-label` đổi theo trạng thái, `aria-pressed`), nút "Đăng nhập" primary full-width, link "Quên mật khẩu?" (chỉ hiện nếu R-04 cho phép flow này).
+- Không có link đăng ký. Không có social login. Không "remember me" (session do server quyết định).
+
+#### States
+- **Idle:** nút disabled cho tới khi cả 2 field có giá trị.
+- **Submitting:** nút giữ nguyên width, hiện spinner 16px + "Đang đăng nhập", field disabled, `aria-busy="true"`.
+- **Error:** callout đỏ trên form, `role="alert"`, message trung tính ("Email hoặc mật khẩu không đúng"), giữ nguyên email, xoá mật khẩu, focus về input mật khẩu.
+- **Locked/rate-limited:** callout amber với thời gian chờ còn lại.
+- **Expired session:** callout info "Phiên đã hết hạn, vui lòng đăng nhập lại".
+
+#### Interactions
+- Enter submit form. Không submit khi đang gửi.
+- `Caps Lock` đang bật → helper text dưới input mật khẩu.
+- Sau đăng nhập thành công → redirect tới `?next=` nếu hợp lệ (same-origin path), mặc định `/`.
+- Không hiện/ẩn layout gây nhảy (reserve chỗ cho callout).
+
+---
+
+### Screen: Thư viện giải pháp
+
+#### Layout
+- Page head: h1 `clamp(30px, 23px+1.7vw, 50px)` "Thư viện giải pháp", mô tả 1 câu, action phụ "Đồng bộ ngay" (ghost, `RefreshCw`).
+- Hero chỉ ở screen này: panel nền `--brand-deep`, radius 16px, padding `clamp(24px, 4vw, 44px)`, 2 cột từ `md`: trái kicker + h1 display + body + CTA lime "Xem shortlist" + ghost "Cách hoạt động"; phải là 1 ảnh cover lớn hoặc collage cover của solution mới nhất (không carousel tự chạy).
+- Stat row 4 ô: Tổng giải pháp, Khả thi, Shortlist, Thẻ. Mobile 2×2, `sm` 4 cột.
+- Toolbar (sticky dưới topbar khi cuộn, nền `--canvas` + blur nhẹ): search input (icon trái, placeholder "Tìm theo tên, địa điểm, phần cứng..."), nút "Bộ lọc" kèm count, select sắp xếp, view toggle grid/list (segmented, `aria-pressed`).
+- Chip row preset: Tất cả lĩnh vực, Tourism & Hospitality, F&B, Museums/Heritage, Theo quy mô, Tùy chỉnh. Chip pill 32px, active = `--brand` nền đậm, chữ trắng.
+- Filter panel (collapsible, mặc định đóng): grid 2 cột mobile / 3 cột `lg` gồm Lĩnh vực, Công nghệ, Khả thi, Trạng thái, Nguồn; footer panel có "Xoá bộ lọc" và "Áp dụng".
+- Active filter summary: hàng chip removable + "Xoá tất cả"; hiện khi có filter hoặc search.
+- Result meta: "42 giải pháp · 8 đang chọn" căn trái, view toggle căn phải (trên mobile toggle xuống dưới meta).
+- Grid: `minmax(256px, 1fr)`, gap 16px; `xl` 3 cột. List: 1 cột, card nằm ngang (thumbnail 200px trái từ `sm`).
+
+#### Components
+- **Solution card:** cover 16:9 `loading="lazy"` + `width/height`; overlay top-left = domain chip, top-right = feasibility badge; body gồm tech badge + status badge, title 17px (2 dòng clamp), summary 2 dòng clamp, meta hàng cuối (địa điểm `MapPin`, phần cứng `Cpu` nếu có), footer actions: bookmark toggle, compare toggle, "Chi tiết" (`ArrowRight`); icon button portfolio pick chỉ hiện khi feasible + chưa archive.
+- Empty cover: khối `--surface-sage` với icon `Image`, giữ đúng tỉ lệ.
+- Bookmark/compare toggle: `aria-pressed`, active dùng bg `--brand-soft` + ink `--brand`; tooltip text trạng thái kế tiếp.
+- Shortlist counter ở card thay đổi → cập nhật nav count ngay (optimistic, rollback nếu API lỗi).
+- Compare dock: xuất hiện khi ≥1 item được chọn so sánh; sticky bottom 11px; nội dung "Đã chọn 2/3" + thumbnail nhỏ + "So sánh" (disabled khi <2) + "Bỏ chọn".
+- Pagination hoặc "Tải thêm": ưu tiên "Tải thêm" nếu dataset < 200; nếu server paging thì dùng pagination chuẩn shadcn. Chốt ở Phase 1 theo R-20.
+
+#### States
+- **Loading:** skeleton 6 card (cover block + 3 dòng text), stat row skeleton; không spinner toàn trang.
+- **Empty (chưa sync):** empty state dashed, icon `Sheet`, h2 "Chưa có dữ liệu từ Google Sheets", mô tả, CTA "Đồng bộ ngay".
+- **Empty (filter không khớp):** icon `Search`, "Không tìm thấy giải pháp phù hợp", hiện chip filter đang bật, CTA "Xoá bộ lọc".
+- **Error:** panel lỗi trong vùng kết quả, giữ nguyên toolbar + filter; nút "Thử lại".
+- **Partial data:** badge "Thiếu khỏi Sheet" trên card của record archive; card vẫn mở được detail nhưng action sync bị khoá.
+
+#### Interactions
+- Search debounce 300ms; Enter tìm ngay; `/` focus vào search (không khi đang gõ trong input khác).
+- Filter là AND giữa nhóm, OR trong cùng nhóm (R-21); count trên nút Bộ lọc = số điều kiện đang bật.
+- Đổi view giữ nguyên filter/search/sort; lưu preference vào localStorage (không phải server).
+- Chọn compare quá 3 → chặn item thứ 4, toast "Chỉ so sánh tối đa 3 giải pháp".
+- Ảnh lỗi → fallback khối sage, không hiện icon broken.
+
+---
+
+### Screen: Shortlist
+
+#### Layout
+- Page head "Shortlist" + mô tả "Những giải pháp bạn đã đánh dấu để xem lại".
+- Không hero. Stat row 3 ô: Đang chọn, Khả thi, Cần đánh giá.
+- Giữ toolbar rút gọn: search + sort + view toggle (không cần filter panel).
+- Grid/list giống Thư viện.
+
+#### Components
+- Card giống Thư viện, nhưng action chính là "Bỏ khỏi shortlist" (toggle đang active).
+- Nếu item archive: badge đỏ "Thiếu khỏi Sheet" + action chỉnh status bị disable kèm tooltip lý do.
+
+#### States
+- **Empty:** icon `Bookmark`, "Shortlist đang trống", mô tả cách thêm từ Thư viện, CTA "Mở Thư viện".
+- **Loading:** skeleton 4 card.
+- **Error:** inline error panel + "Thử lại".
+
+#### Interactions
+- Bỏ shortlist có undo 5s qua toast (optimistic).
+- Sort mặc định: mới đánh dấu trước.
+
+---
+
+### Screen: Chi tiết giải pháp
+
+#### Layout
+- Từ `lg`: grid `1.68fr 1fr`; cột trái nội dung, cột phải rail hành động sticky (`top: 88px`).
+- Mobile: 1 cột, rail biến thành khối cuối trang (sau nội dung), không sticky.
+- Head: back link ("Về Thư viện" hoặc "Về Shortlist" theo nguồn điều hướng), hàng chip domain + tech + status + archive, h1 32-40px, summary 17px muted, hàng meta 4 ô (Lĩnh vực, Công nghệ, Địa điểm, Nguồn).
+- Media: ảnh chính 16:9 full width cột trái; nếu có nhiều ảnh → strip thumbnail 72×48 bên dưới, click đổi ảnh chính (không lightbox ở Phase 1).
+
+#### Components
+- **Content sections:** "Vấn đề", "Giải pháp", "Kết quả & hiệu quả", "Phần cứng & phần mềm", "Ghi chú nội bộ". Mỗi section: h2 20px, body 15px `--ink-soft`, `max-width: 68ch`.
+- **Nguồn:** panel nhỏ có link gốc (`ArrowUpRight`, `rel="noopener noreferrer"`), mã row Sheet nếu có.
+- **Rail - Đánh giá khả thi:** 3 lựa chọn dạng segmented dọc (Khả thi / Cần xem xét / Không khả thi), mỗi lựa chọn 44px, `role="radiogroup"`. Chọn → lưu ngay, hiện "Đã lưu lúc HH:mm" (không toast mỗi lần).
+- **Rail - Ghi chú:** textarea 6 dòng, nút "Lưu ghi chú" chỉ enable khi dirty; counter ký tự; helper "Chỉ bạn thấy ghi chú này".
+- **Rail - Hành động:** "Thêm vào So sánh" (toggle), "Thêm vào Portfolio" (toggle, chỉ feasible), "Đổi trạng thái" (New ↔ Archive), "Mở Google Sheet" (external), "Sao chép liên kết" (copy URL).
+- **Prev/next:** 2 nút ở cuối cột trái, kèm tên giải pháp kế tiếp; disable khi hết danh sách; giữ nguyên context filter/shortlist.
+- **Archive lock:** khi `is_archived` → rail hiện callout đỏ "Bản ghi đã thiếu khỏi Google Sheet", mọi action ghi (status, feasibility, note) disable + tooltip.
+
+#### States
+- **Loading:** skeleton head + 3 đoạn + rail.
+- **Not found:** empty state "Không tìm thấy giải pháp", mô tả, CTA "Về Thư viện".
+- **Note saved / saving / error:** trạng thái cạnh nút lưu, `aria-live="polite"`; lỗi giữ nội dung đã gõ.
+- **Feasibility save error:** revert lựa chọn cũ + callout lỗi trong rail.
+- **Image error:** fallback sage + icon `Image`.
+
+#### Interactions
+- Status đổi → badge và nav count cập nhật, toast xác nhận; archive cần confirm dialog.
+- Copy link → toast "Đã sao chép liên kết".
+- Note autosave **không** bật ở Phase 1 (tránh mất dữ liệu); chỉ lưu theo nút, cảnh báo khi rời trang lúc dirty (`beforeunload`).
+- Prev/next giữ scroll về đầu trang.
+
+---
+
+### Screen: So sánh
+
+#### Layout
+- Page head "So sánh giải pháp" + mô tả, action "Xuất so sánh" (ghost, `Download`).
+- Nếu <2 item: empty state lớn + picker.
+- Nếu ≥2: bảng matrix cuộn ngang, cột đầu sticky trái (label), 2-3 cột giải pháp.
+- Mobile: matrix cuộn ngang, cột label sticky 120px; có hint "Vuốt ngang để xem".
+
+#### Components
+- **Cột giải pháp header:** cover nhỏ 16:9, title, domain chip, nút remove (`X`, `aria-label` "Bỏ [tên] khỏi so sánh").
+- **Hàng so sánh:** Lĩnh vực, Công nghệ, Khả thi, Địa điểm, Phần cứng, Phần mềm, Tóm tắt, Kết quả, Thẻ, Nguồn. Ô text dài clamp 4 dòng + "Xem thêm" mở dialog? Phase 2 chốt: cho phép wrap đầy đủ, không cắt, vì đây là màn đọc kỹ.
+- **Highlight:** hàng "Khả thi" dùng badge màu; không tô nền cả cột (tránh 1 cột trông như được chọn).
+- **Picker:** panel "Thêm giải pháp" liệt kê solution feasible chưa có trong compare, search nhỏ, checkbox; item đã đủ 3 → disabled.
+- **Export:** dialog chọn "Sao chép Markdown" / "In / Lưu PDF" (dùng print stylesheet), kèm preview text.
+
+#### States
+- **Empty (<2):** icon `Columns2`, "Chọn ít nhất 2 giải pháp để so sánh", picker hiện ngay bên dưới.
+- **Loading:** skeleton matrix 6 hàng.
+- **Error:** panel lỗi + "Thử lại".
+- **Item bị archive giữa chừng:** badge cảnh báo trong header cột, vẫn hiển thị dữ liệu cũ.
+
+#### Interactions
+- Remove cột → nếu còn <2 thì quay về empty state (có undo qua toast).
+- Export PDF dùng `window.print()` với print CSS; đảm bảo không cắt cột (matrix chuyển sang layout dọc khi print nếu >2 cột).
+- Link compare chia sẻ được qua query `?ids=a,b,c`; invalid id bị bỏ qua kèm callout.
+
+---
+
+### Screen: Portfolio (builder)
+
+#### Layout
+- Page head "Portfolio" + mô tả + CTA primary "Tạo Portfolio mới".
+- Tabs: "Trình dựng" / "Lịch sử bản xuất (N)".
+- Builder 2 cột từ `lg`: trái là form cấu hình (sticky không bắt buộc), phải là preview paper A4 thu nhỏ.
+- Mobile: form trước, preview sau; có nút "Xem trước" mở full-screen dialog.
+
+#### Components
+- **Bước 1 - Chọn giải pháp:** list checkbox solution feasible, mỗi item có cover nhỏ, title, domain + địa điểm; đếm "Đã chọn 4/8".
+- **Bước 2 - Cấu hình:** input Tiêu đề Portfolio (bắt buộc, max 80), textarea Mô tả (max 280), select Bố cục (`grid-2`, `list`, `cover`), color swatch accent giới hạn trong token (brand/lime/orange/blue), toggle "Hiện trang bìa", toggle "Hiện thông tin liên hệ".
+- **Bước 3 - Sắp thứ tự:** danh sách item đã chọn, nút lên/xuống (`ChevronUp/Down`) và kéo-thả có keyboard fallback; số thứ tự 1,2,3.
+- **Preview:** paper `#fbfcf7`, radius 14px, shadow sm, padding 24px; hiển thị bìa + danh sách item + footer ngày xuất.
+- **Action bar:** "Lưu nháp" (ghost), "Xuất Portfolio" (primary). Xuất mở dialog chọn định dạng.
+
+#### States
+- **Empty:** icon `Folder`, "Chưa chọn giải pháp nào", mô tả, CTA "Chọn từ Thư viện".
+- **Chưa đủ điều kiện xuất:** nút Xuất disabled + helper "Cần tiêu đề và ít nhất 1 giải pháp".
+- **Saving:** nút "Đang lưu...", disable form.
+- **Error:** callout trên action bar, giữ toàn bộ input.
+- **Success:** dialog kết quả với "Tải xuống" + "Xem lịch sử".
+
+#### Interactions
+- Chọn/bỏ item cập nhật preview ngay (client-side, không gọi API mỗi tick).
+- Reorder có announce cho screen reader ("Đã chuyển [tên] lên vị trí 2").
+- Xuất xong → chuyển sang tab Lịch sử, toast "Đã tạo Portfolio".
+- Rời trang khi có thay đổi chưa lưu → confirm.
+
+---
+
+### Screen: Portfolio (lịch sử)
+
+#### Layout
+- Cùng page head; tab "Lịch sử bản xuất" active.
+- Bảng: Tên Portfolio, Ngày xuất, Số giải pháp, Định dạng, Thao tác.
+
+#### Components
+- Row action: "Tải xuống" (`Download`), "Xem" (`Eye`, mở preview dialog), "Xoá" (`Trash2`, danger + confirm).
+- Empty state khi chưa có bản xuất.
+- Nếu file đã mất khỏi storage → badge đỏ "Không còn tệp", disable tải.
+
+#### States
+- Loading skeleton 5 hàng; error panel; empty state.
+- Xoá: confirm dialog nêu rõ tên + ngày, không hoàn tác.
+
+#### Interactions
+- Sort mặc định ngày xuất giảm dần; filter theo định dạng nếu >20 bản.
+- Tải xuống dùng signed URL, không mở tab trắng.
+
+---
+
+### Screen: Phân tích
+
+#### Layout
+- Page head "Phân tích" + mô tả "Bức tranh tổng quan về thư viện giải pháp".
+- Stat row 4 ô: Tổng, Khả thi, Đang đánh giá, Đã archive.
+- Grid 2 cột từ `md`: panel "Theo lĩnh vực", "Theo công nghệ"; 2 cột tiếp: "Theo trạng thái", "Theo mức khả thi".
+- Panel "Độ phủ thẻ" nếu R-18 cho phép: top 8 tag + số lượng.
+
+#### Components
+- **Bar row:** label trái (tên nhóm), số phải, track 8px pill, fill theo token; mỗi hàng cao 32px, gap 10px.
+- Màu fill: brand cho nhóm chính, xen kẽ `#a4b965` và `#c78f60` để phân biệt hàng, luôn kèm số.
+- Nếu tổng = 0: panel hiện empty state nhỏ, không vẽ bar rỗng.
+
+#### States
+- Loading skeleton 4 panel; error panel; empty toàn trang khi chưa sync.
+- Không có animation bar grow khi vào trang (motion intensity 2); chỉ transition khi dữ liệu đổi.
+
+#### Interactions
+- Click một bar row → điều hướng Thư viện với filter tương ứng (query string).
+- Tooltip không cần; số đã hiển thị.
+
+---
+
+### Screen: Nhật ký đồng bộ
+
+#### Layout
+- Page head "Nhật ký đồng bộ" + mô tả + CTA "Đồng bộ ngay" (primary, `RefreshCw`) + ghost "Kiểm tra nguồn".
+- Sync status card: 4 ô (Lần chạy gần nhất, Trạng thái, Bản ghi mới, Bản ghi lỗi) + dòng "Lịch tự động 08:15 hằng ngày".
+- Callout cảnh báo nếu có lần chạy `partial` hoặc `fail` gần nhất: nêu số row lỗi + link "Xem chi tiết".
+- Bảng 10 lượt gần nhất: Thời gian (UTC+7), Nguồn, Mới, Cập nhật, Khôi phục, Lỗi, Trạng thái, Chi tiết.
+- Nếu >10: link "Xem toàn bộ lịch sử" (Phase 3 nếu cần paging).
+
+#### Components
+- Badge trạng thái: `Thành công` (green), `Đang đồng bộ` (amber + spinner 12px), `Thất bại` (red), `Một phần` (orange).
+- Nút "Đồng bộ ngay": disable khi đang chạy, label đổi "Đang đồng bộ..." + spinner.
+- Dialog chi tiết: id, thời gian, nguồn, 4 stat, danh sách row lỗi (nếu có) với mã row + lý do; nút "Sao chép lỗi".
+
+#### States
+- **Running:** status card cập nhật live (poll 3s hoặc SSE nếu có); bảng thêm dòng mới ở đầu khi xong.
+- **Fail:** callout đỏ + hướng dẫn kiểm tra quyền Sheet; giữ lịch sử cũ.
+- **Partial:** callout amber, nêu rõ "12/230 dòng lỗi, dữ liệu hợp lệ vẫn được cập nhật" (R-15).
+- **Empty:** chưa từng sync → empty state + CTA.
+- **Lock contention:** nếu có sync đang chạy → nút disable, note "Một lượt đồng bộ đang chạy" (R-10).
+
+#### Interactions
+- Đồng bộ ngay cần confirm dialog nếu lần trước chạy < 5 phút ("Vừa đồng bộ 2 phút trước, vẫn tiếp tục?").
+- Không cho mở 2 dialog chi tiết cùng lúc.
+
+---
+
+### Screen: Quản lý thẻ
+
+#### Layout
+- Page head "Quản lý thẻ" + mô tả + CTA "Tạo thẻ".
+- Toolbar: search theo tên, filter nhóm (Từ Sheet / Tùy chỉnh), toggle "Chỉ hiện thẻ đang dùng".
+- Bảng: Thẻ (swatch + label), Slug, Nhóm, Màu, Thứ tự, Hiển thị, Số giải pháp, Thao tác.
+
+#### Components
+- Swatch 12px radius 4px + label.
+- Badge nhóm: `Sheet` (neutral) / `Tùy chỉnh` (blue).
+- Toggle Hiển thị inline (switch 44px hit area), lưu ngay.
+- Row actions: Sửa (`Pencil`), Xoá (`Trash2`), Gộp (chỉ khi ≥2 thẻ được chọn).
+- Dialog tạo/sửa: Tên hiển thị (max 55), Slug (readonly khi sửa, mono), Nhóm (chỉ khi tạo), Màu (color input + 6 preset token), Thứ tự (number 1..999), Toggle "Hiện trong bộ lọc". Footer Huỷ / Lưu.
+- Dialog gộp: chọn thẻ đích, cảnh báo số giải pháp sẽ chuyển, không hoàn tác.
+
+#### States
+- Validation inline: tên trùng, thứ tự trùng, slug không hợp lệ.
+- Empty: "Chưa có thẻ tùy chỉnh" + CTA; nếu chỉ có thẻ Sheet thì note nguồn.
+- Error khi lưu: giữ dialog, callout lỗi, focus field lỗi.
+- Xoá thẻ đang dùng: confirm nêu số giải pháp bị ảnh hưởng.
+
+#### Interactions
+- Đổi thứ tự bằng nút lên/xuống trong dialog hoặc kéo trong bảng (chốt Phase 3).
+- Toggle hiển thị optimistic + rollback.
+- Search debounce 250ms.
+
+---
+
+### Screen: Thông báo
+
+#### Layout
+- Page head "Thông báo" + mô tả "Bản tin tổng hợp 08:15 mỗi ngày".
+- 2 cột từ `lg`: trái cấu hình, phải preview bản tin.
+
+#### Components
+- Toggle "Bật thông báo tổng hợp".
+- Time input "Giờ gửi" mặc định 08:15, timezone hiển thị "(UTC+7)".
+- Checkbox nhóm nội dung: Giải pháp mới, Thay đổi trạng thái, Lỗi đồng bộ, Shortlist quá 14 ngày chưa đánh giá.
+- Kênh: Email (input email readonly từ tài khoản), In-app (toggle).
+- Nút "Gửi thử" (ghost) + "Lưu cài đặt" (primary).
+- Preview panel: dựng bản tin mẫu từ dữ liệu hiện tại, hiển thị đúng như email (font, spacing), có nhãn "Xem trước".
+
+#### States
+- Chưa cấu hình: form mặc định + preview rỗng có hướng dẫn.
+- Saving/saved indicator; lỗi gửi thử → callout.
+- Tắt thông báo: form mờ (disabled) nhưng giữ giá trị.
+
+#### Interactions
+- Gửi thử rate-limit 1 lần/phút, nút disable kèm countdown.
+- Thay đổi chưa lưu khi rời trang → confirm.
+
+---
+
+### Screen: Kiểm tra nguồn
+
+#### Layout
+- Page head "Kiểm tra nguồn" + CTA "Kiểm tra ngay".
+- Status card: Kết nối Sheet (OK/Lỗi), Lần kiểm tra gần nhất, Số dòng đọc được, Quyền ghi.
+- Panel "Cột bắt buộc A-W": checklist 23 trường, mỗi dòng có trạng thái (có/thiếu/sai kiểu) + sample value.
+- Panel "Liên kết nguồn": danh sách URL/file đang dùng, trạng thái truy cập, nút mở ngoài.
+
+#### Components
+- Checklist row: icon `Check` xanh / `TriangleAlert` amber / `X` đỏ + tên cột + mô tả + sample.
+- Badge tổng kết: "23/23 hợp lệ" hoặc "20/23 cần sửa".
+- Nút "Sao chép báo cáo" (copy text) để gửi hỗ trợ.
+
+#### States
+- Checking: skeleton + spinner trong nút, disable.
+- Error kết nối: callout đỏ, nêu bước kiểm tra quyền, không hiện checklist rỗng.
+- Partial: hiện rõ cột nào lỗi + row mẫu.
+
+#### Interactions
+- Kiểm tra là read-only, không ghi Sheet (R-08).
+- Refresh không mất kết quả cũ cho tới khi có kết quả mới.
+
+---
+
+### Screen: Sao lưu & khôi phục
+
+#### Layout
+- Page head "Sao lưu & khôi phục" + CTA "Tạo bản sao lưu" (primary, `Database`).
+- Note: "Bản sao lưu chứa toàn bộ dữ liệu nội bộ: giải pháp, thẻ, ghi chú, lịch sử."
+- Bảng: Mã, Thời gian, Kích thước, Nguồn, Trạng thái, Thao tác.
+- Panel "Khôi phục" nếu chọn 1 bản: mô tả hệ quả + nút nguy hiểm.
+
+#### Components
+- Row actions: Tải xuống (`Download`), Khôi phục (`RefreshCw`, danger ghost), Xoá (`Trash2`).
+- Restore dialog: bắt buộc gõ `KHOI PHUC` để xác nhận; nêu rõ dữ liệu hiện tại sẽ bị thay thế; nút "Khôi phục" đỏ.
+- Trạng thái: `Hoàn tất` (green), `Đang tạo` (amber), `Lỗi` (red).
+
+#### States
+- Creating: dòng mới xuất hiện với trạng thái "Đang tạo" + spinner, poll tới khi xong.
+- Empty: chưa có bản sao lưu → empty state + CTA.
+- Error: callout + "Thử lại"; không cho restore bản lỗi.
+- Restore success: toast + reload dữ liệu; restore fail: giữ nguyên dữ liệu cũ, hiện lỗi.
+
+#### Interactions
+- Tải xuống file JSON có timestamp trong tên.
+- Không auto-backup ẩn; lịch backup (nếu có) hiển thị rõ.
+
+---
+
+### Screen: Tài khoản
+
+#### Layout
+- Page head "Tài khoản".
+- 2 panel: "Thông tin đăng nhập" (email readonly, vai trò "Chủ sở hữu", phiên hiện tại) và "Đổi mật khẩu".
+- Panel nguy hiểm: "Đăng xuất khỏi thiết bị này".
+
+#### Components
+- Đổi mật khẩu: mật khẩu hiện tại, mật khẩu mới (helper: tối thiểu 8 ký tự, có số), xác nhận mật khẩu mới; nút "Cập nhật mật khẩu".
+- Strength meter 3 mức (yếu/vừa/mạnh) chỉ dùng màu + text.
+- Nút Đăng xuất (danger ghost, confirm ngắn).
+
+#### States
+- Submit: disable + spinner; success callout xanh "Đã cập nhật mật khẩu"; error inline đúng field.
+- Mật khẩu hiện tại sai → focus lại field đó, không xoá 2 field mới (trừ khi policy yêu cầu).
+
+#### Interactions
+- Không có "xoá tài khoản" (R-02, R-07).
+- Đổi mật khẩu thành công → giữ phiên hiện tại, không logout (theo R-04/R-06 nếu spec không nói khác; chốt ở Phase 1).
+
+---
+
+### Screen: Danh mục màn hình (Guide)
+
+#### Layout
+- Page head "Danh mục màn hình" + mô tả.
+- Hai cột từ `md`: mục lục sticky trái (240px) + nội dung phải.
+- Nội dung chia section: Bắt đầu, Đồng bộ Sheet, Đánh giá khả thi, So sánh, Portfolio, Câu hỏi thường gặp.
+
+#### Components
+- Mục lục anchor list, active theo scroll (IntersectionObserver), `aria-current="true"`.
+- Callout info cho lưu ý nghiệp vụ quan trọng.
+- Nút "Mở Thư viện" ở cuối mỗi nhóm.
+
+#### States
+- Static content, không loading. 404 section → về đầu trang.
+- In được (print stylesheet) nếu user cần.
+
+#### Interactions
+- Anchor click cuộn mượt trừ khi reduced motion.
+- Deep link `#/guide#sync` phải hoạt động.
+
+---
+
+### Screen: Tìm với Gemini
+
+#### Layout
+- Page head "Tìm với Gemini" + mô tả "Dùng ngữ cảnh thư viện để gợi ý giải pháp".
+- 2 cột từ `lg`: trái prompt + preset, phải kết quả.
+- Trạng thái chưa cấu hình API key → callout info thay cho form (Phase 4).
+
+#### Components
+- Preset prompt chips: "Gợi ý giải pháp cho khách sạn 4 sao", "So sánh công nghệ X", "Tóm tắt 5 giải pháp mới".
+- Textarea prompt (max 1000, counter), nút "Gửi" (primary, `Send`), nút "Xoá".
+- Kết quả: panel markdown-safe, nút "Sao chép", "Lưu vào ghi chú" (nếu R-41 cho phép), disclaimer "Nội dung do AI tạo, cần kiểm chứng".
+
+#### States
+- Idle: hướng dẫn + preset.
+- Streaming: hiện text dần + nút "Dừng".
+- Empty result, rate limit, lỗi API → callout tương ứng.
+- Disabled khi thiếu cấu hình hoặc ngoài Phase 4.
+
+#### Interactions
+- Enter gửi, Shift+Enter xuống dòng.
+- Không tự gửi lại khi mở lại trang; lịch sử prompt chỉ trong phiên.
+
+---
+
+### Screen: Không tìm thấy (404)
+
+- Empty state giữa main: icon `Compass`/`Layers`, h1 "Không tìm thấy trang", mô tả ngắn, CTA "Về Thư viện", link phụ "Mở Danh mục màn hình".
+- Không hiện sidebar count lỗi; shell vẫn hoạt động.
+
+---
+
+## 4. Trạng thái dùng chung
+
+| Trạng thái | Quy ước |
+|---|---|
+| **Loading** | Skeleton theo layout thật (không spinner toàn trang). Chỉ dùng spinner trong nút/khu vực nhỏ. `aria-busy="true"` trên vùng đang tải. |
+| **Empty** | Dashed border `#c9d5c9`, bg `--surface-muted`, icon tile 48px sage, h2 20px, mô tả 1-2 câu, **một** action chính. Không dùng minh hoạ vector tự vẽ. |
+| **Error** | Callout trong ngữ cảnh (không dialog chặn), ink `--danger-ink`, bg `--danger-bg`, icon `TriangleAlert`, message nêu việc user làm được, nút "Thử lại". |
+| **Success** | Toast góc phải dưới 4s + trạng thái inline bền nếu là hành động quan trọng (lưu ghi chú, đổi mật khẩu). |
+| **Disabled** | Opacity .48 + `cursor: not-allowed`, giữ nguyên kích thước; luôn kèm lý do qua tooltip/helper nếu không hiển nhiên. |
+| **Saving** | Label đổi + spinner 14px, không đổi width nút. |
+| **Offline** | Banner mỏng trên topbar "Mất kết nối, đang thử lại..." + chặn action ghi. |
+
+---
+
+## 5. Responsive matrix
+
+| Screen | 375px | 768px | 1280px |
+|---|---|---|---|
+| Shell | Drawer + topbar 2 hàng | Drawer | Sidebar pin 232/244px |
+| Library | 1 cột card, hero gọn, stat 2×2, filter panel 1 cột | 2 cột card, stat 4, filter 2 cột | 3 cột card, filter 3 cột |
+| Detail | 1 cột, rail cuối trang | 1 cột rộng | 2 cột 1.68/1, rail sticky |
+| Compare | Matrix cuộn ngang, label sticky 120px | 2 cột + label | 3 cột + label |
+| Portfolio | Form → preview, preview mở dialog | 1 cột | 2 cột form/preview |
+| Analytics | 1 cột panel, bar full width | 2 cột | 2 cột, panel rộng hơn |
+| Sync/Tags/Backup | Bảng cuộn ngang, cột chính sticky | Bảng đủ | Bảng đủ + toolbar 1 hàng |
+| Login | Chỉ form | Chỉ form, rộng 400 | Split 2 cột |
+
+---
+
+## 6. Accessibility (bắt buộc)
+
+- **Contrast:** mọi cặp text/nền theo token §1 đạt ≥4.5:1; focus ring ≥3:1. Không dùng `--ink-faint` cho label.
+- **Keyboard:** mọi action tới được bằng Tab; thứ tự focus theo DOM; dialog trap focus + trả focus về trigger; `Esc` đóng dialog/drawer.
+- **Touch target:** ≥44×44px cho mọi control, kể cả icon button trong bảng.
+- **Form:** label luôn hiển thị (không placeholder-as-label), `aria-describedby` cho helper/error, error `role="alert"`.
+- **Table:** `<caption>` hoặc heading + `aria-label`; header `scope="col"`; wrapper `role="region" tabindex="0" aria-label="Bảng ..."`.
+- **Status:** không truyền đạt chỉ bằng màu; badge luôn có text.
+- **Motion:** respect `prefers-reduced-motion`; không animation lặp vô hạn.
+- **Ngôn ngữ:** `<html lang="vi">`; nội dung tiếng Anh (tên công nghệ) giữ nguyên, không dịch máy.
+- **Zoom:** không chặn zoom; layout không vỡ ở 200% (bảng cuộn, card 1 cột).
+
+---
+
+## 7. Nội dung & microcopy
+
+- Giọng điệu: trực tiếp, nghiệp vụ, không marketing. "Đồng bộ ngay", "Lưu ghi chú", "Bỏ khỏi shortlist".
+- Không dùng từ mơ hồ: "có thể", "có lẽ". Nêu rõ hệ quả trước hành động phá huỷ.
+- Số và ngày theo `vi-VN`: `07/12/2026 08:15`, phân cách nghìn dấu chấm.
+- Không em-dash; không dấu `…` trong nút; không viết hoa toàn bộ câu.
+- Empty state luôn nói **bước tiếp theo**, không chỉ nói "không có dữ liệu".
+
+---
+
+## 8. Anti-slop checklist cho reviewer
+
+- [ ] Không gradient text, không glow, không glassmorphism trang trí.
+- [ ] Không 3 card feature đều nhau; không section numbering `01 / 02`.
+- [ ] Không em-dash, không icon emoji.
+- [ ] Không màu ngoài token; badge dùng đúng cặp ink/bg.
+- [ ] Không radius lạ ngoài shape lock (4/5/9/12/14/16/pill).
+- [ ] Không shadow đen; shadow tint xanh.
+- [ ] Mọi screen có đủ loading/empty/error.
+- [ ] Không animation layout (`width/height/top/left/margin`).
+- [ ] Bảng có wrapper cuộn + keyboard.
+- [ ] Mọi icon-only button có `aria-label` + 44px.
+
+---
+
+## 9. Câu hỏi mở (chốt ở checkpoint hoặc Phase tương ứng)
+
+| ID | Câu hỏi | Ảnh hưởng | Đề xuất |
+|---|---|---|---|
+| `OPEN-D1` | Có cần dark mode không? | Token, mọi screen | **Không** ở Phase 1-3; prototype light-only |
+| `OPEN-D2` | Library dùng pagination hay "Tải thêm"? | R-20 | "Tải thêm" nếu <200 record, chốt theo API Phase 1 |
+| `OPEN-D3` | Detail có autosave ghi chú? | R-29 | Không; lưu theo nút + cảnh báo rời trang |
+| `OPEN-D4` | Đổi mật khẩu có logout phiên khác? | R-04/R-06 | Giữ phiên hiện tại, thu hồi phiên khác nếu API hỗ trợ |
+| `OPEN-D5` | Compare export dạng gì? | R-31 | Copy Markdown + in/PDF qua print CSS |
+| `OPEN-D6` | Gemini có lưu lịch sử prompt? | R-41 | Không ở Phase 4 đầu; chỉ trong phiên |
+
+> `PENDING-UI-01` trong `SPECIFICATIONS.md` (thiếu visual reference) **đã có nguồn thay thế** là prototype này. Việc đổi trạng thái gate là thay đổi spec → phải đi qua `change-request`/`/change`, không tự sửa trong bước design.
+
+---
+
+## 10. Diagram
+
+- **Architecture (đã có):** `docs/diagrams/ai-solutions-hub-architecture.html` (archify output, validate 9/9 PASS, kèm PNG light/dark + delivery receipt). Không vẽ lại.
+- **Screen flow (best-effort, BLOCKED):** không tìm thấy archify CLI trong môi trường (`archify`/`bin/archify.mjs` không có; chỉ có `~/.claude/plugins`). Theo `.agent/design.md` bước 3: ghi blocker và bỏ qua, không fail bước design. Khi cần, chạy `npx skills add tt-a1i/archify -g` rồi vẽ `workflow` cho luồng Library → Detail → Compare/Portfolio và Auth → Protected shell.
+
+---
+
+*Sinh bởi `/design` (`.agent/design.md`) từ `AI-Solutions-Hub.html`. Mọi layout/component ở trên bám theo view function của prototype; phần bổ sung là trạng thái, a11y và responsive đã chuẩn hoá.*
