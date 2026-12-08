@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "description": "Shared zod schemas + TypeScript types (source of truth for API contracts).",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "lint": "eslint .",

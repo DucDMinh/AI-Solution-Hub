@@ -4,6 +4,9 @@
     "jsx": "preserve",
     "allowJs": true,
     "incremental": true,
+    "baseUrl": ".",
+    "paths": { "@/*": ["./src/*"] },
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "plugins": [
       {
         "name": "next"

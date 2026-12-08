@@ -1,8 +1,9 @@
+import path from 'path';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    include: ['**/*.test.ts'],
+    include: ['**/*.test.ts', '**/*.test.tsx'],
     exclude: [
       '**/node_modules/**',
       '**/.worktrees/**',
@@ -12,6 +13,11 @@ export default defineConfig({
       '**/coverage/**',
       '**/test-results/**',
     ],
-    environment: 'node',
+    environment: 'jsdom',
+  },
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, 'apps/web/src'),
+    },
   },
 });
