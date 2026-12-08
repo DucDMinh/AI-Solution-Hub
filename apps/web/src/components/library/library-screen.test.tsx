@@ -156,7 +156,7 @@ describe('LibraryScreen', () => {
     stubApi(() => json({ data: mockSolutions, pagination: { total: 8 } }));
     renderScreen();
     expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('Huế');
-    expect((screen.getByRole('combobox', { name: 'Sắp xếp' }) as HTMLSelectElement).value).toBe('oldest');
+    expect(screen.getByRole('combobox', { name: 'Sắp xếp' }).textContent).toBe('Cũ nhất');
   });
 
   it('ghi URL với state null để router của Next đồng bộ; không ghi khi URL không đổi', async () => {
@@ -164,7 +164,8 @@ describe('LibraryScreen', () => {
     stubApi(() => json({ data: mockSolutions, pagination: { total: 8 } }));
     renderScreen();
     expect(replace).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Sắp xếp' }), { target: { value: 'oldest' } });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Sắp xếp' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Cũ nhất' }));
     expect(replace).toHaveBeenLastCalledWith(null, '', '/?sort=oldest');
   });
 
@@ -194,7 +195,7 @@ describe('LibraryScreen', () => {
     </PicksProvider>
   );
   const searchbox = () => screen.getByRole('searchbox') as HTMLInputElement;
-  const sortbox = () => screen.getByRole('combobox', { name: 'Sắp xếp' }) as HTMLSelectElement;
+  const sortbox = () => screen.getByRole('combobox', { name: 'Sắp xếp' });
 
   it('URL đổi từ ngoài (bấm sidebar) → ô tìm + sort theo URL', () => {
     url.search = 'search=Hu%E1%BA%BF&sort=oldest';
@@ -204,7 +205,7 @@ describe('LibraryScreen', () => {
     window.history.replaceState(null, '', '/');
     rerender(tree());
     expect(searchbox().value).toBe('');
-    expect(sortbox().value).toBe('newest');
+    expect(sortbox().textContent).toBe('Mới nhất');
     expect(window.location.search).toBe('');
   });
 

@@ -1,47 +1,52 @@
 {
   "specVersion": "3.0.0",
-  "scopeVersion": 8,
-  "generatedAt": "2026-12-08T15:24:03Z",
-  "trigger": "feature-update",
-  "workItem": "feature/library-list-thumbnail",
+  "scopeVersion": 9,
+  "generatedAt": "2026-12-08T15:32:13Z",
+  "trigger": "bug-fix",
+  "workItem": "bug/library-native-select",
   "implementationStatus": "implemented",
   "verification": {
     "typecheck": "PASS 6/6",
     "lint": "PASS",
-    "test": "PASS 250/250",
+    "test": "PASS 255/255",
     "build": "PASS 6/6",
-    "review": "STRICT PASS"
+    "review": "STRICT round 2 PASS",
+    "browser": "Chrome for Windows PASS, 1280 px pointer, 375 px touch, 900/400 px viewport-edge placement"
   },
   "specRefs": [
-    "R-20"
+    "R-20",
+    "R-21"
   ],
   "changed": {
     "files": [
       ".context/design-spec.md",
+      "apps/web/src/components/library/library-filters.test.tsx",
+      "apps/web/src/components/library/library-filters.tsx",
       "apps/web/src/components/library/library-screen.test.tsx",
-      "apps/web/src/components/library/solution-card.tsx",
-      "docs/DESIGN.md",
+      "apps/web/src/components/library/library-select.test.tsx",
+      "apps/web/src/components/library/library-select.tsx",
+      "apps/web/src/components/library/library-toolbar.tsx",
       "spec/test-scope/current.json"
     ],
     "modules": [
-      "web Library"
+      "web Library filters and sorting"
     ]
   },
   "impact": {
     "direct": [
-      "Thumbnail và placeholder List trên điện thoại và desktop"
+      "Menu bộ lọc và sắp xếp trên Windows và điện thoại"
     ],
     "dependents": [
-      "Shortlist, Compare và điều hướng Chi tiết trên thẻ List"
+      "URL filter/sort và trạng thái đã chọn"
     ],
     "regression": [
-      "Bố cục ảnh Grid, Detail và hiển thị nội dung dài"
+      "Thêm/bỏ lọc domain và tag, bỏ hết, đổi thứ tự, thao tác bàn phím"
     ]
   },
   "acceptance": [
-    "Ảnh 16:9 bên phải tiêu đề và mô tả, thu gọn trên điện thoại.",
-    "Chỉ số, địa điểm và thao tác dùng toàn chiều ngang bên dưới.",
-    "Ảnh thiếu hoặc lỗi dùng placeholder cùng kích thước."
+    "Cả bảy menu hiển thị theo giao diện Library với trạng thái chọn rõ ràng.",
+    "Menu mở theo khoảng trống và cuộn trong viewport.",
+    "Lọc, sắp xếp và URL giữ hành vi hiện tại; Escape, bàn phím, click ngoài và chạm hoạt động."
   ],
   "risk": "medium"
 }

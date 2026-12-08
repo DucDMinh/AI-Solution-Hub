@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { clearedQuery, FILTER_KEYS, FILTER_VALUES, type FilterKey, type LibraryQuery } from '@/lib/library-query';
 import { FEASIBILITY, SCALE_LABEL, STATUS, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, tagOptions, type TagGroup, type TagOption } from '@/lib/use-tags';
+import { LibrarySelect } from './library-select';
 
 const FIELD_LABEL: Record<FilterKey, string> = {
   domain: 'Lĩnh vực',
@@ -52,22 +53,23 @@ interface LibraryFiltersProps {
 function FilterSelect({ field, query, groups, onChange }: LibraryFiltersProps & { field: FilterKey }) {
   const multi = MULTI.includes(field);
   const selected = values(query, field);
+  const all = { value: '', label: `${FIELD_LABEL[field]}: tất cả` };
+  const options = [all, ...optionsFor(field, groups).map((option) => ({ value: option.slug, label: option.displayLabel }))];
+  const displayValue = multi ? all.label : options.find((option) => option.value === selected[0])?.label ?? all.label;
+
   return (
-    <select
-      aria-label={`Lọc theo ${FIELD_LABEL[field]}`}
-      value={multi ? '' : (query[field] ?? '')}
-      onChange={(event) => {
-        const value = event.target.value;
+    <LibrarySelect
+      label={`Lọc theo ${FIELD_LABEL[field]}`}
+      displayValue={displayValue}
+      options={options}
+      selected={selected.length ? selected : ['']}
+      multiple={multi}
+      onSelect={(value) => {
         const next = multi && value ? [...new Set([...selected, value])].join(',') : value;
         onChange({ ...query, [field]: next || undefined });
       }}
-      className="min-h-11 w-full min-w-0 rounded-[var(--radius-md)] border border-input bg-surface px-3 text-base sm:w-auto sm:text-sm"
-    >
-      <option value="">{FIELD_LABEL[field]}: tất cả</option>
-      {optionsFor(field, groups).map((option) => (
-        <option key={option.slug} value={option.slug}>{option.displayLabel}</option>
-      ))}
-    </select>
+      className="w-full max-w-full sm:w-auto"
+    />
   );
 }
 

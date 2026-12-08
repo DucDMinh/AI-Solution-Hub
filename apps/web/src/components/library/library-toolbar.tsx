@@ -5,13 +5,14 @@ import { LayoutGrid, List, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { SORT_OPTIONS, type LibraryView, type Sort } from '@/lib/library-query';
 import { cn } from '@/lib/utils';
+import { LibrarySelect } from './library-select';
 
 /** Phím `/` focus ô tìm kiếm, trừ khi đang gõ ở control khác. */
 function useSlashFocus(ref: React.RefObject<HTMLInputElement | null>) {
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (event.key !== '/' || target?.closest('input, textarea, select, [contenteditable]')) return;
+      if (event.key !== '/' || target?.closest('input, textarea, select, [role="combobox"], [contenteditable]')) return;
       event.preventDefault();
       ref.current?.focus();
     };
@@ -76,16 +77,14 @@ export function LibraryToolbar({ search, sort, view, onSearch, onSort, onView }:
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3">
       <SearchBox value={search} onSearch={onSearch} />
-      <select
-        aria-label="Sắp xếp"
-        value={sort}
-        onChange={(event) => onSort(event.target.value as Sort)}
-        className="min-h-11 rounded-[var(--radius-md)] border border-input bg-surface px-3 text-base sm:text-sm"
-      >
-        {SORT_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>{option.label}</option>
-        ))}
-      </select>
+      <LibrarySelect
+        label="Sắp xếp"
+        displayValue={SORT_OPTIONS.find((option) => option.value === sort)?.label ?? SORT_OPTIONS[0].label}
+        options={SORT_OPTIONS}
+        selected={[sort]}
+        onSelect={onSort}
+        className="max-w-full"
+      />
       <div role="group" aria-label="Kiểu hiển thị" className="flex gap-1">
         {VIEWS.map(({ value, label, icon: Icon }) => (
           <button

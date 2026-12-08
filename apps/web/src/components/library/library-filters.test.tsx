@@ -18,7 +18,10 @@ afterEach(() => {
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const groups = [
-  { groupKey: 'domain', tags: [{ id: 1, slug: 'tourism', displayLabel: 'Du lịch', count: 1 }] },
+  { groupKey: 'domain', tags: [
+    { id: 1, slug: 'tourism', displayLabel: 'Du lịch', count: 1 },
+    { id: 2, slug: 'heritage', displayLabel: 'Di sản', count: 1 },
+  ] },
   { groupKey: 'device_tag', tags: [{ id: null, slug: 'camera', displayLabel: 'Camera', count: 1 }] },
 ];
 const solution = { ...mockSolutions[0], domain: 'tourism', metrics: 'a|b|c|d' };
@@ -47,17 +50,20 @@ function renderLibrary(patchStatus = 200) {
   return renderWith(fetchMock);
 }
 
-const select = (name: string, value: string) =>
-  fireEvent.change(screen.getByRole('combobox', { name: `Lọc theo ${name}` }), { target: { value } });
+async function select(name: string, option: string) {
+  const trigger = screen.getByRole('combobox', { name: `Lọc theo ${name}` });
+  fireEvent.click(trigger);
+  expect(trigger.getAttribute('aria-expanded')).toBe('true');
+  fireEvent.click(await screen.findByRole('option', { name: option }));
+}
 const bookmark = () => screen.findByRole('button', { name: `Shortlist: ${solution.title}` }) as Promise<HTMLButtonElement>;
 
 describe('Lọc thư viện', () => {
   it('chọn filter ghi lên URL và gửi API; bỏ từng điều kiện và xoá hết', async () => {
     const fetchMock = renderLibrary();
-    await screen.findByRole('option', { name: 'Du lịch' });
-    select('Lĩnh vực', 'tourism');
-    select('Thẻ', 'camera');
-    select('Khả thi', 'feasible');
+    await select('Lĩnh vực', 'Du lịch');
+    await select('Thẻ', 'Camera');
+    await select('Khả thi', 'Khả thi');
     expect(window.location.search).toBe('?domain=tourism&feasibility=feasible&tags=camera');
     await waitFor(() =>
       expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/solutions?domain=tourism&feasibility=feasible&tags=camera&pageSize=100&page=1'),
@@ -65,6 +71,15 @@ describe('Lọc thư viện', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bỏ điều kiện Lĩnh vực: Du lịch' }));
     expect(window.location.search).toBe('?feasibility=feasible&tags=camera');
     fireEvent.click(screen.getByRole('button', { name: 'Xoá hết' }));
+    expect(window.location.search).toBe('');
+  });
+
+  it('lọc thêm nhiều lĩnh vực và bỏ cả nhóm bằng lựa chọn tất cả', async () => {
+    renderLibrary();
+    await select('Lĩnh vực', 'Du lịch');
+    await select('Lĩnh vực', 'Di sản');
+    expect(window.location.search).toBe('?domain=tourism%2Cheritage');
+    await select('Lĩnh vực', 'Lĩnh vực: tất cả');
     expect(window.location.search).toBe('');
   });
 
@@ -115,7 +130,7 @@ describe('Lọc thư viện', () => {
     expect(await screen.findByRole('heading', { name: 'Mới', level: 2 })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Lưu trữ' })).toBeNull();
     expect(screen.getByRole('list', { name: 'Chỉ số' }).children).toHaveLength(3);
-    await waitFor(() => expect(screen.getAllByText('Du lịch').length).toBeGreaterThan(1));
+    await waitFor(() => expect(screen.getByText('Du lịch')).toBeTruthy());
   });
 });
 
