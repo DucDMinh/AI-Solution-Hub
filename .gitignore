@@ -23,6 +23,9 @@ test-results/
 .env.*
 !.env.example
 
+# Task worktrees created by scripts/parallel-dispatch.mjs
+.worktrees/
+
 # OS/editor
 .DS_Store
 Thumbs.db
