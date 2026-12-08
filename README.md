@@ -11,7 +11,21 @@ Hiện tại là **initial design/documentation baseline**. Application code tro
 - Architecture: đã review và tạo diagram
 - API/ERD/permission: design baseline, chưa as-built
 - Visual/UI design: chờ mẫu bên ngoài từ Product Owner
-- Application code: chưa khởi tạo
+- Application code: Layer 0 (đăng nhập, thư viện, chi tiết, tài khoản)
+
+## Chạy demo local (Layer 0)
+
+Cần Node 22, pnpm và một PostgreSQL trống.
+
+1. `pnpm install`
+2. Tạo `.env.local` ở root (git-ignored) với `DATABASE_URL`, `SESSION_SECRET` (từ 32 ký tự), `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `APP_ORIGIN=http://localhost:3000`.
+3. `pnpm db:migrate`
+4. `pnpm seed` (8 giải pháp mẫu)
+5. `pnpm dev`, mở `http://localhost:3000` và đăng nhập bằng `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
+
+Web chạy ở cổng 3000 và proxy `/api/*` sang API ở cổng 4000 (đổi bằng biến môi trường `API_BASE_URL` của tiến trình web).
+
+Postgres tạm bằng Docker (export `POSTGRES_PASSWORD` trong shell trước): `docker run -d --name aih-demo-pg -e POSTGRES_USER=aih -e POSTGRES_PASSWORD -e POSTGRES_DB=aih -p 127.0.0.1:5434:5432 postgres:16`.
 
 ## Kiến trúc dự kiến
 

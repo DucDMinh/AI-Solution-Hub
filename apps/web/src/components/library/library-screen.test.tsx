@@ -1,0 +1,147 @@
+import * as React from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { PicksProvider, ShortlistErrorNotice } from '@/components/layout/picks-provider';
+import { mockSolutions } from '@/lib/mock-adapter';
+import { LibraryScreen } from './library-screen';
+
+const url = vi.hoisted(() => ({ search: '' }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+
+afterEach(() => {
+  url.search = '';
+  window.history.replaceState(null, '', '/');
+  vi.restoreAllMocks();
+  cleanup();
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+});
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+function stubApi(list: () => Response) {
+  vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+    if (path.startsWith('/api/tags')) return json({ data: [{ tags: [{}, {}] }] });
+    if (path.includes('shortlisted=true')) return json({ data: [] });
+    if (path.includes('pageSize=1&') || path.endsWith('pageSize=1')) return json({ data: [], pagination: { total: 8 } });
+    return list();
+  }));
+}
+
+const renderScreen = (search = '') => {
+  if (search) url.search = new URLSearchParams({ search }).toString();
+  return render(
+    <PicksProvider>
+      <ShortlistErrorNotice />
+      <LibraryScreen />
+    </PicksProvider>,
+  );
+};
+
+describe('LibraryScreen', () => {
+  it('loading 6 skeleton rồi render card, toggle aria-pressed', async () => {
+    stubApi(() => json({ data: mockSolutions, pagination: { total: 8 } }));
+    renderScreen();
+    expect(screen.getAllByTestId('card-skeleton')).toHaveLength(6);
+    expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ })).toHaveLength(8);
+    const bookmark = screen.getByRole('button', { name: `Shortlist: ${mockSolutions[0].title}` });
+    expect(bookmark.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(bookmark);
+    expect(bookmark.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('đổi view lưu localStorage', async () => {
+    stubApi(() => json({ data: mockSolutions, pagination: { total: 8 } }));
+    renderScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'Xem dạng danh sách' }));
+    expect(window.localStorage.getItem('aih.libraryView')).toBe('list');
+  });
+
+  it('empty khi chưa seed', async () => {
+    stubApi(() => json({ data: [], pagination: { total: 0 } }));
+    renderScreen();
+    expect(await screen.findByRole('heading', { name: 'Chưa có dữ liệu giải pháp' })).toBeTruthy();
+  });
+
+  it('empty khi tìm không thấy', async () => {
+    stubApi(() => json({ data: [], pagination: { total: 0 } }));
+    renderScreen('zzz');
+    expect(await screen.findByRole('button', { name: 'Xoá tìm kiếm' })).toBeTruthy();
+  });
+
+  it('error panel có Thử lại, giữ toolbar', async () => {
+    stubApi(() => json({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, 500));
+    renderScreen();
+    expect(await screen.findByRole('button', { name: 'Thử lại' })).toBeTruthy();
+    expect(screen.getByRole('searchbox')).toBeTruthy();
+  });
+
+  it('khôi phục search + sort từ URL (quay lại bằng Back)', async () => {
+    url.search = 'search=Hu%E1%BA%BF&sort=oldest';
+    stubApi(() => json({ data: mockSolutions, pagination: { total: 8 } }));
+    renderScreen();
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('Huế');
+    expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('oldest');
+  });
+
+  it('ghi URL với state null để router của Next đồng bộ; không ghi khi URL không đổi', async () => {
+    const replace = vi.spyOn(window.history, 'replaceState');
+    stubApi(() => json({ data: mockSolutions, pagination: { total: 8 } }));
+    renderScreen();
+    expect(replace).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'oldest' } });
+    expect(replace).toHaveBeenLastCalledWith(null, '', '/?sort=oldest');
+  });
+
+  it('tải shortlist lỗi → báo lỗi + thử lại, không kẹt skeleton', async () => {
+    let fail = true;
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+      if (path.startsWith('/api/tags')) return json({ data: [] });
+      if (path.includes('shortlisted=true')) {
+        return fail ? json({ error: { code: 'INTERNAL', message: 'x' } }, 500) : json({ data: [mockSolutions[0]] });
+      }
+      return json({ data: mockSolutions, pagination: { total: 8 } });
+    }));
+    renderScreen();
+    expect(await screen.findByText('Không tải được shortlist.')).toBeTruthy();
+    expect(screen.getByText('Shortlist').nextElementSibling?.textContent).toBe('—');
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    const bookmark = await screen.findByRole('button', { name: `Shortlist: ${mockSolutions[0].title}`, pressed: true });
+    expect((bookmark as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByText('Không tải được shortlist.')).toBeNull();
+  });
+
+  const tree = () => (
+    <PicksProvider>
+      <ShortlistErrorNotice />
+      <LibraryScreen />
+    </PicksProvider>
+  );
+  const searchbox = () => screen.getByRole('searchbox') as HTMLInputElement;
+  const sortbox = () => screen.getByRole('combobox') as HTMLSelectElement;
+
+  it('URL đổi từ ngoài (bấm sidebar) → ô tìm + sort theo URL', () => {
+    url.search = 'search=Hu%E1%BA%BF&sort=oldest';
+    stubApi(() => json({ data: mockSolutions, pagination: { total: 8 } }));
+    const { rerender } = render(tree());
+    url.search = '';
+    window.history.replaceState(null, '', '/');
+    rerender(tree());
+    expect(searchbox().value).toBe('');
+    expect(sortbox().value).toBe('newest');
+    expect(window.location.search).toBe('');
+  });
+
+  it('params của router trễ hơn URL thật → không đè chữ đang gõ (kể cả dấu cách cuối)', () => {
+    stubApi(() => json({ data: mockSolutions, pagination: { total: 8 } }));
+    const { rerender } = render(tree());
+    fireEvent.change(searchbox(), { target: { value: 'ab ' } });
+    url.search = 'search=a';
+    rerender(tree());
+    expect(searchbox().value).toBe('ab ');
+    url.search = 'search=ab';
+    rerender(tree());
+    expect(searchbox().value).toBe('ab ');
+  });
+});

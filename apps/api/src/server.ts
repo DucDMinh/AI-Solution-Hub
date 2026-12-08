@@ -10,7 +10,8 @@ export async function startServer(): Promise<void> {
   await app.listen({ port: env.PORT, host: '0.0.0.0' });
 }
 
-await startServer().catch((error: unknown) => {
+// Không dùng top-level await: tsx biên dịch package này sang CJS.
+void startServer().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);
 });
