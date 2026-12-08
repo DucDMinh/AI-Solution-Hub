@@ -1,0 +1,207 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light;
+
+  /* canvas & surfaces */
+  --canvas: #f7f8f3;
+  --surface: #ffffff;
+  --surface-raised: #fcfdf9;
+  --surface-muted: #fbfcf8;
+  --surface-sunken: #f1f4ee;
+  --surface-sage: #e8efe4;
+
+  /* text */
+  --ink: #1c2922;
+  --ink-soft: #46584c;
+  --ink-muted: #57675e;
+  --ink-faint: #647468;
+
+  /* lines */
+  --line: #dfe6dc;
+  --line-strong: #cdd8cc;
+  --line-soft: #edf0e9;
+
+  /* brand */
+  --brand: #234e39;
+  --brand-hover: #173c2c;
+  --brand-deep: #142d25;
+  --brand-soft: #e8f0e0;
+  --lime: #d9ed9b;
+  --lime-hover: #e7f7b5;
+  --lime-ink: #263f24;
+  --focus: #49885e;
+
+  /* status pairs */
+  --success-ink: #265840;
+  --success-bg: #e1f0e3;
+  --info-ink: #2f5267;
+  --info-bg: #e4edf1;
+  --warn-ink: #805216;
+  --warn-bg: #f8eed9;
+  --orange-ink: #863e14;
+  --orange-bg: #fae8d8;
+  --danger-ink: #953a31;
+  --danger-bg: #f8e7e4;
+  --neutral-ink: #3f5547;
+  --neutral-bg: #edf1e9;
+  --purple-ink: #594477;
+  --purple-bg: #eee8f3;
+
+  /* shadcn bridge */
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--brand);
+  --primary-foreground: var(--surface);
+  --secondary: var(--surface-sage);
+  --secondary-foreground: var(--brand);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--brand-soft);
+  --accent-foreground: var(--brand);
+  --destructive: var(--danger-ink);
+  --destructive-foreground: var(--surface);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--focus);
+  --radius: 14px;
+
+  /* radius scale: 4 / 5 / 9 / 12 / 14 / 16 / pill */
+  --radius-xs: 4px;
+  --radius-sm: 5px;
+  --radius-md: 9px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-pill: 999px;
+
+  /* shadow tint xanh, không shadow đen */
+  --shadow-xs: 0 1px 2px rgba(34, 59, 36, 0.06);
+  --shadow-sm: 0 2px 6px rgba(34, 59, 36, 0.06);
+  --shadow-md: 0 5px 18px rgba(31, 61, 38, 0.1);
+  --shadow-lg: 0 10px 30px rgba(24, 45, 32, 0.14);
+  --shadow-dock: 0 4px 22px rgba(28, 53, 33, 0.16);
+  --shadow-overlay: 0 16px 70px rgba(16, 41, 26, 0.28);
+  --shadow-float: 0 1px 10px rgba(21, 39, 17, 0.15);
+
+  /* z-index */
+  --z-dock: 8;
+  --z-topbar: 9;
+  --z-scrim: 11;
+  --z-sidebar: 12;
+  --z-toast: 20;
+  --z-skip: 30;
+
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-sage: var(--surface-sage);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-soft: var(--brand-soft);
+  --color-lime: var(--lime);
+  --color-lime-hover: var(--lime-hover);
+  --color-lime-ink: var(--lime-ink);
+
+  --font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-dock: var(--shadow-dock);
+  --shadow-overlay: var(--shadow-overlay);
+  --shadow-float: var(--shadow-float);
+
+  --z-dock: var(--z-dock);
+  --z-topbar: var(--z-topbar);
+  --z-scrim: var(--z-scrim);
+  --z-sidebar: var(--z-sidebar);
+  --z-toast: var(--z-toast);
+  --z-skip: var(--z-skip);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    min-height: 100%;
+    background: var(--canvas);
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--canvas);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+}
+
+/* Icon-only buttons must set aria-label; Button size="icon" reserves a 44px hit area. */
+.icon-only,
+[data-icon-only] {
+  inline-size: 44px;
+  block-size: 44px;
+}
+
+/* Native <dialog> backdrop scrim: rgba(19,39,29,.55) + blur(3px) per design tokens §10. */
+dialog::backdrop {
+  background: rgba(19, 39, 29, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001s !important;
+    transition-duration: 0.001s !important;
+    scroll-behavior: auto !important;
+  }
+}

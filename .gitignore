@@ -4,6 +4,7 @@ node_modules/
 
 # Builds and generated app output
 .next/
+*.tsbuildinfo
 dist/
 build/
 out/
