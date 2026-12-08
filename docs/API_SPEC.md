@@ -109,6 +109,8 @@ Public. Body:
 - Verify Argon2id password hash.
 - Tạo opaque session, DB chỉ lưu token hash.
 - IP throttle được phép; không khóa tài khoản sau nhiều lần sai.
+- As-built (CR-002): tối đa 10 lần sai / 15 phút / IP; lần đúng không bị tính. Tối đa 2 lần xác thực chạy đồng thời. Vượt ngưỡng: `429 RATE_LIMITED` + header `Retry-After` (giây).
+- IP lấy từ phần tử đầu của `X-Forwarded-For`, không có thì dùng IP kết nối. Giới hạn: bộ đếm trong bộ nhớ (mất khi restart, không chia sẻ giữa instance); gọi thẳng vào API không qua Vercel thì header giả mạo được.
 - `200`: trả thông tin an toàn của fixed account; Set-Cookie session.
 - `401`: thông tin đăng nhập không hợp lệ, message không tiết lộ username tồn tại hay không.
 
@@ -160,10 +162,11 @@ Query parameters:
 | Sort | `sort` | `newest`, `oldest`, `feasible_first` |
 
 - AND giữa các nhóm filter; OR trong cùng nhóm; không có `tagMode`.
-- Trường `domain` trong response (list/detail) là mã slug; tên hiển thị lấy từ `GET /api/tags` nhóm `domain` (`SPECIFICATIONS.md` §13 mục 10). Chưa as-built: seed hiện còn lưu display label, sửa ở task 1.10.
+- Trường `domain` trong response (list/detail) là mã slug; tên hiển thị lấy từ `GET /api/tags` nhóm `domain` (`SPECIFICATIONS.md` §13 mục 10).
 - Danh sách luôn loại `is_archived=true`; không có `includeArchived` và không có chế độ quản trị riêng. Archived chỉ truy cập qua `GET /api/solutions/:id` từ deep-link/Compare.
 - Search full-text: `title`, `location`, `hardware`, `software`, `impact`, `internal_note`; tag predicate match `slug`/`display_label`.
 - Sort tie-break bắt buộc theo Design §9 để previous/next ổn định.
+- Status `new` luôn đứng trước `archive`; `sort` áp dụng trong từng nhóm. `previousId`/`nextId` dùng cùng thứ tự.
 
 ### GET `/api/solutions/:id`
 
@@ -175,7 +178,14 @@ Protected. Trả toàn bộ solution detail, sources/images/videos/tags và navi
 
 ### PATCH `/api/solutions/:id/evaluation`
 
-Protected. Body là subset của:
+Protected. As-built (CR-002):
+
+- Body là subset (ít nhất một trường) của `feasibility`, `internal_note` (string tối đa 10000 hoặc null; rỗng lưu null), `is_shortlisted`. Trường khác, kể cả `status`/`status_version`, trả `400 VALIDATION_ERROR`.
+- `not_feasible` mà ghi chú sau cập nhật (body, hoặc đang lưu nếu body không gửi) rỗng: `400 NOTE_REQUIRED`.
+- `evaluated_at` chỉ đổi khi giá trị feasibility/note thay đổi. Archived vẫn đánh giá/shortlist được.
+- `200 {data: Solution}`; `404 SOLUTION_NOT_FOUND`.
+
+Thiết kế đầy đủ (phần `status` đang hoãn, CR-002). Body là subset của:
 
 ```json
 {
@@ -222,9 +232,7 @@ Protected. Trả tag definitions và solution counts, nhóm theo `group_key`.
 
 Cách đếm (không tính solution archived): nhóm `domain`, `tech_type`, `scale_tier` đếm theo cột cùng tên của solution; nhóm khác đếm theo `tags_json` + `custom_tags`. So khớp slug, `display_label` hoặc alias, không phân biệt hoa thường.
 
-Tag ngoài danh mục (`SPECIFICATIONS.md` §13 mục 11; chưa as-built, task 1.10): tag có trong `tags_json`/`custom_tags` nhưng không có definition vẫn được trả, kèm `count`.
-
-Giả định mặc định, **user chưa duyệt riêng**: tag từ `tags_json` vào nhóm `device_tag`, tag từ `custom_tags` vào nhóm `custom_tag`; `displayLabel` = slug; `colorHex` = null. Chưa chốt: giá trị `id`/`sortOrder`/`isActive`/`aliases` của mục không có definition (ảnh hưởng `PATCH /api/tags/:id`).
+Tag ngoài danh mục (`SPECIFICATIONS.md` §13 mục 11): tag có trong `tags_json`/`custom_tags` của solution chưa archived nhưng không khớp definition nào (mọi nhóm) vẫn được trả. Tag từ `tags_json` vào nhóm `device_tag`, từ `custom_tags` vào `custom_tag`. Mục có dạng `{id:null, groupKey, slug, displayLabel:slug, colorHex:null, sortOrder, isActive:true, aliases:[], count}`; `sortOrder` nối sau definition cuối của nhóm.
 
 ### POST `/api/tags`
 

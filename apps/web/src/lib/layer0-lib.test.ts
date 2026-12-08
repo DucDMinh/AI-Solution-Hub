@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { libraryQueryString, parseLibraryQuery } from './library-query';
 import { safeNext } from './safe-next';
-import { parseSources, safeHttpUrl } from './solution-view';
+import { parseSources, safeHttpUrl, videoEmbed } from './solution-view';
 
 describe('safeNext', () => {
   it.each(['https://evil.example', '//evil.example', '/\\evil.example', '/\t/evil.example', '/..//evil.example', 'solutions', '/login', undefined])(
@@ -15,6 +15,13 @@ describe('safeNext', () => {
 });
 
 describe('solution-view', () => {
+  it.each([
+    ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'youtube'],
+    ['https://youtu.be/dQw4w9WgXcQ', 'youtube'],
+    ['https://example.com/a.mp4', 'file'],
+    ['https://evil.example/watch?v=dQw4w9WgXcQ', 'link'],
+  ])('nhúng video %s → %s', (url, kind) => expect(videoEmbed(url).kind).toBe(kind));
+
   it('chặn URL không phải http(s)', () => {
     expect(safeHttpUrl('javascript:alert(1)')).toBeNull();
     expect(safeHttpUrl('data:text/html,x')).toBeNull();

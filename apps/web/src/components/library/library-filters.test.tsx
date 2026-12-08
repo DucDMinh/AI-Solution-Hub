@@ -1,0 +1,104 @@
+import * as React from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { ToastProvider } from '@/components/common/toast-provider';
+import { PicksProvider } from '@/components/layout/picks-provider';
+import { mockSolutions } from '@/lib/mock-adapter';
+import { LibraryScreen } from './library-screen';
+
+const url = vi.hoisted(() => ({ search: '' }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+
+afterEach(() => {
+  url.search = '';
+  window.history.replaceState(null, '', '/');
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const groups = [
+  { groupKey: 'domain', tags: [{ id: 1, slug: 'tourism', displayLabel: 'Du lịch', count: 1 }] },
+  { groupKey: 'device_tag', tags: [{ id: null, slug: 'camera', displayLabel: 'Camera', count: 1 }] },
+];
+const solution = { ...mockSolutions[0], domain: 'tourism', metrics: 'a|b|c|d' };
+
+function renderLibrary(patchStatus = 200) {
+  const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
+    if (init?.method === 'PATCH') {
+      return patchStatus === 200 ? json({ data: solution }) : json({ error: { code: 'INTERNAL', message: 'x' } }, patchStatus);
+    }
+    if (path.startsWith('/api/tags')) return json({ data: groups });
+    if (path.includes('shortlisted=true&pageSize=100')) return json({ data: [] });
+    return json({ data: [solution], pagination: { total: 1 } });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  render(
+    <ToastProvider>
+      <PicksProvider>
+        <LibraryScreen />
+      </PicksProvider>
+    </ToastProvider>,
+  );
+  return fetchMock;
+}
+
+const select = (name: string, value: string) =>
+  fireEvent.change(screen.getByRole('combobox', { name: `Lọc theo ${name}` }), { target: { value } });
+const bookmark = () => screen.findByRole('button', { name: `Shortlist: ${solution.title}` }) as Promise<HTMLButtonElement>;
+
+describe('Lọc thư viện', () => {
+  it('chọn filter ghi lên URL và gửi API; bỏ từng điều kiện và xoá hết', async () => {
+    const fetchMock = renderLibrary();
+    await screen.findByRole('option', { name: 'Du lịch' });
+    select('Lĩnh vực', 'tourism');
+    select('Thẻ', 'camera');
+    select('Khả thi', 'feasible');
+    expect(window.location.search).toBe('?domain=tourism&feasibility=feasible&tags=camera');
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/solutions?domain=tourism&feasibility=feasible&tags=camera&pageSize=100'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ điều kiện Lĩnh vực: Du lịch' }));
+    expect(window.location.search).toBe('?feasibility=feasible&tags=camera');
+    fireEvent.click(screen.getByRole('button', { name: 'Xoá hết' }));
+    expect(window.location.search).toBe('');
+  });
+
+  it('khôi phục filter từ URL, bỏ giá trị enum lạ', async () => {
+    url.search = 'shortlisted=true&status=bogus';
+    window.history.replaceState(null, '', `/?${url.search}`);
+    renderLibrary();
+    expect((screen.getByRole('combobox', { name: 'Lọc theo Shortlist' }) as HTMLSelectElement).value).toBe('true');
+    expect(window.location.search).toBe('?shortlisted=true');
+  });
+
+  it('card: nhãn domain, tối đa 3 metrics, nhóm theo status', async () => {
+    renderLibrary();
+    expect(await screen.findByRole('heading', { name: 'Mới', level: 2 })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Lưu trữ' })).toBeNull();
+    expect(screen.getByRole('list', { name: 'Chỉ số' }).children).toHaveLength(3);
+    await waitFor(() => expect(screen.getAllByText('Du lịch').length).toBeGreaterThan(1));
+  });
+});
+
+describe('Shortlist', () => {
+  it('PATCH is_shortlisted', async () => {
+    const fetchMock = renderLibrary();
+    const button = await bookmark();
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    const call = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')!;
+    expect(call[0]).toBe(`/api/solutions/${solution.id}/evaluation`);
+    expect(JSON.parse(String(call[1]?.body))).toEqual({ is_shortlisted: true });
+  });
+
+  it('lỗi thì hoàn lại và báo', async () => {
+    renderLibrary(500);
+    const button = await bookmark();
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    expect(await screen.findByText('Không lưu được shortlist. Thử lại sau.')).toBeTruthy();
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+  });
+});

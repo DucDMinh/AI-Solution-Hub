@@ -11,6 +11,7 @@ import { PasswordField } from './password-field';
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError && error.status === 401) return 'Tên đăng nhập hoặc mật khẩu không đúng.';
+  if (error instanceof ApiError && error.status === 429) return 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau.';
   return 'Không đăng nhập được. Kiểm tra kết nối rồi thử lại.';
 }
 

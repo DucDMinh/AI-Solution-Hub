@@ -44,7 +44,10 @@ export function AppShell({ children, counts = {}, syncState = 'idle' }: AppShell
       <SkipLink />
       <aside className="sticky top-0 hidden h-dvh overflow-y-auto border-r border-line bg-surface lg:block">{sidebar}</aside>
       <MobileDrawer open={open} onClose={() => setOpen(false)} returnFocusRef={menuRef}>
-        {sidebar}
+        {/* Link chỉ đổi query (Shortlist) không đổi pathname, nên đóng drawer ngay khi bấm link. */}
+        <div className="contents" onClick={(event) => (event.target as HTMLElement).closest('a') && setOpen(false)}>
+          {sidebar}
+        </div>
       </MobileDrawer>
       <div className="min-w-0">
         <OfflineBanner />

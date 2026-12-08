@@ -1,7 +1,8 @@
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 import type { Pool } from 'pg';
 import { ChangePasswordSchema, LoginSchema } from '@aih/contracts';
-import { ApiError, ok } from '../../plugins/errors.ts';
+import { ApiError, fail, ok } from '../../plugins/errors.ts';
+import { clientIp, createLoginThrottle } from './login-throttle.ts';
 import {
   changePassword,
   createSession,
@@ -17,10 +18,26 @@ function clearSessionCookie(reply: FastifyReply): void {
 }
 
 const routes: FastifyPluginAsync = async (app) => {
+  const throttle = createLoginThrottle();
+
   app.post('/api/auth/login', async (request, reply) => {
     const body = LoginSchema.parse(request.body);
     const pool = (app as typeof app & { pool: Pool }).pool;
-    const user = await verifyLogin(pool, body.username, body.password);
+    const ticket = throttle.begin(clientIp(request));
+    if (!ticket.allowed) {
+      return reply
+        .status(429)
+        .header('Retry-After', ticket.retryAfterSeconds)
+        .send(fail('RATE_LIMITED', 'Đăng nhập quá nhiều lần, vui lòng thử lại sau.'));
+    }
+    let outcome: 'failed' | 'not_counted' = 'not_counted';
+    let user: Awaited<ReturnType<typeof verifyLogin>>;
+    try {
+      user = await verifyLogin(pool, body.username, body.password);
+      if (!user) outcome = 'failed';
+    } finally {
+      ticket.finish(outcome);
+    }
     if (!user) {
       throw new ApiError(401, 'UNAUTHENTICATED', 'Thông tin đăng nhập không hợp lệ.');
     }

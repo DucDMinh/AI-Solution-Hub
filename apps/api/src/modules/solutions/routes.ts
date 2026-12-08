@@ -1,6 +1,8 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { Pool } from 'pg';
-import { ApiError } from '../../plugins/errors.ts';
+import { EvaluationPatchSchema } from '@aih/contracts';
+import { ApiError, ok } from '../../plugins/errors.ts';
+import { updateEvaluation } from './evaluation.ts';
 import { requireAuth } from '../auth/service.ts';
 import { filterAndSortSolutions, paginate, parseListQuery, stringList, type RawSolutionRow } from './list-query.ts';
 import { serializeSolution, type SolutionRowForSerialize } from './serialize.ts';
@@ -68,6 +70,14 @@ const routes: FastifyPluginAsync = async (app) => {
       previousId: nav.previousId,
       nextId: nav.nextId,
     };
+  });
+
+  app.patch<{ Params: { id: string } }>('/api/solutions/:id/evaluation', async (request) => {
+    await requireAuth(request);
+    const patch = EvaluationPatchSchema.parse(request.body);
+    const pool = (app as typeof app & { pool: Pool }).pool;
+    const row = await updateEvaluation(pool, request.params.id, patch);
+    return ok(serializeSolution(row));
   });
 };
 

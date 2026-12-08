@@ -2,6 +2,7 @@ import * as React from 'react';
 import type { SolutionDTO } from '@aih/contracts';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { LibraryView } from '@/lib/library-query';
+import type { TagOption } from '@/lib/use-tags';
 import { cn } from '@/lib/utils';
 import { SolutionCard } from './solution-card';
 
@@ -24,12 +25,19 @@ export function SolutionGridSkeleton() {
   );
 }
 
-export function SolutionGrid({ solutions, view, query }: { solutions: SolutionDTO[]; view: LibraryView; query: string }) {
+interface SolutionGridProps {
+  solutions: SolutionDTO[];
+  view: LibraryView;
+  query: string;
+  domains: TagOption[];
+}
+
+export function SolutionGrid({ solutions, view, query, domains }: SolutionGridProps) {
   return (
     <ul className={gridClass(view)}>
       {solutions.map((solution) => (
         <li key={solution.id} className="flex min-w-0 flex-col">
-          <SolutionCard solution={solution} view={view} query={query} />
+          <SolutionCard solution={solution} view={view} query={query} domains={domains} />
         </li>
       ))}
     </ul>

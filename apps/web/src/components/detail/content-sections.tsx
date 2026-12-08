@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
-import { parseSources, safeHttpUrl, splitPipe } from '@/lib/solution-view';
+import { parseSources, safeHttpUrl, splitPipe, videoEmbed, type VideoEmbed } from '@/lib/solution-view';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -20,10 +20,20 @@ function ExternalLink({ href, label }: { href: string; label: string }) {
   );
 }
 
+function Video({ video, label }: { video: VideoEmbed; label: string }) {
+  if (video.kind === 'youtube') {
+    return <iframe src={video.src} title={label} allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen loading="lazy" className="aspect-video w-full rounded-[var(--radius-lg)] border-0" />;
+  }
+  if (video.kind === 'file') {
+    return <video src={video.src} controls preload="metadata" aria-label={label} className="aspect-video w-full rounded-[var(--radius-lg)] bg-black" />;
+  }
+  return <ExternalLink href={video.src} label={label} />;
+}
+
 export function ContentSections({ solution }: { solution: SolutionDTO }) {
   const metrics = splitPipe(solution.metrics);
   const sources = parseSources(solution.sources);
-  const videos = splitPipe(solution.videoUrl).map(safeHttpUrl).filter((url): url is string => url !== null);
+  const videos = splitPipe(solution.videoUrl).map(safeHttpUrl).filter((url): url is string => url !== null).map(videoEmbed);
   return (
     <div className="flex flex-col gap-6">
       <Section title="Vấn đề"><p>{solution.reason}</p></Section>
@@ -36,13 +46,16 @@ export function ContentSections({ solution }: { solution: SolutionDTO }) {
         <p>Phần cứng: {solution.hardware || 'Không yêu cầu'}</p>
         <p>Phần mềm: {solution.software}</p>
       </Section>
-      {solution.internalNote ? <Section title="Ghi chú nội bộ"><p>{solution.internalNote}</p></Section> : null}
+      {videos.length > 0 ? (
+        <Section title="Video">
+          {videos.map((video, index) => <Video key={video.src} video={video} label={`Video ${index + 1}`} />)}
+        </Section>
+      ) : null}
       <Section title="Nguồn">
-        {sources.length === 0 && videos.length === 0 ? <p>Chưa có nguồn.</p> : null}
+        {sources.length === 0 ? <p>Chưa có nguồn.</p> : null}
         {sources.map((source) =>
           source.url ? <ExternalLink key={source.url} href={source.url} label={source.name} /> : <p key={source.name}>{source.name}</p>,
         )}
-        {videos.map((url, index) => <ExternalLink key={url} href={url} label={`Video ${index + 1}`} />)}
       </Section>
     </div>
   );

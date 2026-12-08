@@ -24,7 +24,7 @@ const SOLUTIONS: Solution[] = [
   {
     id: 'chatbot-khach-san-4-sao',
     title: 'Chatbot đặt phòng khách sạn 4 sao',
-    domain: 'Tourism & Hospitality',
+    domain: 'tourism',
     tech_type: 'hybrid',
     status: 'new',
     status_updated_at: '2026-11-01T08:00:00+07:00',
@@ -58,7 +58,7 @@ const SOLUTIONS: Solution[] = [
   {
     id: 'he-thong-dat-ban-online',
     title: 'Hệ thống đặt bàn nhà hàng trực tuyến',
-    domain: 'F&B',
+    domain: 'fnb',
     tech_type: 'software',
     status: 'new',
     status_updated_at: '2026-10-20T14:30:00+07:00',
@@ -92,7 +92,7 @@ const SOLUTIONS: Solution[] = [
   {
     id: 'tu-van-vien-tich-luy-truc-tuyen',
     title: 'Tư vấn viên tích lủy dành cho di tích',
-    domain: 'Museums/Heritage/Temples',
+    domain: 'heritage',
     tech_type: 'software',
     status: 'archive',
     status_updated_at: '2026-09-05T10:00:00+07:00',
@@ -126,7 +126,7 @@ const SOLUTIONS: Solution[] = [
   {
     id: 'trinh-tuong-du-lich-ai',
     title: 'Trình trương du lịch sinh hoạt bằng AI',
-    domain: 'Tourism & Hospitality',
+    domain: 'tourism',
     tech_type: 'software',
     status: 'new',
     status_updated_at: '2026-10-10T09:15:00+07:00',
@@ -160,7 +160,7 @@ const SOLUTIONS: Solution[] = [
   {
     id: 'quan-ly-kho-thuc-pham-ai',
     title: 'Quản lý kho thực phẩm bằng AI',
-    domain: 'F&B',
+    domain: 'fnb',
     tech_type: 'hybrid',
     status: 'new',
     status_updated_at: '2026-11-05T16:45:00+07:00',
@@ -194,7 +194,7 @@ const SOLUTIONS: Solution[] = [
   {
     id: 'giai-ma-va-tich-cuc-di-tich',
     title: 'Giải mã và tích cực hóa di tích',
-    domain: 'Museums/Heritage/Temples',
+    domain: 'heritage',
     tech_type: 'hybrid',
     status: 'new',
     status_updated_at: '2026-10-28T11:20:00+07:00',
@@ -228,7 +228,7 @@ const SOLUTIONS: Solution[] = [
   {
     id: 'he-thong-kien-thuc-khach-san',
     title: 'Hệ thống kiến thức khách sạn nội bộ',
-    domain: 'Tourism & Hospitality',
+    domain: 'tourism',
     tech_type: 'software',
     status: 'archive',
     status_updated_at: '2026-09-15T07:50:00+07:00',
@@ -262,7 +262,7 @@ const SOLUTIONS: Solution[] = [
   {
     id: 'loai-bo-thuc-an-thai-thoi',
     title: 'Loại bỏ thực phẩm thải thối nhà hàng',
-    domain: 'F&B',
+    domain: 'fnb',
     tech_type: 'software',
     status: 'new',
     status_updated_at: '2026-11-02T13:00:00+07:00',

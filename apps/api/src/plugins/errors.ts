@@ -9,7 +9,9 @@ export type ErrorCode =
   | 'ORIGIN_DENIED'
   | 'READY_CHECK_FAILED'
   | 'INTERNAL_ERROR'
-  | 'CONFLICT';
+  | 'CONFLICT'
+  | 'NOTE_REQUIRED'
+  | 'RATE_LIMITED';
 
 export class ApiError extends Error {
   readonly statusCode: number;

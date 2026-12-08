@@ -1,0 +1,114 @@
+'use client';
+
+import * as React from 'react';
+import { X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { clearedQuery, FILTER_KEYS, FILTER_VALUES, type FilterKey, type LibraryQuery } from '@/lib/library-query';
+import { FEASIBILITY, SCALE_LABEL, STATUS, TECH_LABEL } from '@/lib/solution-view';
+import { labelFor, tagOptions, type TagGroup, type TagOption } from '@/lib/use-tags';
+
+const FIELD_LABEL: Record<FilterKey, string> = {
+  domain: 'Lĩnh vực',
+  techType: 'Công nghệ',
+  scaleTier: 'Quy mô',
+  status: 'Trạng thái',
+  feasibility: 'Khả thi',
+  tags: 'Thẻ',
+  shortlisted: 'Shortlist',
+};
+
+const ENUM_LABEL: Partial<Record<FilterKey, Record<string, string>>> = {
+  techType: TECH_LABEL,
+  scaleTier: SCALE_LABEL,
+  status: { new: STATUS.new.label, archive: STATUS.archive.label },
+  feasibility: {
+    feasible: FEASIBILITY.feasible.label,
+    pending: FEASIBILITY.pending.label,
+    not_feasible: FEASIBILITY.not_feasible.label,
+  },
+  shortlisted: { true: 'Chỉ mục đã chọn' },
+};
+
+const MULTI: readonly FilterKey[] = ['domain', 'tags'];
+
+function optionsFor(key: FilterKey, groups: TagGroup[]): TagOption[] {
+  if (key === 'domain') return tagOptions(groups, 'domain');
+  if (key === 'tags') return tagOptions(groups, 'device_tag', 'custom_tag');
+  return (FILTER_VALUES[key] ?? []).map((value) => ({ slug: value, displayLabel: ENUM_LABEL[key]?.[value] ?? value }));
+}
+
+const values = (query: LibraryQuery, key: FilterKey) => query[key]?.split(',').filter(Boolean) ?? [];
+
+interface LibraryFiltersProps {
+  query: LibraryQuery;
+  groups: TagGroup[];
+  onChange: (next: LibraryQuery) => void;
+}
+
+function FilterSelect({ field, query, groups, onChange }: LibraryFiltersProps & { field: FilterKey }) {
+  const multi = MULTI.includes(field);
+  const selected = values(query, field);
+  return (
+    <select
+      aria-label={`Lọc theo ${FIELD_LABEL[field]}`}
+      value={multi ? '' : (query[field] ?? '')}
+      onChange={(event) => {
+        const value = event.target.value;
+        const next = multi && value ? [...new Set([...selected, value])].join(',') : value;
+        onChange({ ...query, [field]: next || undefined });
+      }}
+      className="min-h-11 w-full min-w-0 rounded-[var(--radius-md)] border border-input bg-surface px-3 text-base sm:w-auto sm:text-sm"
+    >
+      <option value="">{FIELD_LABEL[field]}: tất cả</option>
+      {optionsFor(field, groups).map((option) => (
+        <option key={option.slug} value={option.slug}>{option.displayLabel}</option>
+      ))}
+    </select>
+  );
+}
+
+function ActiveFilters({ query, groups, onChange }: LibraryFiltersProps) {
+  const chips = FILTER_KEYS.flatMap((key) =>
+    values(query, key).map((value) => ({ key, value, text: `${FIELD_LABEL[key]}: ${labelFor(optionsFor(key, groups), value)}` })),
+  );
+  const search = query.search.trim();
+  if (chips.length === 0 && !search) return null;
+  const remove = (key: FilterKey, value: string) => {
+    const rest = values(query, key).filter((item) => item !== value).join(',');
+    onChange({ ...query, [key]: rest || undefined });
+  };
+  const items = [
+    ...(search ? [{ id: 'search', text: `Tìm: ${search}`, onRemove: () => onChange({ ...query, search: '' }) }] : []),
+    ...chips.map((chip) => ({ id: `${chip.key}:${chip.value}`, text: chip.text, onRemove: () => remove(chip.key, chip.value) })),
+  ];
+  return (
+    <ul aria-label="Điều kiện đang lọc" className="flex flex-wrap items-center gap-2">
+      {items.map((item) => (
+        <li key={item.id}>
+          <button
+            type="button"
+            aria-label={`Bỏ điều kiện ${item.text}`}
+            onClick={item.onRemove}
+            className="flex min-h-11 items-center gap-2 rounded-[var(--radius-pill)] border border-brand bg-brand-soft px-3 text-sm text-brand"
+          >
+            {item.text} <X aria-hidden="true" className="size-4" />
+          </button>
+        </li>
+      ))}
+      <li>
+        <Button variant="outline" onClick={() => onChange(clearedQuery(query))}>Xoá hết</Button>
+      </li>
+    </ul>
+  );
+}
+
+export function LibraryFilters(props: LibraryFiltersProps) {
+  return (
+    <div className="mb-4 flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        {FILTER_KEYS.map((key) => <FilterSelect key={key} field={key} {...props} />)}
+      </div>
+      <ActiveFilters {...props} />
+    </div>
+  );
+}

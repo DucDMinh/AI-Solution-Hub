@@ -1,17 +1,30 @@
+'use client';
+
 import * as React from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
 import { Badge } from '@/components/ui/badge';
-import { FEASIBILITY, parseSources, STATUS, TECH_LABEL } from '@/lib/solution-view';
+import { FEASIBILITY, parseSources, splitPipe, STATUS, TECH_LABEL } from '@/lib/solution-view';
+import { labelFor, tagOptions, useTagGroups } from '@/lib/use-tags';
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('vi-VN');
+}
 
 export function DetailHeader({ solution, backHref }: { solution: SolutionDTO; backHref: string }) {
   const feasibility = FEASIBILITY[solution.feasibility];
   const status = STATUS[solution.status];
+  const groups = useTagGroups();
+  const tagLabels = tagOptions(groups, 'device_tag', 'custom_tag');
+  const tags = [...new Set([...splitPipe(solution.tags), ...splitPipe(solution.customTags)])];
   const meta = [
-    ['Lĩnh vực', solution.domain],
+    ['Lĩnh vực', labelFor(tagOptions(groups, 'domain'), solution.domain)],
     ['Công nghệ', TECH_LABEL[solution.techType]],
     ['Địa điểm', solution.location],
+    ['Năm triển khai', solution.deployYear ? String(solution.deployYear) : 'Chưa có'],
+    ['Ngày cập nhật', formatDate(solution.updatedAt)],
     ['Nguồn', parseSources(solution.sources)[0]?.name ?? 'Chưa có'],
   ];
   return (
@@ -26,7 +39,12 @@ export function DetailHeader({ solution, backHref }: { solution: SolutionDTO; ba
       </div>
       <h1 className="mt-3 text-[clamp(1.75rem,1.5rem+1vw,2.5rem)] leading-tight font-bold">{solution.title}</h1>
       <p className="mt-2 max-w-[68ch] text-[1.0625rem] text-ink-muted">{solution.summary}</p>
-      <dl className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+      {tags.length > 0 ? (
+        <ul aria-label="Thẻ" className="mt-3 flex flex-wrap gap-2">
+          {tags.map((tag) => <li key={tag}><Badge variant="outline">{labelFor(tagLabels, tag)}</Badge></li>)}
+        </ul>
+      ) : null}
+      <dl className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
         {meta.map(([label, value]) => (
           <div key={label} className="min-w-0 rounded-[var(--radius-lg)] border border-line bg-surface p-3">
             <dt className="text-xs text-ink-muted">{label}</dt>

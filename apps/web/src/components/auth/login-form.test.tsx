@@ -38,6 +38,15 @@ describe('LoginForm', () => {
     await waitFor(() => expect(document.activeElement).toBe(password()));
   });
 
+  it('429: báo thử lại sau', async () => {
+    const body = JSON.stringify({ error: { code: 'RATE_LIMITED', message: 'x' } });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status: 429 })));
+    render(<LoginForm next="/" />);
+    fill();
+    fireEvent.click(submit());
+    expect((await screen.findByRole('alert')).textContent).toContain('thử lại sau');
+  });
+
   it('hiện/ẩn mật khẩu đổi aria-label và aria-pressed', () => {
     render(<LoginForm next="/" />);
     fireEvent.click(screen.getByRole('button', { name: 'Hiện mật khẩu' }));

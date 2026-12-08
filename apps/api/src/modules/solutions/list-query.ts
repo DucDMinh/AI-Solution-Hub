@@ -79,6 +79,28 @@ function baseCompare(a: RawSolutionRow, b: RawSolutionRow): number {
   return idCompare(a.id, b.id);
 }
 
+function statusRank(status: string): number {
+  return status === 'archive' ? 1 : 0;
+}
+
+function oldestCompare(a: RawSolutionRow, b: RawSolutionRow): number {
+  const updated = time(a.sheet_updated_at) - time(b.sheet_updated_at);
+  if (updated !== 0) return updated;
+  const added = time(a.added_date) - time(b.added_date);
+  if (added !== 0) return added;
+  return idCompare(a.id, b.id);
+}
+
+function feasibleFirstCompare(a: RawSolutionRow, b: RawSolutionRow): number {
+  return feasibilityRank(a.feasibility) - feasibilityRank(b.feasibility) || baseCompare(a, b);
+}
+
+function comparatorFor(sort: SolutionFilterQuery['sort']): (a: RawSolutionRow, b: RawSolutionRow) => number {
+  if (sort === 'oldest') return oldestCompare;
+  if (sort === 'feasible_first') return feasibleFirstCompare;
+  return baseCompare;
+}
+
 function tagSlugs(row: RawSolutionRow, tagLabels: Map<string, string[]>): string[] {
   const own = [...stringList(row.tags_json), ...stringList(row.custom_tags)];
   const extra = own.flatMap((tag) => tagLabels.get(tag.toLowerCase()) ?? [tag]);
@@ -112,23 +134,9 @@ export function filterAndSortSolutions<T extends RawSolutionRow>(
     return true;
   });
 
-  const sorted = [...filtered].sort(baseCompare);
-  if (query.sort === 'oldest') {
-    return [...filtered].sort((a, b) => {
-      const updated = time(a.sheet_updated_at) - time(b.sheet_updated_at);
-      if (updated !== 0) return updated;
-      const added = time(a.added_date) - time(b.added_date);
-      if (added !== 0) return added;
-      return idCompare(a.id, b.id);
-    });
-  }
-  if (query.sort === 'feasible_first') {
-    return [...filtered].sort((a, b) => {
-      const rank = feasibilityRank(a.feasibility) - feasibilityRank(b.feasibility);
-      return rank !== 0 ? rank : baseCompare(a, b);
-    });
-  }
-  return sorted;
+  const compare = comparatorFor(query.sort);
+  // Status `new` luôn đứng trước `archive`; sort đang chọn chỉ áp dụng trong từng nhóm.
+  return [...filtered].sort((a, b) => statusRank(a.status) - statusRank(b.status) || compare(a, b));
 }
 
 export function paginate<T>(items: T[], page: number, pageSize: number): { items: T[]; total: number; totalPages: number } {

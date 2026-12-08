@@ -7,23 +7,51 @@ export const SORT_OPTIONS = [
 export type Sort = (typeof SORT_OPTIONS)[number]['value'];
 export type LibraryView = 'grid' | 'list';
 
-export interface LibraryQuery {
+export const FILTER_KEYS = ['domain', 'techType', 'scaleTier', 'status', 'feasibility', 'tags', 'shortlisted'] as const;
+export type FilterKey = (typeof FILTER_KEYS)[number];
+/** `domain` và `tags` nhận nhiều giá trị phân tách dấu phẩy (OR trong cùng nhóm). */
+export type LibraryFilters = Partial<Record<FilterKey, string>>;
+
+export interface LibraryQuery extends LibraryFilters {
   search: string;
   sort: Sort;
 }
 
+/** Giá trị hợp lệ của filter enum; giá trị lạ trên URL bị bỏ để API không trả 400. */
+export const FILTER_VALUES: Partial<Record<FilterKey, readonly string[]>> = {
+  techType: ['hybrid', 'software'],
+  scaleTier: ['small', 'medium', 'large'],
+  status: ['new', 'archive'],
+  feasibility: ['feasible', 'pending', 'not_feasible'],
+  shortlisted: ['true'],
+};
+
 export function parseLibraryQuery(params: Record<string, string | string[] | undefined>): LibraryQuery {
   const sort = SORT_OPTIONS.find((option) => option.value === params.sort)?.value ?? 'newest';
-  return { search: typeof params.search === 'string' ? params.search : '', sort };
+  const query: LibraryQuery = { search: typeof params.search === 'string' ? params.search : '', sort };
+  for (const key of FILTER_KEYS) {
+    const value = params[key];
+    if (typeof value === 'string' && value && (FILTER_VALUES[key]?.includes(value) ?? true)) query[key] = value;
+  }
+  return query;
 }
 
-/** Query string (có `?`) giữ ngữ cảnh search + sort; rỗng khi là mặc định. */
-export function libraryQueryString({ search, sort }: LibraryQuery): string {
+/** Query string (có `?`) giữ ngữ cảnh search + sort + filter; rỗng khi là mặc định. */
+export function libraryQueryString(query: LibraryQuery): string {
   const params = new URLSearchParams();
-  if (search.trim()) params.set('search', search.trim());
-  if (sort !== 'newest') params.set('sort', sort);
+  if (query.search.trim()) params.set('search', query.search.trim());
+  if (query.sort !== 'newest') params.set('sort', query.sort);
+  for (const key of FILTER_KEYS) {
+    const value = query[key];
+    if (value) params.set(key, value);
+  }
   const text = params.toString();
   return text ? `?${text}` : '';
+}
+
+/** Bỏ mọi điều kiện lọc và tìm kiếm, giữ cách sắp xếp. */
+export function clearedQuery({ sort }: LibraryQuery): LibraryQuery {
+  return { search: '', sort };
 }
 
 const VIEW_KEY = 'aih.libraryView';

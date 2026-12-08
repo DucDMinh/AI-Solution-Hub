@@ -8,6 +8,8 @@ export const FEASIBILITY = {
   not_feasible: { label: 'Không khả thi', variant: 'danger' },
 } as const;
 
+export const SCALE_LABEL: Record<NonNullable<SolutionDTO['scaleTier']>, string> = { small: 'Nhỏ', medium: 'Vừa', large: 'Lớn' };
+
 export const STATUS = {
   new: { label: 'Mới', variant: 'info' },
   archive: { label: 'Lưu trữ', variant: 'outline' },
@@ -29,6 +31,26 @@ export function safeHttpUrl(value: string): string | null {
 
 export function imageUrls(solution: SolutionDTO): string[] {
   return splitPipe(solution.imageUrl).map(safeHttpUrl).filter((url): url is string => url !== null);
+}
+
+export type VideoEmbed = { kind: 'youtube' | 'file'; src: string } | { kind: 'link'; src: string };
+
+function youtubeId(url: URL): string | null {
+  const host = url.hostname.replace(/^(www|m)\./, '');
+  let id: string | null | undefined = null;
+  if (host === 'youtu.be') id = url.pathname.slice(1);
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    id = url.searchParams.get('v') ?? /^\/(?:embed|shorts|live)\/([^/]+)/.exec(url.pathname)?.[1];
+  }
+  return id && /^[\w-]{11}$/.test(id) ? id : null;
+}
+
+/** `href` đã qua safeHttpUrl. Không nhúng được thì giữ dạng link. */
+export function videoEmbed(href: string): VideoEmbed {
+  const url = new URL(href);
+  const id = youtubeId(url);
+  if (id) return { kind: 'youtube', src: `https://www.youtube-nocookie.com/embed/${id}` };
+  return { kind: url.pathname.toLowerCase().endsWith('.mp4') ? 'file' : 'link', src: href };
 }
 
 export interface SourceLink {
