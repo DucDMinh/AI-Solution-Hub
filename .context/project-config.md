@@ -137,6 +137,18 @@ models:
   change_request: opencode/deepseek-v4.1-flash-free
 ```
 
+> `models:` ở trên chỉ dành cho opencode. Claude Code dùng block dưới (`sonnet` | `opus` | `haiku` | `inherit`),
+> đổi xong chạy `node scripts/sync-claude.mjs`. Role không khai = `inherit`.
+
+```yaml
+claude_models:
+  builder:        sonnet
+  builder_strong: opus          # chỉ dùng khi user yêu cầu rõ
+  reviewer:       inherit       # nên khác builder; đặt opus nếu chấp nhận tốn hơn
+  spec_validator: sonnet
+  change_request: inherit
+```
+
 ## UI rules (nếu project có UI)
 
 ```yaml
