@@ -25,6 +25,7 @@
   - session hết hạn sau 7 ngày
 - Browser dùng cookie; **không dùng Bearer JWT** cho contract hiện tại.
 - Mutation phải qua Origin/CSRF checks.
+  - As-built (layer-0/task-04): `onRequest` hook trong `apps/api/src/plugins/request-context.ts` — mutation `/api/*` có `Origin` không thuộc allowlist (`NEXT_PUBLIC_APP_URL`, `APP_ORIGIN`, `CORS_ORIGIN` + same-origin) → `403 ORIGIN_DENIED`; không có `Origin` (non-browser client) được phép, cookie vẫn `SameSite=Lax`.
 - Chỉ login và session probe được phép unauthenticated. Mọi business endpoint khác bắt buộc session hợp lệ.
 - Không có register, user management, RBAC hoặc JWT refresh endpoint.
 
@@ -89,6 +90,8 @@ Response:
 - `5xx`: lỗi hệ thống đã sanitize.
 
 Common error codes: `UNAUTHENTICATED`, `VALIDATION_ERROR`, `NOT_FOUND`, `SYNC_RUNNING`, `STATUS_VERSION_CONFLICT`, `ARCHIVED_STATUS_LOCKED`, `PORTFOLIO_INELIGIBLE`, `COMPARE_SIZE_INVALID`, `TAG_GROUP_MISMATCH`, `JOB_FAILED`, `INTERNAL_ERROR`.
+
+Đã implement (layer-0/task-04): `SOLUTION_NOT_FOUND` (404 detail), `ORIGIN_DENIED` (403 CSRF guard), `READY_CHECK_FAILED` (503 `/ready`). Production runtime của API là `tsx` chạy source (`pnpm --filter @aih/api start`, `tsx` là runtime dependency); `@fastify/autoload` nạp `routes.ts|routes.js` và fail-fast khi 0 module.
 
 ## 4. Auth Endpoints
 
