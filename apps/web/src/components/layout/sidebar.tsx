@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
-  Bell, Bookmark, ChartColumn, CircleHelp, Columns2, Database, Folder, LayoutGrid, RefreshCw, Sheet, Sparkles, Tag,
+  Bell, Bookmark, ChartColumn, Columns2, Database, Folder, LayoutGrid, RefreshCw, Sparkles, Tag,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -119,14 +119,6 @@ export function SidebarContent({ pathname, counts, shortlisted }: SidebarProps) 
           </div>
         ))}
       </nav>
-      <div className="mt-auto flex flex-col gap-2 border-t border-line px-2 pt-3 text-xs text-ink-muted">
-        <p className="flex items-center gap-2">
-          <Sheet aria-hidden="true" className="size-4 shrink-0" /> Google Sheets là nguồn dữ liệu mẫu
-        </p>
-        <p className="flex items-center gap-2">
-          <CircleHelp aria-hidden="true" className="size-4 shrink-0" /> Danh mục màn hình (sắp có)
-        </p>
-      </div>
     </div>
   );
 }
