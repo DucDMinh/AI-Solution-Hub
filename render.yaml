@@ -17,16 +17,10 @@ services:
         value: 22.22.0
       - key: NODE_ENV
         value: production
-      # Origin của web: API từ chối mọi request ghi (kể cả đăng nhập) từ origin khác.
+      # Origin của web: API từ chối mọi request ghi từ origin khác.
       - key: APP_ORIGIN
         value: https://ai-solution-hub-coral.vercel.app
-      - key: SESSION_SECRET
-        generateValue: true
       - key: DATABASE_URL
-        sync: false
-      - key: ADMIN_USERNAME
-        sync: false
-      - key: ADMIN_PASSWORD
         sync: false
       # Đồng bộ một chiều từ Google Sheet (chỉ đọc).
       - key: GOOGLE_SERVICE_ACCOUNT_JSON

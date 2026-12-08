@@ -2,7 +2,6 @@ import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from
 import { ZodError } from 'zod';
 
 export type ErrorCode =
-  | 'UNAUTHENTICATED'
   | 'VALIDATION_ERROR'
   | 'NOT_FOUND'
   | 'SOLUTION_NOT_FOUND'
@@ -11,7 +10,6 @@ export type ErrorCode =
   | 'INTERNAL_ERROR'
   | 'CONFLICT'
   | 'NOTE_REQUIRED'
-  | 'RATE_LIMITED'
   | 'SYNC_RUNNING'
   | 'SYNC_NOT_CONFIGURED';
 
@@ -39,10 +37,6 @@ export function fail(
   details?: unknown,
 ): { error: { code: ErrorCode; message: string; details?: unknown } } {
   return { error: details === undefined ? { code, message } : { code, message, details } };
-}
-
-export function unauthenticated(): ApiError {
-  return new ApiError(401, 'UNAUTHENTICATED', 'Chưa đăng nhập hoặc session không hợp lệ.');
 }
 
 export function registerErrors(app: FastifyInstance): void {

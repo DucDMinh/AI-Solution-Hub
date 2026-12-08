@@ -1,12 +1,10 @@
 import { loadEnv } from './env.ts';
 import { buildApp } from './app.ts';
 import { createDb } from '@aih/db';
-import { bootstrapAdmin } from './modules/auth/bootstrap.ts';
 
 export async function startServer(): Promise<void> {
   const env = loadEnv();
-  const app = await buildApp({ logger: true, pool: createDb(), bootstrapAdmin: false });
-  await bootstrapAdmin(app.pool);
+  const app = await buildApp({ logger: true, pool: createDb() });
   await app.listen({ port: env.PORT, host: '0.0.0.0' });
 }
 

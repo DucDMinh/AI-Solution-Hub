@@ -1,11 +1,9 @@
 import Fastify, { type FastifyInstance } from 'fastify';
-import cookie from '@fastify/cookie';
 import { Pool } from 'pg';
 import { createDb } from '@aih/db';
 import { registerAutoload } from './plugins/autoload.ts';
 import { fail, registerErrors } from './plugins/errors.ts';
 import { registerRequestContext } from './plugins/request-context.ts';
-import { bootstrapAdmin } from './modules/auth/bootstrap.ts';
 import type { SheetsClient } from './modules/sync/sheets-client.ts';
 
 declare module 'fastify' {
@@ -17,7 +15,6 @@ declare module 'fastify' {
 
 export interface BuildAppOptions {
   pool?: Pool;
-  bootstrapAdmin?: boolean;
   logger?: boolean;
   /** Test truyền client giả; production đọc env tại từng request. */
   sheetsClient?: SheetsClient;
@@ -29,7 +26,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.decorate('pool', pool);
   app.decorate('sheetsClient', options.sheetsClient ?? null);
   registerErrors(app);
-  await app.register(cookie);
   await registerRequestContext(app);
   await registerAutoload(app);
 
@@ -45,8 +41,6 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
         .send(fail('READY_CHECK_FAILED', 'Dịch vụ chưa sẵn sàng, vui lòng thử lại sau.'));
     }
   });
-
-  if (options.bootstrapAdmin) await bootstrapAdmin(pool);
 
   app.addHook('onClose', async () => {
     if (!options.pool) await pool.end();

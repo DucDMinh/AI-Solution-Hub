@@ -41,7 +41,7 @@ export async function registerRequestContext(app: FastifyInstance): Promise<void
     if (SAFE_METHODS.has(request.method)) return;
     if (!request.url.startsWith('/api/')) return;
     const origin = request.headers.origin;
-    if (!origin) return; // non-browser clients; browser mutations normally send Origin; SameSite=Lax still applies.
+    if (!origin) return; // non-browser clients không gửi Origin; browser mutation thường có gửi.
     if (!originAllowed(request, origin)) {
       throw new ApiError(403, 'ORIGIN_DENIED', 'Origin không được phép cho mutation.');
     }

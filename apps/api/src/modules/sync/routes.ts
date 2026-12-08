@@ -1,13 +1,11 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { ApiError, ok } from '../../plugins/errors.ts';
-import { requireAuth } from '../auth/service.ts';
 import { runSync } from './service.ts';
 import { sheetsClientFromEnv } from './sheets-client.ts';
 import { readSyncStatus } from './status.ts';
 
 const routes: FastifyPluginAsync = async (app) => {
   app.post('/api/sync', async (request) => {
-    await requireAuth(request);
     const client = app.sheetsClient ?? sheetsClientFromEnv();
     if (!client) throw new ApiError(503, 'SYNC_NOT_CONFIGURED', 'Chưa cấu hình kết nối Google Sheet.');
     const result = await runSync(app.pool, client, (error) => {
@@ -18,8 +16,7 @@ const routes: FastifyPluginAsync = async (app) => {
     return ok(result);
   });
 
-  app.get('/api/sync/status', async (request) => {
-    await requireAuth(request);
+  app.get('/api/sync/status', async () => {
     return ok(await readSyncStatus(app.pool));
   });
 };
