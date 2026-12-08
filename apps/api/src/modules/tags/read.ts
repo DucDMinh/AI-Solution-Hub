@@ -16,23 +16,36 @@ function lower(value: string): string {
   return value.toLowerCase();
 }
 
+/** Nhóm trùng tên một cột của solution: giá trị nằm ở cột đó, không nằm trong mảng tag. */
+const COLUMN_GROUPS = ['domain', 'tech_type', 'scale_tier'] as const;
+
+type SolutionTagRow = Record<(typeof COLUMN_GROUPS)[number], string | null> & {
+  tags_json: unknown;
+  custom_tags: unknown;
+  is_archived: boolean;
+};
+
+/** Các giá trị (chữ thường) của một solution được tính cho tag thuộc `groupKey`. */
+function valuesFor(row: SolutionTagRow, groupKey: string): string[] {
+  const column = COLUMN_GROUPS.find((name) => name === groupKey);
+  if (!column) return [...stringList(row.tags_json), ...stringList(row.custom_tags)].map(lower);
+  const value = row[column];
+  return value ? [lower(value)] : [];
+}
+
 export async function readTagGroups(pool: Pool): Promise<Array<{ groupKey: string; tags: Array<Record<string, unknown>> }>> {
   const [tagResult, solutionResult] = await Promise.all([
     pool.query<TagDefinitionRow>('SELECT * FROM tag_definitions ORDER BY group_key, sort_order, display_label'),
-    pool.query<{ tags_json: unknown; custom_tags: unknown; is_archived: boolean }>(
-      'SELECT tags_json, custom_tags, is_archived FROM ai_solutions',
-    ),
+    pool.query<SolutionTagRow>('SELECT domain, tech_type, scale_tier, tags_json, custom_tags, is_archived FROM ai_solutions'),
   ]);
 
-  const sourceTagsPerSolution = solutionResult.rows
-    .filter((row) => !row.is_archived)
-    .map((row) => [...stringList(row.tags_json), ...stringList(row.custom_tags)].map(lower));
+  const liveSolutions = solutionResult.rows.filter((row) => !row.is_archived);
 
   const groups = new Map<string, Array<Record<string, unknown>>>();
   for (const tag of tagResult.rows) {
     const aliases = stringList(tag.aliases);
     const acceptedNames = [tag.slug, tag.display_label, ...aliases].map(lower);
-    const count = sourceTagsPerSolution.filter((sourceTags) => acceptedNames.some((name) => sourceTags.includes(name))).length;
+    const count = liveSolutions.filter((row) => valuesFor(row, tag.group_key).some((value) => acceptedNames.includes(value))).length;
     const item: Record<string, unknown> = {
       id: tag.id,
       groupKey: tag.group_key,

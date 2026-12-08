@@ -219,6 +219,8 @@ Protected. Trả:
 
 Protected. Trả tag definitions và solution counts, nhóm theo `group_key`.
 
+Cách đếm (không tính solution archived): nhóm `domain`, `tech_type`, `scale_tier` đếm theo cột cùng tên của solution; nhóm khác đếm theo `tags_json` + `custom_tags`. So khớp slug, `display_label` hoặc alias, không phân biệt hoa thường.
+
 ### POST `/api/tags`
 
 Protected. Tạo custom tag với `group_key`, `slug`, `display_label`, optional `color_hex`, `sort_order`.

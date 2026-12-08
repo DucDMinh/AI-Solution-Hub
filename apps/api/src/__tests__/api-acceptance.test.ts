@@ -74,7 +74,9 @@ function acceptanceHandler(rows: SolutionRow[], options: AcceptanceOptions = {})
     if (sql.includes('WHERE is_active = TRUE')) return rowsResult([]);
     if (sql.includes('tags_json, custom_tags, is_archived')) {
       return rowsResult(
-        rows.map((r) => ({ tags_json: r.tags_json, custom_tags: r.custom_tags, is_archived: r.is_archived })),
+        rows.map(({ domain, tech_type, scale_tier, tags_json, custom_tags, is_archived }) => ({
+          domain, tech_type, scale_tier, tags_json, custom_tags, is_archived,
+        })),
       );
     }
     if (sql.trim() === 'SELECT 1') {
@@ -160,6 +162,38 @@ describe('tags acceptance', () => {
       expect(groups[0].groupKey).toBe('tech');
       expect(groups[0].tags[0]).toMatchObject({ slug: 'ai-chat', displayLabel: 'AI Chat', count: 1, aliases: ['chatbot'] });
       expect(groups[0].tags[1]).toMatchObject({ slug: 'pos', count: 0 });
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe('tags count theo cột của solution', () => {
+  const definition = (id: number, group_key: string, slug: string, display_label: string) => ({
+    id, group_key, slug, display_label, color_hex: null, sort_order: id, is_active: true, aliases: [],
+  });
+
+  it('domain/tech_type/scale_tier đếm theo cột, không theo mảng tag; archived bị loại', async () => {
+    const tagDefinitions = [
+      definition(1, 'domain', 'tourism', 'Tourism & Hospitality'),
+      definition(2, 'tech_type', 'hybrid', 'Hybrid'),
+      definition(3, 'scale_tier', 'large', 'Lớn'),
+      definition(4, 'custom_tag', 'chatbot', 'Chatbot'),
+    ];
+    const rows = [
+      solutionRow({ id: 'a', domain: 'Tourism & Hospitality', tech_type: 'hybrid', scale_tier: 'large', tags_json: ['chatbot'] }),
+      solutionRow({ id: 'b', domain: 'tourism', tech_type: 'software', scale_tier: null }),
+      // tag trùng slug không biến solution F&B thành tourism
+      solutionRow({ id: 'c', domain: 'F&B', tech_type: 'hybrid', tags_json: ['tourism', 'large'] }),
+      solutionRow({ id: 'arch', domain: 'Tourism & Hospitality', tech_type: 'hybrid', scale_tier: 'large', is_archived: true }),
+    ];
+    const { app } = await appWithRows(rows, { tagDefinitions });
+    try {
+      const response = await app.inject({ method: 'GET', url: '/api/tags', headers: AUTH_COOKIE });
+      const counts = Object.fromEntries(
+        (response.json().data as Array<{ groupKey: string; tags: Array<{ count: number }> }>).map((g) => [g.groupKey, g.tags[0]?.count]),
+      );
+      expect(counts).toEqual({ domain: 2, tech_type: 2, scale_tier: 1, custom_tag: 1 });
     } finally {
       await app.close();
     }
