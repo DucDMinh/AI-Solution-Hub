@@ -76,6 +76,49 @@ describe('LibraryScreen', () => {
     expect(window.localStorage.getItem('aih.libraryView')).toBe('list');
   });
 
+  it('chỉ đặt ảnh cạnh tiêu đề ở dạng danh sách, phần thông tin dưới vẫn dùng cả thẻ', async () => {
+    const solution = { ...mockSolutions[0], imageUrl: 'https://example.com/library.jpg', metrics: '95%' };
+    stubApi(() => json({ data: [solution], pagination: { total: 1 } }));
+    renderScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'Xem dạng danh sách' }));
+
+    const title = await screen.findByRole('heading', { name: solution.title });
+    const image = screen.getByRole('img', { name: solution.title });
+    const introduction = title.parentElement?.parentElement;
+    const metrics = screen.getByRole('list', { name: 'Chỉ số' });
+    const detail = screen.getByRole('link', { name: `Chi tiết: ${solution.title}` });
+    expect(introduction?.contains(image)).toBe(true);
+    expect(introduction?.contains(metrics)).toBe(false);
+    expect(introduction?.contains(screen.getByText(solution.location))).toBe(false);
+    expect(introduction?.contains(detail)).toBe(false);
+    expect(image.getAttribute('src')).toBe(solution.imageUrl);
+
+    const thumbnail = image.parentElement;
+    fireEvent.error(image);
+    const placeholder = screen.getByRole('img', { name: `Chưa có ảnh: ${solution.title}` });
+    expect(placeholder.parentElement).toBe(thumbnail);
+    expect(placeholder.classList.contains('aspect-video')).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem dạng lưới' }));
+    const gridTitle = screen.getByRole('heading', { name: solution.title });
+    const gridImage = screen.getByRole('img', { name: solution.title });
+    expect(gridTitle.parentElement?.parentElement?.contains(gridImage)).toBe(false);
+    expect(gridImage.classList.contains('aspect-video')).toBe(true);
+    expect(gridImage.classList.contains('w-full')).toBe(true);
+  });
+
+  it('giữ chỗ cho ảnh thiếu trong thẻ danh sách', async () => {
+    const solution = { ...mockSolutions[0], imageUrl: undefined };
+    stubApi(() => json({ data: [solution], pagination: { total: 1 } }));
+    renderScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'Xem dạng danh sách' }));
+
+    const placeholder = await screen.findByRole('img', { name: `Chưa có ảnh: ${solution.title}` });
+    const title = screen.getByRole('heading', { name: solution.title });
+    expect(title.parentElement?.parentElement?.contains(placeholder)).toBe(true);
+    expect(placeholder.classList.contains('aspect-video')).toBe(true);
+  });
+
   it('cho địa điểm dài xuống dòng trong cả hai chế độ hiển thị', async () => {
     const location = 'Huế'.repeat(100);
     stubApi(() => json({ data: [{ ...mockSolutions[0], location }], pagination: { total: 1 } }));

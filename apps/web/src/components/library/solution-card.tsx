@@ -24,21 +24,33 @@ export function SolutionCard({ solution, view, query, domains }: SolutionCardPro
   const metrics = splitPipe(solution.metrics).slice(0, 3);
   const feasibility = FEASIBILITY[solution.feasibility];
   const status = STATUS[solution.status];
+  const isList = view === 'list';
   const src = imageUrls(solution)[0];
   const href = `/solutions/${encodeURIComponent(solution.id)}${query}`;
 
   return (
-    <Card className={cn('flex min-w-0 flex-col overflow-hidden', view === 'list' && 'sm:flex-row')}>
-      <CoverImage key={src} src={src} alt={solution.title} className={view === 'list' ? 'sm:w-[200px] sm:shrink-0 sm:self-start' : undefined} />
+    <Card className="flex min-w-0 flex-col overflow-hidden">
+      {!isList ? <CoverImage key={src} src={src} alt={solution.title} /> : null}
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="secondary">{labelFor(domains, solution.domain)}</Badge>
-          <Badge variant={feasibility.variant}>{feasibility.label}</Badge>
-          <Badge variant="outline">{TECH_LABEL[solution.techType]}</Badge>
-          <Badge variant={status.variant}>{status.label}</Badge>
+        <div className={cn(isList && 'flex items-start gap-3 sm:gap-4')}>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="secondary" className={cn(isList && 'max-w-full [overflow-wrap:anywhere]')}>
+                {labelFor(domains, solution.domain)}
+              </Badge>
+              <Badge variant={feasibility.variant}>{feasibility.label}</Badge>
+              <Badge variant="outline">{TECH_LABEL[solution.techType]}</Badge>
+              <Badge variant={status.variant}>{status.label}</Badge>
+            </div>
+            <h3 className={cn('line-clamp-2 text-[1.0625rem] font-bold', isList && 'break-words')}>{solution.title}</h3>
+            <p className={cn('line-clamp-2 text-sm text-ink-soft', isList && 'break-words')}>{solution.summary}</p>
+          </div>
+          {isList ? (
+            <div className="w-24 shrink-0 overflow-hidden rounded-[var(--radius-md)] border border-line sm:w-36 xl:w-48">
+              <CoverImage key={src} src={src} alt={solution.title} />
+            </div>
+          ) : null}
         </div>
-        <h3 className="line-clamp-2 text-[1.0625rem] font-bold">{solution.title}</h3>
-        <p className="line-clamp-2 text-sm text-ink-soft">{solution.summary}</p>
         {metrics.length > 0 ? (
           <ul aria-label="Chỉ số" className="flex flex-col gap-1 text-xs font-semibold break-words tabular-nums">
             {metrics.map((metric, index) => <li key={index}>{metric}</li>)}
@@ -55,7 +67,7 @@ export function SolutionCard({ solution, view, query, domains }: SolutionCardPro
             </p>
           ) : null}
         </div>
-        <div className="flex items-center justify-between gap-2 pt-2">
+        <div className={cn('flex items-center justify-between gap-2 pt-2', isList && 'flex-wrap')}>
           <PickButtons id={solution.id} title={solution.title} />
           <Link
             href={href}

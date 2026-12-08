@@ -145,7 +145,7 @@
 - Filter panel (collapsible, mặc định đóng): grid 2 cột mobile / 3 cột `lg` gồm Lĩnh vực, Công nghệ, Khả thi, Trạng thái, Nguồn; footer panel có "Xoá bộ lọc" và "Áp dụng".
 - Active filter summary: hàng chip removable + "Xoá tất cả"; hiện khi có filter hoặc search.
 - Result meta: "42 giải pháp · 8 đang chọn" căn trái, view toggle căn phải (trên mobile toggle xuống dưới meta).
-- Grid: `minmax(256px, 1fr)`, gap 16px; `xl` 3 cột. List: 1 cột, card nằm ngang (thumbnail 200px trái từ `sm`).
+- Grid: `minmax(256px, 1fr)`, gap 16px; `xl` 3 cột. List: 1 cột. Thumbnail 16:9 bo góc, viền nhẹ, nằm bên phải tiêu đề và mô tả, rộng 96 px trên điện thoại, 144 px từ `sm` và 192 px từ `xl`. Chỉ số, địa điểm và thao tác dùng toàn chiều ngang dưới phần giới thiệu. Placeholder dùng cùng khung ảnh.
 - Kết quả mặc định (chỉ `is_archived=false`) chia hai nhóm theo `status`: "Mới cập nhật" (`new`) và "Cũ hơn / Lưu trữ" (`archive`), áp dụng cả grid và list (R-20, FR-LIST-001). Cách kết hợp với phân trang và prev/next: `OPEN-D9`.
 
 #### Components

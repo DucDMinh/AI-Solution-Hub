@@ -1,92 +1,47 @@
 {
   "specVersion": "3.0.0",
-  "scopeVersion": 7,
-  "generatedAt": "2026-12-08T22:03:30+07:00",
+  "scopeVersion": 8,
+  "generatedAt": "2026-12-08T15:24:03Z",
   "trigger": "feature-update",
-  "workItem": "feature/deploy-year-range",
+  "workItem": "feature/library-list-thumbnail",
   "implementationStatus": "implemented",
   "verification": {
-    "typecheck": "PASS 6/6 workspace",
+    "typecheck": "PASS 6/6",
     "lint": "PASS",
-    "test": "PASS 248/248 trên 30 tệp",
-    "build": "PASS 6/6 workspace",
-    "review": "STRICT vòng 2 PASS, Spec Validator phase 1 PASS",
-    "migration": "PASS trên PostgreSQL 16 cô lập, áp dụng 0001–0004 và xác minh dữ liệu cũ, kiểu cột và văn bản dài",
-    "e2eSmoke": "Chưa đo layout trên trình duyệt và chưa chạy đồng bộ với Sheet thật",
-    "deploy": "Chưa xác minh staging"
+    "test": "PASS 250/250",
+    "build": "PASS 6/6",
+    "review": "STRICT PASS"
   },
   "specRefs": [
-    "R-09",
-    "R-15",
-    "R-17"
+    "R-20"
   ],
   "changed": {
     "files": [
-      "SPECIFICATIONS.md",
-      "apps/api/src/__tests__/api-mvp.test.ts",
-      "apps/api/src/__tests__/api-sync.test.ts",
-      "apps/api/src/modules/solutions/serialize.ts",
-      "apps/api/src/modules/sync/service.ts",
-      "apps/web/src/components/detail/detail-header.tsx",
-      "apps/web/src/components/detail/detail-screen.test.tsx",
+      ".context/design-spec.md",
       "apps/web/src/components/library/library-screen.test.tsx",
       "apps/web/src/components/library/solution-card.tsx",
-      "docs/API_SPEC.md",
       "docs/DESIGN.md",
-      "docs/ERD.md",
-      "docs/generated/inventory.md",
-      "packages/contracts/src/__tests__/contracts.test.ts",
-      "packages/contracts/src/solution.ts",
-      "packages/core/src/__tests__/sheet.test.ts",
-      "packages/core/src/sheet/parse.ts",
-      "packages/db/drizzle/0004_descriptive_sheet_text.sql",
-      "packages/db/drizzle/meta/0004_snapshot.json",
-      "packages/db/drizzle/meta/_journal.json",
-      "packages/db/src/__tests__/schema.test.ts",
-      "packages/db/src/schema/solutions.ts",
-      "packages/db/src/seed.ts",
-      "spec/CHANGELOG.md",
-      "spec/test-scope/current.json",
-      "spec/updates/2026-12-08-deploy-year-range.md"
+      "spec/test-scope/current.json"
     ],
     "modules": [
-      "sheet-parser",
-      "sync",
-      "solutions",
-      "contracts",
-      "db",
-      "library",
-      "solution-detail",
-      "docs"
+      "web Library"
     ]
   },
   "impact": {
     "direct": [
-      "Giá trị hiển thị của 10 cột mô tả đi từ Sheet qua parser và UPSERT tới DB, gồm cả khoảng trắng đầu và cuối ô lẫn văn bản vượt giới hạn cũ",
-      "Migration 0004 chuyển title, location và deploy_year sang text, giữ nullability và thêm metrics_raw nullable",
-      "API danh sách và chi tiết trả deployYear kiểu string | null. Kiểm cả năm đơn, khoảng năm, chuỗi tự do và ô trống",
-      "Library List/Grid xuống dòng với địa điểm dài liền chữ. Detail hiển thị nguyên văn deployYear",
-      "metrics_raw giữ nguyên ô Sheet. metrics_json tiếp tục cung cấp chuỗi phân tách | cho API"
+      "Thumbnail và placeholder List trên điện thoại và desktop"
     ],
     "dependents": [
-      "evaluation và các client đọc SolutionDTO",
-      "Library List/Grid và Solution Detail trên màn hẹp",
-      "đồng bộ lại bản ghi cũ sau khi xóa ô metrics"
+      "Shortlist, Compare và điều hướng Chi tiết trên thẻ List"
     ],
     "regression": [
-      "Bản ghi trước migration giữ dữ liệu, đọc được metrics_json khi metrics_raw là null và hiển thị năm cũ dưới dạng chuỗi",
-      "Bảo toàn đánh giá, ghi chú, shortlist và custom tags khi đồng bộ lại theo R-12",
-      "Bỏ qua dòng trống. Báo lỗi dòng thiếu ô bắt buộc, ID trùng, ngày, enum hoặc liên kết sai. Kiểm tra partial sync và guard archive theo R-14/R-15",
-      "Giữ quy tắc lọc và sắp xếp của các trường đã chuẩn hóa"
+      "Bố cục ảnh Grid, Detail và hiển thị nội dung dài"
     ]
   },
   "acceptance": [
-    "Đồng bộ giá trị hiển thị như \"2025\", \"2023-2025\", \"2024 - nay\" và \"Q3/2024\". So sánh nguyên văn trong DB và API, kiểm tra chi tiết hiển thị đúng. Ô deployYear trống trả null",
-    "Văn bản mô tả quá giới hạn cũ vẫn đồng bộ. Khoảng trắng đầu và cuối được bảo toàn. Ô mô tả bắt buộc chỉ chứa khoảng trắng vẫn báo lỗi dòng",
-    "metrics_raw giữ nguyên đầu vào. API giữ dạng chuỗi phân tách | hoặc bỏ trường khi không có mục. Xóa nội dung ô rồi đồng bộ lại cùng bản ghi phải xóa cả giá trị nguyên văn và danh sách cũ",
-    "Nâng cấp DB có dữ liệu cũ qua migration 0004 và xác minh nullability, dữ liệu và đầu đọc API cũ",
-    "Kiểm tra địa điểm dài liền chữ trong cả Library List và Grid và năm triển khai dài trên Detail tại các độ rộng 375, 768 và 1280 px",
-    "Typecheck, lint, test và build PASS"
+    "Ảnh 16:9 bên phải tiêu đề và mô tả, thu gọn trên điện thoại.",
+    "Chỉ số, địa điểm và thao tác dùng toàn chiều ngang bên dưới.",
+    "Ảnh thiếu hoặc lỗi dùng placeholder cùng kích thước."
   ],
-  "risk": "high"
+  "risk": "medium"
 }

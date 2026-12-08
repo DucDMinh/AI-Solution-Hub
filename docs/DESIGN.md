@@ -97,6 +97,8 @@ Email provider/recipients/secrets là quyết định mở duy nhất, phải ch
 6. **Portfolio:** chỉ feasible + active → Worker tạo file mới → Storage + metadata; export bất biến.
 7. **Notification:** Cron 08:15 tạo per-channel deliveries; `notified_at` chỉ set khi cả hai channel sent.
 
+Ở chế độ List của Library, thẻ đặt thumbnail hoặc placeholder 16:9 cạnh tiêu đề và mô tả. Chỉ số, địa điểm và thao tác nằm bên dưới và dùng toàn chiều ngang. Grid hiển thị ảnh toàn chiều ngang ở đầu thẻ.
+
 ## 6. Engineering Gates
 
 - TDD trước implementation; verify bằng commands trong `.context/project-config.md`.
