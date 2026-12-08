@@ -1,0 +1,139 @@
+import { SolutionFilterQuerySchema, type SolutionFilterQuery } from '@aih/contracts';
+
+export interface RawSolutionRow {
+  id: string;
+  title: string;
+  domain: string;
+  tech_type: string;
+  status: string;
+  added_date: string | Date;
+  sheet_updated_at: string | Date | null;
+  synced_at: string | Date | null;
+  is_archived: boolean;
+  feasibility: string | null;
+  is_shortlisted: boolean;
+  scale_tier: string | null;
+  internal_note: string | null;
+  hardware: string | null;
+  software: string;
+  location: string;
+  impact: string;
+  tags_json: unknown;
+  custom_tags: unknown;
+  [key: string]: unknown;
+}
+
+export function parseListQuery(input: unknown): SolutionFilterQuery {
+  const raw = (input ?? {}) as Record<string, unknown>;
+  return SolutionFilterQuerySchema.parse({
+    ...raw,
+    domain: raw.domain,
+    tags: raw.tags,
+  });
+}
+
+export function stringList(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((v): v is string => typeof v === 'string');
+  if (typeof value !== 'string' || value.trim() === '') return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (Array.isArray(parsed)) return stringList(parsed);
+  } catch {
+    return value.split('|').map((v) => v.trim()).filter(Boolean);
+  }
+  return [value];
+}
+
+function list(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((v): v is string => typeof v === 'string');
+  return typeof value === 'string' ? value.split(',').map((v) => v.trim()).filter(Boolean) : [];
+}
+
+function hasAny(source: string[], wanted: string[]): boolean {
+  const sourceSet = new Set(source.map((v) => v.toLowerCase()));
+  return wanted.some((v) => sourceSet.has(v.toLowerCase()));
+}
+
+function time(value: string | Date | null | undefined): number {
+  if (!value) return 0;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? 0 : date.getTime();
+}
+
+function idCompare(a: string, b: string): number {
+  return a.localeCompare(b);
+}
+
+function feasibilityRank(value: string | null): number {
+  if (value === 'feasible') return 0;
+  if (value === 'pending') return 1;
+  if (value === 'not_feasible') return 2;
+  return 3;
+}
+
+function baseCompare(a: RawSolutionRow, b: RawSolutionRow): number {
+  const updated = time(b.sheet_updated_at) - time(a.sheet_updated_at);
+  if (updated !== 0) return updated;
+  const added = time(b.added_date) - time(a.added_date);
+  if (added !== 0) return added;
+  return idCompare(a.id, b.id);
+}
+
+function tagSlugs(row: RawSolutionRow, tagLabels: Map<string, string[]>): string[] {
+  const own = [...stringList(row.tags_json), ...stringList(row.custom_tags)];
+  const extra = own.flatMap((tag) => tagLabels.get(tag.toLowerCase()) ?? [tag]);
+  return [...own, ...extra];
+}
+
+export function filterAndSortSolutions<T extends RawSolutionRow>(
+  rows: T[],
+  query: SolutionFilterQuery,
+  tagLabels: Map<string, string[]>,
+): T[] {
+  const domains = list(query.domain);
+  const wantedTags = list(query.tags);
+  const search = query.search?.trim().toLowerCase() ?? '';
+  const filtered = rows.filter((row) => {
+    if (row.is_archived) return false;
+    if (domains.length > 0 && !hasAny([row.domain], domains)) return false;
+    if (query.techType && row.tech_type !== query.techType) return false;
+    if (query.status && row.status !== query.status) return false;
+    if (query.feasibility && row.feasibility !== query.feasibility) return false;
+    if (query.scaleTier && row.scale_tier !== query.scaleTier) return false;
+    if (query.shortlisted !== undefined && row.is_shortlisted !== query.shortlisted) return false;
+    if (wantedTags.length > 0 && !hasAny(tagSlugs(row, tagLabels), wantedTags)) return false;
+    if (search) {
+      const fields = [row.title, row.location, row.hardware ?? '', row.software, row.impact, row.internal_note ?? '']
+        .join(' ')
+        .toLowerCase();
+      const tags = tagSlugs(row, tagLabels).join(' ').toLowerCase();
+      if (!fields.includes(search) && !tags.includes(search)) return false;
+    }
+    return true;
+  });
+
+  const sorted = [...filtered].sort(baseCompare);
+  if (query.sort === 'oldest') {
+    return [...filtered].sort((a, b) => {
+      const updated = time(a.sheet_updated_at) - time(b.sheet_updated_at);
+      if (updated !== 0) return updated;
+      const added = time(a.added_date) - time(b.added_date);
+      if (added !== 0) return added;
+      return idCompare(a.id, b.id);
+    });
+  }
+  if (query.sort === 'feasible_first') {
+    return [...filtered].sort((a, b) => {
+      const rank = feasibilityRank(a.feasibility) - feasibilityRank(b.feasibility);
+      return rank !== 0 ? rank : baseCompare(a, b);
+    });
+  }
+  return sorted;
+}
+
+export function paginate<T>(items: T[], page: number, pageSize: number): { items: T[]; total: number; totalPages: number } {
+  const total = items.length;
+  const totalPages = total === 0 ? 0 : Math.ceil(total / pageSize);
+  const start = (page - 1) * pageSize;
+  return { items: items.slice(start, start + pageSize), total, totalPages };
+}

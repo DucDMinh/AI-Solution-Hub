@@ -1,3 +1,2 @@
-// Placeholder entry for @aih/api.
-// Real implementation (Fastify + @fastify/autoload routes) is added in later layers.
-export {};
+export { buildApp } from './app.ts';
+export { loadEnv } from './env.ts';

@@ -5,7 +5,7 @@ import {
   StatusSchema,
   FeasibilitySchema,
   ScaleTierSchema,
-} from './enums';
+} from './enums.ts';
 
 /**
  * Solution DTO — bản ghi giải pháp AI (theo R-09 schema nguồn A–W + R-17 trường nội bộ).

@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import { PaginationQuerySchema } from './envelope';
+import { PaginationQuerySchema } from './envelope.ts';
 import {
   TechTypeSchema,
   StatusSchema,
   FeasibilitySchema,
   ScaleTierSchema,
-} from './enums';
+} from './enums.ts';
 
 /**
  * Filter-search-sort-pagination query cho GET /api/solutions (API_SPEC §5).
