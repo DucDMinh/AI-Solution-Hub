@@ -52,9 +52,6 @@ function solutionRow(overrides: Partial<SolutionRow>): SolutionRow {
   };
 }
 
-const SESSION_ROW = { session_id: 7, user_id: 1, username: 'admin' };
-const AUTH_COOKIE = { cookie: 'aih_session=valid-token' };
-
 /** Definition nhóm domain như sync thật tạo ra (slug canonical + display label). */
 const DOMAIN_DEFINITIONS = [
   { slug: 'tourism', display_label: 'Du lịch', aliases: ['du-lich'] },
@@ -63,7 +60,6 @@ const DOMAIN_DEFINITIONS = [
 
 function listHandler(rows: SolutionRow[]): MockHandler {
   return (sql) => {
-    if (sql.includes('SELECT s.id AS session_id')) return rowsResult([SESSION_ROW]);
     if (sql.includes('FROM tag_definitions WHERE is_active = TRUE')) return rowsResult(DOMAIN_DEFINITIONS);
     if (sql.trim() === 'SELECT 1') return emptyResult();
     if (sql === 'SELECT * FROM ai_solutions') return rowsResult(rows);
@@ -93,7 +89,7 @@ interface ListBody {
 async function getList(url: string): Promise<{ statusCode: number; body: ListBody }> {
   const app = await appWithRows(rows);
   try {
-    const response = await app.inject({ method: 'GET', url, headers: AUTH_COOKIE });
+    const response = await app.inject({ method: 'GET', url });
     return { statusCode: response.statusCode, body: response.json() as ListBody };
   } finally {
     await app.close();

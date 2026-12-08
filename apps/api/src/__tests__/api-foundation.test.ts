@@ -2,13 +2,13 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Fastify from 'fastify';
-import { Pool } from 'pg';
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
+import { loadEnv } from '../env.ts';
 import { registerAutoload } from '../plugins/autoload.ts';
 import { ok, fail } from '../plugins/errors.ts';
 import { filterAndSortSolutions, paginate, type RawSolutionRow } from '../modules/solutions/list-query.ts';
-
+import { createMockPool, emptyResult } from './mock-pool.ts';
 
 function row(overrides: Partial<RawSolutionRow>): RawSolutionRow {
   return {
@@ -41,38 +41,64 @@ describe('API foundation', () => {
     expect(fail('VALIDATION_ERROR', 'message')).toEqual({ error: { code: 'VALIDATION_ERROR', message: 'message' } });
   });
 
-  it('Fastify health + unauthenticated + session probe work with inject', async () => {
-    const pool = new Pool();
+  it('Fastify health + request ẩn danh đọc được solutions/tags', async () => {
+    const { pool } = createMockPool(() => emptyResult());
     const app = await buildApp({ pool });
     try {
       expect((await app.inject({ method: 'GET', url: '/health' })).json()).toEqual({ data: { status: 'ok' } });
       const solutionsResponse = await app.inject({ method: 'GET', url: '/api/solutions' });
-      expect(solutionsResponse.statusCode, solutionsResponse.body).toBe(401);
-      expect((await app.inject({ method: 'GET', url: '/api/tags' })).statusCode).toBe(401);
-      expect((await app.inject({ method: 'POST', url: '/api/auth/logout' })).statusCode).toBe(401);
-      expect((await app.inject({ method: 'GET', url: '/api/auth/session' })).json()).toEqual({
-        data: { authenticated: false, user: null },
-      });
+      expect(solutionsResponse.statusCode, solutionsResponse.body).toBe(200);
+      expect(solutionsResponse.json()).toMatchObject({ data: [], pagination: { total: 0 } });
+      const tagsResponse = await app.inject({ method: 'GET', url: '/api/tags' });
+      expect(tagsResponse.statusCode, tagsResponse.body).toBe(200);
+      expect(tagsResponse.json()).toEqual({ data: [] });
     } finally {
       await app.close();
     }
   });
 
-  it('rejects cross-origin mutation before auth/db when Origin is not trusted', async () => {
-    const pool = new Pool();
+  it.each([
+    ['GET', '/api/auth/session'],
+    ['POST', '/api/auth/login'],
+    ['POST', '/api/auth/logout'],
+    ['POST', '/api/auth/change-password'],
+  ] as const)('%s %s không còn tồn tại → 404', async (method, url) => {
+    const { pool } = createMockPool(() => emptyResult());
     const app = await buildApp({ pool });
     try {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/api/auth/login',
-        headers: { origin: 'https://evil.example' },
-        payload: { username: 'admin', password: 'wrong' },
-      });
-      expect(response.statusCode).toBe(403);
-      expect(response.json()).toMatchObject({ error: { code: 'ORIGIN_DENIED' } });
+      const response = await app.inject({ method, url });
+      expect(response.statusCode, response.body).toBe(404);
+      expect(response.json()).toMatchObject({ error: { code: 'NOT_FOUND' } });
     } finally {
       await app.close();
     }
+  });
+
+  it.each([
+    ['POST', '/api/sync'],
+    ['PATCH', '/api/solutions/a/evaluation'],
+  ] as const)('%s %s với Origin lạ → 403 ORIGIN_DENIED, không chạm DB', async (method, url) => {
+    const { pool, calls } = createMockPool(() => emptyResult());
+    const app = await buildApp({ pool });
+    try {
+      const response = await app.inject({
+        method,
+        url,
+        headers: { origin: 'https://evil.example' },
+        payload: { is_shortlisted: true },
+      });
+      expect(response.statusCode).toBe(403);
+      expect(response.json()).toMatchObject({ error: { code: 'ORIGIN_DENIED' } });
+      expect(calls).toEqual([]);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('loadEnv production chỉ cần DATABASE_URL', () => {
+    const env = loadEnv({ NODE_ENV: 'production', DATABASE_URL: 'postgres://db.example/aih' });
+    expect(env).toEqual({ NODE_ENV: 'production', PORT: 4000, DATABASE_URL: 'postgres://db.example/aih' });
+    expect(() => loadEnv({ NODE_ENV: 'production' })).toThrow(/DATABASE_URL/);
   });
 
   it('@fastify/autoload registers src/modules/*/routes.ts style plugin without barrel registration', async () => {

@@ -5,9 +5,6 @@ import {
   ErrorEnvelopeSchema,
   PaginationQuerySchema,
   PaginationResponseSchema,
-  LoginSchema,
-  ChangePasswordSchema,
-  SessionSchema,
   TechTypeSchema,
   StatusSchema,
   FeasibilitySchema,
@@ -64,7 +61,7 @@ describe('contracts envelope', () => {
 
   it('error envelope không bắt buộc details', () => {
     const parsed = ErrorEnvelopeSchema.parse({
-      error: { code: 'UNAUTHENTICATED', message: 'chưa đăng nhập' },
+      error: { code: 'NOT_FOUND', message: 'không tìm thấy' },
     });
     expect(parsed.error.details).toBeUndefined();
   });
@@ -231,36 +228,6 @@ describe('contracts filters', () => {
   it('shortlisted query từ chối giá trị không phải true/false', () => {
     expect(SolutionFilterQuerySchema.safeParse({ shortlisted: 'yes' }).success).toBe(false);
     expect(SolutionFilterQuerySchema.safeParse({ shortlisted: '1' }).success).toBe(false);
-  });
-});
-
-describe('contracts auth DTO', () => {
-  it('LoginSchema parse { username, password }', () => {
-    const parsed = LoginSchema.parse({ username: 'admin', password: 'secret' });
-    expect(parsed.username).toBe('admin');
-    expect(parsed.password).toBe('secret');
-  });
-
-  it('LoginSchema từ chối thiếu password', () => {
-    expect(() => LoginSchema.parse({ username: 'admin' })).toThrow();
-  });
-
-  it('ChangePasswordSchema parse', () => {
-    const parsed = ChangePasswordSchema.parse({
-      currentPassword: 'old',
-      newPassword: 'new',
-    });
-    expect(parsed.newPassword).toBe('new');
-  });
-
-  it('SessionSchema parse authenticated true và false', () => {
-    const authed = SessionSchema.parse({ authenticated: true, user: { username: 'admin' } });
-    expect(authed.authenticated).toBe(true);
-    expect(authed.user?.username).toBe('admin');
-
-    const notAuthed = SessionSchema.parse({ authenticated: false, user: null });
-    expect(notAuthed.authenticated).toBe(false);
-    expect(notAuthed.user).toBeNull();
   });
 });
 
