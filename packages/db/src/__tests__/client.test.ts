@@ -21,3 +21,11 @@ describe('@aih/db client', () => {
     expect(typeof createDb).toBe('function');
   });
 });
+
+describe('kiểu DATE', () => {
+  it('trả nguyên chuỗi YYYY-MM-DD, không đổi sang Date theo múi giờ máy', async () => {
+    const { types } = await import('pg');
+    await import('../client');
+    expect(types.getTypeParser(types.builtins.DATE)('2026-10-15')).toBe('2026-10-15');
+  });
+});

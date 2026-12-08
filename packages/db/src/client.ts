@@ -1,4 +1,8 @@
-import { Pool, type PoolClient } from 'pg';
+import { Pool, types, type PoolClient } from 'pg';
+
+// Cột DATE không có múi giờ: giữ nguyên chuỗi YYYY-MM-DD. Mặc định `pg` đổi thành Date lúc
+// 00:00 giờ máy, nên ở UTC+7 ngày bị lùi một hôm khi chuyển sang ISO.
+types.setTypeParser(types.builtins.DATE, (value) => value);
 
 let pool: Pool | null = null;
 
