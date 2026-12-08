@@ -6,6 +6,7 @@
 - **Canonical requirements:** `SPECIFICATIONS.md` R-01..R-42
 - **Trạng thái:** CONFIRMED. Checkpoint `⏸ confirm design tokens` `ok`; source + token + screen/responsive/component specs đã reconcile. `PENDING-UI-01` formal close trong `SPECIFICATIONS.md` chỉ qua `/change` / `change-request`, không tự sửa trong `/design`.
 - **Phạm vi:** chỉ design. Không sửa `docs/API_SPEC.md`, `docs/ERD.md`, `docs/BRD.md`.
+- **CR-004 (2026-12-08):** không còn đăng nhập. Màn `/login`, `/account` và nút tài khoản đã bỏ; mọi screen mở thẳng.
 
 > **Design Read (một dòng):** một workspace dữ liệu nội bộ cho một người dùng Việt Nam ngồi bàn giấy, cần quét nhanh hàng chục giải pháp AI, đánh giá khả thi, so sánh và xuất Portfolio; ngôn ngữ xanh rừng + giấy ấm, dày thông tin, chuyển động tối thiểu.
 
@@ -33,7 +34,7 @@
 ```
 ┌──────────────┬─────────────────────────────────────────────┐
 │ sidebar      │ topbar (sticky, blur)                       │
-│ 232/244px    │  crumb · sync summary · account/menu        │
+│ 232/244px    │  crumb · sync summary · menu                │
 │              ├─────────────────────────────────────────────┤
 │  brand       │ main (max 1728px, gutter 16→50px)           │
 │  nav group 1 │  page head                                  │
@@ -59,7 +60,7 @@
 | Nav count | pill nhỏ bên phải cho Shortlist / So sánh / Portfolio khi > 0; `aria-label` đầy đủ ở link |
 | Sidefoot | note "Google Sheets là nguồn dữ liệu mẫu" có icon `Sheet`; link "Danh mục màn hình" (`CircleHelp`) |
 | Topbar crumb | "Không gian làm việc" (muted) › tên screen hiện tại (600) |
-| Topbar actions | sync summary (dot trạng thái + text + "mới" + giờ), nút tài khoản |
+| Topbar actions | sync summary (dot trạng thái + text + "mới" + giờ) |
 
 ### States
 
@@ -79,7 +80,7 @@
 
 | # | Screen | Route đề xuất | Requirements | Phase |
 |---|---|---|---|---|
-| 1 | Đăng nhập | `/login` | R-04, R-05, R-06 | 1 |
+| 1 | ~~Đăng nhập~~ (đã bỏ, CR-004) | `/login` → 307 `/` | R-02 | - |
 | 2 | Thư viện giải pháp | `/` hoặc `/library` | R-01, R-20, R-21, R-22, R-23 | 1 |
 | 3 | Shortlist | `/shortlist` | R-27, R-29 | 1 |
 | 4 | Chi tiết giải pháp | `/solutions/[id]` | R-24, R-25, R-26, R-27, R-28, R-29 | 1 |
@@ -92,7 +93,7 @@
 | 11 | Thông báo | `/notifications` | R-36 | 3 |
 | 12 | Kiểm tra nguồn | `/sources` | R-08, R-09, R-15 | 1 |
 | 13 | Sao lưu & khôi phục | `/backup` | R-14, R-41 | 4 |
-| 14 | Tài khoản | `/account` | R-02, R-04, R-06 | 1 |
+| 14 | ~~Tài khoản~~ (đã bỏ, CR-004) | `/account` → 307 `/` | R-02 | - |
 | 15 | Danh mục màn hình | `/guide` | R-03 | 4 |
 | 16 | Tìm với Gemini | `/gemini` | R-41 | 4 |
 | 17 | Không tìm thấy | `not-found` | - | 1 |
@@ -105,6 +106,8 @@
 ## 3. Screen specs
 
 ### Screen: Đăng nhập
+
+> **[ĐÃ BỎ — CR-004]** Màn này không còn; `/login` redirect 307 về `/`. Spec dưới đây chỉ giữ để truy vết.
 
 #### Layout
 - Split 2 cột từ `lg`: trái 44% là art panel nền `--brand-deep`, phải là form trên `--canvas`.
@@ -204,7 +207,7 @@
 - **Content sections:** "Vấn đề", "Giải pháp", "Kết quả & hiệu quả", "Phần cứng & phần mềm", "Ghi chú nội bộ". Mỗi section: h2 20px, body 15px `--ink-soft`, `max-width: 68ch`.
 - **Nguồn:** panel nhỏ có link gốc (`ArrowUpRight`, `rel="noopener noreferrer"`), mã row Sheet nếu có.
 - **Rail - Đánh giá khả thi:** 3 lựa chọn dạng segmented dọc (Khả thi / Cần xem xét / Không khả thi), mỗi lựa chọn 44px, `role="radiogroup"`. Chọn → lưu ngay, hiện "Đã lưu lúc HH:mm" (không toast mỗi lần).
-- **Rail - Ghi chú:** textarea 6 dòng, nút "Lưu ghi chú" chỉ enable khi dirty; counter ký tự; helper "Chỉ bạn thấy ghi chú này".
+- **Rail - Ghi chú:** textarea 6 dòng, nút "Lưu ghi chú" chỉ enable khi dirty; counter ký tự; helper về ghi chú không được hứa riêng tư (CR-004: ai truy cập cũng thấy; helper cũ "Chỉ bạn thấy ghi chú này" không còn đúng).
 - **Rail - Hành động:** "Thêm vào So sánh" (toggle), "Thêm vào Portfolio" (toggle, chỉ feasible), "Đổi trạng thái" (New ↔ Archive), "Mở Google Sheet" (external), "Sao chép liên kết" (copy URL).
 - **Prev/next:** 2 nút ở cuối cột trái, kèm tên giải pháp kế tiếp; disable khi hết danh sách; giữ nguyên context filter/shortlist.
 - **Archive lock:** khi `is_archived` → rail hiện callout đỏ "Bản ghi đã thiếu khỏi Google Sheet", mọi action ghi (status, feasibility, note) disable + tooltip.
@@ -391,7 +394,7 @@
 - Toggle "Bật thông báo tổng hợp".
 - Time input "Giờ gửi" mặc định 08:15, timezone hiển thị "(UTC+7)".
 - Checkbox nhóm nội dung: Giải pháp mới, Thay đổi trạng thái, Lỗi đồng bộ, Shortlist quá 14 ngày chưa đánh giá.
-- Kênh: Email (input email readonly từ tài khoản), In-app (toggle).
+- Kênh: Email (input email readonly; không còn tài khoản, nguồn địa chỉ chốt cùng OPEN-01), In-app (toggle).
 - Nút "Gửi thử" (ghost) + "Lưu cài đặt" (primary).
 - Preview panel: dựng bản tin mẫu từ dữ liệu hiện tại, hiển thị đúng như email (font, spacing), có nhãn "Xem trước".
 
@@ -456,6 +459,8 @@
 ---
 
 ### Screen: Tài khoản
+
+> **[ĐÃ BỎ — CR-004]** Màn này không còn; `/account` redirect 307 về `/`. Spec dưới đây chỉ giữ để truy vết.
 
 #### Layout
 - Page head "Tài khoản".
@@ -537,7 +542,7 @@
 | **Loading** | Skeleton theo layout thật (không spinner toàn trang). Chỉ dùng spinner trong nút/khu vực nhỏ. `aria-busy="true"` trên vùng đang tải. |
 | **Empty** | Dashed border `#c9d5c9`, bg `--surface-muted`, icon tile 48px sage, h2 20px, mô tả 1-2 câu, **một** action chính. Không dùng minh hoạ vector tự vẽ. |
 | **Error** | Callout trong ngữ cảnh (không dialog chặn), ink `--danger-ink`, bg `--danger-bg`, icon `TriangleAlert`, message nêu việc user làm được, nút "Thử lại". |
-| **Success** | Toast góc phải dưới 4s + trạng thái inline bền nếu là hành động quan trọng (lưu ghi chú, đổi mật khẩu). |
+| **Success** | Toast góc phải dưới 4s + trạng thái inline bền nếu là hành động quan trọng (lưu ghi chú). |
 | **Disabled** | Opacity .48 + `cursor: not-allowed`, giữ nguyên kích thước; luôn kèm lý do qua tooltip/helper nếu không hiển nhiên. |
 | **Saving** | Label đổi + spinner 14px, không đổi width nút. |
 | **Offline** | Banner mỏng trên topbar "Mất kết nối, đang thử lại..." + chặn action ghi. |
@@ -555,7 +560,7 @@
 | Portfolio | Form → preview, preview mở dialog | 1 cột | 2 cột form/preview |
 | Analytics | 1 cột panel, bar full width | 2 cột | 2 cột, panel rộng hơn |
 | Sync/Tags/Backup | Bảng cuộn ngang, cột chính sticky | Bảng đủ | Bảng đủ + toolbar 1 hàng |
-| Login | Chỉ form | Chỉ form, rộng 400 | Split 2 cột |
+| ~~Login~~ (đã bỏ, CR-004) | - | - | - |
 
 ---
 
@@ -605,7 +610,7 @@
 | `OPEN-D1` | Có cần dark mode không? | Token, mọi screen | **Không** ở Phase 1-3; prototype light-only |
 | `OPEN-D2` | Library dùng pagination hay "Tải thêm"? | R-20 | "Tải thêm" nếu <200 record, chốt theo API Phase 1 |
 | `OPEN-D3` | Detail có autosave ghi chú? | R-29 | Không; lưu theo nút + cảnh báo rời trang |
-| `OPEN-D4` | Đổi mật khẩu có logout phiên khác? | R-04/R-06 | **ĐÃ ĐÓNG** (CR-001): thu hồi mọi phiên, kể cả phiên hiện tại |
+| `OPEN-D4` | Đổi mật khẩu có logout phiên khác? | R-04/R-06 | **KHÔNG CÒN ÁP DỤNG** (CR-004): đã bỏ đăng nhập và phiên |
 | `OPEN-D5` | Compare export dạng gì? | R-31 | Copy Markdown + in/PDF qua print CSS |
 | `OPEN-D6` | Gemini có lưu lịch sử prompt? | R-41 | Không ở Phase 4 đầu; chỉ trong phiên |
 | `OPEN-D7` | Rail đánh giá ghi "chọn → lưu ngay", R-28 yêu cầu một nút "Lưu đánh giá" lưu cả feasibility + note | R-28, task 1.06 | Chưa chốt; hỏi user trước wave C |
@@ -619,7 +624,7 @@
 ## 10. Diagram
 
 - **Architecture (đã có):** `docs/diagrams/ai-solutions-hub-architecture.html` (archify output, validate 9/9 PASS, kèm PNG light/dark + delivery receipt). Không vẽ lại.
-- **Screen flow (best-effort, BLOCKED):** không tìm thấy archify CLI trong môi trường (`archify`/`bin/archify.mjs` không có; chỉ có `~/.claude/plugins`). Theo `.agent/design.md` bước 3: ghi blocker và bỏ qua, không fail bước design. Khi cần, chạy `npx skills add tt-a1i/archify -g` rồi vẽ `workflow` cho luồng Library → Detail → Compare/Portfolio và Auth → Protected shell.
+- **Screen flow (best-effort, BLOCKED):** không tìm thấy archify CLI trong môi trường (`archify`/`bin/archify.mjs` không có; chỉ có `~/.claude/plugins`). Theo `.agent/design.md` bước 3: ghi blocker và bỏ qua, không fail bước design. Khi cần, chạy `npx skills add tt-a1i/archify -g` rồi vẽ `workflow` cho luồng Library → Detail → Compare/Portfolio.
 
 ---
 

@@ -2,6 +2,8 @@
 
 Hệ thống web nội bộ để tập hợp, tra cứu và đánh giá các giải pháp AI đã triển khai thực tế trong Tourism & Hospitality, F&B và Museums/Heritage/Temples.
 
+> **Cảnh báo: bản deploy là công khai.** Không có đăng nhập (CR-004). Ai có link web hoặc gọi thẳng API đều xem và sửa được dữ liệu, kể cả ghi chú nội bộ, và chạy được đồng bộ Google Sheet. "Nội bộ" chỉ mục đích sử dụng, không phải giới hạn truy cập. Chi tiết: [Bảo mật](#bảo-mật).
+
 ## Trạng thái dự án
 
 Hiện tại là **initial design/documentation baseline**. Application code trong `apps/` và `packages/` sẽ được bổ sung theo các layer sau khi design và layer plan được duyệt.
@@ -9,19 +11,19 @@ Hiện tại là **initial design/documentation baseline**. Application code tro
 - Business baseline: `docs/BRD.md` v1.1
 - Canonical requirements: `SPECIFICATIONS.md` R-01..R-42
 - Architecture: đã review và tạo diagram
-- API/ERD/permission: design baseline, chưa as-built
+- API/ERD/permission: design baseline; phần truy cập đã reconcile theo CR-004 (không xác thực)
 - Visual/UI design: chờ mẫu bên ngoài từ Product Owner
-- Application code: Layer 0 (đăng nhập, thư viện, chi tiết, tài khoản)
+- Application code: Layer 0 (thư viện, chi tiết)
 
 ## Chạy demo local (Layer 0)
 
 Cần Node 22, pnpm và một PostgreSQL trống.
 
 1. `pnpm install`
-2. Tạo `.env.local` ở root (git-ignored) với `DATABASE_URL`, `SESSION_SECRET` (từ 32 ký tự), `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `APP_ORIGIN=http://localhost:3000`.
+2. Tạo `.env.local` ở root (git-ignored) với `DATABASE_URL`, `APP_ORIGIN=http://localhost:3000`.
 3. `pnpm db:migrate`
 4. `pnpm seed` (8 giải pháp mẫu)
-5. `pnpm dev`, mở `http://localhost:3000` và đăng nhập bằng `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
+5. `pnpm dev`, mở `http://localhost:3000`; vào thẳng thư viện, không cần đăng nhập.
 
 Web chạy ở cổng 3000 và proxy `/api/*` sang API ở cổng 4000 (đổi bằng biến môi trường `API_BASE_URL` của tiến trình web).
 
@@ -61,7 +63,7 @@ SPECIFICATIONS.md
 | `docs/specs/2026-12-07-ai-solutions-hub-design.md` | Architecture/components/data flow/errors/testing |
 | `docs/API_SPEC.md` | API design baseline |
 | `docs/ERD.md` | Logical database design baseline |
-| `docs/PERMISSION.md` | Fixed-account authentication và business guards |
+| `docs/PERMISSION.md` | Truy cập mở (không xác thực), rủi ro và business guards |
 | `docs/DESIGN.md` | Technical design index và visual-design gate |
 | `docs/diagrams/ai-solutions-hub-architecture.html` | Architecture diagram tự contained |
 | `.context/project-config.md` | Project config không chứa secrets |
@@ -69,7 +71,7 @@ SPECIFICATIONS.md
 
 ## Nghiệp vụ cốt lõi
 
-- Một tài khoản cố định; không register, multi-user hoặc RBAC.
+- Không đăng nhập, tài khoản hay phiên; không register, multi-user hoặc RBAC.
 - Đồng bộ Google Sheets A:W bằng Service Account; chỉ ghi columns E/V/W.
 - UPSERT theo `id`, bảo toàn dữ liệu đánh giá nội bộ.
 - Đồng bộ `status` hai chiều bằng Transactional Outbox + LWW + status history.
@@ -88,7 +90,20 @@ Chi tiết validation reports và Run Journals được giữ trong workflow loc
 
 ## Bảo mật
 
-- Không commit `.env.local`, password, session token, Service Account JSON, database URL hoặc provider secrets.
+### Bản deploy công khai (rủi ro đã được chấp nhận)
+
+Web (Vercel) và API (Render) công khai trên internet, không có kiểm soát truy cập:
+
+- Xem được mọi giải pháp, đánh giá, ghi chú nội bộ, shortlist và nhật ký đồng bộ.
+- Sửa/ghi đè được feasibility, ghi chú, shortlist; không biết ai sửa và không khôi phục được từ app.
+- Chạy được đồng bộ Google Sheet, gồm cả việc archive mục không còn trong Sheet.
+- Không giới hạn tần suất gọi; kiểm tra Origin không phải kiểm soát truy cập; không có `robots.txt`/`noindex`.
+
+Không đưa dữ liệu nhạy cảm vào hệ thống. Chi tiết: `docs/PERMISSION.md`, `SPECIFICATIONS.md` §13 mục 14.
+
+### Secrets
+
+- Không commit `.env.local`, password, Service Account JSON, database URL hoặc provider secrets.
 - Secrets chỉ đọc từ environment variables.
 - `DATABASE_URL_STAGING` và `DATABASE_URL_PROD` phải khác nhau.
 - Không dùng `db push`/`migrate reset` trên staging/production.

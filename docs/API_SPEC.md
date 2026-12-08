@@ -1,9 +1,9 @@
 # AI Solutions Hub — API Specification
 
 - **Status:** As-built MVP baseline (through lot2); deferred design items are marked explicitly
-- **Version:** 1.0.2
+- **Version:** 2.0.0
 - **Updated:** 2026-12-08
-- **Requirements:** `SPECIFICATIONS.md` R-04..R-05, R-16, R-20..R-40
+- **Requirements:** `SPECIFICATIONS.md` R-02, R-16, R-20..R-40
 - **Design:** `docs/specs/2026-12-07-ai-solutions-hub-design.md`
 
 > Đây là overview contract đã được reconcile với implementation MVP hiện có. Source of truth cho hành vi thật là routes + runtime schemas trong `apps/api` và `packages/contracts`; khi code thay đổi, file này phải được reconcile cùng task.
@@ -13,25 +13,20 @@
 
 - Browser chỉ gọi same-origin `/api/*` trên Next.js/Vercel.
 - Vercel rewrite `/api/*` tới Fastify API trên Render bằng `API_INTERNAL_ORIGIN`.
-- Local development cũng đi qua Next.js rewrite để giữ cùng cookie behavior với production.
+- Local development cũng đi qua Next.js rewrite để giữ same-origin như production.
 - Worker không có public business API; Cron/jobs chạy nội bộ trên Render.
 
-## 2. Authentication
+## 2. Truy cập và bảo vệ request
 
-> **CR-004 (2026-12-08): đã duyệt, CHƯA implement.** Spec 2.0.0 bỏ session và toàn bộ `/api/auth/*`; mọi endpoint nghiệp vụ sẽ gọi được không cần xác thực (không còn `401 UNAUTHENTICATED`, `429 RATE_LIMITED` của login). Các dòng "Protected" trong file này mô tả code hiện tại cho tới khi task close-out reconcile.
->
-> **Rủi ro sau khi implement:** API công khai trên internet; ai gọi thẳng đều đọc được dữ liệu kèm ghi chú nội bộ, ghi đè đánh giá và chạy `POST /api/sync`. Kiểm tra Origin được giữ nhưng không chặn client không gửi `Origin`. Chi tiết: `SPECIFICATIONS.md` §13 mục 14.
+**Không xác thực (CR-004, R-02).** Không có cookie, phiên, token hay tài khoản. Mọi endpoint gọi được ngay, kể cả trên bản deploy. Không có register, user management, RBAC hoặc JWT.
 
-- Database-backed opaque session token trong cookie:
-  - `HttpOnly`
-  - `Secure` ngoài local HTTP được cấu hình riêng
-  - `SameSite=Lax`
-  - session hết hạn sau 7 ngày
-- Browser dùng cookie; **không dùng Bearer JWT** cho contract hiện tại.
-- Mutation phải qua Origin/CSRF checks.
-  - As-built (layer-0/task-04): `onRequest` hook trong `apps/api/src/plugins/request-context.ts` — mutation `/api/*` có `Origin` không thuộc allowlist (`NEXT_PUBLIC_APP_URL`, `APP_ORIGIN`, `CORS_ORIGIN` + same-origin) → `403 ORIGIN_DENIED`; không có `Origin` (non-browser client) được phép, cookie vẫn `SameSite=Lax`.
-- Chỉ login và session probe được phép unauthenticated. Mọi business endpoint khác bắt buộc session hợp lệ.
-- Không có register, user management, RBAC hoặc JWT refresh endpoint.
+> **Rủi ro đã được chấp nhận:** API công khai trên internet. Ai gọi thẳng đều đọc được mọi giải pháp, đánh giá, ghi chú nội bộ, shortlist và nhật ký đồng bộ; ghi đè được đánh giá (không biết ai sửa, không khôi phục được từ app); chạy được `POST /api/sync`, gồm cả việc archive. Không endpoint nào giới hạn tần suất gọi. Chi tiết: `SPECIFICATIONS.md` §13 mục 14, `docs/PERMISSION.md`.
+
+### Origin check cho mutation
+
+- `onRequest` hook trong `apps/api/src/plugins/request-context.ts`: mutation `/api/*` có `Origin` không thuộc allowlist (`NEXT_PUBLIC_APP_URL`, `APP_ORIGIN`, `CORS_ORIGIN` + same-origin) → `403 ORIGIN_DENIED`.
+- Request không có header `Origin` (curl, script) vẫn được chấp nhận.
+- Đây **không phải** kiểm soát truy cập.
 
 ## 3. Common Contract
 
@@ -86,70 +81,25 @@ Response:
 - `200`: read/update thành công.
 - `201`: tạo resource đồng bộ thành công.
 - `202`: job được chấp nhận để xử lý nền.
-- `204`: logout/change-password/delete thành công, không response body.
+- `204`: delete thành công, không response body.
 - `400`: input/validation không hợp lệ.
-- `401`: chưa đăng nhập hoặc session không hợp lệ.
 - `404`: resource không tồn tại.
 - `409`: sync đang chạy, optimistic version conflict hoặc business conflict.
 - `5xx`: lỗi hệ thống đã sanitize.
 
-Common error codes: `UNAUTHENTICATED`, `VALIDATION_ERROR`, `NOT_FOUND`, `SYNC_RUNNING`, `SYNC_NOT_CONFIGURED`, `STATUS_VERSION_CONFLICT`, `ARCHIVED_STATUS_LOCKED`, `PORTFOLIO_INELIGIBLE`, `COMPARE_SIZE_INVALID`, `TAG_GROUP_MISMATCH`, `JOB_FAILED`, `INTERNAL_ERROR`.
+Common error codes: `VALIDATION_ERROR`, `NOT_FOUND`, `SYNC_RUNNING`, `SYNC_NOT_CONFIGURED`, `STATUS_VERSION_CONFLICT`, `ARCHIVED_STATUS_LOCKED`, `PORTFOLIO_INELIGIBLE`, `COMPARE_SIZE_INVALID`, `TAG_GROUP_MISMATCH`, `JOB_FAILED`, `INTERNAL_ERROR`.
 
 Đã implement (layer-0/task-04): `SOLUTION_NOT_FOUND` (404 detail), `ORIGIN_DENIED` (403 CSRF guard), `READY_CHECK_FAILED` (503 `/ready`). Production runtime của API là `tsx` chạy source (`pnpm --filter @aih/api start`, `tsx` là runtime dependency); `@fastify/autoload` nạp `routes.ts|routes.js` và fail-fast khi 0 module.
 
-## 4. Auth Endpoints
+## 4. Auth Endpoints (đã bỏ)
 
-### POST `/api/auth/login`
-
-Public. Body:
-
-```json
-{
-  "username": "admin",
-  "password": "<secret>"
-}
-```
-
-- Verify Argon2id password hash.
-- Tạo opaque session, DB chỉ lưu token hash.
-- IP throttle được phép; không khóa tài khoản sau nhiều lần sai.
-- As-built (CR-002): tối đa 10 lần sai / 15 phút / IP; lần đúng không bị tính. Tối đa 2 lần xác thực chạy đồng thời. Vượt ngưỡng: `429 RATE_LIMITED` + header `Retry-After` (giây).
-- IP lấy từ phần tử đầu của `X-Forwarded-For`, không có thì dùng IP kết nối. Giới hạn: bộ đếm trong bộ nhớ (mất khi restart, không chia sẻ giữa instance); gọi thẳng vào API không qua Vercel thì header giả mạo được.
-- `200`: trả thông tin an toàn của fixed account; Set-Cookie session.
-- `401`: thông tin đăng nhập không hợp lệ, message không tiết lộ username tồn tại hay không.
-
-### POST `/api/auth/logout`
-
-Protected. Revoke session hiện tại và xóa cookie. Trả `204`.
-
-### GET `/api/auth/session`
-
-Public session probe:
-
-- Session hợp lệ: `{data:{authenticated:true,user:{username}}}`.
-- Không có/không hợp lệ: `{data:{authenticated:false,user:null}}`, không coi là business authorization success.
-
-### POST `/api/auth/change-password`
-
-Protected. Body:
-
-```json
-{
-  "currentPassword": "<secret>",
-  "newPassword": "<secret>"
-}
-```
-
-- Bắt buộc `currentPassword` đúng.
-- Hash password mới bằng Argon2id.
-- Cập nhật hash + revoke toàn bộ sessions trong cùng transaction.
-- Trả `204`; client phải login lại.
+Không có endpoint xác thực. Mọi path `/api/auth/*` trả `404` (CR-004). Số mục được giữ để các tham chiếu khác không lệch.
 
 ## 5. Solution Endpoints
 
 ### GET `/api/solutions`
 
-Protected. Trả danh sách `ai_solutions` theo filter/search/sort/pagination.
+Không xác thực. Trả danh sách `ai_solutions` theo filter/search/sort/pagination.
 
 Query parameters:
 
@@ -175,7 +125,7 @@ Query parameters:
 
 ### GET `/api/solutions/:id`
 
-Protected. Trả toàn bộ solution detail, sources/images/videos/tags và navigation context.
+Không xác thực. Trả toàn bộ solution detail, sources/images/videos/tags và navigation context.
 
 - Archived vẫn trả detail để deep-link/read/evaluation/Compare.
 - Optional query context giữ filter/search/sort cho `previousId`/`nextId`.
@@ -183,7 +133,7 @@ Protected. Trả toàn bộ solution detail, sources/images/videos/tags và navi
 
 ### PATCH `/api/solutions/:id/evaluation`
 
-Protected. As-built (CR-002):
+Không xác thực. As-built (CR-002):
 
 - Body là subset (ít nhất một trường) của `feasibility`, `internal_note` (string tối đa 10000 hoặc null; rỗng lưu null), `is_shortlisted`. Trường khác, kể cả `status`/`status_version`, trả `400 VALIDATION_ERROR`.
 - `not_feasible` mà ghi chú sau cập nhật (body, hoặc đang lưu nếu body không gửi) rỗng: `400 NOTE_REQUIRED`.
@@ -216,10 +166,9 @@ Bản rút gọn CR-002: đồng bộ một chiều Sheet → DB, chạy ngay tr
 
 ### POST `/api/sync`
 
-Protected. Không cần body (nếu gửi `content-type: application/json` thì body không được rỗng).
+Không xác thực. Không cần body (nếu gửi `content-type: application/json` thì body không được rỗng).
 
 - `200`: `{data:{syncId,status:"success"|"failed",totalRows,newAdded,updatedRows,restoredRows,errorMessage|null}}`. Đợt thất bại vẫn trả `200` với `status:"failed"`; `success` có thể kèm `errorMessage` liệt kê dòng lỗi (tối đa 20 dòng).
-- `401 UNAUTHENTICATED`.
 - `409 SYNC_RUNNING`: đã có đợt đang chạy (bản ghi `running` chưa quá 5 phút).
 - `503 SYNC_NOT_CONFIGURED`: thiếu `GOOGLE_SERVICE_ACCOUNT_JSON` hoặc `GOOGLE_SHEET_ID`.
 
@@ -227,7 +176,7 @@ Quy tắc: đọc `Solutions!A:W` (scope `spreadsheets.readonly`), dòng 1 là h
 
 ### GET `/api/sync/status`
 
-Protected. `200`:
+Không xác thực. `200`:
 
 `{data:{status:"idle"|"running"|"success"|"failed", lastSyncAt|null, newAdded, logs:[{id,triggerType,startedAt,finishedAt,status,totalRows,newAdded,updatedRows,restoredRows,errorMessage}]}}`
 
@@ -237,7 +186,7 @@ Protected. `200`:
 
 ### GET `/api/tags`
 
-Protected. Trả tag definitions và solution counts, nhóm theo `group_key`.
+Không xác thực. Trả tag definitions và solution counts, nhóm theo `group_key`.
 
 Cách đếm (không tính solution archived): nhóm `domain`, `tech_type`, `scale_tier` đếm theo cột cùng tên của solution; nhóm khác đếm theo `tags_json` + `custom_tags`. So khớp slug, `display_label` hoặc alias, không phân biệt hoa thường.
 
@@ -245,21 +194,21 @@ Tag ngoài danh mục (`SPECIFICATIONS.md` §13 mục 11): tag có trong `tags_j
 
 ### POST `/api/tags`
 
-Protected. Tạo custom tag với `group_key`, `slug`, `display_label`, optional `color_hex`, `sort_order`.
+Không xác thực. Tạo custom tag với `group_key`, `slug`, `display_label`, optional `color_hex`, `sort_order`.
 
 - Unique (`group_key`,`slug`).
 - Không tạo tag Sheet/custom cùng nhóm trùng alias đã merge.
 
 ### PATCH `/api/tags/:id`
 
-Protected. Cập nhật `display_label`, `color_hex`, `sort_order`, `is_active`.
+Không xác thực. Cập nhật `display_label`, `color_hex`, `sort_order`, `is_active`.
 
 - Không đổi `slug` khi đổi label.
 - `is_active=false` chỉ ẩn khỏi filter picker, không xóa tag khỏi solutions.
 
 ### POST `/api/tags/merge`
 
-Protected. Body:
+Không xác thực. Body:
 
 ```json
 {
@@ -275,7 +224,7 @@ Protected. Body:
 
 ### POST `/api/compare`
 
-Protected. Body:
+Không xác thực. Body:
 
 ```json
 {
@@ -290,7 +239,7 @@ Protected. Body:
 
 ### POST `/api/compare/export`
 
-Protected. Body gồm `solution_ids` 2–3 và `format=pdf|excel`.
+Không xác thực. Body gồm `solution_ids` 2–3 và `format=pdf|excel`.
 
 - `202`: tạo `export_jobs` job.
 - Archived được export Compare; job failure không tạo success result giả.
@@ -299,7 +248,7 @@ Protected. Body gồm `solution_ids` 2–3 và `format=pdf|excel`.
 
 ### POST `/api/portfolio/export`
 
-Protected. Body:
+Không xác thực. Body:
 
 ```json
 {
@@ -322,19 +271,19 @@ Protected. Body:
 
 ### GET `/api/portfolio/exports`
 
-Protected. Trả export history, hỗ trợ pagination.
+Không xác thực. Trả export history, hỗ trợ pagination.
 
 ### GET `/api/portfolio/exports/:id`
 
-Protected. Trả metadata và trạng thái file/export job liên quan nếu có.
+Không xác thực. Trả metadata và trạng thái file/export job liên quan nếu có.
 
 ### GET `/api/portfolio/exports/:id/download`
 
-Protected. Tải file từ Storage hoặc chuyển hướng tới signed URL có thời hạn; không lộ service-role credentials.
+Không xác thực. Tải file từ Storage hoặc chuyển hướng tới signed URL có thời hạn; không lộ service-role credentials.
 
 ### DELETE `/api/portfolio/exports/:id`
 
-Protected. Xóa file export + metadata theo transaction/compensation phù hợp; không xóa solution gốc. Trả `204`.
+Không xác thực. Xóa file export + metadata theo transaction/compensation phù hợp; không xóa solution gốc. Trả `204`.
 
 ## 10. Phase 4 Contract Boundary
 
@@ -342,9 +291,9 @@ Các add-ons ở R-41 (evaluation history, detailed sync logs, URL checks, filte
 
 ## 11. Security và External Integrations
 
-- Session cookie chỉ gửi qua channel đã cấu hình an toàn; không lưu token/password trong localStorage.
+- Không có xác thực hay giới hạn tần suất (§2); Origin check không phải kiểm soát truy cập.
 - Google Service Account và Supabase service-role key chỉ tồn tại server-side.
 - App/Worker chỉ ghi Google Sheet columns E/V/W.
 - External media/source URLs được validate scheme; URL-check Phase 4 phải chống SSRF và không tự xóa nguồn.
 - Notification: mỗi `(digest_date, solution_id, channel)` có delivery row riêng; retry chỉ channel `failed|pending`; `ai_solutions.notified_at` chỉ set khi cả Telegram và Email đều `sent` (khớp `docs/ERD.md §11`).
-- Logs/telemetry không chứa password, session token, Service Account JSON, database URL hoặc notification secrets.
+- Logs/telemetry không chứa password, Service Account JSON, database URL hoặc notification secrets.

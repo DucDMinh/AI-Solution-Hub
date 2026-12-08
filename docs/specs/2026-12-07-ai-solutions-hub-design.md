@@ -7,9 +7,11 @@
 - **Architecture diagram:** `docs/diagrams/ai-solutions-hub-architecture.html`
 - **Diagram source:** `.context/arch/ai-solutions-hub.architecture.json`
 
+> **CR-004 (2026-12-08): đã bỏ hoàn toàn đăng nhập.** Các phần đánh dấu `[ĐÃ BỎ — CR-004]` chỉ giữ để truy vết, không còn mô tả hệ thống. Hiện tại: không có `/api/auth/*`, cookie hay phiên; web và API công khai; `/login`, `/account` redirect 307 về `/`. Rủi ro: `SPECIFICATIONS.md` §13 mục 14, `docs/PERMISSION.md`. Diagram có thể còn vẽ phần auth.
+
 ## 1. Overview
 
-AI Solutions Hub là web app nội bộ cho **một tài khoản cố định**, tập trung dữ liệu giải pháp AI từ Google Sheets vào PostgreSQL, hỗ trợ tra cứu, đánh giá khả thi, so sánh và xuất Portfolio. Hệ thống giữ dữ liệu nội bộ khi sync, đồng bộ `status` hai chiều bằng Transactional Outbox + LWW và chỉ gửi thông báo bài mới vào 08:15 `Asia/Ho_Chi_Minh`.
+AI Solutions Hub là web app nội bộ (truy cập mở, không tài khoản, CR-004), tập trung dữ liệu giải pháp AI từ Google Sheets vào PostgreSQL, hỗ trợ tra cứu, đánh giá khả thi, so sánh và xuất Portfolio. Hệ thống giữ dữ liệu nội bộ khi sync, đồng bộ `status` hai chiều bằng Transactional Outbox + LWW và chỉ gửi thông báo bài mới vào 08:15 `Asia/Ho_Chi_Minh`.
 
 Thiết kế chọn **modular monorepo** để dùng chung contracts/domain logic giữa Next.js frontend, Fastify API và Node Worker, nhưng vẫn tách runtime web/API/background jobs rõ ràng.
 
@@ -22,7 +24,7 @@ Dữ liệu giải pháp trên Sheet khó tra cứu đa chiều và dễ làm m�
 - Bảo toàn `feasibility`, `internal_note`, `is_shortlisted`, `custom_tags`.
 - Hỗ trợ search/filter/sort nhất quán và deep-link chi tiết.
 - Export file bất biến, notification không gửi trùng khi chỉ một channel lỗi.
-- Vận hành đơn giản cho một user, không tự thêm RBAC, SLA/KPI hoặc microservices.
+- Vận hành đơn giản, không tự thêm RBAC, SLA/KPI hoặc microservices.
 
 ## 3. Approach và Trade-offs
 
@@ -48,7 +50,7 @@ Dữ liệu giải pháp trên Sheet khó tra cứu đa chiều và dễ làm m�
 | DB | Supabase PostgreSQL + Drizzle; versioned migrations; staging/prod env khác nhau |
 | API/Worker | Fastify + Node Worker trên Render; Playwright cho PDF |
 | Frontend | Next.js + Tailwind + shadcn/ui; thêm dependency chỉ khi có lý do |
-| Auth | Opaque DB session cookie; Argon2id; session 7 ngày |
+| Auth | **[ĐÃ BỎ — CR-004]** Opaque DB session cookie; Argon2id; session 7 ngày. Hiện tại: không xác thực |
 | API contract | Typed JSON `{data}` / `{error}`; pagination thống nhất; Vercel proxy `/api/*` |
 | Search | Full-text 6 trường BRD OR tag `slug`/`display_label` predicate |
 | Outbox | Chỉ enum `cancelled`; timestamp naive theo UTC+7, normalize UTC; hòa giữ DB |
@@ -67,12 +69,12 @@ Dữ liệu giải pháp trên Sheet khó tra cứu đa chiều và dễ làm m�
 
 1. **Vercel / Next.js**
    - Frontend gọi same-origin `/api/*`.
-   - Vercel rewrite tới Fastify trên Render để cookie `SameSite=Lax` hoạt động như first-party.
+   - Vercel rewrite tới Fastify trên Render để giữ same-origin; không dùng cookie.
    - Không gọi trực tiếp DB, Storage hoặc Google Sheets từ browser.
 
 2. **Render / Fastify API**
    - Stateless request handlers.
-   - Guard session → runtime validation → domain service → typed response.
+   - Origin check cho mutation → runtime validation → domain service → typed response.
    - Enqueue long-running jobs vào DB; không render PDF/backup trong request.
 
 3. **Render / Node Worker**
@@ -81,7 +83,7 @@ Dữ liệu giải pháp trên Sheet khó tra cứu đa chiều và dễ làm m�
    - Advisory lock và persistent job state để idempotent sau restart.
 
 4. **Supabase**
-   - PostgreSQL là system of record cho business data, auth sessions, jobs và deliveries.
+   - PostgreSQL là system of record cho business data, jobs và deliveries.
    - Storage giữ Portfolio exports và backup artifacts; không overwrite export cũ.
 
 ### 5.2 Diagram receipt
@@ -96,7 +98,7 @@ Dữ liệu giải pháp trên Sheet khó tra cứu đa chiều và dễ làm m�
 
 ### 6.1 `apps/web`
 
-- Login và account/password settings.
+- **[ĐÃ BỎ — CR-004]** Login và account/password settings.
 - Solution List/Grid, filters, selected-filter chips, search và sort.
 - Solution Detail `/solutions/:id`, media, evaluation, shortlist, tags, previous/next.
 - Compare 2–3 solutions, kể cả archived.
@@ -106,7 +108,7 @@ Dữ liệu giải pháp trên Sheet khó tra cứu đa chiều và dễ làm m�
 
 ### 6.2 `apps/api`
 
-- `auth`: login/logout/session/change-password.
+- **[ĐÃ BỎ — CR-004]** `auth`: login/logout/session/change-password.
 - `solutions`: list/detail/evaluation/status.
 - `sync`: Sync Now và 10 logs gần nhất.
 - `tags`: CRUD metadata, merge cùng nhóm + alias.
@@ -135,11 +137,15 @@ Giữ toàn bộ business model tại SPEC R-17..R-19. Bổ sung các bảng imp
 
 ### 7.1 `app_users`
 
+**[ĐÃ BỎ — CR-004]** Bảng còn trong DB nhưng không dùng. Mô tả cũ:
+
 - `id`, `username` unique, `password_hash`, `password_updated_at`, `created_at`.
 - Chỉ bootstrap một tài khoản cố định từ env; không có register/user-management API.
 - Password chỉ tồn tại dưới Argon2id hash; plaintext bootstrap secret không được persist.
 
 ### 7.2 `auth_sessions`
+
+**[ĐÃ BỎ — CR-004]** Bảng còn trong DB nhưng không dùng. Mô tả cũ:
 
 - `id`, `user_id`, `token_hash` unique, `created_at`, `expires_at`, `last_seen_at`, `revoked_at`.
 - Cookie chứa opaque random token đủ entropy; DB chỉ lưu hash.
@@ -203,10 +209,10 @@ List:
 
 | Method | Endpoint | Ghi chú |
 |---|---|---|
-| POST | `/api/auth/login` | Tạo DB session cookie |
-| POST | `/api/auth/logout` | Revoke phiên hiện tại |
-| GET | `/api/auth/session` | Trạng thái phiên/account an toàn |
-| POST | `/api/auth/change-password` | Yêu cầu password hiện tại; revoke mọi phiên |
+| POST | `/api/auth/login` | **[ĐÃ BỎ — CR-004]** Tạo DB session cookie |
+| POST | `/api/auth/logout` | **[ĐÃ BỎ — CR-004]** Revoke phiên hiện tại |
+| GET | `/api/auth/session` | **[ĐÃ BỎ — CR-004]** Trạng thái phiên/account an toàn |
+| POST | `/api/auth/change-password` | **[ĐÃ BỎ — CR-004]** Yêu cầu password hiện tại; revoke mọi phiên |
 | GET | `/api/solutions` | Filter/search/sort/pagination |
 | GET | `/api/solutions/:id` | Detail, archived vẫn xem được |
 | PATCH | `/api/solutions/:id/evaluation` | Feasibility/note/shortlist/status; status kèm `status_version` |
@@ -239,7 +245,7 @@ Không tồn tại `/auth/register`, `/users`, RBAC hoặc JWT refresh flow tron
 
 ### 10.1 Auth
 
-Web → Vercel rewrite → Fastify kiểm Argon2id → tạo opaque session/hash token → HttpOnly Secure SameSite=Lax cookie. Mọi API nghiệp vụ đi qua session guard; Origin check cho mutation.
+**[ĐÃ BỎ — CR-004]** Không còn luồng đăng nhập hay session guard. Web → Vercel rewrite → Fastify; mutation vẫn qua Origin check (không phải kiểm soát truy cập).
 
 ### 10.2 Sheet sync
 
@@ -263,8 +269,8 @@ Cron 08:15 tạo delivery rows cho bài mới eligible. Telegram/Email gửi đ�
 
 ## 11. Error Handling
 
-- 401 unauthenticated; 400 validation; 404 missing; 409 sync/version conflict; 5xx sanitized.
-- Login có IP throttle nhưng không khóa tài khoản.
+- 400 validation; 404 missing; 409 sync/version conflict; 5xx sanitized.
+- **[ĐÃ BỎ — CR-004]** Login có IP throttle nhưng không khóa tài khoản. Hiện không endpoint nào giới hạn tần suất.
 - Google/Sheets lỗi giữ DB + Outbox, retry backoff và ghi log.
 - Optimistic-lock mismatch yêu cầu reload, không silent overwrite.
 - Worker restart chỉ catch-up một slot gần nhất trong 24h; không chồng catch-up.
@@ -274,11 +280,10 @@ Cron 08:15 tạo delivery rows cho bài mới eligible. Telegram/Email gửi đ�
 
 ## 12. Security & Secrets
 
-- Argon2id cho password; opaque high-entropy token và token hash cho session.
-- Cookie HttpOnly + Secure + SameSite=Lax; Vercel proxy tránh cross-site API cookie.
-- Origin/CSRF checks cho mutations; session revoked khi logout/đổi password.
+- **[ĐÃ BỎ — CR-004]** Argon2id, opaque session token, cookie và revoke phiên.
+- Không có kiểm soát truy cập. Origin check cho mutation được giữ; request không có `Origin` vẫn được chấp nhận.
 - Service Account chỉ dùng server-side; App/Worker chỉ ghi Sheet E/V/W.
-- Secrets chỉ từ env, không log/commit. `ADMIN_USERNAME`/`ADMIN_PASSWORD` chỉ dùng bootstrap một lần.
+- Secrets chỉ từ env, không log/commit. **[ĐÃ BỎ — CR-004]** `SESSION_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` không còn dùng.
 - Runtime env dự kiến bổ sung vào config sau design approval: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, `APP_BASE_URL`, `API_INTERNAL_ORIGIN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`.
 - Email secrets bổ sung sau OPEN-01.
 - External media/URL chỉ chấp nhận scheme an toàn; URL-check Phase 4 phải chống SSRF, không tự xóa nguồn.
@@ -288,15 +293,15 @@ Cron 08:15 tạo delivery rows cho bài mới eligible. Telegram/Email gửi đ�
 TDD trước implementation:
 
 - **Unit:** parser A:W, required/conditional fields, filter/search/tag/sort, evaluation, LWW/tie/timestamp, archive/restore, Portfolio guard, tag alias/merge, notification eligibility.
-- **Integration:** test Postgres riêng cho transaction Outbox, optimistic lock, advisory lock, retry/catch-up idempotency, Sheet mocks, Storage fakes, per-channel delivery, session revocation.
-- **API contract:** success/error/pagination, toàn bộ endpoints và điều kiện auth; chứng minh không có register/users/RBAC.
-- **E2E Playwright:** auth flows; catalog/filter/search/detail/navigation; evaluation; archived Compare; Portfolio; tags; Sync Now. Responsive 375/768/1280 và accessibility.
-- **Migration/security:** fresh + upgrade trên DB riêng, inspect destructive operations; cookie/CSRF, injection/XSS, secrets và external URL safety.
+- **Integration:** test Postgres riêng cho transaction Outbox, optimistic lock, advisory lock, retry/catch-up idempotency, Sheet mocks, Storage fakes, per-channel delivery. **[ĐÃ BỎ — CR-004]** session revocation.
+- **API contract:** success/error/pagination, toàn bộ endpoints gọi được không xác thực; chứng minh không có register/users/RBAC.
+- **E2E Playwright:** catalog/filter/search/detail/navigation; evaluation; archived Compare; Portfolio; tags; Sync Now. Responsive 375/768/1280 và accessibility.
+- **Migration/security:** fresh + upgrade trên DB riêng, inspect destructive operations; Origin check, injection/XSS, secrets và external URL safety.
 - **Verify:** `pnpm run lint`, `pnpm run typecheck`, `pnpm run test`, `pnpm run build`; migration chỉ qua `pnpm run db:migrate` trên môi trường được phép.
 
 ## 14. Roadmap Mapping
 
-1. **Phase 1:** foundation, auth, schema/tag nền, Sheet sync + Outbox/history, catalog/search/detail/evaluation/shortlist.
+1. **Phase 1:** foundation, schema/tag nền, Sheet sync + Outbox/history, catalog/search/detail/evaluation/shortlist.
 2. **Phase 2:** Compare + Portfolio Builder, exports, Storage, export history.
 3. **Phase 3:** Tag Manager UI và Telegram/Email notification. OPEN-01 phải đóng trước implementation Email.
 4. **Phase 4:** evaluation history, detailed sync logs, URL checks, filtered Excel, dashboard, backup/restore, optional Gemini chỉ khi được xác nhận.
@@ -305,7 +310,7 @@ Mỗi layer/phase vẫn cần review và human checkpoint theo `AGENTS.md`; desi
 
 ## 15. Out of Scope
 
-- Register, multi-user, RBAC, public portal, approval workflow.
+- Register, multi-user, RBAC, cổng khách/đối tác, approval workflow.
 - Portfolio V2/V3 version management.
 - Auto-delete solution/source khi URL lỗi.
 - Notification ở 14:15/20:15/Sync Now hoặc cho restored/update/lỗi lẻ.
@@ -325,7 +330,7 @@ Product Owner đang lấy mẫu bên ngoài. Design tokens, visual language và 
 ## 17. Self-Review
 
 - **Placeholder:** không còn TBD/TODO hoặc placeholder ngoài OPEN-01 và PENDING-UI-01 được chủ động defer có checkpoint.
-- **Consistency:** topology Vercel + API/Worker Render, session cookie và Vercel proxy nhất quán; Outbox/search/sort/archived khớp Q&A.
+- **Consistency:** topology Vercel + API/Worker Render và Vercel proxy nhất quán; Outbox/search/sort/archived khớp Q&A.
 - **Scope:** giữ R-01..R-42; không thêm register/RBAC/microservices/KPI; các bảng bổ sung là implementation support cho quyết định đã duyệt.
 - **Ambiguity:** tag search, timestamp ties, sort, archived behavior, catch-up và partial notification failure đã có quy tắc cụ thể.
 - **Commit:** chưa commit vì workspace chưa phải git repo và Brainstorm không commit/push. Design doc + diagram phải được đưa vào commit nền ở DevOps Layer 0 trước application code.
