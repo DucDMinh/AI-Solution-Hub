@@ -48,7 +48,7 @@ Vercel proxy giữ database session cookie `SameSite=Lax` same-origin. API khôn
 | Area | Decision |
 |---|---|
 | Auth | Opaque DB session, Argon2id, 7-day expiry; change password revokes all sessions |
-| Sync | UPSERT theo ID; preserve internal fields; row lỗi không chặn row hợp lệ |
+| Sync | UPSERT theo ID; preserve internal fields; row lỗi không chặn row hợp lệ; guard fail-closed khi tỷ lệ dòng lỗi >30% (`MAX_INVALID_ROW_RATIO`) |
 | Status | Transactional Outbox + LWW + optimistic version + status history |
 | Outbox | `cancelled` duy nhất; không persist `skipped` |
 | Timestamp | Naive timestamp theo Asia/Ho_Chi_Minh → UTC; hòa giữ DB |
@@ -62,6 +62,16 @@ Vercel proxy giữ database session cookie `SameSite=Lax` same-origin. API khôn
 | UI stack | shadcn/ui + Tailwind; dependency bổ sung phải có lý do rõ |
 
 Email provider/recipients/secrets là quyết định mở duy nhất, phải chốt trước Phase 3.
+
+> **As-built (2026-12-08):** filter/search/sort/pagination của danh sách nằm ở
+> `apps/api/src/modules/solutions/list-query.ts` (không phải `packages/core/src/filter/query-builder.ts`).
+> Web tải đủ dữ liệu qua `apps/web/src/lib/fetch-all-solutions.ts` (`pageSize=100`, gọi tuần tự). Dừng khi gặp
+> trang rỗng, hoặc trang ngắn (<100 mục) mà `pagination.totalPages` không báo còn trang sau; trang đầy thì luôn
+> đi tiếp dù `totalPages` báo thiếu. `MAX_PAGES=1000` là giới hạn cứng chống loop.
+> Shortlist là filter `?shortlisted=1` trong Library, không có route `/shortlist` riêng; không có màn `/sources`
+> (kiểm nguồn gộp vào `/sync`) — CR-003.
+> Library nằm ở `/`; `/solutions` redirect về `/` và giữ nguyên query (`apps/web/next.config.ts`), nên
+> `/solutions?shortlisted=1` dẫn tới `/?shortlisted=1`. `/solutions/:id` vẫn là trang chi tiết.
 
 ## 4. Documentation Map
 

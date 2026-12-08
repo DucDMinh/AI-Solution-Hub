@@ -1,5 +1,5 @@
 ---
-spec_version: 1.0.2
+spec_version: 1.0.3
 updated_at: 2026-12-08
 ---
 
@@ -72,7 +72,7 @@ Sửa trên App phải kiểm tra/tăng `status_version` theo Optimistic Locking
 **Nguồn:** `docs/BRD.md:407-428,1013-1017`.
 
 ### R-14 — Mất khỏi Sheet và khôi phục
-Bản ghi có trong DB nhưng mất khỏi tập Sheet hợp lệ phải đặt `is_archived=TRUE`, ẩn khỏi danh sách chính, không xóa vật lý hoặc xóa đánh giá; khóa đổi status trên App. Outbox chờ retry khi không tìm thấy `id` được chuyển sang `cancelled`; `skipped` trong BRD chỉ là mô tả/alias, không phải enum riêng. Nếu xuất hiện lại: đặt `is_archived=FALSE`, khôi phục dữ liệu nguồn mới nhất, bảo toàn dữ liệu nội bộ, đếm `restored_rows`, không tính `new_added` và không thông báo.  
+Bản ghi có trong DB nhưng mất khỏi tập Sheet hợp lệ phải đặt `is_archived=TRUE`, ẩn khỏi danh sách chính, không xóa vật lý hoặc xóa đánh giá; khóa đổi status trên App. Outbox chờ retry khi không tìm thấy `id` được chuyển sang `cancelled`; `skipped` trong BRD chỉ là mô tả/alias, không phải enum riêng. Nếu xuất hiện lại: đặt `is_archived=FALSE`, khôi phục dữ liệu nguồn mới nhất, bảo toàn dữ liệu nội bộ, đếm `restored_rows`, không tính `new_added` và không thông báo. Guard CR-003 (2026-12-08, user chốt): nếu tỷ lệ dòng lỗi của đợt sync vượt 30% tổng dòng đọc được thì chặn archive toàn đợt, ghi `sync_logs.status='failed'`, giữ nguyên dữ liệu nguồn và nội bộ (chi tiết `spec/updates/2026-12-08-layer-1-gap-closeout.md`).  
 **Nguồn:** `docs/BRD.md:430-444,650-658`.
 
 ### R-15 — Bản ghi lỗi và partial sync
@@ -222,6 +222,7 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 11. **Tag ngoài danh mục (CR-001, 2026-12-08):** `GET /api/tags` trả cả tag có trong `tags_json`/`custom_tags` nhưng chưa có definition, kèm số lượng (R-21, R-37; `docs/BRD.md` FR-FILTER-003).
 
 12. **Bản rút gọn (CR-002, 2026-12-08, user duyệt):** đợt bàn giao này chỉ gồm đăng nhập (có giới hạn số lần thử, không khóa tài khoản), thư viện + lọc/tìm kiếm, chi tiết, đánh giá + ghi chú (nút Lưu), shortlist, đồng bộ một chiều từ Google Sheets khi bấm nút + nhật ký, so sánh 2-3, Portfolio in từ trình duyệt, phân tích đơn giản. **Hoãn:** cron/worker, ghi ngược status về Sheet + outbox + status history + đổi status trên App, Tag Manager, thông báo Telegram/Email, backup/restore, kiểm URL nguồn, Excel, PDF phía server + lịch sử export, e2e Playwright. Chi tiết: `spec/updates/2026-12-08-mvp-scope.md`.
+13. **CR-003 (2026-12-08, user duyệt):** cắt màn `/sources` (task 1.07) — "kiểm tra nguồn" gộp vào `/sync` (trạng thái kết nối + log gần nhất); shortlist không có màn riêng, dùng filter `/solutions?shortlisted=1` trong Library. Chi tiết: `spec/updates/2026-12-08-layer-1-gap-closeout.md`.
 
 ### Còn mở — gate
 
