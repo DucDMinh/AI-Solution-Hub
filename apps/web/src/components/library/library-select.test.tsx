@@ -72,6 +72,30 @@ describe('LibrarySelect', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it('hiện số bài riêng với nhãn: kể cả 0, không đổi tên lựa chọn, typeahead vẫn theo nhãn', () => {
+    render(
+      <LibrarySelect
+        label="Lọc theo Lĩnh vực"
+        displayValue={options[0].label}
+        options={[options[0], { ...options[1], count: 12 }, { ...options[2], count: 0 }]}
+        selected={['']}
+        onSelect={vi.fn()}
+      />,
+    );
+    const trigger = screen.getByRole('combobox');
+    fireEvent.keyDown(trigger, { key: 'd' });
+    const countOf = (name: string) => {
+      const id = screen.getByRole('option', { name }).getAttribute('aria-describedby');
+      return id ? document.getElementById(id)?.textContent : null;
+    };
+    expect(trigger.getAttribute('aria-activedescendant')).toBe(screen.getByRole('option', { name: 'Du lịch' }).id);
+    expect(countOf('Du lịch')).toBe('12');
+    expect(countOf('Di sản')).toBe('0');
+    expect(countOf('Lĩnh vực: tất cả')).toBeNull();
+    expect(screen.getByRole('option', { name: 'Lĩnh vực: tất cả' }).textContent).toBe('Lĩnh vực: tất cả');
+    expect(trigger.textContent).toBe('Lĩnh vực: tất cả');
+  });
+
   it.each([
     { viewport: 900, top: 636, direction: 'bottom-full', limit: '256px' },
     { viewport: 400, top: 176, direction: 'top-full', limit: '176px' },

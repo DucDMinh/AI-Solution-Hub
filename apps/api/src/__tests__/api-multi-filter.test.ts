@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import { buildApp } from '../app.ts';
+import type { RawSolutionRow } from '../modules/solutions/list-query.ts';
+import { createMockPool, emptyResult, rowsResult, type MockHandler } from './mock-pool.ts';
+
+/**
+ * CR-012: techType/status/feasibility/scaleTier nhận danh sách phân tách dấu phẩy
+ * (OR trong nhóm, AND giữa nhóm), và `feasibility` NULL được coi là `pending`
+ * giống serializer, cả khi lọc lẫn khi sort `feasible_first`.
+ */
+
+type SolutionRow = RawSolutionRow & Record<string, unknown>;
+
+function solutionRow(overrides: Partial<SolutionRow>): SolutionRow {
+  return {
+    id: 'sol-1',
+    title: 'Giải pháp mẫu',
+    domain: 'tourism',
+    tech_type: 'software',
+    status: 'new',
+    status_updated_at: null,
+    status_updated_by: null,
+    status_version: 1,
+    added_date: '2026-01-01',
+    deploy_year: 2025,
+    location: 'HCMC',
+    summary: 'Tóm tắt giải pháp.',
+    hardware: 'Thiết bị',
+    software: 'Phần mềm AI',
+    reason: 'Lý do áp dụng.',
+    impact: 'Hiệu quả mẫu.',
+    metrics_json: null,
+    sources_json: null,
+    operation_details: 'Bước 1: cài đặt.',
+    images_json: null,
+    videos_json: null,
+    tags_json: [],
+    scale_tier: 'small',
+    sheet_updated_at: '2026-01-01T00:00:00Z',
+    feasibility: 'pending',
+    internal_note: null,
+    is_shortlisted: false,
+    custom_tags: [],
+    evaluated_at: null,
+    synced_at: null,
+    notified_at: null,
+    is_archived: false,
+    ...overrides,
+  };
+}
+
+const updated = (day: number) => `2026-01-${String(day).padStart(2, '0')}T00:00:00Z`;
+
+// Ngày cập nhật giảm dần theo thứ tự khai báo, nên sort mặc định giữ đúng thứ tự này.
+const rows: SolutionRow[] = [
+  solutionRow({ id: 'no', feasibility: 'not_feasible', tech_type: 'hybrid', scale_tier: 'large', sheet_updated_at: updated(9) }),
+  solutionRow({ id: 'unrated', feasibility: null, scale_tier: 'medium', sheet_updated_at: updated(8) }),
+  solutionRow({ id: 'yes', feasibility: 'feasible', tech_type: 'hybrid', scale_tier: 'small', sheet_updated_at: updated(7) }),
+  solutionRow({ id: 'pending', feasibility: 'pending', scale_tier: null, sheet_updated_at: updated(6) }),
+  solutionRow({ id: 'old', feasibility: 'feasible', status: 'archive', sheet_updated_at: updated(5) }),
+  solutionRow({ id: 'hidden', feasibility: null, is_archived: true, sheet_updated_at: updated(10) }),
+];
+
+const handler: MockHandler = (sql, params) => {
+  if (sql === 'SELECT * FROM ai_solutions') return rowsResult(rows);
+  if (sql === 'SELECT * FROM ai_solutions WHERE id = $1 LIMIT 1') return rowsResult(rows.filter((row) => row.id === params[0]));
+  return emptyResult();
+};
+
+async function get(url: string) {
+  const app = await buildApp({ pool: createMockPool(handler).pool });
+  try {
+    const response = await app.inject({ method: 'GET', url });
+    return { statusCode: response.statusCode, body: response.json() };
+  } finally {
+    await app.close();
+  }
+}
+
+async function ids(query: string): Promise<string[]> {
+  const { statusCode, body } = await get(`/api/solutions?${query}`);
+  expect(statusCode).toBe(200);
+  return (body as { data: { id: string }[] }).data.map((solution) => solution.id);
+}
+
+describe('feasibility NULL được coi là pending', () => {
+  it('feasibility=pending trả cả bản ghi chưa từng đánh giá', async () => {
+    expect(await ids('feasibility=pending')).toEqual(['unrated', 'pending']);
+  });
+
+  it('feasible_first xếp NULL cùng hạng pending, trước not_feasible', async () => {
+    expect(await ids('sort=feasible_first')).toEqual(['yes', 'unrated', 'pending', 'no', 'old']);
+  });
+});
+
+describe('lọc nhiều giá trị', () => {
+  it.each([
+    ['techType=hybrid,software', ['no', 'unrated', 'yes', 'pending', 'old']],
+    ['status=new,archive', ['no', 'unrated', 'yes', 'pending', 'old']],
+    ['feasibility=feasible,not_feasible', ['no', 'yes', 'old']],
+    ['scaleTier=medium,large', ['no', 'unrated']],
+    ['scaleTier=medium%2Clarge', ['no', 'unrated']],
+  ])('OR trong cùng nhóm: %s', async (query, expected) => {
+    expect(await ids(query)).toEqual(expected);
+  });
+
+  it('AND giữa các nhóm', async () => {
+    expect(await ids('techType=hybrid&feasibility=feasible,pending')).toEqual(['yes']);
+    expect(await ids('status=new&feasibility=feasible,pending&scaleTier=small,medium')).toEqual(['unrated', 'yes']);
+  });
+
+  it('link cũ một giá trị chạy như trước', async () => {
+    expect(await ids('feasibility=feasible')).toEqual(['yes', 'old']);
+  });
+
+  it.each([
+    'techType=hybrid,web',
+    'status=new,draft',
+    'feasibility=pending,unknown',
+    'scaleTier=small,xl',
+    'techType=',
+    'status=new,',
+    'feasibility=',
+    'scaleTier=,',
+    'status=new&status=archive',
+  ])('trả 400 cho %s', async (query) => {
+    expect((await get(`/api/solutions?${query}`)).statusCode).toBe(400);
+  });
+
+  it('previous/next của chi tiết theo đúng bộ lọc danh sách', async () => {
+    const { statusCode, body } = await get('/api/solutions/yes?feasibility=feasible,pending&status=new');
+    expect(statusCode).toBe(200);
+    expect(body).toMatchObject({ previousId: 'unrated', nextId: 'pending' });
+  });
+});

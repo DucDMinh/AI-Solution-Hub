@@ -9,7 +9,7 @@ export type LibraryView = 'grid' | 'list';
 
 export const FILTER_KEYS = ['domain', 'techType', 'scaleTier', 'status', 'feasibility', 'tags', 'shortlisted'] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
-/** `domain` và `tags` nhận nhiều giá trị phân tách dấu phẩy (OR trong cùng nhóm). */
+/** Mọi filter trừ `shortlisted` nhận nhiều giá trị phân tách dấu phẩy (OR trong cùng nhóm). */
 export type LibraryFilters = Partial<Record<FilterKey, string>>;
 
 export interface LibraryQuery extends LibraryFilters {
@@ -18,7 +18,7 @@ export interface LibraryQuery extends LibraryFilters {
 }
 
 /**
- * Giá trị hợp lệ của filter enum; giá trị lạ trên URL bị bỏ để API không trả 400.
+ * Giá trị hợp lệ của filter enum; giá trị lạ trên URL bị bỏ (từng phần tử) để API không trả 400.
  * `shortlisted` nhận `1` (URL canonical, spec 1.0.3) và `true` (link cũ) — luôn chuẩn hoá về `1`.
  */
 export const FILTER_VALUES: Partial<Record<FilterKey, readonly string[]>> = {
@@ -29,13 +29,22 @@ export const FILTER_VALUES: Partial<Record<FilterKey, readonly string[]>> = {
   shortlisted: ['1', 'true'],
 };
 
+/** Chuẩn hoá một tham số filter của URL; `undefined` khi không còn giá trị hợp lệ nào. */
+function filterValue(key: FilterKey, raw: string): string | undefined {
+  const allowed = FILTER_VALUES[key];
+  if (!allowed) return raw || undefined;
+  if (key === 'shortlisted') return allowed.includes(raw) ? '1' : undefined;
+  const kept = new Set(raw.split(',').filter((item) => allowed.includes(item)));
+  return [...kept].join(',') || undefined;
+}
+
 export function parseLibraryQuery(params: Record<string, string | string[] | undefined>): LibraryQuery {
   const sort = SORT_OPTIONS.find((option) => option.value === params.sort)?.value ?? 'newest';
   const query: LibraryQuery = { search: typeof params.search === 'string' ? params.search : '', sort };
   for (const key of FILTER_KEYS) {
-    const value = params[key];
-    if (typeof value !== 'string' || !value || !(FILTER_VALUES[key]?.includes(value) ?? true)) continue;
-    query[key] = key === 'shortlisted' ? '1' : value;
+    const raw = params[key];
+    const value = typeof raw === 'string' ? filterValue(key, raw) : undefined;
+    if (value) query[key] = value;
   }
   return query;
 }
