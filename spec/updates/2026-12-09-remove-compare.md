@@ -15,6 +15,6 @@
 
 ## Ảnh hưởng
 
-- Web: xoá route `/(app)/compare`, `components/compare/*`, `CompareBar`, phần compare trong `picks-provider`, nút compare trong `PickButtons`, link/nav compare ở sidebar/app-shell, rail compare ở Detail; sửa test liên quan.
+- Web: xoá route `/(app)/compare` (truy cập trả **404**), `components/compare/*`, `CompareBar`, phần compare trong `picks-provider`, nút compare trong `PickButtons`, link/nav compare ở sidebar/app-shell, rail compare ở Detail; sửa `(app)/layout.tsx`, test liên quan, `README.md`.
 - Docs: `docs/API_SPEC.md`, `docs/DESIGN.md` reconcile bỏ Compare.
-- Giữ nguyên Shortlist, Portfolio, Compare state cũ phải được dọn sạch khỏi storage/không còn đọc.
+- Giữ nguyên Shortlist, Portfolio. Compare state chỉ nằm trong bộ nhớ (`useState`) — không có localStorage key nào để dọn; chỉ bỏ state/API khỏi context.

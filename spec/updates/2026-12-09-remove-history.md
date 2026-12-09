@@ -7,7 +7,7 @@
 
 ## Thay đổi
 
-- **R-16:** Header chỉ hiển thị trạng thái + lần sync gần nhất + số mới, không còn popup lịch sử. Màn Đồng bộ chỉ còn lần chạy gần nhất + nút đồng bộ, không còn bảng log.
+- **R-16:** Header chỉ hiển thị trạng thái + lần sync gần nhất + số mới, không còn popup lịch sử. Màn Đồng bộ (giữ tên "Nhật ký đồng bộ", route `/sync`) chỉ còn lần chạy gần nhất + nút đồng bộ + **nguyên văn lỗi của lần gần nhất** (Solutions và Tin tức, đọc từ `logs[0]`), không còn bảng log. Lỗi của các lần cũ hơn không hiển thị.
 - `sync_logs` vẫn được ghi/đọc nội bộ cho khóa chống chạy song song, trạng thái và thông báo lỗi; không migration, không xoá bảng.
 - Nav: bỏ mục placeholder **Sao lưu & khôi phục** (không đổi requirement backup Phase 4 R-41).
 - Không đụng `status_history` (R-13 vẫn hoãn).

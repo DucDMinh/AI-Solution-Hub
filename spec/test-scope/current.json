@@ -5,7 +5,7 @@
   "trigger": "feature-update",
   "workItem": "batch-2026-12-09-cr-016-017-019-020-021",
   "implementationStatus": "pending",
-  "specRefs": ["R-16", "R-20", "R-21", "R-23", "R-28", "R-30", "R-31", "R-37", "R-39"],
+  "specRefs": ["R-16", "R-20", "R-21", "R-23", "R-28", "R-30", "R-31", "R-37", "R-39", "R-43"],
   "changed": {
     "files": [
       "packages/contracts/src/filters.ts",
@@ -19,10 +19,16 @@
       "apps/web/src/components/library/library-pagination.tsx",
       "apps/web/src/components/library/evaluation-popover.tsx",
       "apps/web/src/components/library/solution-card.tsx",
+      "apps/web/src/components/library/solution-grid.tsx",
       "apps/web/src/components/library/pick-buttons.tsx",
       "apps/web/src/components/layout/picks-provider.tsx",
       "apps/web/src/components/layout/sidebar.tsx",
       "apps/web/src/components/layout/app-shell.tsx",
+      "apps/web/src/app/(app)/layout.tsx",
+      "apps/web/src/components/compare/compare-screen.test.tsx",
+      "apps/web/src/components/library/portfolio-pick.test.tsx",
+      "apps/web/src/components/detail/detail-screen.test.tsx",
+      "apps/web/src/components/layout/app-shell.test.tsx",
       "apps/web/src/components/layout/sync-status.tsx",
       "apps/web/src/components/sync/sync-screen.tsx",
       "apps/web/src/components/sync/sync-run.tsx",
@@ -32,6 +38,7 @@
       "apps/web/src/components/compare/compare-screen.tsx",
       "docs/API_SPEC.md",
       "docs/DESIGN.md",
+      "README.md",
       "SPECIFICATIONS.md"
     ],
     "modules": [
@@ -67,14 +74,15 @@
   "acceptance": [
     "Library chỉ tải 24 bài/trang, có Trước/Sau + Trang X/Y, tổng khớp API, page invalid/clamp đúng; URL giữ page.",
     "Lọc ngày inclusive hai đầu, một đầu vẫn lọc, NULL bị loại, range ngược rỗng; ngày sai 400/bị bỏ.",
-    "Đánh giá nhanh trên thẻ lưu đúng API, badge đổi ngay, not_feasible thiếu note bị chặn, lỗi giữ dữ liệu.",
-    "Không còn route/nav/nút/thanh So sánh; /compare không còn truy cập; Shortlist/Portfolio vẫn chạy.",
-    "Header không popup lịch sử; màn Đồng bộ không bảng log; trạng thái + Cập nhật ngay vẫn hoạt động; nav không còn Sao lưu.",
+    "Đánh giá nhanh trên thẻ dùng dialog: prefill, lưu → đóng + badge đổi ngay, Huỷ/Esc bỏ draft + focus về nút, not_feasible thiếu note bị chặn, lỗi giữ dữ liệu; thẻ archived vẫn đánh giá được.",
+    "Không còn route/nav/nút/thanh So sánh; /compare trả 404; không còn state compare trong context; Shortlist/Portfolio vẫn chạy.",
+    "Header không popup lịch sử; màn Đồng bộ không bảng log nhưng vẫn hiện nguyên văn lỗi lần gần nhất (Solutions + Tin tức); trạng thái + Cập nhật ngay vẫn hoạt động; nav không còn Sao lưu.",
     "Không migration, không đổi DB; docs API_SPEC/DESIGN reconcile; test/lint/typecheck PASS."
   ],
   "outOfScope": [
     "Đổi schema/migration, thêm endpoint ngoài updatedFrom/updatedTo.",
-    "Thay đổi Detail/Portfolio/Shortlist ngoài việc bỏ Compare."
+    "Thay đổi Detail/Portfolio/Shortlist ngoài việc bỏ Compare.",
+    "Grep/cleanup ngoài apps/**, docs/API_SPEC.md, docs/DESIGN.md, README.md, SPECIFICATIONS.md — bỏ qua prototype HTML, .context/**, spec/updates/* lịch sử."
   ],
   "risk": "medium"
 }

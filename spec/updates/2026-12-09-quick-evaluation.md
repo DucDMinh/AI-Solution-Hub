@@ -7,7 +7,7 @@
 
 ## Thay đổi
 
-- **R-28 — CR-020:** thẻ giải pháp trong lưới và danh sách có nút "Đánh giá" mở popover/dialog tại chỗ gồm 3 trạng thái + ô ghi chú. Dùng đúng `PATCH /api/solutions/:id/evaluation` và quy tắc R-28 (`not_feasible` bắt buộc ghi chú, không autosave). Lưu xong badge đổi ngay, giữ vị trí cuộn/trang; không ảnh hưởng Shortlist/Portfolio; lỗi API giữ dữ liệu đang nhập.
+- **R-28 — CR-020:** thẻ giải pháp trong lưới và danh sách có nút "Đánh giá" mở **dialog** (dùng `ui/dialog` sẵn có), prefill trạng thái + ghi chú hiện tại, 3 trạng thái + ô ghi chú. Dùng đúng `PATCH /api/solutions/:id/evaluation` và quy tắc R-28 (`not_feasible` bắt buộc ghi chú, không autosave). Lưu thành công → đóng dialog, badge đổi ngay tại chỗ, giữ vị trí cuộn/trang; thẻ không còn khớp bộ lọc Khả thi vẫn hiện tới lần tải lại; bộ đếm có thể cập nhật nền. Huỷ/Esc bỏ draft, focus về nút Đánh giá; lỗi API giữ dữ liệu. Thẻ archived vẫn đánh giá được.
 
 ## Ảnh hưởng
 
