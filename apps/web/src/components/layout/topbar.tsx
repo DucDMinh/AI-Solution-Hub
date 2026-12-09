@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Menu } from 'lucide-react';
+import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { formatVnDateTime } from '@/components/sync/sync-status-data';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -44,11 +44,16 @@ interface TopbarProps {
   menuOpen: boolean;
   onMenu: () => void;
   menuRef: React.Ref<HTMLButtonElement>;
+  /** Trạng thái sidebar desktop (≥1024px) — độc lập với drawer mobile. */
+  navOpen: boolean;
+  onToggleNav: () => void;
+  /** Nút toggle desktop: trả focus về đây khi đóng sidebar đang được focus. */
+  navToggleRef: React.Ref<HTMLButtonElement>;
   /** Khu đồng bộ ở bên phải. */
   children?: React.ReactNode;
 }
 
-export function Topbar({ title, menuOpen, onMenu, menuRef, children }: TopbarProps) {
+export function Topbar({ title, menuOpen, onMenu, menuRef, navOpen, onToggleNav, navToggleRef, children }: TopbarProps) {
   return (
     <header className="sticky top-0 z-[var(--z-topbar)] flex min-h-[68px] flex-wrap items-center gap-3 border-b border-line bg-surface-raised/90 px-4 py-2 backdrop-blur-md lg:px-8">
       <Button
@@ -62,6 +67,22 @@ export function Topbar({ title, menuOpen, onMenu, menuRef, children }: TopbarPro
         className="lg:hidden"
       >
         <Menu aria-hidden="true" className="size-5" />
+      </Button>
+      {/* Hai nút CSS-split: mobile `lg:hidden` chỉ <1024px, desktop `max-lg:hidden lg:inline-flex` chỉ ≥1024px —
+          không chồng lấn breakpoint. Dùng media variant để hiển thị/ẩn không phụ thuộc thứ tự utility cùng-lớp
+          (`cn` chỉ join, không tailwind-merge). */}
+      <Button
+        ref={navToggleRef}
+        size="icon"
+        variant="ghost"
+        aria-label="Thanh điều hướng"
+        aria-expanded={navOpen}
+        aria-controls="sidebar-desktop"
+        title={navOpen ? 'Ẩn thanh điều hướng' : 'Hiện thanh điều hướng'}
+        onClick={onToggleNav}
+        className="max-lg:hidden lg:inline-flex"
+      >
+        {navOpen ? <PanelLeftClose aria-hidden="true" className="size-5" /> : <PanelLeftOpen aria-hidden="true" className="size-5" />}
       </Button>
       <p className="min-w-0 flex-1 truncate text-sm">
         <span className="hidden text-ink-muted sm:inline">Không gian làm việc › </span>

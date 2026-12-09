@@ -73,6 +73,8 @@ Email provider/recipients/secrets là quyết định mở duy nhất, phải ch
 > Library nằm ở `/`; `/solutions` redirect về `/` và giữ nguyên query (`apps/web/next.config.ts`), nên
 > `/solutions?shortlisted=1` dẫn tới `/?shortlisted=1`. `/solutions/:id` vẫn là trang chi tiết.
 
+**Ẩn/hiện sidebar trên desktop (CR-026, as-built):** Từ 1024px trở lên, nút ở đầu thanh trên cùng đóng/mở **hoàn toàn** cột sidebar: đóng thì sidebar biến mất và nội dung chiếm hết chiều ngang, bấm lại hiện về như cũ (không thu thành thanh icon). Sidebar đóng vẫn ở trong trang nhưng không còn nhận focus bàn phím - Tab từ nút toggle nhảy thẳng vào nội dung, và focus đang nằm trong sidebar lúc đóng được đưa về nút toggle. Nút có nhãn tiếng Việt "Thanh điều hướng", báo trạng thái đóng/mở bằng `aria-expanded` và `aria-controls` trỏ đúng sidebar desktop. Trạng thái không được lưu: mỗi lần tải trang sidebar luôn mở; đổi route khi đang đóng thì vẫn đóng (khung ứng dụng không dựng lại khi chuyển màn). Chuyển động ≤200ms và tắt khi người dùng bật giảm chuyển động. Dưới 1024px không đổi: vẫn là drawer mobile với nút menu cũ, mỗi breakpoint chỉ một nút. Bản in giữ quy ước cũ (sidebar không in), trạng thái đóng/mở không làm đổi kết quả in.
+
 ## 4. Documentation Map
 
 | Document | Vai trò |

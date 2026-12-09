@@ -1,77 +1,65 @@
 {
-  "specVersion": "7.0.1",
-  "scopeVersion": 27,
-  "generatedAt": "2026-12-09T19:05:00+07:00",
+  "specVersion": "7.1.0",
+  "scopeVersion": 28,
+  "generatedAt": "2026-12-09T22:14:18+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/supabase-pg-cron-sync+pg-cron-schedule-ui",
+  "workItem": "feature/sidebar-toggle",
   "implementationStatus": "implemented",
-  "specRefs": ["R-10", "R-44", "R-16", "R-45"],
-  "changeRequests": ["CR-027", "CR-028"],
+  "specRefs": ["R-46"],
+  "changeRequests": ["CR-026"],
   "supersedes": {
-    "scopeVersion": 25,
-    "specVersion": "6.2.0",
-    "workItem": "feature/library-page-size",
-    "note": "CR-029 vẫn pending; bản scope 25 đã archive ở spec/test-scope/archive/test-scope-6.2.0-25.json, phát hành lại khi CR-029 build xong."
+    "scopeVersion": 27,
+    "specVersion": "7.0.1",
+    "workItem": "feature/supabase-pg-cron-sync+pg-cron-schedule-ui",
+    "note": "Scope 27 (CR-027/CR-028, spec 7.0.1) đã archive ở spec/test-scope/archive/test-scope-7.0.1-27.json; CR-026 phát hành spec trước khi implement (R-46 pending) — cập nhật implementationStatus ở close-out."
   },
   "changed": {
     "files": [
-      "apps/api/src/modules/sync/routes.ts",
-      "apps/api/src/modules/sync/service.ts",
-      "apps/api/src/modules/sync/cron-auth.ts",
-      "apps/api/src/modules/sync/schedule.ts",
-      "apps/api/src/app.ts",
-      "apps/api/src/env.ts",
-      "packages/core/src/sync/schedule.ts",
-      "packages/contracts/src/sync-schedule.ts",
-      "apps/web/src/components/sync/sync-schedule.tsx",
-      "apps/web/src/components/sync/sync-screen.tsx",
-      "apps/web/src/components/sync/sync-run.tsx",
-      "apps/web/src/components/layout/sync-status.tsx",
-      "packages/db/sql/supabase-cron-sync.sql",
-      "docs/API_SPEC.md",
+      "apps/web/src/components/layout/app-shell.tsx",
+      "apps/web/src/components/layout/topbar.tsx",
+      "apps/web/src/components/layout/app-shell-sidebar-toggle.test.tsx",
+      ".context/design-spec.md",
       "docs/DESIGN.md",
-      "docs/PERMISSION.md",
-      "README.md",
       "SPECIFICATIONS.md"
     ],
-    "modules": ["sync", "scheduler", "sync-ui", "header-status"]
+    "modules": ["navigation", "app-shell"]
   },
   "impact": {
     "direct": [
-      "POST /api/sync/cron: thiếu token 401, sai token 403, thiếu env token 503, đúng token → chạy runSync với trigger_type='cron'.",
-      "Lượt tự động ghi sync_logs như lượt tay; màn Đồng bộ + Header hiển thị đúng lượt gần nhất do cron chạy.",
-      "GET /api/sync/schedule đọc cron.job; POST /api/sync/schedule công khai, không token, đổi lịch 1–3 mốc cùng phút và đọc lại xác nhận.",
-      "Màn Đồng bộ không còn nút 'Đồng bộ ngay'; Header không còn 'Cập nhật ngay'; không còn client gọi POST /api/sync."
+      "Desktop ≥ 1024px: nút ở thanh trên cùng đóng/mở sidebar; bấm đóng sidebar ẩn hẳn, main chiếm toàn bộ chiều ngang; bấm lại hiện về như cũ.",
+      "Nút có nhãn tiếng Việt có dấu, aria-expanded và aria-controls trỏ đúng vùng điều hướng (aside desktop).",
+      "Sidebar đang đóng không nhận focus bàn phím (Tab không vào được) và không bị trình đọc màn hình đọc.",
+      "Mỗi lần tải trang sidebar luôn mở; đổi route khi đang đóng giữ nguyên trạng thái đóng; trạng thái không lưu ở browser/URL."
     ],
     "dependents": [
-      "Header/News vẫn nhận refreshResources khi lượt cron kết thúc (poll 5s khi running).",
-      "POST /api/sync gọi tay vẫn 200 không token và vẫn dùng trigger_type='manual'.",
-      "Tin tức chạy chung lượt cron khi đã cấu hình (R-43)."
+      "Vùng nội dung mọi màn trong (app) rộng ra khi đóng; không còn khoảng trống/khoảng trượt của nav.",
+      "Dưới 1024px chỉ có nút menu cũ, drawer hoạt động như trước; không xuất hiện hai nút trùng chức năng.",
+      "Rule in: aside vẫn là con trực tiếp của [data-app-shell] để CSS in tiếp tục ẩn sidebar."
     ],
     "regression": [
-      "Guard 409 SYNC_RUNNING và guard 30% dòng lỗi (R-14) cho mọi đường sync.",
-      "Đọc/ghi Sheet A–U, UPSERT bảo toàn dữ liệu nội bộ (R-11/R-12/R-13).",
-      "GET /api/sync/status và hiển thị trạng thái/lỗi/lần gần nhất trên web."
+      "Drawer mobile: mở, đóng bằng Esc/scrim, trả focus về nút menu.",
+      "Skip link và thứ tự tab trong topbar/nội dung.",
+      "Sticky topbar và toolbar Library; bảng rộng (Tin tức) khi sidebar đóng/mở.",
+      "In Portfolio và các màn khác: không lộ sidebar, nội dung không bị cắt."
     ]
   },
   "acceptance": [
-    "SQL script versioned bật pg_cron + pg_net, tạo 2 job (sync + cleanup) chỉ khi chưa có, không ghi đè lịch đã sửa; chạy được trên staging role postgres.",
-    "Cron gọi đúng 3 mốc 08:15/14:15/20:15 VN (15 1,7,13 * * * UTC), chạy cả Solutions và Tin tức như lượt tay.",
-    "POST /api/sync/cron: sai/thiếu token 401/403 và không chạy sync; đúng token chạy runSync, ghi trigger_type='cron'; đang chạy trả 409.",
-    "Token không nằm trong cron.job.command; cron command chỉ gọi public.cron_sync() (security definer, search_path rỗng, revoke public/anon/authenticated).",
-    "Task cleanup xoá cron.job_run_details > 7 ngày; net._http_response giữ ~6 giờ và không retry (đã ghi README).",
-    "Màn Đồng bộ hiển thị lịch đọc từ cron.job; lưu 1–3 mốc cùng phút thành công thì cron.job đổi lịch thật; sai định dạng/khác phút/trùng mốc → 400 và không ghi DB.",
-    "POST /api/sync/schedule công khai, không cần token (gọi được không kèm header token, không có test xác thực token cho route này); thiếu quyền hoặc thiếu DATABASE_URL_SESSION → 503 SYNC_SCHEDULE_FORBIDDEN_DB, không tự dùng DATABASE_URL production; chưa có job → 409 SYNC_SCHEDULE_MISSING; sai định dạng/khác phút/trùng mốc → 400. Chỉ POST /api/sync/cron vẫn yêu cầu token (401/403).",
-    "Pinger ngoài miễn phí (cron-job.org/UptimeRobot) gọi GET /health của API 1 lần/ngày để Supabase free không bị pause sau ~7 ngày ít hoạt động; đây là bước vận hành, không phải cron trong DB, không tốn phí; nếu chưa cấu hình thì ghi residual risk trong README.",
-    "Web không còn nút đồng bộ thủ công; giữ hiển thị trạng thái/lần gần nhất/số mới/lỗi; POST /api/sync vẫn dùng được bằng curl.",
-    "README/API_SPEC/DESIGN/PERMISSION cập nhật; test/lint/typecheck/build PASS."
+    "Trên desktop có nút đóng/mở sidebar ở thanh trên cùng; nhãn truy cập tiếng Việt có dấu, trạng thái `aria-expanded`, `aria-controls` đúng.",
+    "Bấm đóng: sidebar ẩn hẳn, vùng nội dung chiếm toàn bộ chiều ngang; bấm lại: sidebar hiện về như cũ.",
+    "Phần tử sidebar bị ẩn không còn nhận focus bàn phím (không tab vào được khi đóng).",
+    "Mỗi lần tải trang sidebar ở trạng thái mở; trạng thái không được lưu.",
+    "Đổi route khi sidebar đang đóng thì giữ nguyên trạng thái đóng.",
+    "Mobile/tablet (< 1024px): hành vi drawer hiện có không đổi; nút menu cũ vẫn hoạt động, không xuất hiện hai nút trùng chức năng.",
+    "Không còn nhảy bố cục khó chịu khi đóng/mở (có chuyển động nhẹ, tôn trọng `prefers-reduced-motion`).",
+    "Có test (đóng/mở, aria, focus) và verify PASS theo `.context/project-config.md`; kiểm trình duyệt ở 1024/1280/1440px.",
+    "In (Ctrl+P) không đổi: sidebar vẫn ẩn như hiện tại (`globals.css` `@media print` → `[data-app-shell] > aside { display: none }`), chỉ in vùng nội dung; trạng thái đóng/mở không làm đổi bản in."
   ],
   "outOfScope": [
-    "Dịch vụ lập lịch trả phí (Render Cron Job, Vercel Pro, GitHub Actions) — chỉ dùng khi user quyết định lại.",
-    "Đổi schema DB/migration; đổi hành vi đọc Sheet A–U hoặc ghi đè status_updated_at/status_updated_by.",
-    "Cron ở DB local/dev; tự tạo job khi chưa có.",
-    "Cơ chế chống chạy trùng, guard 30% dòng lỗi, nguồn Sheet, Tin tức.",
-    "Thêm/xoá mốc tuỳ ý ngoài 1–3 mốc cùng phút."
+    "Lưu trạng thái đóng/mở (localStorage, cookie, URL) hoặc nhớ giữa các lần tải trang.",
+    "Phím tắt đóng/mở (ví dụ Ctrl+B).",
+    "Thu gọn thành thanh icon thay vì ẩn hoàn toàn.",
+    "Đổi nội dung/mục của sidebar (thuộc CR-017/CR-019 và các change khác).",
+    "Đổi API, DB/migration hoặc contract."
   ],
-  "risk": "high"
+  "risk": "medium"
 }

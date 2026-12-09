@@ -7,6 +7,7 @@
 - **Trạng thái:** CONFIRMED. Checkpoint `⏸ confirm design tokens` `ok`; source + token + screen/responsive/component specs đã reconcile. `PENDING-UI-01` formal close trong `SPECIFICATIONS.md` chỉ qua `/change` / `change-request`, không tự sửa trong `/design`.
 - **Phạm vi:** chỉ design. Không sửa `docs/API_SPEC.md`, `docs/ERD.md`, `docs/BRD.md`.
 - **CR-004 (2026-12-08):** không còn đăng nhập. Màn `/login`, `/account` và nút tài khoản đã bỏ; mọi screen mở thẳng.
+- **CR-026 (2026-12-09):** desktop ≥1024px có nút ẩn/hiện hoàn toàn sidebar (mặc định mở, không nhớ trạng thái). Mobile `<lg` giữ nguyên drawer. Chi tiết ở §1 và §5.
 
 > **Design Read (một dòng):** một workspace dữ liệu nội bộ cho một người dùng Việt Nam ngồi bàn giấy, cần quét nhanh hàng chục giải pháp AI, đánh giá khả thi, so sánh và xuất Portfolio; ngôn ngữ xanh rừng + giấy ấm, dày thông tin, chuyển động tối thiểu.
 
@@ -34,7 +35,7 @@
 ```
 ┌──────────────┬─────────────────────────────────────────────┐
 │ sidebar      │ topbar (sticky, blur)                       │
-│ 232/244px    │  crumb · sync summary · menu                │
+│ 232/244px    │  crumb · sync summary · menu/toggle         │
 │              ├─────────────────────────────────────────────┤
 │  brand       │ main (max 1728px, gutter 16→50px)           │
 │  nav group 1 │  page head                                  │
@@ -44,7 +45,9 @@
 ```
 
 - Desktop `lg` (≥1024px): sidebar pin dạng grid `232px 1fr`; `2xl` (≥1440px) nâng 244px. Sidebar `position: sticky; top: 0; height: 100dvh; overflow-y: auto`.
-- Mobile `<lg`: sidebar off-canvas drawer, mở bằng nút menu trong topbar; kèm scrim `rgba(19,39,29,.42)` click để đóng; đóng bằng `Esc`; focus trap; `aria-expanded` + `aria-controls="sidebar"` trên nút mở.
+- Desktop đóng/mở sidebar (CR-026): nút toggle ở đầu topbar ẩn/hiện **hoàn toàn** cột sidebar (không thu thành thanh icon). Ẩn: cột về 0, `<main>` chiếm toàn bộ chiều ngang (không còn khoảng trống 232/244px). Mỗi lần tải trang sidebar **luôn mở** - trạng thái không được lưu (không storage/cookie/URL); đổi route giữ nguyên trạng thái đang mở/đóng. Sidebar ẩn vẫn nằm trong DOM (giữ `aria-controls` hợp lệ) nhưng không nhận focus bàn phím: Tab từ nút toggle nhảy thẳng vào nội dung; focus đang nằm trong sidebar lúc đóng được trả về nút toggle.
+- Mobile `<lg`: sidebar off-canvas drawer, mở bằng nút menu trong topbar; kèm scrim `rgba(19,39,29,.42)` click để đóng; đóng bằng `Esc`; focus trap; `aria-expanded` + `aria-controls="sidebar"` trên nút mở. Drawer mobile độc lập với trạng thái desktop: mỗi breakpoint chỉ hiện một nút (`<lg` nút menu, `≥lg` nút toggle), không có breakpoint nào hai nút cùng chức năng.
+- Chuyển động đóng/mở cột sidebar ≤200ms; `prefers-reduced-motion` → đổi tức thì, không trễ; nội dung sidebar không xuống dòng/nhảy bố cục khi cột co lại. In (`@media print`) giữ nguyên quy ước in hiện có, trạng thái đóng/mở không làm đổi bản in.
 - Topbar: cao 68px, `background: rgba(252,253,249,.92)`, `backdrop-filter: blur(14px)`, border-bottom `--line`, z `--z-topbar`.
 - Main: `padding: 24px var(--gutter) 56px`; `padding-top` tăng ở `md`.
 - Skip link "Bỏ qua điều hướng" hiện khi focus, nhảy tới `#main`.
@@ -60,7 +63,7 @@
 | Nav count | pill nhỏ bên phải cho Shortlist / So sánh / Portfolio khi > 0; `aria-label` đầy đủ ở link |
 | Sidefoot | Đã bỏ (CR-006): sidebar kết thúc sau nav, không có khối chân |
 | Topbar crumb | "Không gian làm việc" (muted) › tên screen hiện tại (600) |
-| Topbar actions | sync summary (dot trạng thái + text + "mới" + giờ) |
+| Topbar actions | sync summary (dot trạng thái + text + "mới" + giờ); nút ẩn/hiện sidebar chỉ hiện `≥lg` (CR-026): icon `PanelLeftClose` khi mở / `PanelLeftOpen` khi đóng, `aria-label="Thanh điều hướng"`, `aria-expanded` theo trạng thái, `aria-controls` trỏ sidebar desktop, `title` "Ẩn thanh điều hướng" / "Hiện thanh điều hướng"; đặt cùng vị trí thị giác với nút menu mobile |
 
 ### States
 
@@ -72,7 +75,7 @@
 
 - Click nav = điều hướng client-side, giữ scroll restoration.
 - Mobile: mở drawer thì khoá scroll body; điều hướng xong tự đóng.
-- Không collapse sidebar ở desktop (một người dùng, không cần).
+- Desktop (CR-026): bấm nút toggle ở topbar ẩn/hiện hoàn toàn sidebar; đóng thì sidebar không nhận focus, nội dung rộng hết cỡ; mở lại như cũ. Đổi route khi đang đóng vẫn đóng. Không lưu trạng thái: lần tải trang sau sidebar mở lại.
 
 ---
 
@@ -566,7 +569,7 @@
 
 | Screen | 375px | 768px | 1280px |
 |---|---|---|---|
-| Shell | Drawer + topbar 2 hàng | Drawer | Sidebar pin 232/244px |
+| Shell | Drawer + topbar 2 hàng | Drawer | Sidebar pin 232/244px + nút ẩn/hiện ở topbar (CR-026) |
 | Library | 1 cột card, hero gọn, stat 2×2, filter panel 1 cột | 2 cột card, stat 4, filter 2 cột | 3 cột card, filter 3 cột |
 | Detail | 1 cột, rail cuối trang | 1 cột rộng | 2 cột 1.68/1, rail sticky |
 | Compare | Matrix cuộn ngang, label sticky 120px | 2 cột + label | 3 cột + label |

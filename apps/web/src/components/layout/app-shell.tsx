@@ -47,10 +47,26 @@ interface AppShellProps {
   counts?: NavCounts;
 }
 
+/** Giá trị `--shell-nav` khi sidebar đóng: inline style thắng mọi class media query (232px/244px). */
+const NAV_CLOSED_STYLE = { '--shell-nav': '0px' } as React.CSSProperties;
+
 export function AppShell({ children, counts = {} }: AppShellProps) {
   const pathname = usePathname();
   const [open, setOpen] = useDrawer(pathname);
+  // Trạng thái sidebar desktop: không lưu storage/cookie/URL, không reset theo route — mỗi lần tải là mở.
+  const [navOpen, setNavOpen] = React.useState(true);
   const menuRef = React.useRef<HTMLButtonElement>(null);
+  const navToggleRef = React.useRef<HTMLButtonElement>(null);
+  const asideRef = React.useRef<HTMLElement>(null);
+
+  const toggleNav = () => {
+    // `inert` lấy focus khỏi aside ngay khi đóng: dồn về nút toggle trước, tránh rơi về body.
+    if (navOpen && asideRef.current?.contains(document.activeElement)) {
+      navToggleRef.current?.focus();
+    }
+    setNavOpen((value) => !value);
+  };
+
   const sidebar = (
     <React.Suspense fallback={<SidebarContent pathname={pathname} counts={counts} />}>
       <QuerySidebar pathname={pathname} counts={counts} />
@@ -58,9 +74,23 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
   );
 
   return (
-    <div data-app-shell className="min-h-dvh lg:grid lg:grid-cols-[232px_minmax(0,1fr)] min-[1440px]:grid-cols-[244px_minmax(0,1fr)]">
+    <div
+      data-app-shell
+      data-sidebar={navOpen ? 'open' : 'closed'}
+      style={navOpen ? undefined : NAV_CLOSED_STYLE}
+      className="min-h-dvh [--shell-nav:232px] min-[1440px]:[--shell-nav:244px] lg:grid lg:grid-cols-[var(--shell-nav)_minmax(0,1fr)] transition-[grid-template-columns] duration-200 ease-out motion-reduce:transition-none"
+    >
       <SkipLink />
-      <aside className="sticky top-0 hidden h-dvh overflow-y-auto border-r border-line bg-surface lg:block">{sidebar}</aside>
+      <aside
+        id="sidebar-desktop"
+        ref={asideRef}
+        inert={!navOpen}
+        // `border-r-0` khi đóng: viền 1px của `border-r` vẫn vẽ dù track lưới = 0 → đóng phải là 0px thật.
+        className={`sticky top-0 hidden h-dvh overflow-hidden ${navOpen ? 'border-r' : 'border-r-0'} border-line bg-surface lg:block transition-[visibility] duration-200 ease-out motion-reduce:transition-none${navOpen ? '' : ' invisible'}`}
+      >
+        {/* Wrapper cuộn có chiều rộng cố định: cột lưới co về 0 thì nav không xuống dòng. */}
+        <div className="h-dvh w-[232px] min-[1440px]:w-[244px] overflow-y-auto">{sidebar}</div>
+      </aside>
       <MobileDrawer open={open} onClose={() => setOpen(false)} returnFocusRef={menuRef}>
         {/* Link chỉ đổi query (Shortlist) không đổi pathname, nên đóng drawer ngay khi bấm link. */}
         <div className="contents" onClick={(event) => (event.target as HTMLElement).closest('a') && setOpen(false)}>
@@ -70,7 +100,15 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
       <div className="min-w-0">
         <div className="contents print:hidden">
           <OfflineBanner />
-          <Topbar title={screenTitle(pathname)} menuOpen={open} onMenu={() => setOpen(true)} menuRef={menuRef}>
+          <Topbar
+            title={screenTitle(pathname)}
+            menuOpen={open}
+            onMenu={() => setOpen(true)}
+            menuRef={menuRef}
+            navOpen={navOpen}
+            onToggleNav={toggleNav}
+            navToggleRef={navToggleRef}
+          >
             <SyncStatus pathname={pathname} />
           </Topbar>
         </div>

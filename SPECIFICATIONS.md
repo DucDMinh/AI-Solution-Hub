@@ -1,5 +1,5 @@
 ---
-spec_version: 7.0.1
+spec_version: 7.1.0
 updated_at: 2026-12-09
 ---
 
@@ -153,6 +153,17 @@ Màn Đồng bộ có khối "Lịch tự động" đọc lịch **từ DB** (`c
 - **Giới hạn:** không thêm/xoá mốc tuỳ ý ngoài 1–3 mốc cùng phút, không đổi nguồn Sheet, không đổi cơ chế chống chạy trùng. `POST /api/sync` vẫn tồn tại làm đường dự phòng bằng curl/script (README ghi cách dùng).
 
 **Nguồn:** `spec/changes/2026-12-09-pg-cron-schedule-ui.md` (CR-028); nối tiếp R-44 và R-10.
+
+### R-46 — Đóng/mở thanh điều hướng trên desktop (CR-026)
+Từ 1024px trở lên, thanh trên cùng có một nút để **ẩn hoàn toàn** hoặc hiện lại thanh điều hướng bên trái. Khi ẩn, thanh điều hướng biến mất, vùng nội dung chiếm toàn bộ chiều ngang và thanh điều hướng không còn nhận focus bàn phím hay được trình đọc màn hình đọc.
+
+- **Nút và trạng thái:** nút có nhãn truy cập tiếng Việt có dấu và báo trạng thái mở/đóng cho công nghệ hỗ trợ (`aria-expanded`, `aria-controls` trỏ đúng vùng điều hướng đang dùng).
+- **Không nhớ trạng thái:** mỗi lần tải trang thanh điều hướng luôn mở; trạng thái không lưu ở trình duyệt hay URL. Đổi màn trong app (không tải lại trang) giữ nguyên trạng thái đang chọn.
+- **Dưới 1024px:** giữ nguyên hành vi ngăn kéo (drawer) hiện có; ở mỗi độ rộng màn hình chỉ có một nút điều hướng hiển thị, không có hai nút trùng chức năng.
+- **Chuyển động:** ngắn (≤ 200 ms) và tắt khi người dùng bật giảm chuyển động (`prefers-reduced-motion`); đóng/mở không gây nhảy bố cục.
+- **In (Ctrl+P) không đổi:** sidebar vẫn **ẩn** như hiện tại (`globals.css` `@media print` → `[data-app-shell] > aside { display: none }`), chỉ in vùng nội dung; trạng thái đóng/mở không làm đổi bản in.
+
+**Nguồn:** `spec/changes/2026-12-09-sidebar-toggle.md` (CR-026).
 
 ## 4. Mô hình dữ liệu nghiệp vụ
 
@@ -336,6 +347,7 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 19. **CR-019 (2026-12-09, user duyệt):** bỏ popup Lịch sử đồng bộ trên Header và bảng log ở màn Đồng bộ; bỏ mục placeholder Sao lưu & khôi phục khỏi nav. Giữ `sync_logs` nội bộ cho khóa/ trạng thái/ lỗi, không migration. Không đụng `status_history` (R-13 vẫn hoãn). Chi tiết: `spec/updates/2026-12-09-remove-history.md`.
 20. **CR-027 (2026-12-09, user duyệt):** tự động đồng bộ bằng **Supabase `pg_cron` + `pg_net`** (miễn phí), 1 job `15 1,7,13 * * *` UTC (08:15/14:15/20:15 VN) gọi `POST /api/sync/cron` với token Vault; token **không** nằm trong `cron.job.command` (dùng function `security definer`); `pg_net` async + timeout 120s cho cold start; thêm job cleanup `cron.job_run_details` > 7 ngày; chung `runSync`/guard/`sync_logs` (`trigger_type='cron'`). Không dùng Render Cron Job; thay CR-010/CR-011 đã huỷ vì chi phí. **Vận hành:** thêm **pinger ngoài miễn phí** (cron-job.org/UptimeRobot) gọi `GET /health` **1 lần/ngày** để giữ Supabase không bị pause sau 7 ngày — không phải cron trong DB, không tốn phí. **Rủi ro đã ghi:** không có pinger → project pause, cron không chạy và không chạy bù; pg_cron không retry. Chi tiết: `spec/updates/2026-12-09-supabase-pg-cron-sync.md`.
 21. **CR-028 (2026-12-09, user duyệt; phụ thuộc CR-027):** màn Đồng bộ đọc/sửa lịch từ `cron.job` qua `GET`/`POST /api/sync/schedule`; **cả hai route công khai, không token** (mô hình mở CR-004/CR-011 — rủi ro đã chấp nhận: ai biết URL cũng đổi được giờ sync; sync một chiều + guard nên không mất dữ liệu); lệnh `cron.*` dùng kết nối session/direct qua env riêng `DATABASE_URL_SESSION` (pooler 6543 không được tài liệu hoá; thiếu → 503, không tự dùng `DATABASE_URL` production); `cron.alter_job` khi job đang chạy chỉ đổi metadata, áp dụng lần kế tiếp. Bỏ toàn bộ nút đồng bộ thủ công trên web; `POST /api/sync` giữ làm dự phòng curl. Chi tiết: `spec/updates/2026-12-09-pg-cron-schedule-ui.md`.
+22. **CR-026 (2026-12-09, user duyệt):** thêm nút đóng/mở thanh điều hướng trên desktop từ 1024px (R-46): ẩn hoàn toàn, nội dung chiếm toàn bộ chiều ngang; **không lưu trạng thái** (mỗi lần tải trang luôn mở, đổi route giữ nguyên trạng thái đang chọn); dưới 1024px giữ drawer hiện có; chuyển động ≤ 200 ms, tôn trọng `prefers-reduced-motion`. Không đổi DB/API/contract. **Chưa implement tại thời điểm phát hành (scope 28).** Chi tiết: `spec/updates/2026-12-09-sidebar-toggle.md`.
 
 ### Còn mở — gate
 
