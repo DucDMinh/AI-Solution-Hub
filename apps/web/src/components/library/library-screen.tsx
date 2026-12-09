@@ -4,7 +4,6 @@ import * as React from 'react';
 import { Search, Sheet } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import type { SolutionDTO } from '@aih/contracts';
-import { CompareBar } from '@/components/compare/compare-bar';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorCallout } from '@/components/common/error-callout';
 import { PageHead } from '@/components/common/page-head';
@@ -162,7 +161,6 @@ export function LibraryScreen() {
         onToggleTag={(slug) => setQuery((current) => toggleLibraryTag(current, slug))}
         onPageChange={setPage}
       />
-      <CompareBar />
     </>
   );
 }

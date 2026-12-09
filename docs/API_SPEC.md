@@ -87,7 +87,7 @@ Response:
 - `409`: sync đang chạy, optimistic version conflict hoặc business conflict.
 - `5xx`: lỗi hệ thống đã sanitize.
 
-Common error codes: `VALIDATION_ERROR`, `NOT_FOUND`, `SYNC_RUNNING`, `SYNC_NOT_CONFIGURED`, `STATUS_VERSION_CONFLICT`, `ARCHIVED_STATUS_LOCKED`, `PORTFOLIO_INELIGIBLE`, `COMPARE_SIZE_INVALID`, `TAG_GROUP_MISMATCH`, `JOB_FAILED`, `INTERNAL_ERROR`.
+Common error codes: `VALIDATION_ERROR`, `NOT_FOUND`, `SYNC_RUNNING`, `SYNC_NOT_CONFIGURED`, `STATUS_VERSION_CONFLICT`, `ARCHIVED_STATUS_LOCKED`, `PORTFOLIO_INELIGIBLE`, `TAG_GROUP_MISMATCH`, `JOB_FAILED`, `INTERNAL_ERROR`.
 
 Đã implement (layer-0/task-04): `SOLUTION_NOT_FOUND` (404 detail), `ORIGIN_DENIED` (403 CSRF guard), `READY_CHECK_FAILED` (503 `/ready`). Production runtime của API là `tsx` chạy source (`pnpm --filter @aih/api start`, `tsx` là runtime dependency); `@fastify/autoload` nạp `routes.ts|routes.js` và fail-fast khi 0 module.
 
@@ -124,7 +124,7 @@ Query parameters:
 - Lọc ngày cập nhật (CR-016): `updatedFrom`/`updatedTo` nhận `YYYY-MM-DD` là ngày lịch thật (`2026-02-31`, `2026-13-01`, `abc` → `400 VALIDATION_ERROR`), chuỗi rỗng = không truyền. Khoảng lọc trên `sheet_updated_at` theo ngày lịch giờ Việt Nam (UTC+7), bao gồm hai đầu (từ 00:00 `updatedFrom` đến 23:59:59.999 `updatedTo`); một đầu vẫn lọc được; bản ghi `sheet_updated_at` NULL bị loại khi bật lọc; `updatedFrom` sau `updatedTo` trả `200` với danh sách rỗng. AND với search và các nhóm filter khác (`apps/api/src/modules/solutions/list-query.ts`).
 - Trường `domain` trong response (list/detail) là mã slug; tên hiển thị lấy từ `GET /api/tags` nhóm `domain` (`SPECIFICATIONS.md` §13 mục 10).
 - **As-built (2026-12-08):** slug hoá domain (slug/display_label/alias → slug) diễn ra **lúc ingest** ở `packages/core/src/sheet/parse.ts`; filter list chỉ so **slug** trên cột `domain` (`apps/api/src/modules/solutions/list-query.ts`). `shortlisted=true` lọc theo `is_shortlisted`.
-- Danh sách luôn loại `is_archived=true`; không có `includeArchived` và không có chế độ quản trị riêng. Archived chỉ truy cập qua `GET /api/solutions/:id` từ deep-link/Compare.
+- Danh sách luôn loại `is_archived=true`; không có `includeArchived` và không có chế độ quản trị riêng. Archived chỉ truy cập qua `GET /api/solutions/:id` từ deep-link.
 - Search full-text: `title`, `location`, `hardware`, `software`, `impact`, `internal_note`; tag predicate match `slug`/`display_label`.
 - Sort tie-break bắt buộc theo Design §9 để previous/next ổn định.
 - Status `new` luôn đứng trước `archive`; `sort` áp dụng trong từng nhóm. `previousId`/`nextId` dùng cùng thứ tự.
@@ -133,7 +133,7 @@ Query parameters:
 
 Không xác thực. Trả toàn bộ solution detail, sources/images/videos/tags và navigation context.
 
-- Archived vẫn trả detail để deep-link/read/evaluation/Compare.
+- Archived vẫn trả detail để deep-link/read/evaluation.
 - Optional query context giữ filter/search/sort cho `previousId`/`nextId`.
 - `404` nếu `id` không tồn tại.
 
@@ -253,29 +253,9 @@ Không xác thực. Body:
 - Tất cả tags phải cùng `group_key`; khác nhóm trả `TAG_GROUP_MISMATCH`.
 - Cập nhật solution tag arrays, lưu source slugs vào `target.aliases` và giữ ánh xạ cho sync sau.
 
-## 8. Compare Endpoints
+## 8. Compare Endpoints [ĐÃ BỎ — CR-017]
 
-### POST `/api/compare`
-
-Không xác thực. Body:
-
-```json
-{
-  "solution_ids": ["solution-a", "solution-b", "solution-c"]
-}
-```
-
-- Bắt buộc 2–3 IDs duy nhất; ngoài khoảng trả `COMPARE_SIZE_INVALID`.
-- Archived được Compare.
-- Trả các cột: title, domain, hardware, software, location, impact, scaleTier, feasibility.
-- Không lưu Compare history.
-
-### POST `/api/compare/export`
-
-Không xác thực. Body gồm `solution_ids` 2–3 và `format=pdf|excel`.
-
-- `202`: tạo `export_jobs` job.
-- Archived được export Compare; job failure không tạo success result giả.
+Đã bỏ hoàn toàn theo CR-017 (2026-12-09): không còn `POST /api/compare` và `POST /api/compare/export`. Chi tiết: `spec/updates/2026-12-09-remove-compare.md`.
 
 ## 9. Portfolio Endpoints
 

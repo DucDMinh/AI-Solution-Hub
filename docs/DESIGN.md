@@ -12,7 +12,7 @@
 
 ## 1. Product Scope
 
-AI Solutions Hub là hệ thống nội bộ theo mục đích sử dụng nhưng truy cập mở (không đăng nhập, CR-004; rủi ro: `docs/PERMISSION.md`), quản lý giải pháp AI từ Google Sheets, đánh giá khả thi, Compare và xuất Portfolio. Không có register, multi-user, RBAC, cổng khách/đối tác, Portfolio V2/V3 hoặc KPI/SLA tự đặt.
+AI Solutions Hub là hệ thống nội bộ theo mục đích sử dụng nhưng truy cập mở (không đăng nhập, CR-004; rủi ro: `docs/PERMISSION.md`), quản lý giải pháp AI từ Google Sheets, đánh giá khả thi và xuất Portfolio. Không có register, multi-user, RBAC, cổng khách/đối tác, Portfolio V2/V3 hoặc KPI/SLA tự đặt.
 
 Canonical requirements: `SPECIFICATIONS.md` v1.0.1 R-01..R-42 và `docs/BRD.md` v1.1.
 
@@ -55,7 +55,7 @@ Vercel proxy `/api/*` giữ web và API same-origin; không có cookie hay phiê
 | Search | Full-text 6 trường BRD OR tag slug/display_label predicate |
 | Filter | AND giữa các nhóm, AND giữa các giá trị Thẻ, OR giữa các giá trị trong từng nhóm còn lại. Không có `tagMode`. |
 | Sort | `sheet_updated_at` → `added_date` → `id`; feasibility rank khi chọn Khả thi trước |
-| Archived | Xem/evaluate/shortlist/tag/Compare được; khóa status, cấm Portfolio mới |
+| Archived | Xem/evaluate/shortlist/tag được; khóa status, cấm Portfolio mới |
 | Cron | Advisory lock; catch-up một slot gần nhất trong 24h |
 | Notification | Telegram + Email delivery riêng; retry chỉ channel lỗi |
 | Export | Background jobs; file mới bất biến; delete export không xóa solution |
@@ -95,9 +95,8 @@ Email provider/recipients/secrets là quyết định mở duy nhất, phải ch
    Ở trang Chi tiết, đánh giá đang sửa chưa lưu được giữ nguyên khi làm mới; form chưa sửa nhận giá trị mới. URL trang giữ `shortlisted=1`, request API gửi `shortlisted=true`.
 3. **Evaluation:** API validate → single transaction; not_feasible bắt buộc lý do.
 4. **Status:** solution + history + Outbox cùng transaction → Worker ghi E/V/W và retry.
-5. **Compare:** 2–3 solutions, archived được; PDF/Excel qua background job.
-6. **Portfolio:** chỉ feasible + active → Worker tạo file mới → Storage + metadata; export bất biến.
-7. **Notification:** Cron 08:15 tạo per-channel deliveries; `notified_at` chỉ set khi cả hai channel sent.
+5. **Portfolio:** chỉ feasible + active → Worker tạo file mới → Storage + metadata; export bất biến.
+6. **Notification:** Cron 08:15 tạo per-channel deliveries; `notified_at` chỉ set khi cả hai channel sent.
 
 Ở chế độ List của Library, thẻ đặt thumbnail hoặc placeholder 16:9 cạnh tiêu đề và mô tả. Chỉ số, địa điểm và thao tác nằm bên dưới và dùng toàn chiều ngang. Grid hiển thị ảnh toàn chiều ngang ở đầu thẻ.
 

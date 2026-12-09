@@ -130,7 +130,7 @@ describe('DetailScreen', () => {
     expect(within(tagList).getByText('pos')).toBeTruthy();
   });
 
-  it('nút shortlist duy nhất nằm trong header, nút so sánh nằm ngoài header', async () => {
+  it('nút shortlist duy nhất nằm trong header, không còn nút hay rail So sánh', async () => {
     const solution = mockSolutions[0];
     renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
 
@@ -138,7 +138,8 @@ describe('DetailScreen', () => {
     const header = (await screen.findByRole('heading', { name: solution.title })).closest('header')!;
     expect(within(header).getByRole('button', { name: `Shortlist: ${solution.title}` })).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /^Shortlist:/ })).toHaveLength(1);
-    expect(header.contains(screen.getByRole('button', { name: `So sánh: ${solution.title}` }))).toBe(false);
+    expect(screen.queryByRole('button', { name: `So sánh: ${solution.title}` })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Hành động' })).toBeNull();
   });
 
   it('video YouTube được nhúng bằng iframe', async () => {

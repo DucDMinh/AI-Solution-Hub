@@ -42,7 +42,7 @@ describe('AppShell', () => {
   it('nav không còn mục Sao lưu & khôi phục (CR-019)', () => {
     render(<AppShell>x</AppShell>);
     expect(screen.queryByText('Sao lưu & khôi phục')).toBeNull();
-    expect(screen.queryAllByText('So sánh').length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('So sánh')).toHaveLength(0);
     expect(screen.getByRole('link', { name: 'Nhật ký đồng bộ' }).getAttribute('href')).toBe('/sync');
   });
 
@@ -79,6 +79,14 @@ describe('AppShell', () => {
     const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
     expect(hrefs).not.toContain('/account');
     expect(hrefs).not.toContain('/login');
+  });
+
+  // CR-017 — bỏ hoàn toàn So sánh.
+  it('không còn mục So sánh hay link /compare trong nav', () => {
+    render(<AppShell>x</AppShell>);
+    const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+    expect(hrefs).not.toContain('/compare');
+    expect(screen.queryByRole('link', { name: 'So sánh' })).toBeNull();
   });
 
   it('count > 0 mới hiện pill', () => {

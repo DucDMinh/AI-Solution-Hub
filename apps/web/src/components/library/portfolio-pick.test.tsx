@@ -172,16 +172,13 @@ describe('chọn vào Portfolio trên thẻ', () => {
     expect(pressed(portfolioButton(eligible))).toBe('false');
   });
 
-  it('Shortlist và So sánh không đổi, không đụng lựa chọn Portfolio', async () => {
+  it('Shortlist bật được, không đụng lựa chọn Portfolio', async () => {
     renderCards([eligible]);
-    const compare = screen.getByRole('button', { name: `So sánh: ${eligible.title}` });
     const shortlist = await screen.findByRole('button', { name: `Shortlist: ${eligible.title}` });
     await vi.waitFor(() => expect((shortlist as HTMLButtonElement).disabled).toBe(false));
 
-    fireEvent.click(compare);
     fireEvent.click(shortlist);
 
-    expect(pressed(compare)).toBe('true');
     expect(pressed(shortlist)).toBe('true');
     expect(pressed(portfolioButton(eligible))).toBe('false');
     expect(picked()).toBe('[]');

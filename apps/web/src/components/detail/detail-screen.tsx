@@ -6,8 +6,6 @@ import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorCallout } from '@/components/common/error-callout';
-import { PickButtons } from '@/components/library/pick-buttons';
-import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, apiEnvelope } from '@/lib/api-client';
 import { imageUrls } from '@/lib/solution-view';
@@ -117,11 +115,6 @@ export function DetailScreen({ id, query }: { id: string; query: string }) {
           </nav>
         </div>
         <aside className="flex min-w-0 flex-col gap-4 lg:self-start">
-          <Card className="flex flex-col gap-3 p-4">
-            <h2 className="font-bold">Hành động</h2>
-            <PickButtons id={solution.id} title={solution.title} only="compare" showLabel />
-            <p className="text-xs text-ink-muted">Lựa chọn so sánh chỉ giữ trong phiên này.</p>
-          </Card>
           <EvaluationPanel key={solution.id} solution={solution} onSaved={onSaved} />
         </aside>
       </div>

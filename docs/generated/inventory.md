@@ -99,10 +99,6 @@
 
 - `apps\web\src\app\(app)\analytics\page.tsx`
 
-### apps/web/src/app/(app)/compare
-
-- `apps\web\src\app\(app)\compare\page.tsx`
-
 ### apps/web/src/app/(app)/portfolio
 
 - `apps\web\src\app\(app)\portfolio\page.tsx`
@@ -128,12 +124,6 @@
 - `apps\web\src\components\common\page-head.tsx`
 - `apps\web\src\components\common\stat-card.tsx`
 - `apps\web\src\components\common\toast-provider.tsx`
-
-### apps/web/src/components/compare
-
-- `apps\web\src\components\compare\compare-bar.tsx`
-- `apps\web\src\components\compare\compare-screen.test.tsx`
-- `apps\web\src\components\compare\compare-screen.tsx`
 
 ### apps/web/src/components/detail
 
