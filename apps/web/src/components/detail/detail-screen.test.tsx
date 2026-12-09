@@ -1,8 +1,9 @@
 import * as React from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { PicksProvider } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
+import { refreshResources } from '@/lib/use-resource';
 import { DetailScreen } from './detail-screen';
 
 // jsdom không triển khai HTMLDialogElement.showModal() / close(); lightbox ảnh dùng <dialog>.
@@ -62,6 +63,29 @@ describe('DetailScreen', () => {
     expect((await screen.findByRole('link', { name: 'Giải pháp sau' })).getAttribute('href')).toBe('/solutions/s2?sort=oldest');
     expect(screen.queryByRole('link', { name: 'Giải pháp trước' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Về Thư viện' }).getAttribute('href')).toBe('/?sort=oldest');
+  });
+
+  // CR-012 mục 7: mở Chi tiết từ Shortlist. API chỉ nhận `shortlisted=true|false`.
+  it('?shortlisted=1: gọi API bằng true, link vẫn giữ dạng 1', async () => {
+    const fetcher = vi.fn(async (path: string) => {
+      if (path.startsWith('/api/solutions/s1')) {
+        return path.includes('shortlisted=1')
+          ? json({ error: { code: 'VALIDATION_ERROR', message: 'x' } }, 400)
+          : json({ data: mockSolutions[0], previousId: 's0', nextId: 's2' });
+      }
+      return json({ data: [] });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    render(
+      <PicksProvider>
+        <DetailScreen id="s1" query="?sort=oldest&shortlisted=1" />
+      </PicksProvider>,
+    );
+
+    expect((await screen.findByRole('link', { name: 'Giải pháp sau' })).getAttribute('href')).toBe('/solutions/s2?sort=oldest&shortlisted=1');
+    expect(screen.getByRole('link', { name: 'Giải pháp trước' }).getAttribute('href')).toBe('/solutions/s0?sort=oldest&shortlisted=1');
+    expect(screen.getByRole('link', { name: 'Về Thư viện' }).getAttribute('href')).toBe('/?sort=oldest&shortlisted=1');
+    expect(fetcher.mock.calls.map(([path]) => path)).toContain('/api/solutions/s1?sort=oldest&shortlisted=true');
   });
 
   it('ảnh lỗi → fallback', async () => {
@@ -138,5 +162,96 @@ describe('DetailScreen', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: `Ảnh phóng to: ${solution.title}` })).toBeTruthy();
     expect(within(dialog).getByRole('img', { name: `Phóng to: ${solution.title}` })).toBeTruthy();
+  });
+});
+
+describe('DetailScreen: làm mới nền sau đồng bộ', () => {
+  const base = { ...mockSolutions[0], feasibility: 'pending' as const, internalNote: 'ghi chú cũ' };
+  const body = (data: typeof mockSolutions[number]) => json({ data, previousId: null, nextId: null });
+
+  /** `server.data` là bản đang nằm ở DB; `holdNextGet` giữ phản hồi của GET kế tiếp để dựng race. */
+  function renderLive() {
+    const server = { data: base as typeof mockSolutions[number], holdNextGet: false, release: () => {} };
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (init?.method === 'PATCH') {
+        const patch = JSON.parse(String(init.body)) as { feasibility: 'feasible'; internal_note: string };
+        server.data = { ...server.data, feasibility: patch.feasibility, internalNote: patch.internal_note };
+        return json({ data: server.data });
+      }
+      if (!path.startsWith('/api/solutions/s1')) return json({ data: [] });
+      const response = body(server.data);
+      if (!server.holdNextGet) return response;
+      server.holdNextGet = false;
+      return new Promise<Response>((resolve) => { server.release = () => resolve(response); });
+    }));
+    render(
+      <PicksProvider>
+        <DetailScreen id="s1" query="" />
+      </PicksProvider>,
+    );
+    return server;
+  }
+
+  const note = () => screen.getByRole<HTMLTextAreaElement>('textbox');
+  const type = (value: string) => fireEvent.change(note(), { target: { value } });
+  const save = async () => {
+    fireEvent.click(screen.getByRole('radio', { name: 'Khả thi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu đánh giá' }));
+    await screen.findByText('Đã lưu đánh giá.');
+  };
+
+  it('hiện dữ liệu nguồn mới, giữ ghi chú đang nhập, không về skeleton', async () => {
+    const server = renderLive();
+    await screen.findByRole('heading', { name: base.title });
+    type('đang gõ dở');
+    const field = note();
+    server.data = { ...base, title: 'Tên mới từ Sheet' };
+
+    act(() => refreshResources());
+    expect(screen.queryByLabelText('Đang tải chi tiết')).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Tên mới từ Sheet' })).toBeTruthy();
+    expect(note()).toBe(field);
+    expect(note().value).toBe('đang gõ dở');
+    expect(screen.getByText('Có thay đổi chưa lưu.')).toBeTruthy();
+  });
+
+  it('form chưa sửa nhận đánh giá mới, không báo chưa lưu', async () => {
+    const server = renderLive();
+    await screen.findByRole('heading', { name: base.title });
+    server.data = { ...base, feasibility: 'feasible', internalNote: 'người khác vừa sửa' };
+
+    act(() => refreshResources());
+    await waitFor(() => expect(note().value).toBe('người khác vừa sửa'));
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Khả thi' }).checked).toBe(true);
+    expect(screen.queryByText('Có thay đổi chưa lưu.')).toBeNull();
+  });
+
+  it('bản vừa lưu không che dữ liệu tải sau đó', async () => {
+    const server = renderLive();
+    await screen.findByRole('heading', { name: base.title });
+    await save();
+    server.data = { ...server.data, title: 'Tên sau đồng bộ' };
+
+    act(() => refreshResources());
+    expect(await screen.findByRole('heading', { name: 'Tên sau đồng bộ' })).toBeTruthy();
+    expect(note().value).toBe('ghi chú cũ');
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Khả thi' }).checked).toBe(true);
+    expect(screen.queryByText('Có thay đổi chưa lưu.')).toBeNull();
+  });
+
+  it('GET gửi trước khi lưu, về sau khi lưu: không lùi đánh giá vừa lưu', async () => {
+    const server = renderLive();
+    await screen.findByRole('heading', { name: base.title });
+    server.data = { ...base, title: 'Tên từ GET cũ' };
+    server.holdNextGet = true;
+    act(() => refreshResources());
+    type('ghi chú vừa lưu');
+    await save();
+
+    await act(async () => server.release());
+    expect(await screen.findByRole('heading', { name: 'Tên từ GET cũ' })).toBeTruthy();
+    expect(note().value).toBe('ghi chú vừa lưu');
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Khả thi' }).checked).toBe(true);
+    expect(screen.queryByText('Có thay đổi chưa lưu.')).toBeNull();
   });
 });

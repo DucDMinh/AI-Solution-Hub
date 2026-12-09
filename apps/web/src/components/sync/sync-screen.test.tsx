@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { SyncStatus } from '@/components/layout/sync-status';
 import { formatVnDateTime, SyncScreen } from './sync-screen';
 
 afterEach(() => {
@@ -46,5 +47,29 @@ describe('SyncScreen', () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, 500)));
     render(<SyncScreen />);
     expect(await screen.findByRole('button', { name: 'Thử lại' })).toBeTruthy();
+  });
+
+  it('Đồng bộ ngay làm mới cả Header, không dựng lại bảng', async () => {
+    let latest = { ...log, status: 'success', finishedAt: log.startedAt, errorMessage: null };
+    vi.stubGlobal('fetch', vi.fn(async (_path: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        latest = { ...latest, id: '2', newAdded: 8, finishedAt: '2026-12-08T02:30:00.000Z' };
+        return json({ data: latest });
+      }
+      return json({ data: { status: 'success', lastSyncAt: latest.finishedAt, newAdded: latest.newAdded, logs: [latest] } });
+    }));
+    render(
+      <>
+        <SyncStatus pathname="/sync" />
+        <SyncScreen />
+      </>,
+    );
+    const table = await screen.findByRole('table');
+    expect(await screen.findByText('2 mới')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Đồng bộ ngay' }));
+    expect(await screen.findByText('8 mới')).toBeTruthy();
+    expect(await screen.findByText('Lần gần nhất: 08/12/2026 09:30')).toBeTruthy();
+    expect(screen.getByRole('table')).toBe(table);
   });
 });

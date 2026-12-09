@@ -2,12 +2,12 @@
 
 import * as React from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { apiRequest } from '@/lib/api-client';
 import { MobileDrawer } from './mobile-drawer';
 import { OfflineBanner } from './offline-banner';
 import { SidebarContent, type NavCounts } from './sidebar';
 import { SkipLink } from './skip-link';
-import { Topbar, type SyncState } from './topbar';
+import { SyncStatus } from './sync-status';
+import { Topbar } from './topbar';
 
 const SCREEN_TITLES: Record<string, string> = {
   '/compare': 'So sánh',
@@ -42,34 +42,13 @@ function useDrawer(pathname: string) {
   return [open, setOpen] as const;
 }
 
-const SYNC_STATES: Record<string, SyncState> = { idle: 'idle', running: 'running', success: 'ok', failed: 'fail' };
-
-/** Trạng thái đồng bộ ở topbar (R-16), đọc lại khi đổi màn; lỗi thì giữ giá trị cũ. */
-function useSyncState(pathname: string): SyncState {
-  const [state, setState] = React.useState<SyncState>('idle');
-  React.useEffect(() => {
-    let active = true;
-    apiRequest<{ status: string }>('/api/sync/status')
-      .then((data) => {
-        if (active) setState(SYNC_STATES[data?.status] ?? 'idle');
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [pathname]);
-  return state;
-}
-
 interface AppShellProps {
   children: React.ReactNode;
   counts?: NavCounts;
-  syncState?: SyncState;
 }
 
-export function AppShell({ children, counts = {}, syncState }: AppShellProps) {
+export function AppShell({ children, counts = {} }: AppShellProps) {
   const pathname = usePathname();
-  const liveSyncState = useSyncState(pathname);
   const [open, setOpen] = useDrawer(pathname);
   const menuRef = React.useRef<HTMLButtonElement>(null);
   const sidebar = (
@@ -91,7 +70,9 @@ export function AppShell({ children, counts = {}, syncState }: AppShellProps) {
       <div className="min-w-0">
         <div className="contents print:hidden">
           <OfflineBanner />
-          <Topbar title={screenTitle(pathname)} menuOpen={open} onMenu={() => setOpen(true)} menuRef={menuRef} syncState={syncState ?? liveSyncState} />
+          <Topbar title={screenTitle(pathname)} menuOpen={open} onMenu={() => setOpen(true)} menuRef={menuRef}>
+            <SyncStatus pathname={pathname} />
+          </Topbar>
         </div>
         <main id="main" tabIndex={-1} className="mx-auto max-w-[1728px] px-4 pt-6 pb-14 lg:px-8 xl:px-12">
           {children}
