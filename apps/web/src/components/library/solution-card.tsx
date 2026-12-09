@@ -12,6 +12,7 @@ import { FEASIBILITY, imageUrls, solutionTagSlugs, splitPipe, STATUS, TECH_LABEL
 import { labelFor, type TagOption } from '@/lib/use-tags';
 import { cn } from '@/lib/utils';
 import { CoverImage } from './cover-image';
+import { EvaluationPopover } from './evaluation-popover';
 import { PickButtons } from './pick-buttons';
 
 interface SolutionCardProps {
@@ -48,10 +49,14 @@ function TagButton({ pressed, onClick, children }: TagButtonProps) {
 }
 
 export function SolutionCard({ solution, view, query, domains, tagLabels, onToggleTag }: SolutionCardProps) {
+  // CR-020: badge feasibility đổi ngay sau khi lưu đánh giá mà không tải lại danh sách;
+  // đồng bộ lại khi prop đổi do refetch (search/filter).
+  const [current, setCurrent] = React.useState(solution);
+  React.useEffect(() => setCurrent(solution), [solution]);
   const metrics = splitPipe(solution.metrics).slice(0, 3);
   const tags = solutionTagSlugs(solution);
   const selectedTags = selectedFilterValues(query, 'tags');
-  const feasibility = FEASIBILITY[solution.feasibility];
+  const feasibility = FEASIBILITY[current.feasibility];
   const status = STATUS[solution.status];
   const isList = view === 'list';
   const src = imageUrls(solution)[0];
@@ -110,13 +115,16 @@ export function SolutionCard({ solution, view, query, domains, tagLabels, onTogg
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
           <PickButtons id={solution.id} title={solution.title} portfolioEligible={isPortfolioEligible(solution)} />
-          <Link
-            href={href}
-            aria-label={`Chi tiết: ${solution.title}`}
-            className="flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-3 text-sm font-semibold text-brand hover:bg-brand-soft"
-          >
-            Chi tiết <ArrowRight aria-hidden="true" className="size-4" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <EvaluationPopover solution={current} onSaved={setCurrent} />
+            <Link
+              href={href}
+              aria-label={`Chi tiết: ${solution.title}`}
+              className="flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-3 text-sm font-semibold text-brand hover:bg-brand-soft"
+            >
+              Chi tiết <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          </div>
         </div>
       </div>
     </Card>
