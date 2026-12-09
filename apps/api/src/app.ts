@@ -12,6 +12,8 @@ declare module 'fastify' {
     pool: Pool;
     sheetsClient: SheetsClient | null;
     newsSheetsClient: NewsSheetsClient | null;
+    /** Test inject token cron; production đọc env `SYNC_CRON_TOKEN` tại request. */
+    syncCronToken: string | null;
   }
 }
 
@@ -22,6 +24,8 @@ export interface BuildAppOptions {
   sheetsClient?: SheetsClient;
   /** Test truyền client Tin tức giả; thiếu thì route đọc env (trừ khi đã inject `sheetsClient`). */
   newsSheetsClient?: NewsSheetsClient;
+  /** Test truyền token cron; thiếu thì route đọc env `SYNC_CRON_TOKEN` (CR-027). */
+  syncCronToken?: string;
 }
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -30,6 +34,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.decorate('pool', pool);
   app.decorate('sheetsClient', options.sheetsClient ?? null);
   app.decorate('newsSheetsClient', options.newsSheetsClient ?? null);
+  app.decorate('syncCronToken', options.syncCronToken ?? null);
   registerErrors(app);
   await registerRequestContext(app);
   await registerAutoload(app);

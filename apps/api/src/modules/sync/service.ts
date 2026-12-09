@@ -28,11 +28,14 @@ export interface SyncResult {
 type Counts = Pick<SyncResult, 'newAdded' | 'updatedRows' | 'restoredRows'>;
 type SolutionsOutcome = Omit<SyncResult, 'syncId' | 'news'>;
 
+/** Nguồn kích hoạt lượt đồng bộ — ghi vào `sync_logs.trigger_type` (CR-027). */
+export type SyncTrigger = 'cron' | 'manual';
+
 /**
  * Giữ chỗ bằng bản ghi `running`. Advisory lock cấp transaction (không phải cấp phiên, vì
  * transaction pooler đổi phiên) làm cho bước kiểm-và-tạo nguyên tử.
  */
-async function claimRun(pool: Pool): Promise<number> {
+async function claimRun(pool: Pool, triggerType: SyncTrigger): Promise<number> {
   return inTransaction(pool, async (client) => {
     await client.query('SELECT pg_advisory_xact_lock($1)', [SYNC_LOCK_KEY]);
     await client.query(
@@ -43,7 +46,8 @@ async function claimRun(pool: Pool): Promise<number> {
     const running = await client.query("SELECT id FROM sync_logs WHERE status = 'running' LIMIT 1");
     if (running.rows.length > 0) throw new ApiError(409, 'SYNC_RUNNING', 'Đang có một đợt đồng bộ khác.');
     const inserted = await client.query<{ id: number }>(
-      "INSERT INTO sync_logs (trigger_type, status, started_at) VALUES ('manual', 'running', NOW()) RETURNING id",
+      'INSERT INTO sync_logs (trigger_type, status, started_at) VALUES ($1, $2, NOW()) RETURNING id',
+      [triggerType, 'running'],
     );
     return (inserted.rows[0] as { id: number }).id;
   });
@@ -169,8 +173,9 @@ export async function runSync(
   client: SheetsClient,
   onError: (error: unknown) => void,
   newsClient: NewsSheetsClient | null = null,
+  triggerType: SyncTrigger = 'manual',
 ): Promise<SyncResult> {
-  const syncId = await claimRun(pool);
+  const syncId = await claimRun(pool, triggerType);
   const solutions = await syncSolutions(pool, client, syncId, onError);
   const news = newsClient ? await syncNews(pool, newsClient, syncId, onError) : null;
   const result: SyncResult = { syncId, ...solutions, ...(news ? { news } : {}) };

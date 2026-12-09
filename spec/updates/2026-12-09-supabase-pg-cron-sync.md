@@ -25,7 +25,7 @@
 ## Ảnh hưởng
 
 - `apps/api/src/modules/sync/routes.ts` (route cron), `service.ts` (`trigger_type` tham số hoá), module xác thực token mới; `apps/api/src/app.ts` (inject token cho test).
-- `scripts/supabase/cron-sync.sql` (mới) + README hướng dẫn.
+- `packages/db/sql/supabase-cron-sync.sql` (mới) + README hướng dẫn.
 - Docs: `docs/API_SPEC.md` §6, `docs/DESIGN.md` (luồng tự động), `README.md` (setup/verify/đổi giờ/giới hạn).
 - Test: `apps/api/src/__tests__/api-sync-cron.test.ts` (thiếu/sai/đúng token, 409 khi đang chạy, `trigger_type='cron'`), giữ `api-sync.test.ts`.
 - Không đổi schema DB, không đổi hành vi đọc Sheet A–U, không đổi API contract của `POST /api/sync`/`GET /api/sync/status`.

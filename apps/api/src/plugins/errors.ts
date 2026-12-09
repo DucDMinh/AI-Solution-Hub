@@ -11,7 +11,10 @@ export type ErrorCode =
   | 'CONFLICT'
   | 'NOTE_REQUIRED'
   | 'SYNC_RUNNING'
-  | 'SYNC_NOT_CONFIGURED';
+  | 'SYNC_NOT_CONFIGURED'
+  | 'SYNC_CRON_UNAUTHORIZED'
+  | 'SYNC_CRON_FORBIDDEN'
+  | 'SYNC_CRON_NOT_CONFIGURED';
 
 export class ApiError extends Error {
   readonly statusCode: number;

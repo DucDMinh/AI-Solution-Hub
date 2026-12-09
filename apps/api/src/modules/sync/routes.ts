@@ -1,22 +1,34 @@
-import type { FastifyPluginAsync } from 'fastify';
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { ApiError, ok } from '../../plugins/errors.ts';
+import { assertSyncCronToken, syncCronTokenFromEnv } from './cron-auth.ts';
 import { newsSheetsClientFromEnv } from './news-sheets-client.ts';
-import { runSync } from './service.ts';
+import { runSync, type SyncResult, type SyncTrigger } from './service.ts';
 import { sheetsClientFromEnv } from './sheets-client.ts';
 import { readSyncStatus } from './status.ts';
 
 const routes: FastifyPluginAsync = async (app) => {
-  app.post('/api/sync', async (request) => {
+  /** Một luồng chung cho lượt gọi tay và lượt cron (R-10/R-44); chỉ `triggerType` khác nhau. */
+  async function startSync(request: FastifyRequest, triggerType: SyncTrigger): Promise<SyncResult> {
     const client = app.sheetsClient ?? sheetsClientFromEnv();
     if (!client) throw new ApiError(503, 'SYNC_NOT_CONFIGURED', 'Chưa cấu hình kết nối Google Sheet.');
     // Test inject sheetsClient thì không bao giờ rơi về client Tin tức thật từ env.
     const newsClient = app.newsSheetsClient ?? (app.sheetsClient ? null : newsSheetsClientFromEnv());
-    const result = await runSync(app.pool, client, (error) => {
+    return runSync(app.pool, client, (error) => {
       // Chỉ log mã và message: lỗi pg có thể mang theo giá trị dòng dữ liệu trong `detail`.
       const { code, message } = error as { code?: string; message?: string };
       request.log.error({ code, message }, 'sync failed');
-    }, newsClient);
-    return ok(result);
+    }, newsClient, triggerType);
+  }
+
+  // Đường dự phòng gọi bằng curl/script: không token, contract không đổi.
+  app.post('/api/sync', async (request) => {
+    return ok(await startSync(request, 'manual'));
+  });
+
+  // Đường vận hành tự động (CR-027): kiểm token TRƯỚC — sai/thiếu thì không đụng tới sync.
+  app.post('/api/sync/cron', async (request) => {
+    assertSyncCronToken(app.syncCronToken ?? syncCronTokenFromEnv(), request.headers['x-sync-token']);
+    return ok(await startSync(request, 'cron'));
   });
 
   app.get('/api/sync/status', async () => {

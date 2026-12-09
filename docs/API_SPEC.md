@@ -87,7 +87,7 @@ Response:
 - `409`: sync đang chạy, optimistic version conflict hoặc business conflict.
 - `5xx`: lỗi hệ thống đã sanitize.
 
-Common error codes: `VALIDATION_ERROR`, `NOT_FOUND`, `SYNC_RUNNING`, `SYNC_NOT_CONFIGURED`, `STATUS_VERSION_CONFLICT`, `ARCHIVED_STATUS_LOCKED`, `PORTFOLIO_INELIGIBLE`, `TAG_GROUP_MISMATCH`, `JOB_FAILED`, `INTERNAL_ERROR`.
+Common error codes: `VALIDATION_ERROR`, `NOT_FOUND`, `SYNC_RUNNING`, `SYNC_NOT_CONFIGURED`, `SYNC_CRON_UNAUTHORIZED`, `SYNC_CRON_FORBIDDEN`, `SYNC_CRON_NOT_CONFIGURED`, `STATUS_VERSION_CONFLICT`, `ARCHIVED_STATUS_LOCKED`, `PORTFOLIO_INELIGIBLE`, `TAG_GROUP_MISMATCH`, `JOB_FAILED`, `INTERNAL_ERROR`.
 
 Đã implement (layer-0/task-04): `SOLUTION_NOT_FOUND` (404 detail), `ORIGIN_DENIED` (403 CSRF guard), `READY_CHECK_FAILED` (503 `/ready`). Production runtime của API là `tsx` chạy source (`pnpm --filter @aih/api start`, `tsx` là runtime dependency); `@fastify/autoload` nạp `routes.ts|routes.js` và fail-fast khi 0 module.
 
@@ -196,6 +196,20 @@ CR-008 lưu giá trị hiển thị của các ô mô tả, giữ khoảng trắ
 - Solutions commit trước, `finishRun` chạy cuối. Nếu `finishRun` cuối lỗi, dữ liệu đã ghi vẫn đúng và `POST` vẫn trả kết quả thật, nhưng dòng log kẹt `running` tới 5 phút (các `POST` trong khoảng đó nhận `409`), rồi hiển thị `failed` (quá hạn).
 - Nếu Solutions đã commit mà tiến trình chết trước `finishRun`, log quá hạn thành `failed` dù dữ liệu Solutions đã ghi (trước CR-023 Solutions và log cập nhật cùng một transaction).
 - `finishRun` cuối không có điều kiện `AND status = 'running'`. Một lượt chạy quá 5 phút bị `POST` sau đánh dấu quá hạn thì khi kết thúc vẫn ghi đè nhãn quá hạn bằng kết quả của nó. Tin tức thêm một lần xác thực và hai lần đọc Google (timeout 20 giây mỗi lần), nên một lượt vẫn nằm trong ngưỡng 5 phút ở điều kiện bình thường.
+
+### POST `/api/sync/cron` (CR-027, R-44)
+
+Đường vận hành tự động cho cron nằm trong database Supabase — **ngoại lệ token duy nhất** của API công khai (R-02). Gọi bằng `net.http_post` với body `{}` và `Content-Type: application/json`; các API còn lại vẫn công khai, trong đó `POST /api/sync` (gọi tay) giữ nguyên không token.
+
+- **Xác thực:** header `x-sync-token` phải khớp env `SYNC_CRON_TOKEN` của API (cùng giá trị với Vault secret `sync_cron_token`). So sánh theo thời gian hằng (`crypto.timingSafeEqual` sau khi kiểm độ dài); không log giá trị token; token không nằm trong bundle web và không nằm trong `cron.job.command`.
+- `401 SYNC_CRON_UNAUTHORIZED`: thiếu (hoặc rỗng) header `x-sync-token`.
+- `403 SYNC_CRON_FORBIDDEN`: token sai. Cả 401/403 đều **không chạy sync** — kiểm token trước mọi bước khác.
+- `503 SYNC_CRON_NOT_CONFIGURED`: API chưa cấu hình `SYNC_CRON_TOKEN` (fail-closed, không chạy sync).
+- `200`: cùng contract `POST /api/sync` (`{data:{syncId,status,totalRows,newAdded,updatedRows,restoredRows,errorMessage|null,news?}}`); lượt ghi `sync_logs.trigger_type='cron'` — chung bảng, chung advisory lock, chung `409 SYNC_RUNNING` và chung guard 30% dòng lỗi (R-14) với lượt gọi tay.
+- `409 SYNC_RUNNING`: đã có đợt đang chạy (bản ghi `running` chưa quá 5 phút) — như `POST /api/sync`.
+- `503 SYNC_NOT_CONFIGURED`: thiếu cấu hình Solutions — như `POST /api/sync`.
+
+**Gọi từ pg_net (async):** `net.http_post` trả `request_id` ngay và gửi request sau khi transaction commit; `timeout_milliseconds := 120000` (120 giây) để chịu cold start của Render free (timeout mặc định của pg_net chỉ 2000 ms). **pg_net không retry**: lượt hỏng chờ mốc kế tiếp hoặc chạy tay bằng `POST /api/sync`. Response lưu ở `net._http_response`, **giữ ~6 giờ rồi tự xoá**. Nếu phía database timeout trong khi API đã nhận request thì lượt vẫn chạy trong API và kết quả vẫn xem được ở `sync_logs`/`GET /api/sync/status`. Lịch (`15 1,7,13 * * *` UTC = 08:15/14:15/20:15 giờ VN) nằm trong script versioned `packages/db/sql/supabase-cron-sync.sql`.
 
 ### GET `/api/sync/status`
 

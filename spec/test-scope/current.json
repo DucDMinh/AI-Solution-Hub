@@ -27,7 +27,7 @@
       "apps/web/src/components/sync/sync-screen.tsx",
       "apps/web/src/components/sync/sync-run.tsx",
       "apps/web/src/components/layout/sync-status.tsx",
-      "scripts/supabase/cron-sync.sql",
+      "packages/db/sql/supabase-cron-sync.sql",
       "docs/API_SPEC.md",
       "docs/DESIGN.md",
       "docs/PERMISSION.md",

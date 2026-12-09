@@ -80,6 +80,67 @@ SPECIFICATIONS.md
 - Tag Manager và notification Telegram/Email lúc 08:15 `Asia/Ho_Chi_Minh`.
 - Phase 4: detailed history/logs, URL checks, Excel, dashboard và backup/restore.
 
+## Tự động đồng bộ (Supabase pg_cron)
+
+Lịch tự động chạy **trong database Supabase** bằng `pg_cron` + `pg_net` — miễn phí, **không** dùng Render Cron Job/Vercel Pro/GitHub Actions. Spec: `SPECIFICATIONS.md` R-10/R-44; contract API: `docs/API_SPEC.md` §6; luồng: `docs/DESIGN.md` §5.
+
+### Cài đặt (chỉ staging/prod — KHÔNG chạy ở local/dev)
+
+Yêu cầu: role **`postgres`** qua session mode (cổng 5432) — `cron.*` không chạy qua pooler pgbouncer.
+
+1. Bật extension (một lần; script cũng có `create extension if not exists`):
+
+   ```sql
+   create extension if not exists pg_cron;
+   create extension if not exists pg_net;
+   ```
+
+2. Tạo 2 Vault secret (chạy tay một lần; script **không** đụng giá trị thật):
+
+   ```sql
+   select vault.create_secret('<token ngẫu nhiên>', 'sync_cron_token');
+   select vault.create_secret('https://<tên-render>.onrender.com', 'sync_api_base_url');
+   ```
+
+   - `sync_cron_token` phải **khớp** env `SYNC_CRON_TOKEN` của API (đặt trên Render); đổi secret thì đổi cả env rồi redeploy.
+   - Base URL không có dấu `/` cuối.
+
+3. Chạy script versioned **`packages/db/sql/supabase-cron-sync.sql`** — idempotent: tạo job **chỉ khi chưa có** job cùng tên, nên chạy lại **không ghi đè lịch đã sửa tay**.
+
+4. Đặt `SYNC_CRON_TOKEN` cho API trên Render rồi redeploy (thiếu thì lượt cron nhận `503 SYNC_CRON_NOT_CONFIGURED`, fail-closed).
+
+### Kiểm chứng
+
+```sql
+select jobname, schedule, command, active from cron.job;                          -- 2 job: sheet-sync-3x (15 1,7,13 * * *), trim-cron-history (0 20 * * *)
+select jobid, status, return_message from cron.job_run_details order by start_time desc limit 5;
+select status_code, content from net._http_response order by created desc limit 3; -- kỳ vọng 200
+select trigger_type, status, started_at from sync_logs order by started_at desc limit 3;  -- kỳ vọng 'cron'
+```
+
+Ép chạy thử: `select public.cron_sync();` (hoặc `select cron.run('sheet-sync-3x');`) rồi xem lại 3 bảng trên. Lượt cron ghi vào `sync_logs` như lượt tay nên màn Đồng bộ và Header tự hiển thị đúng lần gần nhất.
+
+### Đổi giờ
+
+Sửa bằng `cron.alter_job` (script chỉ tạo job khi chưa có, không ghi đè lịch đã sửa tay):
+
+```sql
+select cron.alter_job('sheet-sync-3x', schedule := '30 2,8,14 * * *');  -- ví dụ 09:30 / 15:30 / 21:30 giờ VN
+```
+
+Lịch tính theo timezone của database (kiểm bằng `show timezone;` — Supabase mặc định UTC); giờ VN = UTC+7, không có DST. Muốn đổi vĩnh viễn thì sửa luôn script rồi chạy lại.
+
+### Pinger ngoài miễn phí (chống Supabase pause)
+
+Supabase free **pause sau ~7 ngày ít hoạt động** → pg_cron không chạy và **không chạy bù**. Tạo 1 monitor free (cron-job.org hoặc UptimeRobot) gọi `GET https://<tên-render>.onrender.com/health` **1 lần/ngày**. Đây là **bước vận hành, không phải cron trong DB**, không code app và không tốn phí. **Chưa cấu hình pinger → rủi ro pause còn đây: project pause, cron không chạy và không chạy bù.**
+
+### Giới hạn đã biết
+
+- **Render free cold start ~1 phút:** timeout của pg_net đặt `timeout_milliseconds := 120000` (120 giây) để vẫn kịp; vượt timeout thì lượt hỏng.
+- **Không retry:** pg_cron/pg_net không tự chạy lại khi lỗi — lượt hỏng chờ mốc kế tiếp hoặc chạy tay bằng `POST /api/sync` (curl, không token, đường dự phòng).
+- Response pg_net lưu ở `net._http_response`, **giữ ~6 giờ rồi tự xoá**; `cron.job_run_details` không tự xoá → job `trim-cron-history` dọn bản ghi cũ hơn 7 ngày (tổng 2 job).
+- Token chỉ nằm ở Supabase Vault + env `SYNC_CRON_TOKEN` của API; `cron.job.command` chỉ chứa `select public.cron_sync();` (function `security definer`, `search_path` rỗng, đã revoke `public`/`anon`/`authenticated`).
+
 ## Kiểm chứng tài liệu
 
 - Spec restoration validation: 42/42 requirements PASS.
