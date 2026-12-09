@@ -35,6 +35,25 @@ describe('Compare', () => {
     expect(screen.getByRole('rowheader', { name: 'Hiệu quả' })).toBeTruthy();
   });
 
+  it('dòng Địa điểm đứng sau Lĩnh vực, đúng giá trị từng cột và giữ xuống dòng', async () => {
+    const located = [
+      { ...mockSolutions[0], location: 'Huế\nHội An' },
+      { ...mockSolutions[1], location: 'Đà Nẵng' },
+    ];
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+      if (path.startsWith('/api/tags')) return json({ data: [] });
+      return json({ data: located.find((solution) => path.endsWith(solution.id)) });
+    }));
+    render(<CompareTable ids={ids} onRemove={() => {}} />);
+    const header = await screen.findByRole('rowheader', { name: 'Địa điểm' });
+    const cells = [...(header.closest('tr')?.querySelectorAll('td') ?? [])];
+    // textContent thay vì getByText: getByText gộp khoảng trắng nên không thấy được xuống dòng.
+    expect(cells.map((cell) => cell.textContent)).toEqual(['Huế\nHội An', 'Đà Nẵng']);
+    expect(screen.getAllByRole('rowheader').map((rowHeader) => rowHeader.textContent)).toEqual([
+      'Lĩnh vực', 'Địa điểm', 'Công nghệ', 'Quy mô', 'Khả thi', 'Chỉ số', 'Phần cứng', 'Phần mềm', 'Lý do', 'Hiệu quả',
+    ]);
+  });
+
   it('lỗi tải có Thử lại', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => json({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, 500)));
     render(<CompareTable ids={ids} onRemove={() => {}} />);

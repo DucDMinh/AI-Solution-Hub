@@ -18,6 +18,7 @@ import { labelFor, tagOptions, useTagGroups, type TagOption } from '@/lib/use-ta
 
 const ROWS: { label: string; value: (solution: SolutionDTO, domains: TagOption[]) => string | undefined }[] = [
   { label: 'Lĩnh vực', value: (s, domains) => labelFor(domains, s.domain) },
+  { label: 'Địa điểm', value: (s) => s.location },
   { label: 'Công nghệ', value: (s) => TECH_LABEL[s.techType] },
   { label: 'Quy mô', value: (s) => (s.scaleTier ? SCALE_LABEL[s.scaleTier] : undefined) },
   { label: 'Khả thi', value: (s) => FEASIBILITY[s.feasibility].label },
