@@ -162,7 +162,7 @@ export function filterAndSortSolutions<T extends RawSolutionRow>(
   tagLabels: Map<string, string[]>,
 ): T[] {
   const domains = list(query.domain);
-  const wantedTags = list(query.tags);
+  const wantedTags = list(query.tags).map((tag) => tag.toLowerCase());
   const search = query.search?.trim().toLowerCase() ?? '';
   const updatedRange = updatedDayRange(query.updatedFrom, query.updatedTo);
   const filtered = rows.filter((row) => {
@@ -174,13 +174,18 @@ export function filterAndSortSolutions<T extends RawSolutionRow>(
     if (!matchesAny(query.feasibility, effectiveFeasibility(row.feasibility))) return false;
     if (!matchesAny(query.scaleTier, row.scale_tier)) return false;
     if (query.shortlisted !== undefined && row.is_shortlisted !== query.shortlisted) return false;
-    if (wantedTags.length > 0 && !hasAny(tagSlugs(row, tagLabels), wantedTags)) return false;
+    const tags = wantedTags.length > 0 || search
+      ? tagSlugs(row, tagLabels).map((tag) => tag.toLowerCase())
+      : [];
+    if (wantedTags.length > 0) {
+      const availableTags = new Set(tags);
+      if (!wantedTags.every((tag) => availableTags.has(tag))) return false;
+    }
     if (search) {
       const fields = [row.title, row.location, row.hardware ?? '', row.software, row.impact, row.internal_note ?? '']
         .join(' ')
         .toLowerCase();
-      const tags = tagSlugs(row, tagLabels).join(' ').toLowerCase();
-      if (!fields.includes(search) && !tags.includes(search)) return false;
+      if (!fields.includes(search) && !tags.join(' ').includes(search)) return false;
     }
     return true;
   });

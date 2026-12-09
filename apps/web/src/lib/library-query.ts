@@ -9,7 +9,7 @@ export type LibraryView = 'grid' | 'list';
 
 export const FILTER_KEYS = ['domain', 'techType', 'scaleTier', 'status', 'feasibility', 'tags', 'shortlisted'] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
-/** Mọi filter trừ `shortlisted` nhận nhiều giá trị phân tách dấu phẩy (OR trong cùng nhóm). */
+/** Các nhóm đa giá trị dùng dấu phẩy. Nhóm tags khớp tất cả, các nhóm đa giá trị khác dùng OR. */
 export type LibraryFilters = Partial<Record<FilterKey, string>>;
 
 /** Số bài mỗi trang của Library — cố định 24, không có selector và không đưa `pageSize` lên URL (CR-021). */

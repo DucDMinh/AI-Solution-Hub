@@ -1,5 +1,5 @@
 ---
-spec_version: 5.1.0
+spec_version: 6.1.0
 updated_at: 2026-12-09
 ---
 
@@ -155,11 +155,13 @@ Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`, chia
 **CR-021 — Phân trang Library:** Library tải theo trang bằng `page` và `pageSize` của `GET /api/solutions`; Library cố định `pageSize=24`, không có lựa chọn kích thước trang và không đưa `pageSize` lên URL (API mặc định 20 giữ nguyên). Chỉ tải trang đang xem, không gọi lặp để tải toàn bộ danh sách — kể cả bộ đếm cạnh bộ lọc: đếm bằng các truy vấn `pageSize=1` đọc `pagination.total`, không tải toàn bộ dữ liệu. Có nút Trước/Sau và dòng "Trang X/Y" (không liệt kê từng số trang); hiển thị tổng số giải pháp; nút bị vô hiệu đúng ở trang đầu/cuối; ẩn toàn bộ điều khiển khi tổng bằng 0. `?page=N` giữ trên URL khi tải lại và back/forward; chuyển trang dùng cùng cơ chế thay URL của bộ lọc, không tạo thêm history entry cho từng trang. Giá trị `page` không hợp lệ → 1; `page` lớn hơn tổng số trang khi có dữ liệu → đưa về trang cuối. Đổi search, sort hoặc bất kỳ bộ lọc nào đưa về trang 1. Hai nhóm Mới/Lưu trữ vẫn tách trong phạm vi trang hiện tại; tổng số và số trang lấy từ `pagination` của API. Thẻ thống kê đầu trang giữ số tổng toàn bộ, không phụ thuộc trang. `page` không truyền sang liên kết Chi tiết/bài trước/bài tiếp; quay lại từ Chi tiết về trang 1 với nguyên bộ lọc.
 
 ### R-21 — Filter AND/OR cố định
-Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag động từ dữ liệu, status, feasibility, scaleTier và shortlist. Bất biến: AND giữa các nhóm, OR giữa các giá trị trong cùng nhóm; không có toggle AND/OR toàn cục và không dùng tham số `tagMode`. Giá trị lọc domain là slug (§13 mục 10); tag chỉ có trong dữ liệu cũng thuộc "tag động từ dữ liệu" (§13 mục 11).  
+Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag động từ dữ liệu, status, feasibility, scaleTier và shortlist. AND giữa các nhóm và OR trong từng nhóm trừ Thẻ; nhóm Thẻ yêu cầu đủ tất cả giá trị đã chọn; không có toggle AND/OR toàn cục và không dùng tham số `tagMode`. Giá trị lọc domain là slug (§13 mục 10); tag chỉ có trong dữ liệu cũng thuộc "tag động từ dữ liệu" (§13 mục 11).
 
 **CR-012 — Số bài cạnh lựa chọn lọc:** Mỗi giá trị lọc hiển thị số giải pháp mang giá trị đó. Số đếm là tổng trên các giải pháp `is_archived=FALSE`, không đổi theo ô tìm kiếm hoặc các bộ lọc khác đang chọn.
 
-**CR-022 — Trạng thái lọc khi bấm thẻ:** Bấm thẻ được gắn cho giải pháp để thêm hoặc bỏ đúng mã trong bộ lọc Thẻ (`tags`). Dùng OR cho nhiều mã thẻ, AND với các nhóm lọc khác. Thao tác trên thẻ giải pháp và bộ lọc Thẻ dùng chung trạng thái. URL giữ các lựa chọn khi tải lại cùng với từ khóa, sắp xếp và các điều kiện lọc khác. Chi tiết tại `spec/updates/2026-12-09-library-solution-tags.md`.
+**CR-022 — Trạng thái lọc khi bấm thẻ:** Bấm thẻ được gắn cho giải pháp để thêm hoặc bỏ đúng mã trong bộ lọc Thẻ (`tags`). Từ CR-024, dùng AND cho nhiều mã thẻ và AND với các nhóm lọc khác. Thao tác trên thẻ giải pháp và bộ lọc Thẻ dùng chung trạng thái. URL giữ các lựa chọn khi tải lại cùng với từ khóa, sắp xếp và các điều kiện lọc khác. Chi tiết tại `spec/updates/2026-12-09-library-solution-tags.md`.
+
+**CR-024 — Lọc đủ mọi thẻ:** Một giải pháp khớp khi hợp của thẻ thiết bị và thẻ tùy chỉnh bao phủ tất cả giá trị trong tham số `tags`, theo cách so khớp mã, tên và alias hiện có. Có thể có thêm thẻ. Khi bỏ lựa chọn cuối, bỏ tham số `tags` và tiếp tục áp dụng các điều kiện khác. Hành vi này áp dụng cho URL đã lưu, kết quả danh sách và ngữ cảnh Bài trước/Bài tiếp. Chi tiết tại `spec/updates/2026-12-09-library-tag-match-all.md`.
 
 **CR-016 — Lọc theo ngày cập nhật:** Thêm khoảng `Từ ngày`–`Đến ngày` dùng `<input type="date">`, lọc trên ngày cập nhật (`sheetUpdatedAt` của DTO, cột `sheet_updated_at`). Khoảng tính theo ngày lịch giờ Việt Nam và bao gồm cả hai đầu. Chỉ một đầu được nhập thì lọc từ/đến ngày đó. Giải pháp không có ngày cập nhật bị loại khi bật lọc, kể cả khi `updatedAt` hiển thị có giá trị dự phòng. Điều kiện này AND với search và các nhóm lọc khác; URL giữ `updatedFrom`/`updatedTo` dạng `YYYY-MM-DD` khi tải lại. Không nhập gì thì danh sách như cũ. Khoảng ngược (`updatedFrom` sau `updatedTo`) trả danh sách rỗng, không báo lỗi. Ngày sai định dạng hoặc không phải ngày lịch thật → API trả 400 `VALIDATION_ERROR`; chuỗi rỗng coi như không có; web bỏ giá trị không hợp lệ trước khi gửi API. Khoảng ngày là một điều kiện đã chọn: có chip hiển thị khoảng, bỏ được, bị xoá bởi "Xoá hết"/reset, được tính là đang lọc ở empty-state và được giữ khi mở Chi tiết.
 
@@ -280,7 +282,7 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 2. **Worker/PDF:** Node.js Worker trên Render; Cron 08:15/14:15/20:15 `Asia/Ho_Chi_Minh` dùng advisory lock + catch-up tối đa một slot bị lỡ trong 24h; PDF render bằng Playwright.
 3. **[DEPRECATED — CR-004] Phiên và tài khoản cố định:** opaque database session cookie, Argon2id, hết hạn sau 7 ngày; đổi mật khẩu thu hồi mọi phiên; một tài khoản bootstrap từ environment. Thay bằng mục 14; vẫn không có register/multi-user/RBAC.
 4. **API contract:** envelope `{data}` / `{error:{code,message,details?}}`; pagination `page=1`, `pageSize=20`, max 100; Portfolio export bất đồng bộ trả `202`; chi tiết tại `docs/API_SPEC.md`.
-5. **Sort và tag search:** sort mặc định `sheet_updated_at` → `added_date` → `id`; full-text 6 trường OR tag predicate `slug`/`display_label`; filter AND giữa các nhóm, OR trong cùng nhóm.
+5. **Sort và tag search:** sort mặc định `sheet_updated_at` → `added_date` → `id`; full-text 6 trường OR tag predicate `slug`/`display_label`; filter AND giữa các nhóm và giữa các giá trị nhóm Thẻ, OR trong các nhóm còn lại.
 6. **Outbox/LWW:** enum kết thúc duy nhất là `cancelled`; `skipped` trong BRD chỉ là alias mô tả, không phải enum riêng. Timestamp không offset được hiểu là `Asia/Ho_Chi_Minh` rồi chuyển UTC; hai timestamp bằng nhau thì giữ giá trị trong DB.
 7. **Archived:** ẩn khỏi danh sách chính; vẫn xem/evaluate/shortlist/tag; khóa đổi status; không vào Portfolio mới. Không có tham số `includeArchived` và không có chế độ quản trị riêng.
 8. **Thông báo:** Telegram hoạt động ngay; Email provider/người nhận/secrets chốt trước Phase 3 (OPEN-01). Mỗi giải pháp có delivery row riêng theo channel; retry chỉ channel lỗi; `notified_at` chỉ set khi cả Telegram và Email đều `sent`.

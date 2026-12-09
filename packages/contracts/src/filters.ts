@@ -41,9 +41,9 @@ function calendarDay() {
 /**
  * Filter-search-sort-pagination query cho GET /api/solutions (API_SPEC §5).
  *
- * AND giữa các nhóm filter, OR giữa các giá trị trong cùng nhóm. Nhiều giá trị
- * được truyền dưới dạng chuỗi phân tách dấu phẩy: domain/tags giữ nguyên chuỗi
- * (caller tự tách), các nhóm enum được parse thành mảng.
+ * Dùng AND giữa các nhóm và giữa các giá trị tags; các nhóm đa giá trị còn lại dùng OR.
+ * Các giá trị phân tách bằng dấu phẩy: domain/tags giữ nguyên chuỗi (caller tự tách),
+ * các nhóm enum được parse thành mảng.
  * Không có tham số tagMode, không có includeArchived.
  */
 export const SolutionFilterQuerySchema = PaginationQuerySchema.extend({

@@ -196,6 +196,7 @@ describe('LibraryScreen', () => {
       customTags: 'shared | ' + slugWithoutLabel,
     };
     const otherSolution = { ...solution, id: 'other', title: 'Giải pháp khác', tags: '', customTags: 'shared' };
+    const cameraOnly = { ...solution, id: 'camera-only', title: 'Giải pháp chỉ có Camera', tags: 'camera', customTags: '' };
     const untagged = { ...solution, id: 'empty', title: 'Giải pháp không có thẻ', tags: '', customTags: undefined };
     const base = { search: 'Huế', sort: 'oldest', domain: solution.domain, status: solution.status };
     url.search = new URLSearchParams(base).toString();
@@ -207,8 +208,8 @@ describe('LibraryScreen', () => {
       ] });
       if (params.has('shortlisted')) return json({ data: [] });
       const selected = params.get('tags')?.split(',');
-      const data = [solution, otherSolution, untagged].filter((item) =>
-        !selected || selected.some((slug) => solutionTagSlugs(item).includes(slug)),
+      const data = [solution, otherSolution, cameraOnly, untagged].filter((item) =>
+        !selected || selected.every((slug) => solutionTagSlugs(item).includes(slug)),
       );
       return json({ data, pagination: { total: data.length } });
     });
@@ -236,13 +237,17 @@ describe('LibraryScreen', () => {
     const selectedTags = () => new URLSearchParams(window.location.search).get('tags');
     expect(await labelButton('Camera có AI', true)).toBeTruthy();
     expect(selectedTags()).toBe('camera');
+    expect((await card(cameraOnly.title)).getByRole('button', { name: 'Camera có AI', pressed: true })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Chi tiết: ' + otherSolution.title })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Xem dạng danh sách' }));
     fireEvent.click(await labelButton('Thẻ chung', false));
     expect(selectedTags()).toBe('camera,shared');
-    expect((await card(otherSolution.title)).getByRole('button', { name: 'Thẻ chung', pressed: true })).toBeTruthy();
+    expect(await labelButton('Thẻ chung', true)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Chi tiết: ' + cameraOnly.title })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Chi tiết: ' + otherSolution.title })).toBeNull();
     fireEvent.click(await labelButton('Camera có AI', true));
+    expect((await card(otherSolution.title)).getByRole('button', { name: 'Thẻ chung', pressed: true })).toBeTruthy();
     expect(await labelButton('Camera có AI', false)).toBeTruthy();
     expect(selectedTags()).toBe('shared');
     expect(fetchList.mock.calls.some(([path]) => {

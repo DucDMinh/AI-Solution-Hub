@@ -1,0 +1,48 @@
+{
+  "specVersion": "5.0.0",
+  "scopeVersion": 19,
+  "generatedAt": "2026-12-09T15:10:45+07:00",
+  "trigger": "feature-update",
+  "workItem": "feature/library-tag-match-all",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-21"
+  ],
+  "changed": {
+    "files": [
+      "apps/api/src/modules/solutions/list-query.ts",
+      "docs/API_SPEC.md",
+      "docs/DESIGN.md",
+      "SPECIFICATIONS.md"
+    ],
+    "modules": [
+      "solutions-filter",
+      "library",
+      "detail-navigation"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Kết quả GET /api/solutions với nhiều giá trị tags."
+    ],
+    "dependents": [
+      "Tổng phân trang, URL Library đã lưu và dãy Bài trước/Bài tiếp."
+    ],
+    "regression": [
+      "Parser tags, mã/nhãn/alias, bộ lọc khác, tìm kiếm và sắp xếp."
+    ]
+  },
+  "acceptance": [
+    "A và B phải có mặt; chấp nhận C dư, loại các giải pháp chỉ có A hoặc B.",
+    "Tính cả hai nguồn thẻ, kể cả trường hợp một mã thuộc mỗi nguồn.",
+    "Một thẻ lọc theo một giá trị; bỏ lựa chọn cuối bỏ điều kiện Thẻ và giữ quy tắc parser hiện hành cho giá trị rỗng.",
+    "Bấm thẻ, chọn bộ lọc và tải lại URL giữ cùng kết quả. Các bộ lọc khác và thứ tự tiếp tục áp dụng."
+  ],
+  "risk": "medium",
+  "verification": {
+    "test": "PASS 416/416 (2 workers); Library 15/15 sau chỉnh fixture",
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "build": "PASS"
+  }
+}
