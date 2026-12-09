@@ -13,7 +13,7 @@ export interface SheetsClient {
 /** Message của lỗi này được lưu vào sync_logs nên không được chứa key, token hay body phản hồi. */
 export class SheetsError extends Error {}
 
-function serviceAccount(json: string): { email: string; privateKey: string } {
+export function serviceAccount(json: string): { email: string; privateKey: string } {
   let parsed: { client_email?: unknown; private_key?: unknown };
   try {
     parsed = JSON.parse(json) as typeof parsed;
@@ -27,7 +27,7 @@ function serviceAccount(json: string): { email: string; privateKey: string } {
   return { email: parsed.client_email, privateKey: parsed.private_key.replace(/\\n/g, '\n') };
 }
 
-function signedJwt(email: string, privateKey: string): string {
+export function signedJwt(email: string, privateKey: string): string {
   const now = Math.floor(Date.now() / 1000);
   const encode = (value: object): string => Buffer.from(JSON.stringify(value)).toString('base64url');
   const unsigned = `${encode({ alg: 'RS256', typ: 'JWT' })}.${encode({ iss: email, scope: SCOPE, aud: TOKEN_URL, iat: now, exp: now + 3600 })}`;
@@ -38,7 +38,7 @@ function signedJwt(email: string, privateKey: string): string {
   }
 }
 
-async function requestJson(fetcher: typeof fetch, url: string, init: RequestInit, label: string): Promise<Record<string, unknown>> {
+export async function requestJson(fetcher: typeof fetch, url: string, init: RequestInit, label: string): Promise<Record<string, unknown>> {
   try {
     const response = await fetcher(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!response.ok) throw new SheetsError(`${label} thất bại (HTTP ${response.status}).`);
@@ -49,21 +49,27 @@ async function requestJson(fetcher: typeof fetch, url: string, init: RequestInit
   }
 }
 
+/** Đổi service account JSON lấy access token (scope chỉ đọc). Dùng chung cho Solutions và Tin tức. */
+export async function getAccessToken(fetcher: typeof fetch, json: string): Promise<string> {
+  const account = serviceAccount(json);
+  const token = await requestJson(fetcher, TOKEN_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: signedJwt(account.email, account.privateKey),
+    }).toString(),
+  }, 'Xác thực Google');
+  if (typeof token.access_token !== 'string') throw new SheetsError('Xác thực Google không trả access token.');
+  return token.access_token;
+}
+
 export function createSheetsClient(json: string, sheetId: string, fetcher: typeof fetch = fetch): SheetsClient {
   return {
     async readRows() {
-      const account = serviceAccount(json);
-      const token = await requestJson(fetcher, TOKEN_URL, {
-        method: 'POST',
-        headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-          assertion: signedJwt(account.email, account.privateKey),
-        }).toString(),
-      }, 'Xác thực Google');
-      if (typeof token.access_token !== 'string') throw new SheetsError('Xác thực Google không trả access token.');
+      const accessToken = await getAccessToken(fetcher, json);
       const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${encodeURIComponent(RANGE)}`;
-      const body = await requestJson(fetcher, url, { headers: { authorization: `Bearer ${token.access_token}` } }, 'Đọc Google Sheet');
+      const body = await requestJson(fetcher, url, { headers: { authorization: `Bearer ${accessToken}` } }, 'Đọc Google Sheet');
       return Array.isArray(body.values) ? (body.values as unknown[][]) : [];
     },
   };
