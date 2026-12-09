@@ -7,7 +7,8 @@ import { cn } from '@/lib/utils';
 interface LibrarySelectProps<Value extends string> {
   label: string;
   displayValue: string;
-  options: readonly { value: Value; label: string }[];
+  /** `count` hiển thị cạnh nhãn nhưng không thuộc tên lựa chọn (typeahead và nhãn nút chỉ dùng `label`). */
+  options: readonly { value: Value; label: string; count?: number }[];
   selected: readonly Value[];
   onSelect: (value: Value) => void;
   multiple?: boolean;
@@ -169,12 +170,14 @@ export function LibrarySelect<Value extends string>({
         >
           {options.map((option, index) => {
             const checked = selected.includes(option.value);
+            const countId = option.count === undefined ? undefined : `${id}-count-${index}`;
             return (
               <div
                 key={option.value}
                 id={`${id}-option-${index}`}
                 role="option"
                 aria-selected={checked}
+                aria-describedby={countId}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => choose(option.value)}
                 className={cn(
@@ -184,7 +187,12 @@ export function LibrarySelect<Value extends string>({
                   !checked && 'hover:bg-surface-sage',
                 )}
               >
-                <span className="min-w-0">{option.label}</span>
+                <span className="min-w-0 flex-1">{option.label}</span>
+                {countId ? (
+                  <span id={countId} aria-hidden="true" className={cn('shrink-0 tabular-nums', !checked && 'text-ink-muted')}>
+                    {option.count}
+                  </span>
+                ) : null}
                 {checked ? <Check aria-hidden="true" className="size-4 shrink-0" /> : null}
               </div>
             );

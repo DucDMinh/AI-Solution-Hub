@@ -233,6 +233,20 @@ describe('contracts filters', () => {
     expect(SolutionFilterQuerySchema.safeParse({ shortlisted: 'yes' }).success).toBe(false);
     expect(SolutionFilterQuerySchema.safeParse({ shortlisted: '1' }).success).toBe(false);
   });
+
+  it.each([
+    ['techType', 'hybrid', 'software', 'web'],
+    ['status', 'new', 'archive', 'draft'],
+    ['feasibility', 'pending', 'not_feasible', 'unknown'],
+    ['scaleTier', 'small', 'large', 'xl'],
+  ])('%s nhận một hoặc nhiều giá trị, từ chối giá trị lạ và rỗng', (key, first, second, bad) => {
+    const parse = (value: unknown) => SolutionFilterQuerySchema.safeParse({ [key]: value });
+    expect(parse(first).data).toMatchObject({ [key]: [first] });
+    expect(parse(`${first},${second}`).data).toMatchObject({ [key]: [first, second] });
+    for (const invalid of [bad, `${first},${bad}`, '', `${first},`, [first, second]]) {
+      expect(parse(invalid).success).toBe(false);
+    }
+  });
 });
 
 describe('contracts envelope factories', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { libraryQueryString, parseLibraryQuery } from './library-query';
+import { libraryQueryString, parseLibraryQuery, solutionsApiQueryString } from './library-query';
 import { parseSources, safeHttpUrl, videoEmbed } from './solution-view';
 
 describe('solution-view', () => {
@@ -31,5 +31,23 @@ describe('library-query', () => {
 
   it('giữ search + sort', () => {
     expect(libraryQueryString({ search: ' bàn ', sort: 'oldest' })).toBe('?search=b%C3%A0n&sort=oldest');
+  });
+
+  it('nhóm enum nhận danh sách: bỏ từng giá trị lạ và trùng, giữ thứ tự phần hợp lệ', () => {
+    const query = parseLibraryQuery({
+      techType: 'software,web,hybrid',
+      status: 'archive,archive',
+      feasibility: ',pending,,feasible',
+      scaleTier: 'xl,huge',
+    });
+    expect(query).toMatchObject({ techType: 'software,hybrid', status: 'archive', feasibility: 'pending,feasible' });
+    expect(query.scaleTier).toBeUndefined();
+    expect(solutionsApiQueryString(query)).toBe('techType=software%2Chybrid&status=archive&feasibility=pending%2Cfeasible');
+  });
+
+  it('link cũ một giá trị giữ nguyên; shortlisted không nhận danh sách', () => {
+    expect(libraryQueryString(parseLibraryQuery({ feasibility: 'feasible' }))).toBe('?feasibility=feasible');
+    expect(parseLibraryQuery({ shortlisted: '1,true' }).shortlisted).toBeUndefined();
+    expect(parseLibraryQuery({ shortlisted: 'true' }).shortlisted).toBe('1');
   });
 });

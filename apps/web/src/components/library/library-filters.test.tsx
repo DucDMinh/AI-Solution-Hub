@@ -134,6 +134,148 @@ describe('Lọc thư viện', () => {
   });
 });
 
+const combo = (name: string) => screen.getByRole('combobox', { name: `Lọc theo ${name}` });
+
+/** Đọc số bài hiển thị của phần tử (được nối qua aria-describedby, không nằm trong tên). */
+function countOf(element: HTMLElement): string | null {
+  const id = element.getAttribute('aria-describedby');
+  return id ? document.getElementById(id)?.textContent ?? null : null;
+}
+
+/** Mở một select, đọc số của từng lựa chọn rồi đóng lại. Không gọi trong `waitFor`: click đổi DOM sẽ lặp vô hạn. */
+function optionCounts(name: string): Record<string, string | null> {
+  fireEvent.click(combo(name));
+  const entries = screen.getAllByRole('option').map((option) => {
+    const count = countOf(option);
+    const label = count === null ? option.textContent! : option.textContent!.slice(0, -count.length);
+    return [label, count] as const;
+  });
+  fireEvent.click(combo(name));
+  return Object.fromEntries(entries);
+}
+
+function openAt(search: string) {
+  url.search = search;
+  window.history.replaceState(null, '', `/?${search}`);
+}
+
+describe('Lọc nhiều giá trị', () => {
+  it.each([
+    ['Công nghệ', 'Hybrid', 'Software', 'techType=hybrid%2Csoftware'],
+    ['Trạng thái', 'Mới', 'Lưu trữ', 'status=new%2Carchive'],
+    ['Khả thi', 'Khả thi', 'Cần xem xét', 'feasibility=feasible%2Cpending'],
+    ['Quy mô', 'Nhỏ', 'Lớn', 'scaleTier=small%2Clarge'],
+  ])('%s: chọn hai giá trị, nhãn nút theo số đã chọn, chip bỏ từng giá trị', async (group, first, second, expected) => {
+    const fetchMock = renderLibrary();
+    expect(combo(group).textContent).toBe(`${group}: tất cả`);
+    await select(group, first);
+    expect(combo(group).textContent).toBe(first);
+    await select(group, second);
+    expect(window.location.search).toBe(`?${expected}`);
+    expect(combo(group).textContent).toBe(`${group}: 2 đã chọn`);
+    fireEvent.click(combo(group));
+    expect(screen.getByRole('listbox').getAttribute('aria-multiselectable')).toBe('true');
+    expect(screen.getAllByRole('option', { selected: true })).toHaveLength(2);
+    fireEvent.click(combo(group));
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.map(([path]) => path)).toContain(`/api/solutions?${expected}&pageSize=100&page=1`),
+    );
+    fireEvent.click(screen.getByRole('button', { name: `Bỏ điều kiện ${group}: ${first}` }));
+    expect(combo(group).textContent).toBe(second);
+    expect(screen.getByRole('button', { name: `Bỏ điều kiện ${group}: ${second}` })).toBeTruthy();
+  });
+
+  it('lĩnh vực dùng cùng quy tắc nhãn nút', async () => {
+    renderLibrary();
+    await select('Lĩnh vực', 'Du lịch');
+    expect(combo('Lĩnh vực').textContent).toBe('Du lịch');
+    await select('Lĩnh vực', 'Di sản');
+    expect(combo('Lĩnh vực').textContent).toBe('Lĩnh vực: 2 đã chọn');
+  });
+
+  it('khôi phục danh sách từ URL và bỏ riêng phần tử lạ', () => {
+    openAt('feasibility=feasible,bogus,pending');
+    renderLibrary();
+    expect(combo('Khả thi').textContent).toBe('Khả thi: 2 đã chọn');
+    expect(window.location.search).toBe('?feasibility=feasible%2Cpending');
+  });
+
+  it('link cũ một giá trị vẫn chọn đúng', async () => {
+    openAt('feasibility=feasible');
+    const fetchMock = renderLibrary();
+    expect(combo('Khả thi').textContent).toBe('Khả thi');
+    expect(window.location.search).toBe('?feasibility=feasible');
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/solutions?feasibility=feasible&pageSize=100&page=1'),
+    );
+  });
+});
+
+describe('Số bài cạnh lựa chọn lọc', () => {
+  const all = [
+    { ...solution, id: 'a', techType: 'hybrid', status: 'new', feasibility: 'feasible', scaleTier: 'small' },
+    { ...solution, id: 'b', techType: 'software', status: 'new', feasibility: 'pending', scaleTier: 'small' },
+    { ...solution, id: 'c', techType: 'software', status: 'archive', feasibility: 'pending', scaleTier: undefined },
+  ];
+  const countsPath = '/api/solutions?pageSize=100&page=1';
+
+  function renderCounts(countsStatus = 200, shortlist: () => Promise<Response> = async () => json({ data: all.slice(0, 2) })) {
+    return renderWith(vi.fn(async (path: string) => {
+      if (path.startsWith('/api/tags')) return json({ data: groups });
+      if (path === '/api/solutions?shortlisted=true&pageSize=100') return shortlist();
+      if (path === countsPath) {
+        return countsStatus === 200
+          ? json({ data: all, pagination: { total: 3, totalPages: 1 } })
+          : json({ error: { code: 'INTERNAL', message: 'x' } }, countsStatus);
+      }
+      return json({ data: [], pagination: { total: 0 } });
+    }));
+  }
+
+  const shortlistToggle = () => screen.getByRole('button', { name: 'Chỉ mục đã chọn' });
+
+  /** Số theo enum đến từ request riêng: mở select một lần rồi đợi số xuất hiện. */
+  async function waitForEnumCounts() {
+    fireEvent.click(combo('Công nghệ'));
+    await waitFor(() => expect(countOf(screen.getByRole('option', { name: 'Hybrid' }))).toBe('1'));
+    fireEvent.click(combo('Công nghệ'));
+  }
+
+  it('đếm trên toàn bộ, không đổi theo tìm kiếm hay bộ lọc đang chọn; giá trị trống hiện 0', async () => {
+    openAt('search=zzz&status=archive');
+    renderCounts();
+    await waitForEnumCounts();
+    await waitFor(() => expect(countOf(shortlistToggle())).toBe('2'));
+    expect(optionCounts('Công nghệ')).toEqual({ 'Công nghệ: tất cả': null, Hybrid: '1', Software: '2' });
+    expect(optionCounts('Trạng thái')).toEqual({ 'Trạng thái: tất cả': null, Mới: '2', 'Lưu trữ': '1' });
+    expect(optionCounts('Khả thi')).toEqual({ 'Khả thi: tất cả': null, 'Khả thi': '1', 'Cần xem xét': '2', 'Không khả thi': '0' });
+    expect(optionCounts('Quy mô')).toEqual({ 'Quy mô: tất cả': null, Nhỏ: '2', Vừa: '0', Lớn: '0' });
+    expect(optionCounts('Lĩnh vực')).toEqual({ 'Lĩnh vực: tất cả': null, 'Du lịch': '1', 'Di sản': '1' });
+    expect(optionCounts('Thẻ')).toEqual({ 'Thẻ: tất cả': null, Camera: '1' });
+    expect(combo('Trạng thái').textContent).toBe('Lưu trữ');
+    expect(screen.getByRole('button', { name: 'Bỏ điều kiện Trạng thái: Lưu trữ' })).toBeTruthy();
+  });
+
+  it('chưa tải được số thì ẩn số, bộ lọc vẫn dùng được', async () => {
+    openAt('search=zzz');
+    const fetchMock = renderCounts(500);
+    await waitFor(() => expect(fetchMock.mock.calls.map(([path]) => path)).toContain(countsPath));
+    fireEvent.click(combo('Lĩnh vực'));
+    await waitFor(() => expect(countOf(screen.getByRole('option', { name: 'Du lịch' }))).toBe('1'));
+    fireEvent.click(combo('Lĩnh vực'));
+    expect(optionCounts('Công nghệ')).toEqual({ 'Công nghệ: tất cả': null, Hybrid: null, Software: null });
+    await select('Công nghệ', 'Hybrid');
+    expect(window.location.search).toBe('?search=zzz&techType=hybrid');
+  });
+
+  it('ẩn số shortlist khi chưa tải xong shortlist', async () => {
+    renderCounts(200, () => new Promise<Response>(() => undefined));
+    await waitForEnumCounts();
+    expect(countOf(shortlistToggle())).toBeNull();
+    expect(shortlistToggle().textContent).toBe('Chỉ mục đã chọn');
+  });
+});
+
 describe('Shortlist', () => {
   it('PATCH is_shortlisted', async () => {
     const fetchMock = renderLibrary();

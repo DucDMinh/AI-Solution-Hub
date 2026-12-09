@@ -64,11 +64,23 @@ function idCompare(a: string, b: string): number {
   return a.localeCompare(b);
 }
 
+/**
+ * Cột `feasibility` nullable và đồng bộ không ghi cột này; serializer hiển thị
+ * NULL là `pending`, nên filter và sort phải quy đổi cùng một quy tắc.
+ */
+function effectiveFeasibility(value: string | null): 'feasible' | 'pending' | 'not_feasible' {
+  return value === 'feasible' || value === 'not_feasible' ? value : 'pending';
+}
+
+const FEASIBILITY_RANK = { feasible: 0, pending: 1, not_feasible: 2 } as const;
+
 function feasibilityRank(value: string | null): number {
-  if (value === 'feasible') return 0;
-  if (value === 'pending') return 1;
-  if (value === 'not_feasible') return 2;
-  return 3;
+  return FEASIBILITY_RANK[effectiveFeasibility(value)];
+}
+
+/** Không chọn gì là không lọc; nhiều giá trị trong một nhóm là OR. */
+function matchesAny(wanted: readonly string[] | undefined, value: string | null): boolean {
+  return !wanted || (value !== null && wanted.includes(value));
 }
 
 function baseCompare(a: RawSolutionRow, b: RawSolutionRow): number {
@@ -118,10 +130,10 @@ export function filterAndSortSolutions<T extends RawSolutionRow>(
   const filtered = rows.filter((row) => {
     if (row.is_archived) return false;
     if (domains.length > 0 && !hasAny([row.domain], domains)) return false;
-    if (query.techType && row.tech_type !== query.techType) return false;
-    if (query.status && row.status !== query.status) return false;
-    if (query.feasibility && row.feasibility !== query.feasibility) return false;
-    if (query.scaleTier && row.scale_tier !== query.scaleTier) return false;
+    if (!matchesAny(query.techType, row.tech_type)) return false;
+    if (!matchesAny(query.status, row.status)) return false;
+    if (!matchesAny(query.feasibility, effectiveFeasibility(row.feasibility))) return false;
+    if (!matchesAny(query.scaleTier, row.scale_tier)) return false;
     if (query.shortlisted !== undefined && row.is_shortlisted !== query.shortlisted) return false;
     if (wantedTags.length > 0 && !hasAny(tagSlugs(row, tagLabels), wantedTags)) return false;
     if (search) {

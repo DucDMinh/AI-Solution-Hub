@@ -6,6 +6,8 @@ import { useResource } from './use-resource';
 export interface TagOption {
   slug: string;
   displayLabel: string;
+  /** Số solution chưa archive mang giá trị này (`GET /api/tags`). */
+  count?: number;
 }
 
 export interface TagGroup {

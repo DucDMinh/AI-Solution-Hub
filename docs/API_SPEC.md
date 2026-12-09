@@ -108,16 +108,18 @@ Query parameters:
 | Nhóm | Parameters | Quy tắc |
 |---|---|---|
 | Domain | `domain` | Mã slug (`tourism`, `fnb`, `heritage`…), giá trị động; repeatable/comma-separated theo runtime schema |
-| Tech | `techType` | `hybrid` hoặc `software` |
+| Tech | `techType` | `hybrid`, `software`; một hoặc nhiều giá trị phân tách dấu phẩy |
 | Tags | `tags` | Slug từ Sheet/custom tags |
-| Status | `status` | `new` hoặc `archive` |
-| Feasibility | `feasibility` | `pending`, `feasible`, `not_feasible` |
-| Scale | `scaleTier` | `small`, `medium`, `large` |
+| Status | `status` | `new`, `archive`; một hoặc nhiều giá trị phân tách dấu phẩy |
+| Feasibility | `feasibility` | `pending`, `feasible`, `not_feasible`; một hoặc nhiều giá trị phân tách dấu phẩy |
+| Scale | `scaleTier` | `small`, `medium`, `large`; một hoặc nhiều giá trị phân tách dấu phẩy |
 | Shortlist | `shortlisted` | `true` hoặc `false` |
 | Search | `search` | Full-text 6 trường OR tag predicate |
 | Sort | `sort` | `newest`, `oldest`, `feasible_first` |
 
 - AND giữa các nhóm filter; OR trong cùng nhóm; không có `tagMode`.
+- `techType`, `status`, `feasibility`, `scaleTier` (CR-012): ví dụ `feasibility=feasible,pending`. Một giá trị lạ hoặc phần tử rỗng trong danh sách, tham số rỗng, hoặc lặp lại tên tham số đều trả `400 VALIDATION_ERROR` (`packages/contracts/src/filters.ts`).
+- Solution chưa từng đánh giá (cột `feasibility` NULL) được coi là `pending`, giống payload trả về: khớp `feasibility=pending` và khi `sort=feasible_first` đứng cùng hạng `pending`, trước `not_feasible`.
 - Trường `domain` trong response (list/detail) là mã slug; tên hiển thị lấy từ `GET /api/tags` nhóm `domain` (`SPECIFICATIONS.md` §13 mục 10).
 - **As-built (2026-12-08):** slug hoá domain (slug/display_label/alias → slug) diễn ra **lúc ingest** ở `packages/core/src/sheet/parse.ts`; filter list chỉ so **slug** trên cột `domain` (`apps/api/src/modules/solutions/list-query.ts`). `shortlisted=true` lọc theo `is_shortlisted`.
 - Danh sách luôn loại `is_archived=true`; không có `includeArchived` và không có chế độ quản trị riêng. Archived chỉ truy cập qua `GET /api/solutions/:id` từ deep-link/Compare.

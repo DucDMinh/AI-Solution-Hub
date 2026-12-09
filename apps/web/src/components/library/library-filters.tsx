@@ -2,7 +2,9 @@
 
 import * as React from 'react';
 import { X } from 'lucide-react';
+import { usePicks } from '@/components/layout/picks-provider';
 import { Button } from '@/components/ui/button';
+import { useFilterCounts, type FilterCounts } from '@/lib/filter-counts';
 import { clearedQuery, FILTER_KEYS, FILTER_VALUES, type FilterKey, type LibraryQuery } from '@/lib/library-query';
 import { FEASIBILITY, SCALE_LABEL, STATUS, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, tagOptions, type TagGroup, type TagOption } from '@/lib/use-tags';
@@ -30,8 +32,6 @@ const ENUM_LABEL: Partial<Record<FilterKey, Record<string, string>>> = {
   shortlisted: { '1': 'Chỉ mục đã chọn' },
 };
 
-const MULTI: readonly FilterKey[] = ['domain', 'tags'];
-
 /** Shortlist là toggle một chạm, không phải select như các filter enum khác. */
 const SHORTLIST_KEY: FilterKey = 'shortlisted';
 const SELECT_KEYS = FILTER_KEYS.filter((key) => key !== SHORTLIST_KEY);
@@ -50,25 +50,37 @@ interface LibraryFiltersProps {
   onChange: (next: LibraryQuery) => void;
 }
 
-function FilterSelect({ field, query, groups, onChange }: LibraryFiltersProps & { field: FilterKey }) {
-  const multi = MULTI.includes(field);
+/** Nhãn trên nút: chưa chọn là "tất cả", một giá trị là tên của nó, từ hai trở lên là số đã chọn. */
+function triggerLabel(field: FilterKey, selected: string[], options: TagOption[]): string {
+  const [first] = selected;
+  if (!first) return `${FIELD_LABEL[field]}: tất cả`;
+  return selected.length === 1 ? labelFor(options, first) : `${FIELD_LABEL[field]}: ${selected.length} đã chọn`;
+}
+
+type FilterSelectProps = LibraryFiltersProps & { field: FilterKey; counts: FilterCounts };
+
+function FilterSelect({ field, query, groups, counts, onChange }: FilterSelectProps) {
   const selected = values(query, field);
-  const all = { value: '', label: `${FIELD_LABEL[field]}: tất cả` };
-  const options = [all, ...optionsFor(field, groups).map((option) => ({ value: option.slug, label: option.displayLabel }))];
-  const displayValue = multi ? all.label : options.find((option) => option.value === selected[0])?.label ?? all.label;
+  const choices = optionsFor(field, groups);
+  const options = [
+    { value: '', label: `${FIELD_LABEL[field]}: tất cả` },
+    // `domain`/`tags` mang sẵn số từ `/api/tags`; filter enum lấy số đếm phía trình duyệt.
+    ...choices.map(({ slug, displayLabel, count }) => ({ value: slug, label: displayLabel, count: counts[field]?.[slug] ?? count })),
+  ];
 
   return (
     <LibrarySelect
       label={`Lọc theo ${FIELD_LABEL[field]}`}
-      displayValue={displayValue}
+      displayValue={triggerLabel(field, selected, choices)}
       options={options}
       selected={selected.length ? selected : ['']}
-      multiple={multi}
+      multiple
       onSelect={(value) => {
-        const next = multi && value ? [...new Set([...selected, value])].join(',') : value;
+        const next = value ? [...new Set([...selected, value])].join(',') : '';
         onChange({ ...query, [field]: next || undefined });
       }}
-      className="w-full max-w-full sm:w-auto"
+      // `sm:min-w-44`: menu rộng bằng nút, nên nút ghi một giá trị ngắn vẫn phải đủ chỗ cho nhãn và số.
+      className="w-full max-w-full sm:w-auto sm:min-w-44"
     />
   );
 }
@@ -110,10 +122,13 @@ function ActiveFilters({ query, groups, onChange }: LibraryFiltersProps) {
 
 function ShortlistToggle({ query, onChange }: LibraryFiltersProps) {
   const active = query.shortlisted === '1';
+  const picks = usePicks();
+  const countId = React.useId();
   return (
     <button
       type="button"
       aria-pressed={active}
+      aria-describedby={picks.ready ? countId : undefined}
       onClick={() => onChange({ ...query, shortlisted: active ? undefined : '1' })}
       className={
         active
@@ -122,15 +137,19 @@ function ShortlistToggle({ query, onChange }: LibraryFiltersProps) {
       }
     >
       {ENUM_LABEL[SHORTLIST_KEY]?.['1']}
+      {picks.ready ? (
+        <span id={countId} aria-hidden="true" className="ml-2 tabular-nums">{picks.shortlist.size}</span>
+      ) : null}
     </button>
   );
 }
 
 export function LibraryFilters(props: LibraryFiltersProps) {
+  const counts = useFilterCounts();
   return (
     <div className="mb-4 flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        {SELECT_KEYS.map((key) => <FilterSelect key={key} field={key} {...props} />)}
+        {SELECT_KEYS.map((key) => <FilterSelect key={key} field={key} counts={counts} {...props} />)}
         <ShortlistToggle {...props} />
       </div>
       <ActiveFilters {...props} />
