@@ -11,6 +11,14 @@ import { refreshResources, type Resource } from '@/lib/use-resource';
 
 type RunStatus = 'idle' | 'running' | 'success' | 'failed';
 
+/** Kết quả nguồn Tin tức (R-43); vắng khi Tin tức chưa chạy ở lượt đó. */
+export interface NewsCounts {
+  status: 'success' | 'failed' | 'skipped';
+  totalRows: number;
+  importedRows: number;
+  errorMessage: string | null;
+}
+
 interface SyncCounts {
   status: RunStatus;
   totalRows: number;
@@ -18,6 +26,7 @@ interface SyncCounts {
   updatedRows: number;
   restoredRows: number;
   errorMessage: string | null;
+  news?: NewsCounts | null;
 }
 
 interface SyncLog extends SyncCounts {
@@ -41,7 +50,12 @@ export const STATUS_VIEW = {
 } as const;
 
 export const NOT_CONFIGURED = 'Chưa cấu hình Google Sheet';
-const COLUMNS = ['Thời điểm', 'Mới', 'Cập nhật', 'Khôi phục', 'Trạng thái', 'Lỗi'];
+const COLUMNS = ['Thời điểm', 'Mới', 'Cập nhật', 'Khôi phục', 'Trạng thái', 'Tin tức', 'Lỗi'];
+const NEWS_VIEW = {
+  success: { label: 'Thành công', variant: 'success' },
+  failed: { label: 'Thất bại', variant: 'danger' },
+  skipped: { label: 'Bỏ qua', variant: 'outline' },
+} as const;
 
 export const loadSyncStatus = () => api.get<SyncStatusData>('/api/sync/status');
 
@@ -65,7 +79,7 @@ export function formatVnDateTime(value: string): string {
 
 type Notice = { ok: boolean; text: string };
 
-function resultNotice(result: SyncCounts): Notice {
+function solutionsNotice(result: SyncCounts): Notice {
   if (result.status !== 'success') {
     return { ok: false, text: `Đồng bộ thất bại: ${result.errorMessage ?? 'không rõ nguyên nhân'}` };
   }
@@ -75,6 +89,18 @@ function resultNotice(result: SyncCounts): Notice {
     ok: true,
     text: `Đồng bộ xong: ${result.newAdded} mới, ${result.updatedRows} cập nhật, ${result.restoredRows} khôi phục.${skipped}`,
   };
+}
+
+/** Nối kết quả Tin tức vào thông báo Solutions; Tin tức lỗi làm cả thông báo thành lỗi. */
+function resultNotice(result: SyncCounts): Notice {
+  const base = solutionsNotice(result);
+  const { news } = result;
+  if (!news || news.status === 'skipped') return base;
+  if (news.status === 'failed') {
+    return { ok: false, text: `${base.text} Tin tức thất bại: ${news.errorMessage ?? 'không rõ nguyên nhân'}` };
+  }
+  const skipped = news.errorMessage ? ` ${news.errorMessage}` : '';
+  return { ok: base.ok, text: `${base.text} Tin tức: ${news.importedRows} dòng.${skipped}` };
 }
 
 function failureMessage(error: unknown): string {
@@ -122,6 +148,25 @@ export function useRunSync() {
   return { running, notice, run, dismiss };
 }
 
+/** Lỗi hai nguồn; chỉ gắn nhãn nguồn khi Tin tức có lỗi, còn lỗi Solutions đứng một mình giữ nguyên văn. */
+function logErrorText(log: SyncLog): string {
+  const newsError = log.news?.errorMessage ?? null;
+  if (!newsError) return log.errorMessage ?? '—';
+  return log.errorMessage ? `Solutions: ${log.errorMessage}
+Tin tức: ${newsError}` : `Tin tức: ${newsError}`;
+}
+
+function NewsCell({ news }: { news: NewsCounts | null | undefined }) {
+  if (!news) return <>—</>;
+  const view = NEWS_VIEW[news.status];
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <Badge variant={view.variant}>{view.label}</Badge>
+      <span className="tabular-nums">{news.importedRows} dòng</span>
+    </span>
+  );
+}
+
 export function LogTable({ status, onRetry }: { status: Resource<SyncStatusData>; onRetry?: () => void }) {
   const logs = status.status === 'ready' ? (status.data.logs ?? []).slice(0, 10) : [];
   const state = status.status !== 'ready' ? status.status : logs.length === 0 ? 'empty' : 'ready';
@@ -142,7 +187,10 @@ export function LogTable({ status, onRetry }: { status: Resource<SyncStatusData>
             <TableCell>
               <Badge variant={STATUS_VIEW[log.status].variant}>{STATUS_VIEW[log.status].label}</Badge>
             </TableCell>
-            <TableCell className="min-w-48 break-words">{log.errorMessage ?? '—'}</TableCell>
+            <TableCell className="whitespace-nowrap">
+              <NewsCell news={log.news} />
+            </TableCell>
+            <TableCell className="min-w-48 break-words whitespace-pre-line">{logErrorText(log)}</TableCell>
           </TableRow>
         ))}
       </TableBody>

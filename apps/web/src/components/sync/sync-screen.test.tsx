@@ -72,4 +72,65 @@ describe('SyncScreen', () => {
     expect(await screen.findByText('Lần gần nhất: 08/12/2026 09:30')).toBeTruthy();
     expect(screen.getByRole('table')).toBe(table);
   });
+
+  it('Tin tức lỗi: thông báo nêu rõ Tin tức, Solutions vẫn báo thành công; Header có chữ "Tin tức lỗi"', async () => {
+    const news = { status: 'failed', totalRows: 0, importedRows: 0, errorMessage: 'Thiếu cột Tiêu đề' };
+    const done = { ...log, status: 'success', finishedAt: log.startedAt, errorMessage: null, news };
+    vi.stubGlobal('fetch', vi.fn(async (_path: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return json({ data: done });
+      return json({ data: { status: 'success', lastSyncAt: done.finishedAt, newAdded: 2, logs: [done] } });
+    }));
+    render(
+      <>
+        <SyncStatus pathname="/sync" />
+        <SyncScreen />
+      </>,
+    );
+    expect(await screen.findByText('Tin tức lỗi')).toBeTruthy();
+    expect(screen.getByText('Tin tức: Thiếu cột Tiêu đề')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Đồng bộ ngay' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Đồng bộ xong: 2 mới, 1 cập nhật, 0 khôi phục.');
+    expect(alert.textContent).toContain('Tin tức thất bại: Thiếu cột Tiêu đề');
+  });
+
+  it('Tin tức thành công: thêm số dòng vào thông báo, bảng có cột Tin tức, lỗi Solutions không gắn nhãn', async () => {
+    const news = { status: 'success', totalRows: 5, importedRows: 5, errorMessage: null };
+    const withNews = { ...log, id: '2', news };
+    const legacy = { ...log, id: '1', errorMessage: 'Dòng 9 sai', news: null };
+    vi.stubGlobal('fetch', vi.fn(async (_path: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return json({ data: { ...withNews, status: 'success', errorMessage: null } });
+      return json({ data: { status: 'failed', lastSyncAt: log.startedAt, newAdded: 2, logs: [withNews, legacy] } });
+    }));
+    render(<SyncScreen />);
+    expect(await screen.findByRole('columnheader', { name: 'Tin tức' })).toBeTruthy();
+    expect(screen.getByText('5 dòng')).toBeTruthy();
+    expect(screen.getAllByText('Dòng 4 thiếu tiêu đề').length).toBe(1);
+    expect(screen.getByText('Dòng 9 sai')).toBeTruthy();
+    expect(screen.queryByText('Tin tức lỗi')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Đồng bộ ngay' }));
+    const status = await screen.findByRole('status');
+    expect(status.textContent).toContain('Tin tức: 5 dòng.');
+  });
+
+  it('không có news: thông báo và Header giữ nguyên chữ cũ', async () => {
+    const done = { ...log, status: 'success', finishedAt: log.startedAt, errorMessage: null };
+    vi.stubGlobal('fetch', vi.fn(async (_path: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return json({ data: done });
+      return json({ data: { status: 'success', lastSyncAt: done.finishedAt, newAdded: 2, logs: [done] } });
+    }));
+    render(
+      <>
+        <SyncStatus pathname="/sync" />
+        <SyncScreen />
+      </>,
+    );
+    expect(await screen.findByText('2 mới')).toBeTruthy();
+    expect(screen.queryByText('Tin tức lỗi')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Đồng bộ ngay' }));
+    const status = await screen.findByRole('status');
+    expect(status.textContent).toBe('Đồng bộ xong: 2 mới, 1 cập nhật, 0 khôi phục.');
+  });
 });

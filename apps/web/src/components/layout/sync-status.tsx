@@ -54,7 +54,8 @@ function summaryOf(status: Resource<SyncStatusData>, runningHere: boolean): Sync
   // Giờ và số mới phải cùng một lượt (lượt treo không có finishedAt thì lấy giờ bắt đầu).
   const latest = data.logs?.[0];
   if (!latest) return { state, at: data.lastSyncAt, newAdded: data.newAdded };
-  return { state, at: latest.finishedAt ?? latest.startedAt, newAdded: latest.newAdded };
+  const summary = { state, at: latest.finishedAt ?? latest.startedAt, newAdded: latest.newAdded };
+  return latest.news?.status === 'failed' ? { ...summary, newsFailed: true } : summary;
 }
 
 type StatusResource = ReturnType<typeof useSyncStatus>;

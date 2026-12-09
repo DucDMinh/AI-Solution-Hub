@@ -22,16 +22,19 @@ export interface SyncSummaryProps {
   /** Thời điểm của lượt gần nhất (ISO). */
   at?: string | null;
   newAdded?: number;
+  /** Lượt gần nhất có nguồn Tin tức lỗi (R-43). */
+  newsFailed?: boolean;
 }
 
 /** Luôn có text: không truyền đạt trạng thái chỉ bằng màu. Dùng `span` vì nằm trong nút bấm. */
-export function SyncSummary({ state, at, newAdded }: SyncSummaryProps) {
+export function SyncSummary({ state, at, newAdded, newsFailed }: SyncSummaryProps) {
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-ink-muted">
       <span aria-hidden="true" className={cn('size-2 rounded-[var(--radius-pill)]', SYNC[state].dot)} />
       <span>{SYNC[state].text}</span>
       {at ? <span className="tabular-nums">{formatVnDateTime(at)}</span> : null}
       {at && newAdded !== undefined ? <span className="tabular-nums">{newAdded} mới</span> : null}
+      {newsFailed ? <span className="font-semibold text-[var(--danger-ink)]">Tin tức lỗi</span> : null}
     </span>
   );
 }
