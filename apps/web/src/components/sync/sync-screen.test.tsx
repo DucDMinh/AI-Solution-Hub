@@ -115,6 +115,53 @@ describe('SyncScreen', () => {
     expect(status.textContent).toContain('Tin tức: 5 dòng.');
   });
 
+  it('Solutions thất bại + Tin tức thành công: thông báo có dấu chấm phân cách, cột Lỗi chỉ có lỗi Solutions không nhãn', async () => {
+    const news = { status: 'success', totalRows: 5, importedRows: 5, errorMessage: null };
+    const failedRun = { ...log, errorMessage: 'Sheet lỗi', news };
+    vi.stubGlobal('fetch', vi.fn(async (_path: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return json({ data: failedRun });
+      return json({ data: { status: 'failed', lastSyncAt: log.startedAt, newAdded: 2, logs: [failedRun] } });
+    }));
+    render(<SyncScreen />);
+    expect(await screen.findByText('Sheet lỗi')).toBeTruthy();
+    expect(screen.getByText('5 dòng')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Đồng bộ ngay' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Đồng bộ thất bại: Sheet lỗi. Tin tức: 5 dòng.');
+  });
+
+  it('cả hai nguồn lỗi: dấu chấm không bị nhân đôi, cột Lỗi có hai dòng "Solutions:" và "Tin tức:"', async () => {
+    const news = { status: 'failed', totalRows: 0, importedRows: 0, errorMessage: 'Thiếu cột Tiêu đề' };
+    const both = { ...log, errorMessage: 'Sheet lỗi.', news };
+    vi.stubGlobal('fetch', vi.fn(async (_path: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return json({ data: both });
+      return json({ data: { status: 'failed', lastSyncAt: log.startedAt, newAdded: 2, logs: [both] } });
+    }));
+    render(<SyncScreen />);
+    const cell = await screen.findByText((_, element) => element?.tagName === 'TD' && element.textContent === 'Solutions: Sheet lỗi.\nTin tức: Thiếu cột Tiêu đề');
+    expect(cell).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Đồng bộ ngay' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Đồng bộ thất bại: Sheet lỗi. Tin tức thất bại: Thiếu cột Tiêu đề');
+  });
+
+  it('Tin tức bỏ qua: bảng hiện "Bỏ qua", thông báo và Header không nhắc tới Tin tức', async () => {
+    const skipped = { status: 'skipped', totalRows: 0, importedRows: 0, errorMessage: null };
+    const done = { ...log, status: 'success', finishedAt: log.startedAt, errorMessage: null, news: skipped };
+    vi.stubGlobal('fetch', vi.fn(async (_path: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return json({ data: done });
+      return json({ data: { status: 'success', lastSyncAt: done.finishedAt, newAdded: 2, logs: [done] } });
+    }));
+    render(
+      <>
+        <SyncStatus pathname="/sync" />
+        <SyncScreen />
+      </>,
+    );
+    expect(await screen.findByText('Bỏ qua')).toBeTruthy();
+    expect(screen.queryByText('Tin tức lỗi')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Đồng bộ ngay' }));
+    expect((await screen.findByRole('status')).textContent).toBe('Đồng bộ xong: 2 mới, 1 cập nhật, 0 khôi phục.');
+  });
+
   it('không có news: thông báo và Header giữ nguyên chữ cũ', async () => {
     const done = { ...log, status: 'success', finishedAt: log.startedAt, errorMessage: null };
     vi.stubGlobal('fetch', vi.fn(async (_path: string, init?: RequestInit) => {

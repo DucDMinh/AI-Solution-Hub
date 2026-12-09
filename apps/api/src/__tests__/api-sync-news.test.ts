@@ -38,6 +38,8 @@ interface Options {
   solutionsRows?: unknown[][] | Error;
   tabs?: Tabs | Error;
   failNewsInsert?: boolean;
+  /** Chỉ INSERT của nhóm `chat` lỗi, nhóm `image` đã INSERT xong trước đó. */
+  failChatInsert?: boolean;
   newsTableMissing?: boolean;
   failFinish?: boolean;
   /** Số lần `FOR UPDATE` trả `running` trước khi trả `failed` (mô phỏng đợt bị coi quá hạn). */
@@ -51,13 +53,14 @@ function undefinedTable(): Error {
 async function sync(options: Options = {}, during?: (app: FastifyInstance) => Promise<void>) {
   let active = false;
   let locks = 0;
-  const { pool, calls } = createMockPool((sql): MockResult => {
+  const { pool, calls } = createMockPool((sql, params): MockResult => {
     if (sql.includes("WHERE status = 'running' LIMIT 1")) return rowsResult(active ? [{ id: 5 }] : []);
     if (sql.includes('INSERT INTO sync_logs')) { active = true; return rowsResult([{ id: 5 }]); }
     if (sql.includes('FOR UPDATE')) {
       locks += 1;
       return rowsResult([{ status: locks <= (options.runningLocks ?? Infinity) ? 'running' : 'failed' }]);
     }
+    if (options.failChatInsert && sql.startsWith('INSERT INTO news_pricing_rows') && params[0] === 'chat') throw new Error('pg detail secret-row-value');
     if (sql.startsWith('SELECT id, is_archived')) return rowsResult([{ id: 'old', is_archived: false }]);
     if (sql.includes('news_') && (options.newsTableMissing || (options.failNewsInsert && sql.startsWith('INSERT INTO news_pricing_rows')))) {
       throw options.newsTableMissing ? undefinedTable() : new Error('pg detail secret-row-value');
@@ -176,6 +179,16 @@ describe('POST /api/sync — Tin tức độc lập (CR-023)', () => {
     expect(sql.some((query) => query.startsWith('DELETE FROM news_pricing_rows'))).toBe(true);
     expect(committedNewsDeletes(sql)).toBe(0);
     expect(sql).toContain('ROLLBACK');
+  });
+
+  it('INSERT nhóm chat lỗi sau khi nhóm image đã INSERT xong → ROLLBACK, không DELETE nào commit', async () => {
+    const { data, calls, sql, response } = await sync({ failChatInsert: true });
+    const groups = calls.filter((call) => call.sql.startsWith('INSERT INTO news_pricing_rows')).map((call) => call.params[0]);
+    expect(groups).toEqual([...Array(13).fill('image'), 'chat']);
+    expect(data).toMatchObject({ status: 'success', news: { status: 'failed', importedRows: 0, errorMessage: 'Lỗi hệ thống khi ghi dữ liệu Tin tức.' } });
+    expect(response.body).not.toContain('secret-row-value');
+    expect(sql).toContain('ROLLBACK');
+    expect(committedNewsDeletes(sql)).toBe(0);
   });
 
   it('bảng news_* chưa tồn tại (42P01) → news failed, Solutions success, lượt vẫn trả 200', async () => {

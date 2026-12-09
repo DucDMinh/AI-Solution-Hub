@@ -172,21 +172,46 @@ Bản rút gọn CR-002: đồng bộ một chiều Sheet → DB, chạy ngay tr
 
 Không xác thực. Không cần body (nếu gửi `content-type: application/json` thì body không được rỗng).
 
-- `200`: `{data:{syncId,status:"success"|"failed",totalRows,newAdded,updatedRows,restoredRows,errorMessage|null}}`. Đợt thất bại vẫn trả `200` với `status:"failed"`; `success` có thể kèm `errorMessage` liệt kê dòng lỗi (tối đa 20 dòng).
+- `200`: `{data:{syncId,status:"success"|"failed",totalRows,newAdded,updatedRows,restoredRows,errorMessage|null,news?}}`. Đợt thất bại vẫn trả `200` với `status:"failed"`; `success` có thể kèm `errorMessage` liệt kê dòng lỗi (tối đa 20 dòng). `status`, `totalRows`, `errorMessage` và ba bộ đếm chỉ nói về Solutions. `news` (CR-023) chỉ xuất hiện khi Tin tức đã chạy, dạng `{status:"success"|"failed",totalRows,importedRows,errorMessage|null}`; khi Tin tức bị bỏ qua (chưa cấu hình) thì không có trường này.
 - `409 SYNC_RUNNING`: đã có đợt đang chạy (bản ghi `running` chưa quá 5 phút).
-- `503 SYNC_NOT_CONFIGURED`: thiếu `GOOGLE_SERVICE_ACCOUNT_JSON` hoặc `GOOGLE_SHEET_ID`.
+- `503 SYNC_NOT_CONFIGURED`: thiếu `GOOGLE_SERVICE_ACCOUNT_JSON` hoặc `GOOGLE_SHEET_ID` (cấu hình Solutions). Chỉ có `GOOGLE_NEWS_SHEET_ID` mà thiếu cấu hình Solutions vẫn trả `503`; Tin tức không đồng bộ riêng lẻ.
 
 Quy tắc: đọc `Solutions!A:U` (scope `spreadsheets.readonly`), dòng 1 là header 21 cột (mẫu: `docs/sheet-template.csv`). UPSERT theo `id`, không ghi `feasibility`, `internal_note`, `is_shortlisted`, `custom_tags`, `evaluated_at`, `status_updated_at`, `status_updated_by` — bản ghi mới để hai cột `status_*` là `NULL` theo default DB, bản ghi đã có (kể cả khôi phục từ archive) giữ nguyên giá trị hiện tại vì nhánh `ON CONFLICT DO UPDATE` không đụng hai cột. Dòng/header cũ còn 23 ô (V/W) vẫn đọc được: ngoài A–U không đọc, không validate. Bản ghi không còn trong tập hợp lệ được đặt `is_archived=true`. Fetch lỗi, header sai hoặc 0 dòng hợp lệ: `failed`, không ghi/archive. Guard fail-closed (R-14, CR-003): sau khi đã qua kiểm tra 0 dòng hợp lệ, nếu `số dòng lỗi / totalRows` > 30% (`totalRows` không tính header và dòng trống) thì cả đợt `failed`, không UPSERT/archive dòng nào; đúng 30% vẫn chạy bình thường. Đợt bị guard chặn vẫn trả `200` với `status:"failed"`, `errorMessage` nêu tỷ lệ % và tóm tắt dòng lỗi. Dữ liệu được ghi trong một transaction.
 
 CR-008 lưu giá trị hiển thị của các ô mô tả, giữ khoảng trắng đầu cuối và loại ký tự NUL mà PostgreSQL không lưu được. Ô bắt buộc chỉ chứa khoảng trắng vẫn được tính là thiếu. ID, liên kết và các trường dùng để lọc hoặc sắp xếp giữ quy tắc kiểm tra hiện hành. Đồng bộ ghi cả `metrics_raw` nguyên văn và `metrics_json` đã tách theo `|`, cắt khoảng trắng từng mục và bỏ mục rỗng. Khi Sheet xóa nội dung ô `metrics`, hai cột lần lượt nhận chuỗi rỗng và danh sách rỗng. Xem `packages/core/src/sheet/parse.ts` và `apps/api/src/modules/sync/service.ts`.
 
+**Tin tức trong cùng lượt (CR-023, R-43; as-built `apps/api/src/modules/sync/news-sync.ts`, `service.ts`, `news-sheets-client.ts`).**
+
+- **Một lượt, hai nguồn.** Một claim, một advisory lock, một dòng `sync_logs`. Thứ tự: Solutions (transaction riêng), rồi Tin tức (chỉ khi có `GOOGLE_NEWS_SHEET_ID` cùng `GOOGLE_SERVICE_ACCOUNT_JSON`), rồi `finishRun` đúng một lần ở cuối. Dòng log còn `running` suốt cả lượt nên `POST` thứ hai trong lúc Tin tức đang chạy nhận `409 SYNC_RUNNING`. Hai nguồn độc lập: Solutions lỗi không chặn Tin tức và ngược lại; không bên nào rollback hay archive dữ liệu của bên kia.
+- **Đọc nguồn.** Hai `GET` riêng tuần tự (không `batchGet`) với một access token (scope `spreadsheets.readonly`): `values/'<tab>'!A:I` (Model Ảnh, mặc định `Model Anh (API)`) và `values/'<tab>'!A:J` (Chat & Sub, mặc định `Model Chat & Sub`), kèm `valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`: ngày ra số serial, giá ra số, `N/A` vẫn là chuỗi. Tên tab đổi bằng `GOOGLE_NEWS_IMAGE_TAB` / `GOOGLE_NEWS_CHAT_TAB` (trim, rỗng = mặc định). Spreadsheet phải được chia sẻ cho email service account; chưa chia sẻ trả HTTP 403, sai tên tab trả 400 và Tin tức `failed`, Solutions không bị ảnh hưởng.
+- **Parse.** Dòng 1 là header, kiểm theo từ khóa neo ở đúng vị trí cột, không phân biệt dấu/hoa thường (Model Ảnh 9 cột, Chat & Sub 10 cột). Dòng trống và dòng `Tổng cộng` (cột A) bỏ qua, không tính vào `totalRows`. Bắt buộc: ngày, nhà cung cấp, model, loại, giá chính. Ngày nhận số serial, `YYYY-MM-DD`, `D/M/YYYY`. Giá lưu text (số chuẩn hóa như `0.0011`, hoặc `N/A`). Dòng sai bị bỏ, báo trong `errorMessage` (tối đa 20 dòng, kèm tên nhóm; phần còn lại gộp thành "và N dòng khác").
+- **Guard fail-closed (như R-14).** Header sai, một nhóm có 0 dòng hợp lệ, hoặc hơn 30% dòng lỗi ở một nhóm → cả Tin tức `failed`, không `DELETE` nào được commit, dữ liệu Tin tức cũ của cả hai nhóm giữ nguyên.
+- **Ghi.** Thay thế toàn bộ, tất cả-hoặc-không: một transaction khóa dòng `sync_logs` của lượt (`FOR UPDATE`, phải còn `running`, nếu không báo `Quá 5 phút không hoàn tất.`), rồi với từng nhóm `DELETE FROM news_pricing_rows WHERE group_key = $1` và `INSERT` từng dòng theo `position` (số dòng thật trên Sheet), rồi ghi `news_sync_results`. Lỗi DB giữa chừng → `ROLLBACK`, `errorMessage: "Lỗi hệ thống khi ghi dữ liệu Tin tức."` (không lộ chi tiết pg). Kết quả `failed` được ghi bằng query riêng sau khi rollback; nếu ghi kết quả cũng lỗi thì chỉ log. `errorMessage` lưu tối đa 1000 ký tự.
+- **Chưa áp migration.** Bảng `news_*` chưa có (mã pg `42P01`) → Tin tức `failed`, Solutions vẫn `success`, `POST` vẫn `200`. Hợp đồng lỗi của client Tin tức: `SheetsError` với thông điệp cố định như `Đọc tab "…" thất bại (HTTP 403).`, không chứa body, token, key hay ID spreadsheet.
+
+**Giới hạn đã biết của một lượt hai nguồn.**
+
+- Solutions commit trước, `finishRun` chạy cuối. Nếu `finishRun` cuối lỗi, dữ liệu đã ghi vẫn đúng và `POST` vẫn trả kết quả thật, nhưng dòng log kẹt `running` tới 5 phút (các `POST` trong khoảng đó nhận `409`), rồi hiển thị `failed` (quá hạn).
+- Nếu Solutions đã commit mà tiến trình chết trước `finishRun`, log quá hạn thành `failed` dù dữ liệu Solutions đã ghi (trước CR-023 Solutions và log cập nhật cùng một transaction).
+- `finishRun` cuối không có điều kiện `AND status = 'running'`. Một lượt chạy quá 5 phút bị `POST` sau đánh dấu quá hạn thì khi kết thúc vẫn ghi đè nhãn quá hạn bằng kết quả của nó. Tin tức thêm một lần xác thực và hai lần đọc Google (timeout 20 giây mỗi lần), nên một lượt vẫn nằm trong ngưỡng 5 phút ở điều kiện bình thường.
+
 ### GET `/api/sync/status`
 
 Không xác thực. `200`:
 
-`{data:{status:"idle"|"running"|"success"|"failed", lastSyncAt|null, newAdded, logs:[{id,triggerType,startedAt,finishedAt,status,totalRows,newAdded,updatedRows,restoredRows,errorMessage}]}}`
+`{data:{status:"idle"|"running"|"success"|"failed", lastSyncAt|null, newAdded, logs:[{id,triggerType,startedAt,finishedAt,status,totalRows,newAdded,updatedRows,restoredRows,errorMessage,news}]}}`
 
 `status`/`newAdded` lấy từ đợt gần nhất; `lastSyncAt` là `finishedAt` gần nhất; `logs` tối đa 10, mới nhất trước. Bản ghi `running` quá 5 phút hiển thị `failed`.
+
+`news` (CR-023) có ở từng log: `{status:"success"|"failed",totalRows,importedRows,errorMessage|null}` hoặc `null` khi lượt đó không có kết quả Tin tức (chưa cấu hình, lượt cũ trước CR-023, hoặc bảng `news_sync_results` chưa tồn tại). Kết quả lấy bằng query riêng từ `news_sync_results` (không JOIN vào `sync_logs`), nên code chạy trước migration 0005 vẫn đọc được nhật ký Solutions. `status` của log vẫn là kết quả Solutions; Tin tức lỗi hiển thị riêng.
+
+### GET `/api/news`
+
+Không xác thực (như các API đọc khác, `SPECIFICATIONS.md` §13 mục 14). Chỉ đọc. `200`:
+
+`{data:{groups:{image:NewsRow[],chat:NewsRow[]},lastSyncedAt:string|null}}`
+
+`NewsRow = {position,updatedOn,provider,model,kind,priceMain,priceSecondary|null,costEstimate|null,offer,note,source}`. Mỗi nhóm sắp theo `position` (số dòng thật trên Sheet). `updatedOn` là `YYYY-MM-DD` (đổi bằng `to_char` trong SQL, không lệch múi giờ). Ba trường giá là text nguyên văn như đã lưu (`"0.0011"`, `"1000"`, `"N/A"`); định dạng USD do web đảm nhiệm. `lastSyncedAt` là `synced_at` mới nhất (ISO), `null` khi bảng rỗng; hai nhóm rỗng thì trả hai mảng rỗng. Bảng `news_pricing_rows` chưa tồn tại (migration 0005 chưa áp) trả `500 INTERNAL_ERROR` chuẩn, không che bằng dữ liệu rỗng. Ánh xạ cột nguồn → trường: Model Ảnh E→`priceMain`, F→`costEstimate`, G→`offer`, H→`note`, I→`source`, `priceSecondary` luôn `null`; Chat & Sub E→`priceMain`, F→`priceSecondary`, G→`costEstimate`, H→`offer`, I→`note`, J→`source`. Hợp đồng: `packages/contracts/src/news.ts`; truy vấn: `apps/api/src/modules/news/read.ts`.
 
 ## 7. Tag Endpoints
 

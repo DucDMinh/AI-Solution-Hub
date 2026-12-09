@@ -1,10 +1,10 @@
 # AI Solutions Hub — Logical ERD
 
 - **Status:** Design baseline for initial build
-- **Version:** 1.0.3
-- **Updated:** 2026-12-08
+- **Version:** 1.0.4
+- **Updated:** 2026-12-09
 - **Database target:** Supabase PostgreSQL + Drizzle ORM
-- **Requirements:** `SPECIFICATIONS.md` R-08..R-19, R-32..R-36, R-41
+- **Requirements:** `SPECIFICATIONS.md` R-08..R-19, R-32..R-36, R-41, R-43
 
 > Đây là logical schema đã chốt, chưa phải DDL as-built. Source of truth sau implementation là versioned migrations + Drizzle schema trong `packages/db`; file này phải được reconcile khi schema thật thay đổi. Không sửa migration đã apply và không dùng `db push`/`migrate reset` cho staging/production.
 
@@ -17,6 +17,8 @@
 | `ai_solutions` | Solution từ Sheet + dữ liệu nội bộ | 1 — N status history/outbox/deliveries |
 | `tag_definitions` | Dynamic tag metadata + aliases | Gắn gián tiếp qua slug arrays |
 | `sync_logs` | Lịch sử từng lần sync | Độc lập; row details ở Phase 4 |
+| `news_pricing_rows` | Bảng giá/deal của mục Tin tức (CR-023) | Độc lập; thay thế toàn bộ mỗi lần sync |
+| `news_sync_results` | Kết quả đồng bộ Tin tức theo từng lượt (CR-023) | 1 — 1 `sync_logs` (cascade) |
 | `status_outbox` | App-originated status changes | N — 1 `ai_solutions` |
 | `status_history` | Lịch sử status từ App/Sheet | N — 1 `ai_solutions` |
 | `export_jobs` | Background export jobs | Có thể tạo `portfolio_exports` |
@@ -149,6 +151,41 @@ Constraints/indexes:
 Index (`started_at DESC`) cho 10 logs gần nhất. Row-level validation details thuộc Phase 4.
 
 Đã implement: migration `0003_sync_logs` (`id` serial). Bản rút gọn CR-002 chỉ ghi `trigger_type=manual`; bản ghi `running` quá 5 phút bị coi là `failed`; dòng lỗi được tóm tắt trong `error_message`. `status_outbox` và `status_history` chưa tạo.
+
+## 6.1 `news_pricing_rows` (CR-023, R-43)
+
+Dữ liệu mục Tin tức lấy từ spreadsheet riêng. Sheet không có ID ổn định nên không UPSERT/archive: mỗi lần đồng bộ thay thế toàn bộ theo nhóm (`DELETE` theo `group_key` rồi `INSERT` lần lượt) cho cả hai nhóm trong một transaction. Migration `0005_news_pricing` (chỉ `CREATE TABLE`, không `DROP/ALTER` bảng cũ, không backfill nên không thuộc `HIGH_RISK_MIGRATION`); schema Drizzle: `packages/db/src/schema/news.ts`.
+
+| Field | Type | Rules |
+|---|---|---|
+| `id` | SERIAL PK | |
+| `group_key` | VARCHAR(16) | `image|chat` (CHECK `news_pricing_rows_group_key_check`) |
+| `position` | INTEGER | Số dòng thật trên Sheet (dòng 1 là header); giữ thứ tự Sheet |
+| `updated_on` | DATE | Ngày cập nhật của dòng (đọc ra bằng `to_char` để không lệch múi giờ) |
+| `provider` | TEXT | Nhà cung cấp / Nền tảng / Gói |
+| `model` | TEXT | Model / Phạm vi |
+| `kind` | TEXT | Loại |
+| `price_main` | TEXT | Giá chính, text nguyên văn (số chuẩn hóa hoặc `N/A`) |
+| `price_secondary` | TEXT nullable | Giá Output (chỉ nhóm `chat`); `null` ở nhóm `image` |
+| `cost_estimate` | TEXT nullable | Chi phí dự tính |
+| `offer` | TEXT default `''` | Ưu đãi / Giảm giá |
+| `note` | TEXT default `''` | Điều kiện, lưu ý, rủi ro |
+| `source` | TEXT default `''` | Nguồn |
+| `synced_at` | TIMESTAMPTZ default `now()` | Mốc ghi |
+
+`UNIQUE(group_key, position)` (`news_pricing_rows_group_position_unique`). Giá lưu text để giữ `N/A` và không sai số; web định dạng khi hiển thị.
+
+## 6.2 `news_sync_results` (CR-023)
+
+| Field | Type | Rules |
+|---|---|---|
+| `sync_id` | INTEGER PK, FK → `sync_logs.id` | `ON DELETE CASCADE`; ghi bằng UPSERT theo `sync_id` |
+| `status` | VARCHAR(16) | `success|failed` |
+| `total_rows` | INTEGER default 0 | Số dòng dữ liệu (không tính header, dòng trống, dòng `Tổng cộng`) |
+| `imported_rows` | INTEGER default 0 | Số dòng đã ghi; `0` khi `failed` |
+| `error_message` | TEXT nullable | Tóm tắt dòng lỗi hoặc lý do `failed` (tối đa 1000 ký tự) |
+
+**Không thêm cột vào `sync_logs`** và `finishRun` không ghi gì về Tin tức. Lý do: Render không tự chạy migration; code chạy trước migration 0005 thì Solutions vẫn đồng bộ, chỉ phần Tin tức báo lỗi, và `readSyncStatus` bắt `42P01` (bảng chưa có) để coi như chưa có kết quả Tin tức. Áp migration `0005` lên DB trước khi deploy để `GET /api/news` không trả `500`.
 
 ## 7. `status_outbox`
 

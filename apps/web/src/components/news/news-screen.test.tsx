@@ -86,6 +86,35 @@ describe('NewsScreen', () => {
     expect(document.activeElement).toBe(chat);
   });
 
+  it('bàn phím: End về tab cuối, Home về tab đầu, phím khác không đổi tab', async () => {
+    stubNews(full);
+    render(<NewsScreen />);
+    await screen.findByText('Anh NCC 1');
+    const image = screen.getByRole('tab', { name: 'Model Ảnh' });
+    const chat = screen.getByRole('tab', { name: 'Chat & Sub' });
+    image.focus();
+    fireEvent.keyDown(image, { key: 'End' });
+    expect(chat.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(chat);
+    fireEvent.keyDown(chat, { key: 'a' });
+    expect(chat.getAttribute('aria-selected')).toBe('true');
+    fireEvent.keyDown(chat, { key: 'Home' });
+    expect(image.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(image);
+  });
+
+  it('một nhóm rỗng: nhóm kia vẫn hiện dòng, nhóm rỗng báo chưa có dữ liệu và chú thích đồng bộ giữ nguyên', async () => {
+    stubNews({ groups: { image: rows('Anh', 13), chat: [] }, lastSyncedAt: '2026-12-07T18:05:00.000Z' });
+    render(<NewsScreen />);
+    expect(await screen.findByText('Anh NCC 1')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Chat & Sub' }));
+    expect(screen.getByText('Chưa có dữ liệu Tin tức. Bấm Cập nhật ngay để đồng bộ.')).toBeTruthy();
+    expect(screen.queryByText('Anh NCC 1')).toBeNull();
+    expect(screen.getByText('Đồng bộ lần cuối: 08/12/2026 01:05')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Model Ảnh' }));
+    expect(screen.getByText('Anh NCC 1')).toBeTruthy();
+  });
+
   it('rỗng: báo chưa có dữ liệu, không có chú thích đồng bộ', async () => {
     stubNews({ groups: { image: [], chat: [] }, lastSyncedAt: null });
     render(<NewsScreen />);

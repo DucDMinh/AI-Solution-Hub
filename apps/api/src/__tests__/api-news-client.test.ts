@@ -11,18 +11,20 @@ const SHEET_ID = 'news-sheet-ID-123';
 const TABS = { image: 'Model Anh (API)', chat: 'Model Chat & Sub' };
 const RENDER = 'valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER';
 
-function recordingFetcher(respond: (url: string) => Response | Promise<Response>): { fetcher: typeof fetch; urls: string[] } {
+function recordingFetcher(respond: (url: string) => Response | Promise<Response>): { fetcher: typeof fetch; urls: string[]; auths: Array<string | null> } {
   const urls: string[] = [];
-  const fetcher = (async (url: string) => {
+  const auths: Array<string | null> = [];
+  const fetcher = (async (url: string, init?: RequestInit) => {
     urls.push(url);
+    auths.push(new Headers(init?.headers).get('authorization'));
     return url.includes('oauth2') ? new Response(JSON.stringify({ access_token: 'tok-abc' })) : respond(url);
   }) as typeof fetch;
-  return { fetcher, urls };
+  return { fetcher, urls, auths };
 }
 
 describe('createNewsSheetsClient', () => {
   it('dùng một token, hai GET riêng tuần tự với range quote + encode và hai tham số render', async () => {
-    const { fetcher, urls } = recordingFetcher((url) =>
+    const { fetcher, urls, auths } = recordingFetcher((url) =>
       new Response(JSON.stringify({ values: [[url.includes('API') ? 'image-header' : 'chat-header']] })));
     const tabs = await createNewsSheetsClient(json, SHEET_ID, TABS, fetcher).readTabs();
     expect(tabs).toEqual({ image: [['image-header']], chat: [['chat-header']] });
@@ -32,6 +34,8 @@ describe('createNewsSheetsClient', () => {
     expect(urls[1]).toBe(`${base}${encodeURIComponent("'Model Anh (API)'!A:I")}?${RENDER}`);
     expect(urls[2]).toBe(`${base}${encodeURIComponent("'Model Chat & Sub'!A:J")}?${RENDER}`);
     expect(urls[2]).toContain('%26');
+    // Cả hai GET dùng chung một access token từ lần xác thực duy nhất.
+    expect(auths.slice(1)).toEqual(['Bearer tok-abc', 'Bearer tok-abc']);
   });
 
   it('nhân đôi dấu nháy đơn trong tên tab theo A1 notation', async () => {

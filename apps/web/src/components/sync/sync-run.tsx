@@ -91,16 +91,21 @@ function solutionsNotice(result: SyncCounts): Notice {
   };
 }
 
+/** Nối hai câu; thêm dấu chấm khi câu trước (vd lỗi Solutions lấy nguyên văn) chưa có dấu kết câu. */
+function joinSentences(first: string, second: string): string {
+  return `${first}${/[.!?…]$/.test(first) ? '' : '.'} ${second}`;
+}
+
 /** Nối kết quả Tin tức vào thông báo Solutions; Tin tức lỗi làm cả thông báo thành lỗi. */
 function resultNotice(result: SyncCounts): Notice {
   const base = solutionsNotice(result);
   const { news } = result;
   if (!news || news.status === 'skipped') return base;
   if (news.status === 'failed') {
-    return { ok: false, text: `${base.text} Tin tức thất bại: ${news.errorMessage ?? 'không rõ nguyên nhân'}` };
+    return { ok: false, text: joinSentences(base.text, `Tin tức thất bại: ${news.errorMessage ?? 'không rõ nguyên nhân'}`) };
   }
   const skipped = news.errorMessage ? ` ${news.errorMessage}` : '';
-  return { ok: base.ok, text: `${base.text} Tin tức: ${news.importedRows} dòng.${skipped}` };
+  return { ok: base.ok, text: joinSentences(base.text, `Tin tức: ${news.importedRows} dòng.${skipped}`) };
 }
 
 function failureMessage(error: unknown): string {
@@ -152,8 +157,7 @@ export function useRunSync() {
 function logErrorText(log: SyncLog): string {
   const newsError = log.news?.errorMessage ?? null;
   if (!newsError) return log.errorMessage ?? '—';
-  return log.errorMessage ? `Solutions: ${log.errorMessage}
-Tin tức: ${newsError}` : `Tin tức: ${newsError}`;
+  return log.errorMessage ? `Solutions: ${log.errorMessage}\nTin tức: ${newsError}` : `Tin tức: ${newsError}`;
 }
 
 function NewsCell({ news }: { news: NewsCounts | null | undefined }) {

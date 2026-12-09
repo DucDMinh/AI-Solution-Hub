@@ -27,3 +27,12 @@ services:
         sync: false
       - key: GOOGLE_SHEET_ID
         sync: false
+      # Mục Tin tức (CR-023, tùy chọn): spreadsheet riêng, phải chia sẻ cho email service account.
+      # Thiếu GOOGLE_NEWS_SHEET_ID thì bỏ qua Tin tức. Tên tab để trống = mặc định
+      # `Model Anh (API)` / `Model Chat & Sub`. Áp migration 0005 lên DB trước khi bật.
+      - key: GOOGLE_NEWS_SHEET_ID
+        sync: false
+      - key: GOOGLE_NEWS_IMAGE_TAB
+        sync: false
+      - key: GOOGLE_NEWS_CHAT_TAB
+        sync: false

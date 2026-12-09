@@ -54,7 +54,7 @@
 | Vùng | Nội dung |
 |---|---|
 | Brand | brandmark 32px `Sparkles` trên nền `--brand-deep`, chữ "AI Solutions Hub" + dòng phụ "Không gian nội bộ" 12px muted |
-| Nav nhóm 1 "Khám phá" | Thư viện giải pháp (`LayoutGrid`), Shortlist (`Bookmark`), So sánh (`Columns2`), Portfolio (`Folder`) |
+| Nav nhóm 1 "Khám phá" | Thư viện giải pháp (`LayoutGrid`), Shortlist (`Bookmark`), So sánh (`Columns2`), Portfolio (`Folder`), Tin tức (`Newspaper`, CR-023) |
 | Nav nhóm 2 "Vận hành" | Phân tích (`ChartColumn`), Nhật ký đồng bộ (`RefreshCw`), Quản lý thẻ (`Tag`), Thông báo (`Bell`), Kiểm tra nguồn (`Link2`), Sao lưu & khôi phục (`Database`) |
 | Nav item | cao 44px, radius 9px, icon 20px + label 14px; active: bg `--brand-soft`, ink `--brand`, weight 600, `aria-current="page"`; hover: bg `--surface-sage` |
 | Nav count | pill nhỏ bên phải cho Shortlist / So sánh / Portfolio khi > 0; `aria-label` đầy đủ ở link |
@@ -97,6 +97,7 @@
 | 15 | Danh mục màn hình | `/guide` | R-03 | 4 |
 | 16 | Tìm với Gemini | `/gemini` | R-41 | 4 |
 | 17 | Không tìm thấy | `not-found` | - | 1 |
+| 18 | Tin tức (CR-023) | `/news` | R-43 | 4 |
 
 > Phase 4 (Guide, Gemini, backup/restore, source URL check, evaluation history, sync row log, export Excel, dashboard mở rộng) giữ spec ở mức khung; chi tiết chốt khi mở Phase 4.
 > Screen #12 chỉ kiểm tra kết nối/schema Sheet (Phase 1). Việc kiểm tra URL nguồn tự động sau sync (R-41) là hạng mục Phase 4, chỉ cảnh báo trong detail + sync log, không xoá record và không chặn sync.
@@ -526,6 +527,17 @@
 #### Interactions
 - Enter gửi, Shift+Enter xuống dòng.
 - Không tự gửi lại khi mở lại trang; lịch sử prompt chỉ trong phiên.
+
+---
+
+### Screen: Tin tức (CR-023)
+
+- Page head "Tin tức" + mô tả "Deal và bảng giá API, đồng bộ từ Google Sheet.". Không có action riêng: đồng bộ bằng "Cập nhật ngay" ở Header hoặc "Đồng bộ ngay" ở màn Nhật ký đồng bộ.
+- Tablist hai nhóm "Model Ảnh" (mặc định) và "Chat & Sub", cao tối thiểu 44px, pill; tab chọn dùng nền `--brand-soft`, chữ `--brand`. Bàn phím: mũi tên, Home, End; chọn không lưu vào URL.
+- Bảng `DataTable`: Model Ảnh 9 cột, Chat & Sub 10 cột; cột giá căn phải, `tabular-nums`; ô chữ dài xuống dòng; cuộn ngang trong khung bảng ở 375px, trang không cuộn ngang.
+- Ngày `DD/MM/YYYY`; giá số hiển thị USD, `N/A` giữ nguyên; ô trống `—`. Dưới bảng: "Đồng bộ lần cuối: DD/MM/YYYY HH:mm" (giờ Việt Nam) khi có dữ liệu.
+- States: loading (`aria-busy`), empty ("Chưa có dữ liệu Tin tức. Bấm Cập nhật ngay để đồng bộ."), error (nút "Thử lại"). Nhóm rỗng chỉ báo empty cho nhóm đó.
+- Nhật ký đồng bộ: thêm cột "Tin tức" (badge Thành công/Thất bại/Bỏ qua + số dòng); cột Lỗi tách `Solutions: …` / `Tin tức: …` khi Tin tức có lỗi; Header hiện "Tin tức lỗi" khi lượt gần nhất có Tin tức thất bại.
 
 ---
 
