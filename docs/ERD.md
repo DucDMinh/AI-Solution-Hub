@@ -183,7 +183,7 @@ Dữ liệu mục Tin tức lấy từ spreadsheet riêng. Sheet không có ID �
 | `status` | VARCHAR(16) | `success|failed` |
 | `total_rows` | INTEGER default 0 | Số dòng dữ liệu (không tính header, dòng trống, dòng `Tổng cộng`) |
 | `imported_rows` | INTEGER default 0 | Số dòng đã ghi; `0` khi `failed` |
-| `error_message` | TEXT nullable | Tóm tắt dòng lỗi hoặc lý do `failed` (tối đa 1000 ký tự) |
+| `error_message` | TEXT nullable | Tóm tắt dòng lỗi hoặc lý do `failed` (lý do `failed` được cắt tối đa 1000 ký tự) |
 
 **Không thêm cột vào `sync_logs`** và `finishRun` không ghi gì về Tin tức. Lý do: Render không tự chạy migration; code chạy trước migration 0005 thì Solutions vẫn đồng bộ, chỉ phần Tin tức báo lỗi, và `readSyncStatus` bắt `42P01` (bảng chưa có) để coi như chưa có kết quả Tin tức. Áp migration `0005` lên DB trước khi deploy để `GET /api/news` không trả `500`.
 
