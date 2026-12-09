@@ -4,7 +4,15 @@
   "generatedAt": "2026-12-09T10:32:47.962+07:00",
   "trigger": "feature-update",
   "workItem": "feature/ui-gap-closeout",
-  "implementationStatus": "planned",
+  "implementationStatus": "implemented",
+  "verification": {
+    "commit": "f38aed3",
+    "test": "392/392",
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "build": "PASS (worktree)",
+    "notVerified": ["bản in thật trên trình duyệt (A4 dọc/ngang)", "responsive 360-1280 trên trình duyệt", "spec-validator phase 2-3 đang chạy"]
+  },
   "specRefs": [
     "R-10",
     "R-16",
