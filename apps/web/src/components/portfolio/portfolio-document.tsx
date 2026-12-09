@@ -17,7 +17,7 @@ export interface PortfolioSettings {
 }
 
 export const DEFAULT_PORTFOLIO_SETTINGS: PortfolioSettings = {
-  title: 'Portfolio giải pháp AI',
+  title: 'Hồ sơ giải pháp AI',
   creator: '',
   introduction: '',
   includeImages: true,

@@ -56,7 +56,7 @@ async function select(name: string, option: string) {
   expect(trigger.getAttribute('aria-expanded')).toBe('true');
   fireEvent.click(await screen.findByRole('option', { name: option }));
 }
-const bookmark = () => screen.findByRole('button', { name: `Shortlist: ${solution.title}` }) as Promise<HTMLButtonElement>;
+const bookmark = () => screen.findByRole('button', { name: `Danh sách rút gọn: ${solution.title}` }) as Promise<HTMLButtonElement>;
 
 describe('Lọc thư viện', () => {
   it('chọn filter ghi lên URL và gửi API; bỏ từng điều kiện và xoá hết', async () => {
@@ -161,7 +161,7 @@ function openAt(search: string) {
 
 describe('Lọc nhiều giá trị', () => {
   it.each([
-    ['Công nghệ', 'Hybrid', 'Software', 'techType=hybrid%2Csoftware'],
+    ['Công nghệ', 'Kết hợp', 'Phần mềm', 'techType=hybrid%2Csoftware'],
     ['Trạng thái', 'Mới', 'Lưu trữ', 'status=new%2Carchive'],
     ['Khả thi', 'Khả thi', 'Cần xem xét', 'feasibility=feasible%2Cpending'],
     ['Quy mô', 'Nhỏ', 'Lớn', 'scaleTier=small%2Clarge'],
@@ -240,7 +240,7 @@ describe('Số bài cạnh lựa chọn lọc', () => {
   /** Số theo enum đến từ request riêng: mở select một lần rồi đợi số xuất hiện. */
   async function waitForEnumCounts() {
     fireEvent.click(combo('Công nghệ'));
-    await waitFor(() => expect(countOf(screen.getByRole('option', { name: 'Hybrid' }))).toBe('1'));
+    await waitFor(() => expect(countOf(screen.getByRole('option', { name: 'Kết hợp' }))).toBe('1'));
     fireEvent.click(combo('Công nghệ'));
   }
 
@@ -249,7 +249,7 @@ describe('Số bài cạnh lựa chọn lọc', () => {
     renderCounts();
     await waitForEnumCounts();
     await waitFor(() => expect(countOf(shortlistToggle())).toBe('2'));
-    expect(optionCounts('Công nghệ')).toEqual({ 'Công nghệ: tất cả': null, Hybrid: '1', Software: '2' });
+    expect(optionCounts('Công nghệ')).toEqual({ 'Công nghệ: tất cả': null, 'Kết hợp': '1', 'Phần mềm': '2' });
     expect(optionCounts('Trạng thái')).toEqual({ 'Trạng thái: tất cả': null, Mới: '2', 'Lưu trữ': '1' });
     expect(optionCounts('Khả thi')).toEqual({ 'Khả thi: tất cả': null, 'Khả thi': '1', 'Cần xem xét': '2', 'Không khả thi': '0' });
     expect(optionCounts('Quy mô')).toEqual({ 'Quy mô: tất cả': null, Nhỏ: '2', Vừa: '0', Lớn: '0' });
@@ -266,8 +266,8 @@ describe('Số bài cạnh lựa chọn lọc', () => {
     fireEvent.click(combo('Lĩnh vực'));
     await waitFor(() => expect(countOf(screen.getByRole('option', { name: 'Du lịch' }))).toBe('1'));
     fireEvent.click(combo('Lĩnh vực'));
-    expect(optionCounts('Công nghệ')).toEqual({ 'Công nghệ: tất cả': null, Hybrid: null, Software: null });
-    await select('Công nghệ', 'Hybrid');
+    expect(optionCounts('Công nghệ')).toEqual({ 'Công nghệ: tất cả': null, 'Kết hợp': null, 'Phần mềm': null });
+    await select('Công nghệ', 'Kết hợp');
     expect(window.location.search).toBe('?search=zzz&techType=hybrid');
   });
 

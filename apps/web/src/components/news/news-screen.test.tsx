@@ -37,7 +37,7 @@ const full = { groups: { image: rows('Anh', 13), chat: rows('Chat', 12) }, lastS
 const dataRows = () => screen.getAllByRole('row').length - 1;
 
 describe('NewsScreen', () => {
-  it('mặc định Model Ảnh: 9 cột, 13 dòng, giá và ngày được định dạng, chú thích lần đồng bộ', async () => {
+  it('mặc định Mô hình ảnh: 9 cột, 13 dòng, giá và ngày được định dạng, chú thích lần đồng bộ', async () => {
     stubNews(full);
     render(<NewsScreen />);
     expect(await screen.findByText('Anh NCC 1')).toBeTruthy();
@@ -48,22 +48,22 @@ describe('NewsScreen', () => {
     expect(screen.getAllByText('$1,000.00').length).toBe(12);
     expect(screen.getByText('N/A')).toBeTruthy();
     expect(screen.getByText('Đồng bộ lần cuối: 08/12/2026 01:05')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Model Ảnh' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Mô hình ảnh' }).getAttribute('aria-selected')).toBe('true');
   });
 
-  it('chuyển sang Chat & Sub: 10 cột, 12 dòng, nhãn đúng', async () => {
+  it('chuyển sang Chat & Gói thuê bao: 10 cột, 12 dòng, nhãn đúng', async () => {
     stubNews(full);
     render(<NewsScreen />);
     await screen.findByText('Anh NCC 1');
-    fireEvent.click(screen.getByRole('tab', { name: 'Chat & Sub' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Chat & Gói thuê bao' }));
     expect(screen.getByText('Chat NCC 12')).toBeTruthy();
     expect(screen.queryByText('Anh NCC 1')).toBeNull();
     expect(screen.getAllByRole('columnheader')).toHaveLength(10);
-    expect(screen.getByRole('columnheader', { name: 'Giá Output (/1M, USD)' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Giá đầu ra (/1M, USD)' })).toBeTruthy();
     expect(dataRows()).toBe(12);
     expect(screen.getAllByText('$0.11').length).toBe(12);
     const panel = screen.getByRole('tabpanel');
-    expect(panel.getAttribute('aria-labelledby')).toBe(screen.getByRole('tab', { name: 'Chat & Sub' }).id);
+    expect(panel.getAttribute('aria-labelledby')).toBe(screen.getByRole('tab', { name: 'Chat & Gói thuê bao' }).id);
     expect(within(panel).getByRole('region')).toBeTruthy();
   });
 
@@ -71,8 +71,8 @@ describe('NewsScreen', () => {
     stubNews(full);
     render(<NewsScreen />);
     await screen.findByText('Anh NCC 1');
-    const image = screen.getByRole('tab', { name: 'Model Ảnh' });
-    const chat = screen.getByRole('tab', { name: 'Chat & Sub' });
+    const image = screen.getByRole('tab', { name: 'Mô hình ảnh' });
+    const chat = screen.getByRole('tab', { name: 'Chat & Gói thuê bao' });
     expect(image.tabIndex).toBe(0);
     expect(chat.tabIndex).toBe(-1);
     image.focus();
@@ -90,8 +90,8 @@ describe('NewsScreen', () => {
     stubNews(full);
     render(<NewsScreen />);
     await screen.findByText('Anh NCC 1');
-    const image = screen.getByRole('tab', { name: 'Model Ảnh' });
-    const chat = screen.getByRole('tab', { name: 'Chat & Sub' });
+    const image = screen.getByRole('tab', { name: 'Mô hình ảnh' });
+    const chat = screen.getByRole('tab', { name: 'Chat & Gói thuê bao' });
     image.focus();
     fireEvent.keyDown(image, { key: 'End' });
     expect(chat.getAttribute('aria-selected')).toBe('true');
@@ -107,11 +107,11 @@ describe('NewsScreen', () => {
     stubNews({ groups: { image: rows('Anh', 13), chat: [] }, lastSyncedAt: '2026-12-07T18:05:00.000Z' });
     render(<NewsScreen />);
     expect(await screen.findByText('Anh NCC 1')).toBeTruthy();
-    fireEvent.click(screen.getByRole('tab', { name: 'Chat & Sub' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Chat & Gói thuê bao' }));
     expect(screen.getByText('Chưa có dữ liệu Tin tức. Bấm Cập nhật ngay để đồng bộ.')).toBeTruthy();
     expect(screen.queryByText('Anh NCC 1')).toBeNull();
     expect(screen.getByText('Đồng bộ lần cuối: 08/12/2026 01:05')).toBeTruthy();
-    fireEvent.click(screen.getByRole('tab', { name: 'Model Ảnh' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Mô hình ảnh' }));
     expect(screen.getByText('Anh NCC 1')).toBeTruthy();
   });
 
@@ -126,7 +126,7 @@ describe('NewsScreen', () => {
     let fail = true;
     vi.stubGlobal('fetch', vi.fn(async () => (fail ? json({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, 500) : json({ data: full }))));
     render(<NewsScreen />);
-    expect(screen.getByLabelText('Tin tức Model Ảnh').getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByLabelText('Tin tức Mô hình ảnh').getAttribute('aria-busy')).toBe('true');
     const retry = await screen.findByRole('button', { name: 'Thử lại' });
     fail = false;
     fireEvent.click(retry);

@@ -10,7 +10,7 @@ import { SyncStatus } from './sync-status';
 import { Topbar } from './topbar';
 
 const SCREEN_TITLES: Record<string, string> = {
-  '/portfolio': 'Portfolio',
+  '/portfolio': 'Hồ sơ giải pháp',
   '/analytics': 'Phân tích',
   '/sync': 'Nhật ký đồng bộ',
   '/news': 'Tin tức',

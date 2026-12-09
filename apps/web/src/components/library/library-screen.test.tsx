@@ -134,7 +134,7 @@ describe('LibraryScreen', () => {
     renderScreen();
     expect(screen.getAllByTestId('card-skeleton')).toHaveLength(6);
     expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ })).toHaveLength(8);
-    const bookmark = screen.getByRole('button', { name: `Shortlist: ${mockSolutions[0].title}` });
+    const bookmark = screen.getByRole('button', { name: `Danh sách rút gọn: ${mockSolutions[0].title}` });
     expect(bookmark.getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(bookmark);
     expect(bookmark.getAttribute('aria-pressed')).toBe('true');
@@ -307,13 +307,13 @@ describe('LibraryScreen', () => {
     renderScreen();
 
     await cardOf(solution.title);
-    expect(screen.queryByRole('button', { name: `Portfolio: ${solution.title}` })).toBeNull();
+    expect(screen.queryByRole('button', { name: `Hồ sơ giải pháp: ${solution.title}` })).toBeNull();
 
     const listCallsBefore = listCallsOf(fetchMock);
     evaluateOnCard(solution.title);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
-    expect(await screen.findByRole('button', { name: `Portfolio: ${solution.title}` })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: `Hồ sơ giải pháp: ${solution.title}` })).toBeTruthy();
     expect(listCallsOf(fetchMock)).toBe(listCallsBefore);
   });
 
@@ -322,7 +322,7 @@ describe('LibraryScreen', () => {
     const fetchMock = stubEvaluation(solution, { feasibility: 'not_feasible', internalNote: 'không đủ dữ liệu' });
     renderScreen();
 
-    expect(await screen.findByRole('button', { name: `Portfolio: ${solution.title}` })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: `Hồ sơ giải pháp: ${solution.title}` })).toBeTruthy();
 
     const listCallsBefore = listCallsOf(fetchMock);
     fireEvent.click(screen.getByRole('button', { name: `Đánh giá: ${solution.title}` }));
@@ -331,7 +331,7 @@ describe('LibraryScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
-    expect(screen.queryByRole('button', { name: `Portfolio: ${solution.title}` })).toBeNull();
+    expect(screen.queryByRole('button', { name: `Hồ sơ giải pháp: ${solution.title}` })).toBeNull();
     expect(listCallsOf(fetchMock)).toBe(listCallsBefore);
   });
 
@@ -518,10 +518,10 @@ describe('LibraryScreen', () => {
     }));
     renderScreen();
     expect(await screen.findByText('Không tải được shortlist.')).toBeTruthy();
-    expect(screen.getByText('Shortlist').nextElementSibling?.textContent).toBe('—');
+    expect(screen.getByText('Danh sách rút gọn').nextElementSibling?.textContent).toBe('—');
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
-    const bookmark = await screen.findByRole('button', { name: `Shortlist: ${mockSolutions[0].title}`, pressed: true });
+    const bookmark = await screen.findByRole('button', { name: `Danh sách rút gọn: ${mockSolutions[0].title}`, pressed: true });
     expect((bookmark as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByText('Không tải được shortlist.')).toBeNull();
   });

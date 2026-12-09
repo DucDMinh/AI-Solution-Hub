@@ -136,8 +136,8 @@ describe('DetailScreen', () => {
 
     // <header> nằm trong <article> nên không có role banner.
     const header = (await screen.findByRole('heading', { name: solution.title })).closest('header')!;
-    expect(within(header).getByRole('button', { name: `Shortlist: ${solution.title}` })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /^Shortlist:/ })).toHaveLength(1);
+    expect(within(header).getByRole('button', { name: `Danh sách rút gọn: ${solution.title}` })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Danh sách rút gọn:/ })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: `So sánh: ${solution.title}` })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Hành động' })).toBeNull();
   });

@@ -62,9 +62,9 @@ describe('PortfolioSelection preset', () => {
     expect(controls.every((control) => control.type === 'button')).toBe(true);
     expect(controls.map((control) => control.textContent)).toEqual([
       'Tất cả lĩnh vực',
-      'Tourism & Hospitality',
+      'Du lịch & Khách sạn',
       'F&B',
-      'Museums / Heritage / Temples',
+      'Bảo tàng / Di sản / Đền chùa',
       'Theo quy mô',
       'Tùy chỉnh',
     ]);
@@ -73,9 +73,9 @@ describe('PortfolioSelection preset', () => {
 
   it.each([
     ['Tất cả lĩnh vực', ['t1', 'f1', 'h1', 't2']],
-    ['Tourism & Hospitality', ['t1', 't2']],
+    ['Du lịch & Khách sạn', ['t1', 't2']],
     ['F&B', ['f1']],
-    ['Museums / Heritage / Temples', ['h1']],
+    ['Bảo tàng / Di sản / Đền chùa', ['h1']],
   ])('%s thay toàn bộ lựa chọn', (name, expected) => {
     const onChange = setup(name === 'F&B' ? ['h1'] : ['f1']);
     fireEvent.click(button(name));
@@ -115,11 +115,11 @@ describe('PortfolioSelection preset', () => {
 
   it('đánh dấu hoặc bỏ dấu thủ công chuyển sang Tùy chỉnh', () => {
     const onChange = setup();
-    fireEvent.click(button('Tourism & Hospitality'));
+    fireEvent.click(button('Du lịch & Khách sạn'));
     fireEvent.click(checkbox('Bếp thông minh'));
     expect(onChange).toHaveBeenLastCalledWith(['t1', 't2', 'f1']);
     expect(isPressed('Tùy chỉnh')).toBe(true);
-    fireEvent.click(button('Tourism & Hospitality'));
+    fireEvent.click(button('Du lịch & Khách sạn'));
     fireEvent.click(checkbox('Hướng dẫn ảo'));
     expect(onChange).toHaveBeenLastCalledWith(['t2']);
     expect(isPressed('Tùy chỉnh')).toBe(true);
@@ -158,19 +158,19 @@ describe('PortfolioSelection bàn phím và đồng bộ preset', () => {
 
   it('bấm lại preset đang bật thì áp lại theo thứ tự eligible', () => {
     const onChange = setup();
-    fireEvent.click(button('Tourism & Hospitality'));
+    fireEvent.click(button('Du lịch & Khách sạn'));
     fireEvent.click(button('Chuyển "Hướng dẫn ảo" xuống'));
     onChange.mockClear();
-    fireEvent.click(button('Tourism & Hospitality'));
+    fireEvent.click(button('Du lịch & Khách sạn'));
     expect(onChange).toHaveBeenCalledExactlyOnceWith(['t1', 't2']);
   });
 
   it('sắp lại thứ tự không chuyển sang Tùy chỉnh', () => {
     setup();
-    fireEvent.click(button('Tourism & Hospitality'));
+    fireEvent.click(button('Du lịch & Khách sạn'));
     fireEvent.click(button('Chuyển "Hướng dẫn ảo" xuống'));
     expect(orderedRows()).toEqual(['1.Lễ tân AI', '2.Hướng dẫn ảo']);
-    expect(isPressed('Tourism & Hospitality')).toBe(true);
+    expect(isPressed('Du lịch & Khách sạn')).toBe(true);
     expect(isPressed('Tùy chỉnh')).toBe(false);
   });
 
@@ -180,14 +180,14 @@ describe('PortfolioSelection bàn phím và đồng bộ preset', () => {
       <PortfolioSelection eligible={eligible} domains={domains} selectedIds={ids} onChange={onChange} />
     );
     const { rerender } = render(view([]));
-    fireEvent.click(button('Tourism & Hospitality'));
+    fireEvent.click(button('Du lịch & Khách sạn'));
     rerender(view(['t2', 't1', 'gone']));
-    expect(isPressed('Tourism & Hospitality')).toBe(true);
+    expect(isPressed('Du lịch & Khách sạn')).toBe(true);
     rerender(view(['t1']));
-    expect(isPressed('Tourism & Hospitality')).toBe(false);
+    expect(isPressed('Du lịch & Khách sạn')).toBe(false);
     expect(isPressed('Tùy chỉnh')).toBe(true);
     onChange.mockClear();
-    fireEvent.click(button('Tourism & Hospitality'));
+    fireEvent.click(button('Du lịch & Khách sạn'));
     expect(onChange).toHaveBeenCalledExactlyOnceWith(['t1', 't2']);
   });
 

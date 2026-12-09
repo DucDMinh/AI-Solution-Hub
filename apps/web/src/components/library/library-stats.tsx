@@ -30,7 +30,7 @@ export function LibraryStats() {
     <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
       <StatCard label="Tổng giải pháp" value={data?.all} />
       <StatCard label="Khả thi" value={data?.feasible} />
-      <StatCard label="Shortlist" value={picks.failed ? '—' : picks.ready ? picks.shortlist.size : undefined} />
+      <StatCard label="Danh sách rút gọn" value={picks.failed ? '—' : picks.ready ? picks.shortlist.size : undefined} />
       <StatCard label="Thẻ" value={data?.tags} />
     </div>
   );

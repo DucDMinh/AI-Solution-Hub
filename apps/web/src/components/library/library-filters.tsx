@@ -18,7 +18,7 @@ const FIELD_LABEL: Record<FilterKey, string> = {
   status: 'Trạng thái',
   feasibility: 'Khả thi',
   tags: 'Thẻ',
-  shortlisted: 'Shortlist',
+  shortlisted: 'Danh sách rút gọn',
 };
 
 const ENUM_LABEL: Partial<Record<FilterKey, Record<string, string>>> = {

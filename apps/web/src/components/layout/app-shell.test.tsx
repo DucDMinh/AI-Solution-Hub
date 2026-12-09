@@ -49,7 +49,7 @@ describe('AppShell', () => {
   it('?shortlisted=true tô Shortlist, không tô Thư viện', () => {
     url.search = 'shortlisted=true';
     render(<AppShell>x</AppShell>);
-    expect(screen.getByRole('link', { name: 'Shortlist' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Danh sách rút gọn' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Thư viện giải pháp' }).getAttribute('aria-current')).toBeNull();
     expect(screen.getByRole('link', { name: 'Nhật ký đồng bộ' }).getAttribute('href')).toBe('/sync');
   });

@@ -36,11 +36,11 @@ describe('news-view', () => {
 
   it('nhóm ảnh 9 cột, chat 10 cột, nhãn có dấu', () => {
     expect(NEWS_COLUMNS.image.map((c) => c.label)).toEqual([
-      'Ngày cập nhật', 'Nhà cung cấp / Nền tảng', 'Model', 'Loại', 'Đơn giá (USD/ảnh)',
+      'Ngày cập nhật', 'Nhà cung cấp / Nền tảng', 'Mô hình', 'Loại', 'Đơn giá (USD/ảnh)',
       'Chi phí dự tính 100 ảnh (USD)', 'Ưu đãi / Giảm giá', 'Điều kiện & Lưu ý', 'Nguồn',
     ]);
     expect(NEWS_COLUMNS.chat).toHaveLength(10);
-    expect(NEWS_COLUMNS.chat[5]?.label).toBe('Giá Output (/1M, USD)');
+    expect(NEWS_COLUMNS.chat[5]?.label).toBe('Giá đầu ra (/1M, USD)');
   });
 
   it('ô trống hoặc null hiện —, giá và ngày được định dạng', () => {

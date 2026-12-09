@@ -20,7 +20,7 @@ describe('AnalyticsScreen', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
     render(<AnalyticsScreen />);
-    const bar = await screen.findByRole('link', { name: /^Software/ });
+    const bar = await screen.findByRole('link', { name: /^Phần mềm/ });
     expect(bar.getAttribute('href')).toBe('/?techType=software');
     expect(screen.getByText('Tổng số giải pháp').parentElement?.textContent).toContain('8');
     expect(fetchMock.mock.calls.some(([path]) => path.endsWith('&page=2'))).toBe(true);

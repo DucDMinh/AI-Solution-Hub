@@ -64,7 +64,7 @@ const fieldLabels = (title: string) =>
 describe('PortfolioDocument', () => {
   it('mặc định: tên chuẩn, bật ảnh và bảng, tắt ghi chú', () => {
     expect(DEFAULT_PORTFOLIO_SETTINGS).toEqual({
-      title: 'Portfolio giải pháp AI',
+      title: 'Hồ sơ giải pháp AI',
       creator: '',
       introduction: '',
       includeImages: true,
@@ -104,8 +104,8 @@ describe('PortfolioDocument', () => {
     const cells = rows.map((row) => Array.from(row.children, (cell) => cell.textContent));
     expect(cells).toEqual([
       ['STT', 'Tên giải pháp', 'Lĩnh vực', 'Địa điểm', 'Công nghệ', 'Quy mô', 'Hiệu quả'],
-      ['1', 'Zeta kiosk', 'Du lịch', 'Huế', 'Hybrid', 'Vừa', 'Phục vụ nhanh hơn'],
-      ['2', 'Alpha chatbot', 'fnb', bare.location, 'Software', '—', bare.impact],
+      ['1', 'Zeta kiosk', 'Du lịch', 'Huế', 'Kết hợp', 'Vừa', 'Phục vụ nhanh hơn'],
+      ['2', 'Alpha chatbot', 'fnb', bare.location, 'Phần mềm', '—', bare.impact],
     ]);
     cleanup();
     renderDocument({ includeSummaryTable: false });
@@ -119,7 +119,7 @@ describe('PortfolioDocument', () => {
       'Tóm tắt', 'Phần cứng', 'Phần mềm', 'Lý do', 'Quy trình vận hành', 'Hiệu quả', 'Chỉ số', 'Ghi chú nội bộ', 'Nguồn',
     ]);
     const text = article(full.title).textContent;
-    for (const value of ['Du lịch', 'Hybrid', 'Vừa', 'Huế', '2025', 'Tóm tắt zeta', 'Kiosk cảm ứng', 'Nhận diện giọng nói', 'Giảm xếp hàng', 'Phục vụ nhanh hơn', '30% nhanh hơn', '2 quầy tiết kiệm']) {
+    for (const value of ['Du lịch', 'Kết hợp', 'Vừa', 'Huế', '2025', 'Tóm tắt zeta', 'Kiosk cảm ứng', 'Nhận diện giọng nói', 'Giảm xếp hàng', 'Phục vụ nhanh hơn', '30% nhanh hơn', '2 quầy tiết kiệm']) {
       expect(text).toContain(value);
     }
     expect(fieldLabels(bare.title)).toEqual(['Tóm tắt', 'Phần cứng', 'Phần mềm', 'Lý do', 'Quy trình vận hành', 'Hiệu quả']);

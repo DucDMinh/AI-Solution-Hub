@@ -26,8 +26,8 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: 'Khám phá',
     items: [
       { label: 'Thư viện giải pháp', icon: LayoutGrid, href: '/' },
-      { label: 'Shortlist', icon: Bookmark, count: 'shortlist', href: '/?shortlisted=1' },
-      { label: 'Portfolio', icon: Folder, count: 'portfolio', href: '/portfolio' },
+      { label: 'Danh sách rút gọn', icon: Bookmark, count: 'shortlist', href: '/?shortlisted=1' },
+      { label: 'Hồ sơ giải pháp', icon: Folder, count: 'portfolio', href: '/portfolio' },
       { label: 'Tin tức', icon: Newspaper, href: '/news' },
     ],
   },

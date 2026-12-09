@@ -1,6 +1,6 @@
 import type { SolutionDTO } from '@aih/contracts';
 
-export const TECH_LABEL: Record<SolutionDTO['techType'], string> = { hybrid: 'Hybrid', software: 'Software' };
+export const TECH_LABEL: Record<SolutionDTO['techType'], string> = { hybrid: 'Kết hợp', software: 'Phần mềm' };
 
 export const FEASIBILITY = {
   feasible: { label: 'Khả thi', variant: 'success' },

@@ -133,7 +133,7 @@ describe('PortfolioScreen: in', () => {
     stubList([alpha, beta, gamma]);
     renderScreen();
     await ready();
-    for (const name of ['Tất cả lĩnh vực', 'Tourism & Hospitality', 'F&B', 'Museums / Heritage / Temples', 'Theo quy mô', 'Tùy chỉnh']) {
+    for (const name of ['Tất cả lĩnh vực', 'Du lịch & Khách sạn', 'F&B', 'Bảo tàng / Di sản / Đền chùa', 'Theo quy mô', 'Tùy chỉnh']) {
       expect(button(name)).toBeTruthy();
     }
     fireEvent.click(button('F&B'));
@@ -171,15 +171,15 @@ describe('PortfolioScreen: in', () => {
     renderScreen();
     await ready();
     const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
-    type('Tên Portfolio', 'Hồ sơ quý 4');
+    type('Tên hồ sơ', 'Hồ sơ quý 4');
     type('Đơn vị / người lập', 'Phòng R&D');
     type('Lời mở đầu', 'Kính gửi ban giám đốc.');
     expect(within(preview()).getByRole('heading', { level: 2, name: 'Hồ sơ quý 4' })).toBeTruthy();
     expect(within(preview()).getByText('Đơn vị / người lập: Phòng R&D')).toBeTruthy();
     expect(within(preview()).getByText('Kính gửi ban giám đốc.')).toBeTruthy();
-    type('Tên Portfolio', '   ');
+    type('Tên hồ sơ', '   ');
     type('Đơn vị / người lập', '   ');
-    expect(within(preview()).getByRole('heading', { level: 2, name: 'Portfolio giải pháp AI' })).toBeTruthy();
+    expect(within(preview()).getByRole('heading', { level: 2, name: 'Hồ sơ giải pháp AI' })).toBeTruthy();
     expect(within(preview()).queryByText(/Đơn vị \/ người lập:/)).toBeNull();
     fireEvent.click(screen.getByRole('switch', { name: 'Bảng tổng hợp' }));
     expect(within(preview()).queryByRole('table')).toBeNull();

@@ -30,16 +30,16 @@ describe('PickButtons sau CR-017', () => {
   it('chỉ hiện Shortlist; không có nút So sánh', async () => {
     renderPicks(<PickButtons id="s1" title="Giải pháp A" showLabel />);
 
-    expect(await screen.findByRole('button', { name: 'Shortlist: Giải pháp A' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Danh sách rút gọn: Giải pháp A' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'So sánh: Giải pháp A' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Portfolio:/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Hồ sơ giải pháp:/ })).toBeNull();
   });
 
   it('đủ điều kiện Portfolio thì thêm nút Portfolio, vẫn không có So sánh', async () => {
     renderPicks(<PickButtons id="s1" title="Giải pháp A" portfolioEligible showLabel />);
 
-    expect(await screen.findByRole('button', { name: 'Shortlist: Giải pháp A' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Portfolio: Giải pháp A' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Danh sách rút gọn: Giải pháp A' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Hồ sơ giải pháp: Giải pháp A' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'So sánh: Giải pháp A' })).toBeNull();
   });
 
@@ -57,7 +57,7 @@ describe('PickButtons sau CR-017', () => {
       />,
     );
 
-    expect(await screen.findByRole('button', { name: `Shortlist: ${solution.title}` })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: `Danh sách rút gọn: ${solution.title}` })).toBeTruthy();
     expect(screen.queryByRole('button', { name: `So sánh: ${solution.title}` })).toBeNull();
   });
 });

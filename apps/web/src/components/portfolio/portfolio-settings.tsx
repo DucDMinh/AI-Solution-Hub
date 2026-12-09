@@ -21,10 +21,10 @@ export function PortfolioSettingsForm({ settings, onChange }: {
   const set = (patch: Partial<PortfolioSettings>) => onChange({ ...settings, ...patch });
   return (
     <section aria-labelledby={`${id}-heading`} className="mb-6 space-y-3 print:hidden">
-      <h2 id={`${id}-heading`} className="text-xl font-bold">Cấu hình Portfolio</h2>
+      <h2 id={`${id}-heading`} className="text-xl font-bold">Cấu hình hồ sơ</h2>
       <div className="grid gap-3 md:grid-cols-2">
         <div>
-          <Label htmlFor={`${id}-title`}>Tên Portfolio</Label>
+          <Label htmlFor={`${id}-title`}>Tên hồ sơ</Label>
           <Input id={`${id}-title`} value={settings.title} onChange={(event) => set({ title: event.target.value })} />
         </div>
         <div>

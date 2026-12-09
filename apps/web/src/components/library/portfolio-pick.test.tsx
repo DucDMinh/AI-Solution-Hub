@@ -51,7 +51,7 @@ function renderCards(solutions: SolutionDTO[], view: 'grid' | 'list' = 'grid') {
   );
 }
 
-const portfolioButton = (solution: SolutionDTO) => screen.getByRole('button', { name: `Portfolio: ${solution.title}` });
+const portfolioButton = (solution: SolutionDTO) => screen.getByRole('button', { name: `Hồ sơ giải pháp: ${solution.title}` });
 const pressed = (button: HTMLElement) => button.getAttribute('aria-pressed');
 const picked = () => screen.getByTestId('portfolio').textContent;
 
@@ -80,7 +80,7 @@ describe('chọn vào Portfolio trên thẻ', () => {
     const missing: SolutionDTO = { ...mockSolutions[6], feasibility: 'feasible', isArchived: true };
     renderCards([eligible, second, pending, rejected, missing], view);
 
-    expect(screen.getAllByRole('button', { name: /^Portfolio:/ })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /^Hồ sơ giải pháp:/ })).toHaveLength(2);
     expect(pressed(portfolioButton(eligible))).toBe('false');
     expect(pressed(portfolioButton(second))).toBe('false');
   });
@@ -91,7 +91,7 @@ describe('chọn vào Portfolio trên thẻ', () => {
     fireEvent.click(portfolioButton(second));
     fireEvent.click(portfolioButton(eligible));
     expect(pressed(portfolioButton(eligible))).toBe('true');
-    expect(portfolioButton(eligible).getAttribute('title')).toBe('Bỏ khỏi Portfolio');
+    expect(portfolioButton(eligible).getAttribute('title')).toBe('Bỏ khỏi Hồ sơ giải pháp');
     expect(picked()).toBe(JSON.stringify([second.id, eligible.id]));
     expect(window.localStorage.getItem(KEY)).toBe(JSON.stringify([second.id, eligible.id]));
 
@@ -174,7 +174,7 @@ describe('chọn vào Portfolio trên thẻ', () => {
 
   it('Shortlist bật được, không đụng lựa chọn Portfolio', async () => {
     renderCards([eligible]);
-    const shortlist = await screen.findByRole('button', { name: `Shortlist: ${eligible.title}` });
+    const shortlist = await screen.findByRole('button', { name: `Danh sách rút gọn: ${eligible.title}` });
     await vi.waitFor(() => expect((shortlist as HTMLButtonElement).disabled).toBe(false));
 
     fireEvent.click(shortlist);

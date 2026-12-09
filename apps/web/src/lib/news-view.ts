@@ -14,7 +14,7 @@ export interface NewsColumn {
 const IMAGE_COLUMNS: NewsColumn[] = [
   { key: 'updatedOn', label: 'Ngày cập nhật' },
   { key: 'provider', label: 'Nhà cung cấp / Nền tảng' },
-  { key: 'model', label: 'Model' },
+  { key: 'model', label: 'Mô hình' },
   { key: 'kind', label: 'Loại' },
   { key: 'priceMain', label: 'Đơn giá (USD/ảnh)', money: true },
   { key: 'costEstimate', label: 'Chi phí dự tính 100 ảnh (USD)', money: true },
@@ -26,11 +26,11 @@ const IMAGE_COLUMNS: NewsColumn[] = [
 const CHAT_COLUMNS: NewsColumn[] = [
   { key: 'updatedOn', label: 'Ngày cập nhật' },
   { key: 'provider', label: 'Nhà cung cấp / Gói' },
-  { key: 'model', label: 'Model / Phạm vi' },
+  { key: 'model', label: 'Mô hình / Phạm vi' },
   { key: 'kind', label: 'Loại' },
-  { key: 'priceMain', label: 'Giá Input (/1M) hoặc Tháng (USD)', money: true },
-  { key: 'priceSecondary', label: 'Giá Output (/1M, USD)', money: true },
-  { key: 'costEstimate', label: 'Chi phí dự tính (1M In + 1M Out hoặc /Tháng)', money: true },
+  { key: 'priceMain', label: 'Giá đầu vào (/1M) hoặc theo tháng (USD)', money: true },
+  { key: 'priceSecondary', label: 'Giá đầu ra (/1M, USD)', money: true },
+  { key: 'costEstimate', label: 'Chi phí dự tính (1M vào + 1M ra hoặc /tháng)', money: true },
   { key: 'offer', label: 'Ưu đãi / Giảm giá' },
   { key: 'note', label: 'Lưu ý & Rủi ro' },
   { key: 'source', label: 'Nguồn' },
@@ -38,7 +38,7 @@ const CHAT_COLUMNS: NewsColumn[] = [
 
 export const NEWS_COLUMNS: Record<NewsGroupKey, NewsColumn[]> = { image: IMAGE_COLUMNS, chat: CHAT_COLUMNS };
 
-export const NEWS_GROUP_LABELS: Record<NewsGroupKey, string> = { image: 'Model Ảnh', chat: 'Chat & Sub' };
+export const NEWS_GROUP_LABELS: Record<NewsGroupKey, string> = { image: 'Mô hình ảnh', chat: 'Chat & Gói thuê bao' };
 
 export const NEWS_GROUP_ORDER: NewsGroupKey[] = ['image', 'chat'];
 

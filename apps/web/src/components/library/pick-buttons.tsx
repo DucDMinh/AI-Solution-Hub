@@ -20,8 +20,8 @@ interface PickButtonsProps {
 /** Chọn nhanh: Shortlist luôn có; Portfolio thêm khi thẻ đủ điều kiện. */
 export function PickButtons({ id, title, showLabel = false, only, portfolioEligible = false }: PickButtonsProps) {
   const picks = usePicks();
-  const shortlist = { icon: Bookmark, name: 'Shortlist', pressed: picks.shortlist.has(id), toggle: picks.toggleShortlist, disabled: !picks.ready };
-  const portfolio = { icon: Folder, name: 'Portfolio', pressed: picks.portfolio.includes(id), toggle: picks.togglePortfolio, disabled: !picks.portfolioReady };
+  const shortlist = { icon: Bookmark, name: 'Danh sách rút gọn', pressed: picks.shortlist.has(id), toggle: picks.toggleShortlist, disabled: !picks.ready };
+  const portfolio = { icon: Folder, name: 'Hồ sơ giải pháp', pressed: picks.portfolio.includes(id), toggle: picks.togglePortfolio, disabled: !picks.portfolioReady };
   const cardButtons = [shortlist, ...(portfolioEligible ? [portfolio] : [])];
   const buttons = only ? [shortlist] : cardButtons;
   return (

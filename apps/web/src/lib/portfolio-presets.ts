@@ -3,9 +3,9 @@ import type { KNOWN_DOMAINS, ScaleTier, SolutionDTO } from '@aih/contracts';
 /** Sáu preset của Portfolio (R-32), theo thứ tự hiển thị. */
 export const PORTFOLIO_PRESETS = [
   { value: 'all', label: 'Tất cả lĩnh vực' },
-  { value: 'tourism', label: 'Tourism & Hospitality' },
+  { value: 'tourism', label: 'Du lịch & Khách sạn' },
   { value: 'fnb', label: 'F&B' },
-  { value: 'heritage', label: 'Museums / Heritage / Temples' },
+  { value: 'heritage', label: 'Bảo tàng / Di sản / Đền chùa' },
   { value: 'scale', label: 'Theo quy mô' },
   { value: 'custom', label: 'Tùy chỉnh' },
 ] as const;

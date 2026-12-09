@@ -129,7 +129,7 @@ export function PortfolioScreen() {
   return (
     <>
       <div className="print:hidden">
-        <PageHead title="Portfolio" description="Chọn giải pháp khả thi, xem trước rồi in hoặc lưu PDF." />
+        <PageHead title="Hồ sơ giải pháp" description="Chọn giải pháp khả thi, xem trước rồi in hoặc lưu PDF." />
       </div>
       <PortfolioContent />
     </>
