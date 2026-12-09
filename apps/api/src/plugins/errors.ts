@@ -14,7 +14,10 @@ export type ErrorCode =
   | 'SYNC_NOT_CONFIGURED'
   | 'SYNC_CRON_UNAUTHORIZED'
   | 'SYNC_CRON_FORBIDDEN'
-  | 'SYNC_CRON_NOT_CONFIGURED';
+  | 'SYNC_CRON_NOT_CONFIGURED'
+  | 'SYNC_SCHEDULE_MISSING'
+  | 'SYNC_SCHEDULE_FORBIDDEN_DB'
+  | 'SYNC_SCHEDULE_VERIFY_MISMATCH';
 
 export class ApiError extends Error {
   readonly statusCode: number;

@@ -1,8 +1,8 @@
 # AI Solutions Hub — Access & Permission Rules
 
 - **Status:** As-built theo CR-004: không xác thực
-- **Updated:** 2026-12-08
-- **Requirements:** `SPECIFICATIONS.md` R-02, R-26..R-29, R-32
+- **Updated:** 2026-12-09
+- **Requirements:** `SPECIFICATIONS.md` R-02, R-26..R-29, R-32, R-44, R-45
 
 > Hệ thống **không có đăng nhập, tài khoản hay phiên**. Không có kiểm soát truy cập và không có cơ chế bảo vệ thay thế. Thêm lại xác thực phải qua change request mới.
 
@@ -27,6 +27,7 @@ Web Vercel và API Render công khai trên internet (`SPECIFICATIONS.md` §13 m�
 - Ai cũng sửa/ghi đè được feasibility, ghi chú, shortlist. Không biết ai sửa, không có lịch sử đánh giá và app không có backup/restore, nên giá trị bị ghi đè không khôi phục được từ app.
 - Ai cũng chạy được đồng bộ Google Sheet, gồm cả việc lưu trữ (archive) mục không còn trong Sheet. Khóa chống chạy đồng thời và guard 30% dòng lỗi (R-14) vẫn còn.
 - Không endpoint nào giới hạn tần suất gọi; có thể bị gọi lặp, tốn quota Google Sheets và tài nguyên hosting.
+- Ai cũng đổi được giờ sync tự động qua `POST /api/sync/schedule` (CR-028) — hỏng lịch chỉ làm lượt chạy sai giờ, sửa lại được; sync một chiều Sheets → DB, guard chống chạy trùng và guard 30% dòng lỗi (R-14) vẫn còn nên không mất dữ liệu.
 - Kiểm tra Origin **không phải** kiểm soát truy cập: request không có header `Origin` (curl, script) vẫn được chấp nhận.
 - Repo không khai báo `robots.txt`/`noindex`, nên công cụ tìm kiếm có thể tìm thấy trang web.
 
@@ -48,7 +49,9 @@ Không có session guard, role guard, ownership guard hoặc throttle.
 | `GET /api/solutions`, `GET /api/solutions/:id` | Công khai |
 | `PATCH /api/solutions/:id/evaluation` | Công khai + Origin check |
 | `POST /api/sync` | Công khai + Origin check |
+| `POST /api/sync/cron` | Công khai, bắt buộc header `x-sync-token` (CR-027 — ngoại lệ token duy nhất) |
 | `GET /api/sync/status`, `GET /api/tags` | Công khai |
+| `GET /api/sync/schedule`, `POST /api/sync/schedule` | Công khai, không token (CR-028 — đổi giờ sync không cần xác thực) |
 | Tag mutations, portfolio APIs | Chưa implement; contract trong `docs/API_SPEC.md` cũng không xác thực |
 | `/health`, `/ready` | Công khai, không chứa business data |
 | `/api/auth/*` | Không tồn tại (`404`) |
@@ -77,7 +80,7 @@ Archived đổi status → `ARCHIVED_STATUS_LOCKED`. Version mismatch → `STATU
 
 ### 5.3 Sync
 
-- Sync Now và xem trạng thái + 10 logs gần nhất.
+- Xem trạng thái + 10 logs gần nhất; xem và sửa lịch tự động (1–3 mốc `HH:mm` cùng phút, không trùng) — hai route schedule công khai, không token (CR-028); không còn nút Sync Now trên web.
 - Request khi đang có đợt chạy → `SYNC_RUNNING`, không tạo đợt thứ hai.
 - Guard fail-closed khi hơn 30% dòng lỗi (R-14); chi tiết tại `docs/API_SPEC.md` §6.
 
@@ -116,6 +119,7 @@ Archived đổi status → `ARCHIVED_STATUS_LOCKED`. Version mismatch → `STATU
 - API/Worker dùng server credentials qua env.
 - Storage download dùng backend hoặc signed URL có thời hạn.
 - `DATABASE_URL_STAGING` và `DATABASE_URL_PROD` phải khác nhau.
+- `DATABASE_URL_SESSION` (session mode, cổng 5432, role `postgres`) chỉ dùng cho lệnh `cron.*` của schedule; thiếu env hoặc thiếu quyền `cron.*` → `503 SYNC_SCHEDULE_FORBIDDEN_DB`, không dùng `DATABASE_URL`.
 
 ### Notifications
 

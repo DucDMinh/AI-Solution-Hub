@@ -4,7 +4,7 @@ import * as React from 'react';
 import type { NewsGroupKey, NewsResponse } from '@aih/contracts';
 import { DataTable } from '@/components/common/data-table';
 import { PageHead } from '@/components/common/page-head';
-import { formatVnDateTime } from '@/components/sync/sync-run';
+import { formatVnDateTime } from '@/components/sync/sync-status-data';
 import { api } from '@/lib/api-client';
 import { NEWS_GROUP_LABELS, NEWS_GROUP_ORDER } from '@/lib/news-view';
 import { useResource } from '@/lib/use-resource';
@@ -13,7 +13,7 @@ import { NewsTableRows } from './news-table';
 
 type NewsData = NewsResponse['data'];
 
-const EMPTY_MESSAGE = 'Chưa có dữ liệu Tin tức. Bấm Cập nhật ngay để đồng bộ.';
+const EMPTY_MESSAGE = 'Chưa có dữ liệu Tin tức. Dữ liệu sẽ tự cập nhật theo lịch đồng bộ.';
 
 const loadNews = () => api.get<NewsData>('/api/news');
 

@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { RefreshCw } from 'lucide-react';
 import { ErrorCallout } from '@/components/common/error-callout';
 import { PageHead } from '@/components/common/page-head';
 import { Badge } from '@/components/ui/badge';
@@ -13,11 +12,9 @@ import {
   loadSyncStatus,
   NOT_CONFIGURED,
   STATUS_VIEW,
-  useRunSync,
   type SyncStatusData,
-} from './sync-run';
-
-export { formatVnDateTime };
+} from './sync-status-data';
+import { SyncSchedule } from './sync-schedule';
 
 /** Lỗi của lượt gần nhất đọc từ `logs[0]`; nguyên văn Solutions/Tin tức, lượt cũ hơn không hiện. */
 function latestErrorLines(data: SyncStatusData): string[] {
@@ -53,31 +50,17 @@ function LastRun({ data }: { data: SyncStatusData }) {
   );
 }
 
+/** Nhật ký đồng bộ: trạng thái lượt gần nhất + lịch tự động (R-45); không còn kích hoạt tay. */
 export function SyncScreen() {
   const status = useResource('sync-status', loadSyncStatus);
-  const sync = useRunSync();
-  const busy = sync.running || (status.status === 'ready' && status.data.status === 'running');
   const notConfigured = status.status === 'error' && status.error instanceof ApiError && status.error.code === 'SYNC_NOT_CONFIGURED';
   return (
     <>
       <PageHead
         title="Nhật ký đồng bộ"
         description="Đồng bộ một chiều từ Google Sheet vào thư viện."
-        action={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={status.reload}>Làm mới</Button>
-            <Button onClick={() => void sync.run()} disabled={busy}>
-              <RefreshCw aria-hidden="true" className="size-4" />
-              {busy ? 'Đang đồng bộ…' : 'Đồng bộ ngay'}
-            </Button>
-          </div>
-        }
+        action={<Button variant="outline" onClick={status.reload}>Làm mới</Button>}
       />
-      {sync.notice ? (
-        <div className="mb-4">
-          {sync.notice.ok ? <p role="status">{sync.notice.text}</p> : <ErrorCallout message={sync.notice.text} />}
-        </div>
-      ) : null}
       {status.status === 'error' ? (
         <ErrorCallout message={notConfigured ? NOT_CONFIGURED : 'Không tải được nhật ký đồng bộ.'} onRetry={status.reload} />
       ) : (
@@ -86,6 +69,7 @@ export function SyncScreen() {
           {status.status === 'ready' ? <LatestError data={status.data} /> : null}
         </>
       )}
+      <SyncSchedule />
     </>
   );
 }

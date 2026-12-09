@@ -108,7 +108,7 @@ describe('NewsScreen', () => {
     render(<NewsScreen />);
     expect(await screen.findByText('Anh NCC 1')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Chat & Gói thuê bao' }));
-    expect(screen.getByText('Chưa có dữ liệu Tin tức. Bấm Cập nhật ngay để đồng bộ.')).toBeTruthy();
+    expect(screen.getByText('Chưa có dữ liệu Tin tức. Dữ liệu sẽ tự cập nhật theo lịch đồng bộ.')).toBeTruthy();
     expect(screen.queryByText('Anh NCC 1')).toBeNull();
     expect(screen.getByText('Đồng bộ lần cuối: 08/12/2026 01:05')).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Mô hình ảnh' }));
@@ -118,7 +118,7 @@ describe('NewsScreen', () => {
   it('rỗng: báo chưa có dữ liệu, không có chú thích đồng bộ', async () => {
     stubNews({ groups: { image: [], chat: [] }, lastSyncedAt: null });
     render(<NewsScreen />);
-    expect(await screen.findByText('Chưa có dữ liệu Tin tức. Bấm Cập nhật ngay để đồng bộ.')).toBeTruthy();
+    expect(await screen.findByText('Chưa có dữ liệu Tin tức. Dữ liệu sẽ tự cập nhật theo lịch đồng bộ.')).toBeTruthy();
     expect(screen.queryByText(/Đồng bộ lần cuối/)).toBeNull();
   });
 

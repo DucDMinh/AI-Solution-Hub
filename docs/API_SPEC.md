@@ -87,7 +87,7 @@ Response:
 - `409`: sync đang chạy, optimistic version conflict hoặc business conflict.
 - `5xx`: lỗi hệ thống đã sanitize.
 
-Common error codes: `VALIDATION_ERROR`, `NOT_FOUND`, `SYNC_RUNNING`, `SYNC_NOT_CONFIGURED`, `SYNC_CRON_UNAUTHORIZED`, `SYNC_CRON_FORBIDDEN`, `SYNC_CRON_NOT_CONFIGURED`, `STATUS_VERSION_CONFLICT`, `ARCHIVED_STATUS_LOCKED`, `PORTFOLIO_INELIGIBLE`, `TAG_GROUP_MISMATCH`, `JOB_FAILED`, `INTERNAL_ERROR`.
+Common error codes: `VALIDATION_ERROR`, `NOT_FOUND`, `SYNC_RUNNING`, `SYNC_NOT_CONFIGURED`, `SYNC_CRON_UNAUTHORIZED`, `SYNC_CRON_FORBIDDEN`, `SYNC_CRON_NOT_CONFIGURED`, `SYNC_SCHEDULE_MISSING`, `SYNC_SCHEDULE_FORBIDDEN_DB`, `SYNC_SCHEDULE_VERIFY_MISMATCH`, `STATUS_VERSION_CONFLICT`, `ARCHIVED_STATUS_LOCKED`, `PORTFOLIO_INELIGIBLE`, `TAG_GROUP_MISMATCH`, `JOB_FAILED`, `INTERNAL_ERROR`.
 
 Đã implement (layer-0/task-04): `SOLUTION_NOT_FOUND` (404 detail), `ORIGIN_DENIED` (403 CSRF guard), `READY_CHECK_FAILED` (503 `/ready`). Production runtime của API là `tsx` chạy source (`pnpm --filter @aih/api start`, `tsx` là runtime dependency); `@fastify/autoload` nạp `routes.ts|routes.js` và fail-fast khi 0 module.
 
@@ -210,6 +210,28 @@ CR-008 lưu giá trị hiển thị của các ô mô tả, giữ khoảng trắ
 - `503 SYNC_NOT_CONFIGURED`: thiếu cấu hình Solutions — như `POST /api/sync`.
 
 **Gọi từ pg_net (async):** `net.http_post` trả `request_id` ngay và gửi request sau khi transaction commit; `timeout_milliseconds := 120000` (120 giây) để chịu cold start của Render free (timeout mặc định của pg_net chỉ 2000 ms). **pg_net không retry**: lượt hỏng chờ mốc kế tiếp hoặc chạy tay bằng `POST /api/sync`. Response lưu ở `net._http_response`, **giữ ~6 giờ rồi tự xoá**. Nếu phía database timeout trong khi API đã nhận request thì lượt vẫn chạy trong API và kết quả vẫn xem được ở `sync_logs`/`GET /api/sync/status`. Lịch (`15 1,7,13 * * *` UTC = 08:15/14:15/20:15 giờ VN) nằm trong script versioned `packages/db/sql/supabase-cron-sync.sql`.
+
+### GET `/api/sync/schedule` (CR-028, R-45)
+
+Công khai, **không token** (ngoại lệ token duy nhất vẫn là `POST /api/sync/cron` — CR-027). Chỉ đọc, trả `200`:
+
+`{data:{times:["HH:mm", …],cron:string|null,jobExists:boolean,readable:boolean,editable:boolean}}`
+
+- Đọc từ `cron.job` theo `jobname='sheet-sync-3x'` qua env `DATABASE_URL_SESSION`; `times` là các mốc giờ Việt Nam, `cron` là biểu thức UTC nguyên văn; chưa có job thì `jobExists:false`, `cron:null`, `times:[]`.
+- `readable=false` khi thiếu schema `cron` (mã pg `42P01`, kèm `jobExists:false`) hoặc thiếu quyền `cron.*` (`42501`) — `times`/`cron` rỗng, UI chỉ đọc.
+- `editable=false` khi lịch hiện tại không đúng dạng do app sinh (không đoán): UI cảnh báo và hướng dẫn sửa bằng SQL.
+
+### POST `/api/sync/schedule` (CR-028, R-45)
+
+Công khai, **không token**. Body `{times:["HH:mm", …]}` — 1–3 mốc giờ Việt Nam. **Rủi ro đã chấp nhận (CR-004):** ai biết URL cũng đổi được giờ sync; sync một chiều Sheets → DB, có guard chống chạy trùng + guard 30% dòng lỗi nên hỏng lịch chỉ làm lượt chạy sai giờ (sửa lại được), không mất dữ liệu.
+
+- `200`: áp dụng xong, response cùng dạng `GET` sau khi đọc lại `cron.job` xác nhận.
+- `400 VALIDATION_ERROR`: sai định dạng `HH:mm`, ngoài 1–3 mốc, các mốc khác phút hoặc trùng mốc — nêu lý do, không ghi DB.
+- `409 SYNC_SCHEDULE_MISSING`: chưa có job `sheet-sync-3x` — không tự tạo job.
+- `503 SYNC_SCHEDULE_FORBIDDEN_DB`: thiếu env `DATABASE_URL_SESSION` hoặc thiếu quyền `cron.*` — không tự dùng `DATABASE_URL`.
+- `500 SYNC_SCHEDULE_VERIFY_MISMATCH`: sau `cron.alter_job`, đọc lại `cron.job` thấy lịch khác biểu thức vừa áp (hoặc không đọc lại được dòng job) — không báo thành công giả; người vận hành kiểm tra `cron.job` bằng SQL rồi thử lại.
+
+**Áp dụng:** dựng biểu thức `M H1[,H2,H3] * * *` UTC (giờ VN = UTC+7, không DST) rồi `select cron.alter_job(jobid, schedule := …)` và đọc lại `cron.job` so sánh; lệch → `500 SYNC_SCHEDULE_VERIFY_MISMATCH`, không báo thành công. `alter_job` khi job đang chạy chỉ đổi metadata, áp dụng ở lần chạy kế tiếp; đổi giờ không ảnh hưởng dữ liệu đã sync. Chỉ `POST /api/sync/cron` cần `x-sync-token`; `POST /api/sync` và hai route schedule gọi được không cần token.
 
 ### GET `/api/sync/status`
 

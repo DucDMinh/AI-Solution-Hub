@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { Menu } from 'lucide-react';
-import { formatVnDateTime } from '@/components/sync/sync-run';
+import { formatVnDateTime } from '@/components/sync/sync-status-data';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 

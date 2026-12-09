@@ -1,7 +1,9 @@
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
+import { SyncScheduleRequestSchema } from '@aih/contracts';
 import { ApiError, ok } from '../../plugins/errors.ts';
 import { assertSyncCronToken, syncCronTokenFromEnv } from './cron-auth.ts';
 import { newsSheetsClientFromEnv } from './news-sheets-client.ts';
+import { readSchedule, updateSchedule } from './schedule.ts';
 import { runSync, type SyncResult, type SyncTrigger } from './service.ts';
 import { sheetsClientFromEnv } from './sheets-client.ts';
 import { readSyncStatus } from './status.ts';
@@ -33,6 +35,17 @@ const routes: FastifyPluginAsync = async (app) => {
 
   app.get('/api/sync/status', async () => {
     return ok(await readSyncStatus(app.pool));
+  });
+
+  // CR-028: lịch tự động — CÔNG KHAI, không token (quyết định đã chốt, như POST /api/sync).
+  // GET chỉ SELECT `cron.job` qua pool chính; POST chạy `cron.*` trên pool session (DATABASE_URL_SESSION).
+  app.get('/api/sync/schedule', async () => {
+    return ok(await readSchedule(app.pool));
+  });
+
+  app.post('/api/sync/schedule', async (request) => {
+    const body = SyncScheduleRequestSchema.parse(request.body);
+    return ok(await updateSchedule(app.syncSchedulePool, body.times));
   });
 };
 

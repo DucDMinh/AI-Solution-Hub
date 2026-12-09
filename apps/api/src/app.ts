@@ -10,6 +10,12 @@ import type { SheetsClient } from './modules/sync/sheets-client.ts';
 declare module 'fastify' {
   interface FastifyInstance {
     pool: Pool;
+    /**
+     * Pool session (env `DATABASE_URL_SESSION`, session mode 5432) cho mọi lệnh `cron.*` (CR-028).
+     * `null` = chưa cấu hình → route trả 503; KHÔNG fallback về `DATABASE_URL` (pooler 6543 không
+     * hỗ trợ `cron.*` được Supabase tài liệu hoá). Test inject qua `BuildAppOptions.syncSchedulePool`.
+     */
+    syncSchedulePool: Pool | null;
     sheetsClient: SheetsClient | null;
     newsSheetsClient: NewsSheetsClient | null;
     /** Test inject token cron; production đọc env `SYNC_CRON_TOKEN` tại request. */
@@ -19,6 +25,8 @@ declare module 'fastify' {
 
 export interface BuildAppOptions {
   pool?: Pool;
+  /** Test inject pool session cho `cron.*`; thiếu thì buildApp tạo từ env `DATABASE_URL_SESSION`. */
+  syncSchedulePool?: Pool;
   logger?: boolean;
   /** Test truyền client giả; production đọc env tại từng request. */
   sheetsClient?: SheetsClient;
@@ -28,10 +36,18 @@ export interface BuildAppOptions {
   syncCronToken?: string;
 }
 
+/** Pool session riêng cho `cron.*`; không có env → `null` (route trả 503, không tự dùng `DATABASE_URL`). */
+function sessionPoolFromEnv(): Pool | null {
+  const url = process.env.DATABASE_URL_SESSION;
+  return url ? new Pool({ connectionString: url }) : null;
+}
+
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({ logger: options.logger ?? false });
   const pool = options.pool ?? createDb();
+  const syncSchedulePool = options.syncSchedulePool ?? sessionPoolFromEnv();
   app.decorate('pool', pool);
+  app.decorate('syncSchedulePool', syncSchedulePool);
   app.decorate('sheetsClient', options.sheetsClient ?? null);
   app.decorate('newsSheetsClient', options.newsSheetsClient ?? null);
   app.decorate('syncCronToken', options.syncCronToken ?? null);
@@ -54,6 +70,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   app.addHook('onClose', async () => {
     if (!options.pool) await pool.end();
+    // Pool session tạo nội bộ từ env mới tự trả; pool inject thuộc về caller.
+    if (!options.syncSchedulePool && syncSchedulePool) await syncSchedulePool.end();
   });
 
   return app;

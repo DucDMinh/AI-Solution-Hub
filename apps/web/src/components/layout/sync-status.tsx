@@ -1,24 +1,25 @@
 'use client';
 
 import * as React from 'react';
-import { RefreshCw, X } from 'lucide-react';
-import { loadSyncStatus, useRunSync, type SyncStatusData } from '@/components/sync/sync-run';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { loadSyncStatus, type SyncStatusData } from '@/components/sync/sync-status-data';
 import { refreshResources, useResource, type Resource } from '@/lib/use-resource';
 import { SyncSummary, type SyncSummaryProps, type SyncState } from './topbar';
 
 const POLL_MS = 5_000;
+/** Poll thưa khi tab đang thấy: tab mở tự nhận dữ liệu mới sau lượt cron mà không cần F5. */
+const IDLE_POLL_MS = 60_000;
 const SYNC_STATES: Record<string, SyncState> = { idle: 'idle', running: 'running', success: 'ok', failed: 'fail' };
 
 /**
- * Trạng thái đồng bộ ở topbar (R-16): đọc lại khi đổi màn, hỏi định kỳ khi đang chạy,
- * và khi lượt đó kết thúc (tab hoặc client khác) thì cho mọi dữ liệu đang hiển thị tải lại.
+ * Trạng thái đồng bộ ở topbar (R-16): đọc lại khi đổi màn, hỏi 5 giây khi đang chạy,
+ * hỏi 60 giây khi tab thấy được, đọc lại ngay khi tab/focus, và khi có lượt mới kết thúc
+ * (kể cả lượt chạy ở tab/client khác) thì cho mọi dữ liệu đang hiển thị tải lại.
  */
 function useSyncStatus(pathname: string) {
   const status = useResource('topbar-sync-status', loadSyncStatus);
   const { refresh } = status;
-  const running = status.status === 'ready' && status.data.status === 'running';
+  const data = status.status === 'ready' ? status.data : null;
+  const running = data?.status === 'running';
 
   const lastPath = React.useRef(pathname);
   React.useEffect(() => {
@@ -33,18 +34,39 @@ function useSyncStatus(pathname: string) {
     return () => clearInterval(timer);
   }, [running, refresh]);
 
-  const wasRunning = React.useRef(false);
+  // Không poll trùng vòng 5s khi đang chạy; tab ẩn thì không hỏi lại (vẫn giữ 1 vòng thưa).
   React.useEffect(() => {
-    const finished = wasRunning.current && !running;
-    wasRunning.current = running;
-    if (finished) refreshResources();
-  }, [running]);
+    if (running) return;
+    const readIfVisible = () => {
+      if (!document.hidden) refresh();
+    };
+    const timer = setInterval(readIfVisible, IDLE_POLL_MS);
+    document.addEventListener('visibilitychange', readIfVisible);
+    window.addEventListener('focus', readIfVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', readIfVisible);
+      window.removeEventListener('focus', readIfVisible);
+    };
+  }, [running, refresh]);
+
+  // Chữ ký của lượt gần nhất: đổi là có lượt mới; lượt kết thúc thì nạp lại dữ liệu đang hiển thị.
+  const seen = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!data) return;
+    const latest = data.logs?.[0];
+    const signature = `${data.status}|${data.lastSyncAt ?? ''}|${latest?.id ?? ''}|${latest?.finishedAt ?? ''}`;
+    const previous = seen.current;
+    seen.current = signature;
+    // Lượt đầu tiên, lượt giữ nguyên, hoặc lượt đang chạy (chưa có kết quả để nạp).
+    if (previous === null || previous === signature || data.status === 'running') return;
+    refreshResources();
+  }, [data]);
 
   return status;
 }
 
-function summaryOf(status: Resource<SyncStatusData>, runningHere: boolean): SyncSummaryProps {
-  if (runningHere) return { state: 'running' };
+function summaryOf(status: Resource<SyncStatusData>): SyncSummaryProps {
   if (status.status !== 'ready') return { state: status.status === 'loading' ? 'loading' : 'unknown' };
   const { data } = status;
   const state = SYNC_STATES[data.status] ?? 'idle';
@@ -57,41 +79,13 @@ function summaryOf(status: Resource<SyncStatusData>, runningHere: boolean): Sync
   return latest.news?.status === 'failed' ? { ...summary, newsFailed: true } : summary;
 }
 
-function RunNotice({ ok, text, onDismiss }: { ok: boolean; text: string; onDismiss: () => void }) {
-  return (
-    <div className="flex w-full min-w-0 items-start gap-2">
-      <p
-        role={ok ? 'status' : 'alert'}
-        className={cn(
-          'max-h-24 min-w-0 flex-1 overflow-y-auto rounded-[var(--radius-md)] p-3 text-sm break-words',
-          ok ? 'bg-[var(--success-bg)] text-[var(--success-ink)]' : 'bg-[var(--danger-bg)] text-[var(--danger-ink)]',
-        )}
-      >
-        {text}
-      </p>
-      <Button size="icon" variant="ghost" aria-label="Đóng thông báo" onClick={onDismiss}>
-        <X aria-hidden="true" className="size-4" />
-      </Button>
-    </div>
-  );
-}
-
-/** Khu đồng bộ trên Header: tóm tắt trạng thái tĩnh (không bấm mở popup), nút "Cập nhật ngay" và kết quả. */
+/** Khu đồng bộ trên Header: tóm tắt trạng thái tĩnh (không bấm mở popup, không kích hoạt tay). */
 export function SyncStatus({ pathname }: { pathname: string }) {
   const status = useSyncStatus(pathname);
-  const sync = useRunSync();
-  const busy = sync.running || (status.status === 'ready' && status.data.status === 'running');
   return (
-    <>
-      {/* Dưới `md` chiếm một hàng riêng để không đẩy Header tràn ngang hay bóp tiêu đề màn. */}
-      <div className="flex w-full min-w-0 items-center justify-between gap-2 md:w-auto md:justify-end">
-        <SyncSummary {...summaryOf(status, sync.running)} />
-        <Button size="sm" variant="outline" className="shrink-0" disabled={busy} onClick={() => void sync.run()}>
-          <RefreshCw aria-hidden="true" className="size-4" />
-          {busy ? 'Đang đồng bộ…' : 'Cập nhật ngay'}
-        </Button>
-      </div>
-      {sync.notice ? <RunNotice {...sync.notice} onDismiss={sync.dismiss} /> : null}
-    </>
+    /* Dưới `md` chiếm một hàng riêng để không đẩy Header tràn ngang hay bóp tiêu đề màn. */
+    <div className="flex w-full min-w-0 items-center justify-between gap-2 md:w-auto md:justify-end">
+      <SyncSummary {...summaryOf(status)} />
+    </div>
   );
 }

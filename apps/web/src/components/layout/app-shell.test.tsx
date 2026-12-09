@@ -160,10 +160,10 @@ const statusOf = (...logs: ReturnType<typeof run>[]) => ({
   logs,
 });
 
-/** `server.status` đổi được giữa test; `post` là phản hồi của POST /api/sync. */
-function stubSync(initial: ReturnType<typeof statusOf>, post: () => Response | Promise<Response> = () => json({ data: run(9) })) {
+/** `server.status` đổi được giữa test; mọi GET trạng thái đều trả `server.status`. */
+function stubSync(initial: ReturnType<typeof statusOf>) {
   const server = { status: initial };
-  const fetcher = vi.fn(async (_path: string, init?: RequestInit) => (init?.method === 'POST' ? post() : json({ data: server.status })));
+  const fetcher = vi.fn(async () => json({ data: server.status }));
   vi.stubGlobal('fetch', fetcher);
   return { server, fetcher };
 }
@@ -174,8 +174,6 @@ function Listing() {
   const list = useResource('listing', async () => ++loads.current);
   return <p>Danh sách lần {list.status === 'ready' ? list.data : 0}</p>;
 }
-
-const updateButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Cập nhật ngay' });
 
 describe('AppShell: thông tin đồng bộ trên Header', () => {
   it('hiện giờ Việt Nam, số mới và trạng thái bằng chữ', async () => {
@@ -194,13 +192,12 @@ describe('AppShell: thông tin đồng bộ trên Header', () => {
     expect(screen.getByText('0 mới')).toBeTruthy();
   });
 
-  it('đang chạy: không ghép giờ lượt trước với số của lượt đang chạy, nút bị khoá', async () => {
+  it('đang chạy: không ghép giờ lượt trước với số của lượt đang chạy', async () => {
     stubSync(statusOf(run(2, { status: 'running', finishedAt: null, newAdded: 0 }), run(1)));
     render(<AppShell>x</AppShell>);
     expect(await screen.findByText('Đang đồng bộ')).toBeTruthy();
     expect(screen.queryByText('08/12/2026 01:05')).toBeNull();
     expect(screen.queryByText(/\d+ mới/)).toBeNull();
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Đang đồng bộ…' }).disabled).toBe(true);
   });
 
   it('chưa đồng bộ lần nào', async () => {
@@ -228,45 +225,7 @@ describe('AppShell: thông tin đồng bộ trên Header', () => {
     expect(screen.queryByRole('button', { name: /lịch sử đồng bộ/ })).toBeNull();
   });
 
-  it('Cập nhật ngay: khoá khi đang chạy, báo kết quả, làm mới Header và danh sách đang xem', async () => {
-    let finish: (response: Response) => void = () => {};
-    const { server, fetcher } = stubSync(statusOf(run(1)), () => new Promise<Response>((resolve) => { finish = resolve; }));
-    render(<AppShell><Listing /></AppShell>);
-    await screen.findByText('Đã đồng bộ');
-    expect(await screen.findByText('Danh sách lần 1')).toBeTruthy();
-
-    fireEvent.click(updateButton());
-    const busy = screen.getByRole<HTMLButtonElement>('button', { name: 'Đang đồng bộ…' });
-    expect(busy.disabled).toBe(true);
-    fireEvent.click(busy);
-    expect(fetcher.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
-
-    server.status = statusOf(run(2, { finishedAt: '2026-12-08T02:30:00.000Z', newAdded: 7 }), run(1));
-    await act(async () => finish(json({ data: run(2, { newAdded: 7 }) })));
-    expect(await screen.findByText('Đồng bộ xong: 7 mới, 5 cập nhật, 1 khôi phục.')).toBeTruthy();
-    expect(await screen.findByText('08/12/2026 09:30')).toBeTruthy();
-    expect(screen.getByText('7 mới')).toBeTruthy();
-    expect(await screen.findByText('Danh sách lần 2')).toBeTruthy();
-    expect(updateButton().disabled).toBe(false);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Đóng thông báo' }));
-    expect(screen.queryByText(/Đồng bộ xong/)).toBeNull();
-  });
-
-  it.each([
-    ['lượt chạy thất bại', () => json({ data: run(2, { status: 'failed', errorMessage: 'Sheet sai cột' }) }), 'Đồng bộ thất bại: Sheet sai cột'],
-    ['SYNC_RUNNING', () => json({ error: { code: 'SYNC_RUNNING', message: 'x' } }, 409), 'Đang có một lượt đồng bộ khác chạy.'],
-    ['SYNC_NOT_CONFIGURED', () => json({ error: { code: 'SYNC_NOT_CONFIGURED', message: 'x' } }, 503), 'Chưa cấu hình Google Sheet'],
-  ])('Cập nhật ngay: %s báo bằng chữ', async (_name, post, message) => {
-    stubSync(statusOf(run(1)), post);
-    render(<AppShell>x</AppShell>);
-    await screen.findByText('Đã đồng bộ');
-    fireEvent.click(updateButton());
-    expect((await screen.findByRole('alert')).textContent).toContain(message);
-    expect(updateButton().disabled).toBe(false);
-  });
-
-  it('đang chạy thì hỏi lại định kỳ; xong thì làm mới dữ liệu rồi thôi hỏi', async () => {
+  it('đang chạy thì hỏi lại định kỳ; xong thì làm mới dữ liệu rồi chuyển sang poll thưa', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const { server, fetcher } = stubSync(statusOf(run(2, { status: 'running', finishedAt: null }), run(1)));
     render(<AppShell><Listing /></AppShell>);
@@ -283,10 +242,46 @@ describe('AppShell: thông tin đồng bộ trên Header', () => {
     expect(await screen.findByText('Đã đồng bộ')).toBeTruthy();
     expect(await screen.findByText('Danh sách lần 2')).toBeTruthy();
 
-    await vi.waitFor(() => expect(vi.getTimerCount()).toBe(0));
+    // Hết lượt: bỏ vòng 5s, chuyển sang vòng poll thưa 60s (tab đang thấy được).
+    await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
     const calls = fetcher.mock.calls.length;
     await act(async () => vi.advanceTimersByTime(15000));
     expect(fetcher).toHaveBeenCalledTimes(calls);
+    // Đúng 60s hỏi lại lần nữa; dữ liệu không đổi nên danh sách không nạp lại.
+    await act(async () => vi.advanceTimersByTime(45000));
+    expect(fetcher).toHaveBeenCalledTimes(calls + 1);
+  });
+
+  it('tab ẩn không poll; tab thấy lại thì đọc ngay, vẫn poll thưa 60 giây', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const { fetcher } = stubSync(statusOf(run(1)));
+    const originalHidden = Object.getOwnPropertyDescriptor(document, 'hidden') ?? null;
+    let hidden = false;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    try {
+      render(<AppShell>x</AppShell>);
+      await screen.findByText('Đã đồng bộ');
+      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
+
+      // Tab ẩn: vòng 60s vẫn tồn tại nhưng không hỏi lại.
+      hidden = true;
+      await act(async () => vi.advanceTimersByTime(60_000));
+      expect(fetcher).toHaveBeenCalledTimes(1);
+
+      // Tab thấy lại: đọc ngay bằng visibilitychange rồi bằng focus.
+      hidden = false;
+      act(() => document.dispatchEvent(new Event('visibilitychange')));
+      expect(fetcher).toHaveBeenCalledTimes(2);
+      act(() => window.dispatchEvent(new Event('focus')));
+      expect(fetcher).toHaveBeenCalledTimes(3);
+
+      // Vẫn poll thưa khi tab thấy được.
+      await act(async () => vi.advanceTimersByTime(60_000));
+      expect(fetcher).toHaveBeenCalledTimes(4);
+    } finally {
+      if (originalHidden) Object.defineProperty(document, 'hidden', originalHidden);
+      else Reflect.deleteProperty(document, 'hidden');
+    }
   });
 
   it('đổi màn thì đọc lại trạng thái mà không nháy về đang tải', async () => {

@@ -109,6 +109,8 @@ Yêu cầu: role **`postgres`** qua session mode (cổng 5432) — `cron.*` khô
 
 4. Đặt `SYNC_CRON_TOKEN` cho API trên Render rồi redeploy (thiếu thì lượt cron nhận `503 SYNC_CRON_NOT_CONFIGURED`, fail-closed).
 
+5. Đặt `DATABASE_URL_SESSION` cho API trên Render: Supabase pooler **cổng 5432**, role **`postgres`**, session mode — dùng cho mọi lệnh `cron.*` (không dùng `DATABASE_URL`). Thiếu env này thì khối "Lịch tự động" ở màn Đồng bộ chỉ đọc (`503`).
+
 ### Kiểm chứng
 
 ```sql
@@ -129,6 +131,22 @@ select cron.alter_job('sheet-sync-3x', schedule := '30 2,8,14 * * *');  -- ví d
 ```
 
 Lịch tính theo timezone của database (kiểm bằng `show timezone;` — Supabase mặc định UTC); giờ VN = UTC+7, không có DST. Muốn đổi vĩnh viễn thì sửa luôn script rồi chạy lại.
+
+### Đổi giờ đồng bộ (qua màn Đồng bộ)
+
+Màn Đồng bộ có khối **"Lịch tự động"** — đọc/ghi lịch trực tiếp từ `cron.job` qua `GET`/`POST /api/sync/schedule`. Cả hai route **công khai, không token** (chỉ `POST /api/sync/cron` cần `x-sync-token`):
+
+- Nhập 1–3 mốc giờ VN **cùng một phút**, không trùng; API dựng biểu thức UTC rồi `cron.alter_job` và đọc lại `cron.job` xác nhận.
+- Sai định dạng/khác phút/trùng mốc → `400 VALIDATION_ERROR` (không ghi DB); chưa có job → `409 SYNC_SCHEDULE_MISSING`; thiếu env hoặc thiếu quyền `cron.*` → `503 SYNC_SCHEDULE_FORBIDDEN_DB`; đọc lại thấy lịch khác biểu thức vừa áp (hoặc không đọc lại được dòng job) → `500 SYNC_SCHEDULE_VERIFY_MISMATCH` — kiểm tra `cron.job` bằng SQL rồi thử lại.
+- Cần env `DATABASE_URL_SESSION` trên Render (pooler **cổng 5432**, role `postgres`, session mode); thiếu → khối chỉ đọc, không tự dùng `DATABASE_URL`.
+- `alter_job` khi job đang chạy chỉ đổi metadata, áp dụng ở lần chạy kế tiếp; **đổi giờ không ảnh hưởng dữ liệu đã sync**.
+- Rủi ro đã chấp nhận: ai biết URL cũng đổi được giờ sync; sync một chiều Sheets → DB + guard chống chạy trùng + guard 30% nên không mất dữ liệu.
+
+### Bỏ nút đồng bộ thủ công
+
+- Màn Đồng bộ không còn nút **"Đồng bộ ngay"**, Header không còn **"Cập nhật ngay"**; web không còn gọi `POST /api/sync`.
+- Vẫn hiển thị trạng thái, lần gần nhất, số mới và lỗi; tab đang mở tự làm mới sau lượt cron (poll status thưa + đọc lại khi tab được focus).
+- Dự phòng chạy tay bằng curl (không cần token): `curl -X POST https://<tên-render>.onrender.com/api/sync`
 
 ### Pinger ngoài miễn phí (chống Supabase pause)
 
