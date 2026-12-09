@@ -22,11 +22,29 @@ function screenTitle(pathname: string): string {
 }
 
 /** Tách riêng để `useSearchParams` nằm trong Suspense (yêu cầu của Next khi prerender). */
-function QuerySidebar({ pathname, counts }: { pathname: string; counts: NavCounts }) {
+function QuerySidebar({
+  pathname,
+  counts,
+  onCloseNav,
+  navCloseRef,
+}: {
+  pathname: string;
+  counts: NavCounts;
+  onCloseNav?: () => void;
+  navCloseRef?: React.Ref<HTMLButtonElement>;
+}) {
   // URL canonical dùng `shortlisted=1`; nhận cả `true` của link cũ.
   const value = useSearchParams().get('shortlisted');
   const shortlisted = value === '1' || value === 'true';
-  return <SidebarContent pathname={pathname} counts={counts} shortlisted={shortlisted} />;
+  return (
+    <SidebarContent
+      pathname={pathname}
+      counts={counts}
+      shortlisted={shortlisted}
+      onCloseNav={onCloseNav}
+      navCloseRef={navCloseRef}
+    />
+  );
 }
 
 /** Đóng drawer khi đổi route hoặc khi viewport lên desktop (nút menu biến mất). */
@@ -57,17 +75,41 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
   const [navOpen, setNavOpen] = React.useState(true);
   const menuRef = React.useRef<HTMLButtonElement>(null);
   const navToggleRef = React.useRef<HTMLButtonElement>(null);
+  const navCloseRef = React.useRef<HTMLButtonElement>(null);
   const asideRef = React.useRef<HTMLElement>(null);
+  // Focus hoán đổi nút: nút cũ unmount trước khi nút mới mount nên không focus được ngay trong handler.
+  const pendingFocusRef = React.useRef<'open-button' | 'close-button' | null>(null);
 
   const toggleNav = () => {
-    // `inert` lấy focus khỏi aside ngay khi đóng: dồn về nút toggle trước, tránh rơi về body.
-    if (navOpen && asideRef.current?.contains(document.activeElement)) {
-      navToggleRef.current?.focus();
+    const active = document.activeElement;
+    if (navOpen) {
+      // Đóng: chỉ dồn về nút mở topbar khi focus đang trong aside (link, nút đóng…); không cướp focus nơi khác.
+      if (active && asideRef.current?.contains(active)) pendingFocusRef.current = 'open-button';
+    } else if (active && navToggleRef.current?.contains(active)) {
+      // Mở: chỉ kéo focus vào nút đóng khi phát từ nút mở topbar.
+      pendingFocusRef.current = 'close-button';
     }
     setNavOpen((value) => !value);
   };
 
-  const sidebar = (
+  // Focus sau render: nút thay thế đã mount (và aside đã inert khi đóng) → focus một lần, không lặp.
+  React.useEffect(() => {
+    const target = pendingFocusRef.current;
+    if (!target) return;
+    pendingFocusRef.current = null;
+    const el = target === 'open-button' ? navToggleRef.current : navCloseRef.current;
+    el?.focus();
+  }, [navOpen]);
+
+  // Nút đóng chỉ gắn ở bản desktop và chỉ khi mở; fallback Suspense cũng nhận để nút không biến mất lúc tải.
+  const desktopNavProps = { onCloseNav: navOpen ? toggleNav : undefined, navCloseRef };
+  const desktopSidebar = (
+    <React.Suspense fallback={<SidebarContent pathname={pathname} counts={counts} {...desktopNavProps} />}>
+      <QuerySidebar pathname={pathname} counts={counts} {...desktopNavProps} />
+    </React.Suspense>
+  );
+  // Bản drawer không bao giờ nhận nút đóng (trùng nút X sẵn có của drawer).
+  const drawerSidebar = (
     <React.Suspense fallback={<SidebarContent pathname={pathname} counts={counts} />}>
       <QuerySidebar pathname={pathname} counts={counts} />
     </React.Suspense>
@@ -86,15 +128,17 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
         ref={asideRef}
         inert={!navOpen}
         // `border-r-0` khi đóng: viền 1px của `border-r` vẫn vẽ dù track lưới = 0 → đóng phải là 0px thật.
-        className={`sticky top-0 hidden h-dvh overflow-hidden ${navOpen ? 'border-r' : 'border-r-0'} border-line bg-surface lg:block transition-[visibility] duration-200 ease-out motion-reduce:transition-none${navOpen ? '' : ' invisible'}`}
+        // Visibility: mở thì flip ngay (focus nút đóng phải ăn liền — Chrome giữ `hidden` suốt transition);
+        // đóng thì trễ 200ms cho nội dung không biến mất trước khi cột trượt hết. Lưới vẫn animate riêng.
+        className={`sticky top-0 hidden h-dvh overflow-hidden ${navOpen ? 'border-r' : 'border-r-0'} border-line bg-surface lg:block${navOpen ? '' : ' invisible transition-[visibility] delay-200 motion-reduce:transition-none motion-reduce:delay-0'}`}
       >
         {/* Wrapper cuộn có chiều rộng cố định: cột lưới co về 0 thì nav không xuống dòng. */}
-        <div className="h-dvh w-[232px] min-[1440px]:w-[244px] overflow-y-auto">{sidebar}</div>
+        <div className="h-dvh w-[232px] min-[1440px]:w-[244px] overflow-y-auto">{desktopSidebar}</div>
       </aside>
       <MobileDrawer open={open} onClose={() => setOpen(false)} returnFocusRef={menuRef}>
         {/* Link chỉ đổi query (Shortlist) không đổi pathname, nên đóng drawer ngay khi bấm link. */}
         <div className="contents" onClick={(event) => (event.target as HTMLElement).closest('a') && setOpen(false)}>
-          {sidebar}
+          {drawerSidebar}
         </div>
       </MobileDrawer>
       <div className="min-w-0">

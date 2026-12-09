@@ -3,9 +3,10 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
-  Bell, Bookmark, ChartColumn, Folder, LayoutGrid, Newspaper, RefreshCw, Sparkles, Tag,
+  Bell, Bookmark, ChartColumn, Folder, LayoutGrid, Newspaper, PanelLeftClose, RefreshCw, Sparkles, Tag,
   type LucideIcon,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 export interface NavCounts {
@@ -59,6 +60,13 @@ interface SidebarProps {
   shortlisted?: boolean;
 }
 
+interface SidebarContentProps extends SidebarProps {
+  /** Chỉ bản desktop truyền (và chỉ khi sidebar đang mở): render nút đóng ở cuối hàng logo. Drawer không truyền → markup hàng logo giữ nguyên. */
+  onCloseNav?: () => void;
+  /** Ref nút đóng: AppShell focus vào đây sau khi sidebar mở (pending-focus, xem app-shell). */
+  navCloseRef?: React.Ref<HTMLButtonElement>;
+}
+
 function NavEntry({ item, pathname, counts, shortlisted = false }: SidebarProps & { item: NavItem }) {
   const { icon: Icon, label, href } = item;
   const count = item.count ? (counts[item.count] ?? 0) : 0;
@@ -95,17 +103,34 @@ function NavEntry({ item, pathname, counts, shortlisted = false }: SidebarProps 
   );
 }
 
-export function SidebarContent({ pathname, counts, shortlisted }: SidebarProps) {
+export function SidebarContent({ pathname, counts, shortlisted, onCloseNav, navCloseRef }: SidebarContentProps) {
   return (
     <div className="flex min-h-full flex-col gap-5 p-3">
-      <div className="flex items-center gap-3 px-2 pt-2">
-        <span className="flex size-8 items-center justify-center rounded-[var(--radius-md)] bg-brand-deep text-surface">
+      {/* gap-1 + typography gọn: giữ hàng logo 1 dòng khi có nút đóng 44px trong sidebar 232px (CR-030). */}
+      <div className="flex items-center gap-1 px-2 pt-2">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-brand-deep text-surface">
           <Sparkles aria-hidden="true" className="size-5" />
         </span>
-        <p className="leading-tight font-bold">
+        <p className="leading-tight font-bold text-[0.8125rem]">
           AI Solutions Hub
-          <span className="block text-xs font-normal text-ink-muted">Không gian nội bộ</span>
+          <span className="block text-[0.6875rem] font-normal text-ink-muted">Không gian nội bộ</span>
         </p>
+        {/* Chỉ bản desktop khi mở mới có `onCloseNav`: drawer mobile không truyền → không có nút trùng nút X. */}
+        {onCloseNav ? (
+          <Button
+            ref={navCloseRef}
+            size="icon"
+            variant="ghost"
+            aria-label="Thanh điều hướng"
+            aria-expanded={true}
+            aria-controls="sidebar-desktop"
+            title="Ẩn thanh điều hướng"
+            onClick={onCloseNav}
+            className="ml-auto shrink-0"
+          >
+            <PanelLeftClose aria-hidden="true" className="size-5" />
+          </Button>
+        ) : null}
       </div>
       <nav aria-label="Điều hướng chính" className="flex flex-col gap-5">
         {NAV_GROUPS.map((group) => (

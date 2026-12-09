@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Menu, PanelLeftOpen } from 'lucide-react';
 import { formatVnDateTime } from '@/components/sync/sync-status-data';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -44,10 +44,10 @@ interface TopbarProps {
   menuOpen: boolean;
   onMenu: () => void;
   menuRef: React.Ref<HTMLButtonElement>;
-  /** Trạng thái sidebar desktop (≥1024px) — độc lập với drawer mobile. */
+  /** Trạng thái sidebar desktop (≥1024px) — độc lập với drawer mobile. Nút mở chỉ render khi `navOpen === false`. */
   navOpen: boolean;
   onToggleNav: () => void;
-  /** Nút toggle desktop: trả focus về đây khi đóng sidebar đang được focus. */
+  /** Ref nút MỞ (chỉ tồn tại khi sidebar đóng): đích focus pending-focus sau khi đóng sidebar. */
   navToggleRef: React.Ref<HTMLButtonElement>;
   /** Khu đồng bộ ở bên phải. */
   children?: React.ReactNode;
@@ -68,22 +68,23 @@ export function Topbar({ title, menuOpen, onMenu, menuRef, navOpen, onToggleNav,
       >
         <Menu aria-hidden="true" className="size-5" />
       </Button>
-      {/* Hai nút CSS-split: mobile `lg:hidden` chỉ <1024px, desktop `max-lg:hidden lg:inline-flex` chỉ ≥1024px —
-          không chồng lấn breakpoint. Dùng media variant để hiển thị/ẩn không phụ thuộc thứ tự utility cùng-lớp
-          (`cn` chỉ join, không tailwind-merge). */}
-      <Button
-        ref={navToggleRef}
-        size="icon"
-        variant="ghost"
-        aria-label="Thanh điều hướng"
-        aria-expanded={navOpen}
-        aria-controls="sidebar-desktop"
-        title={navOpen ? 'Ẩn thanh điều hướng' : 'Hiện thanh điều hướng'}
-        onClick={onToggleNav}
-        className="max-lg:hidden lg:inline-flex"
-      >
-        {navOpen ? <PanelLeftClose aria-hidden="true" className="size-5" /> : <PanelLeftOpen aria-hidden="true" className="size-5" />}
-      </Button>
+      {/* Chỉ render nút MỞ khi sidebar đóng: khi mở nút đóng nằm trong sidebar (CR-030) — đúng một nút trong DOM.
+          Class giữ `max-lg:hidden lg:inline-flex` (chỉ ≥1024px) — hai nút CSS-split không chồng breakpoint. */}
+      {!navOpen ? (
+        <Button
+          ref={navToggleRef}
+          size="icon"
+          variant="ghost"
+          aria-label="Thanh điều hướng"
+          aria-expanded={false}
+          aria-controls="sidebar-desktop"
+          title="Hiện thanh điều hướng"
+          onClick={onToggleNav}
+          className="max-lg:hidden lg:inline-flex"
+        >
+          <PanelLeftOpen aria-hidden="true" className="size-5" />
+        </Button>
+      ) : null}
       <p className="min-w-0 flex-1 truncate text-sm">
         <span className="hidden text-ink-muted sm:inline">Không gian làm việc › </span>
         <span className="font-semibold">{title}</span>

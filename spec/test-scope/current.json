@@ -1,20 +1,25 @@
 {
-  "specVersion": "7.1.0",
-  "scopeVersion": 28,
-  "generatedAt": "2026-12-09T22:14:18+07:00",
+  "specVersion": "7.2.0",
+  "scopeVersion": 29,
+  "generatedAt": "2026-12-09T23:00:34+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/sidebar-toggle",
+  "workItem": "feature/sidebar-toggle-inside",
   "implementationStatus": "implemented",
-  "specRefs": ["R-46"],
-  "changeRequests": ["CR-026"],
+  "specRefs": [
+    "R-46"
+  ],
+  "changeRequests": [
+    "CR-030"
+  ],
   "supersedes": {
-    "scopeVersion": 27,
-    "specVersion": "7.0.1",
-    "workItem": "feature/supabase-pg-cron-sync+pg-cron-schedule-ui",
-    "note": "Scope 27 (CR-027/CR-028, spec 7.0.1) đã archive ở spec/test-scope/archive/test-scope-7.0.1-27.json; CR-026 phát hành spec trước khi implement (R-46 pending) — cập nhật implementationStatus ở close-out."
+    "scopeVersion": 28,
+    "specVersion": "7.1.0",
+    "workItem": "feature/sidebar-toggle",
+    "note": "Scope 28 (CR-026, spec 7.1.0) đã archive ở spec/test-scope/archive/test-scope-7.1.0-28.json. CR-030 sửa vị trí nút của R-46: nút đóng vào trong sidebar khi mở, nút mở ở topbar khi đóng — phát hành spec trước khi implement (implementationStatus: pending)."
   },
   "changed": {
     "files": [
+      "apps/web/src/components/layout/sidebar.tsx",
       "apps/web/src/components/layout/app-shell.tsx",
       "apps/web/src/components/layout/topbar.tsx",
       "apps/web/src/components/layout/app-shell-sidebar-toggle.test.tsx",
@@ -22,44 +27,50 @@
       "docs/DESIGN.md",
       "SPECIFICATIONS.md"
     ],
-    "modules": ["navigation", "app-shell"]
+    "modules": [
+      "navigation",
+      "app-shell"
+    ]
   },
   "impact": {
     "direct": [
-      "Desktop ≥ 1024px: nút ở thanh trên cùng đóng/mở sidebar; bấm đóng sidebar ẩn hẳn, main chiếm toàn bộ chiều ngang; bấm lại hiện về như cũ.",
-      "Nút có nhãn tiếng Việt có dấu, aria-expanded và aria-controls trỏ đúng vùng điều hướng (aside desktop).",
-      "Sidebar đang đóng không nhận focus bàn phím (Tab không vào được) và không bị trình đọc màn hình đọc.",
+      "Desktop ≥ 1024px, sidebar mở: nút đóng nằm trong sidebar cùng hàng logo ở đầu sidebar (title \"Ẩn thanh điều hướng\"); topbar không còn nút đóng/mở sidebar.",
+      "Desktop ≥ 1024px, sidebar đóng: nút mở nằm ở topbar (title \"Hiện thanh điều hướng\"); bấm mở về như cũ. Mỗi thời điểm chỉ một nút đóng/mở sidebar hiển thị.",
+      "Nút ở bất kỳ vị trí nào cũng có nhãn tiếng Việt có dấu, aria-expanded và aria-controls trỏ sidebar-desktop (aside desktop).",
+      "Đóng khi focus đang trong sidebar (kể cả ở nút đóng): focus chuyển về nút mở ở topbar, không rơi về body; Tab khi đóng không vào sidebar; sidebar đóng vẫn inert/invisible như CR-026.",
       "Mỗi lần tải trang sidebar luôn mở; đổi route khi đang đóng giữ nguyên trạng thái đóng; trạng thái không lưu ở browser/URL."
     ],
     "dependents": [
-      "Vùng nội dung mọi màn trong (app) rộng ra khi đóng; không còn khoảng trống/khoảng trượt của nav.",
-      "Dưới 1024px chỉ có nút menu cũ, drawer hoạt động như trước; không xuất hiện hai nút trùng chức năng.",
-      "Rule in: aside vẫn là con trực tiếp của [data-app-shell] để CSS in tiếp tục ẩn sidebar."
+      "SidebarContent dùng chung cho aside desktop và drawer mobile: nút đóng chỉ render ở bản desktop (prop tùy chọn chỉ truyền cho desktop); drawer mobile không có thêm nút đóng trùng nút X sẵn có.",
+      "Vùng nội dung mọi màn trong (app) rộng ra khi đóng và trở lại khi mở — cơ chế lưới/inert/print của CR-026 không đổi; aside vẫn là con trực tiếp của [data-app-shell] để CSS in tiếp tục ẩn sidebar.",
+      "Dưới 1024px chỉ có nút menu cũ, drawer hoạt động như trước; không xuất hiện nút đóng trong sidebar ở mobile."
     ],
     "regression": [
-      "Drawer mobile: mở, đóng bằng Esc/scrim, trả focus về nút menu.",
-      "Skip link và thứ tự tab trong topbar/nội dung.",
+      "Drawer mobile: mở, đóng bằng Esc/scrim/nút X, trả focus về nút menu; không xuất hiện hai nút trùng chức năng trong drawer.",
+      "Skip link và thứ tự tab trong topbar/sidebar/nội dung; focus khi nút đang giữ focus bị thay thế theo trạng thái (đóng → nút mở topbar; mở → nút đóng trong sidebar).",
       "Sticky topbar và toolbar Library; bảng rộng (Tin tức) khi sidebar đóng/mở.",
-      "In Portfolio và các màn khác: không lộ sidebar, nội dung không bị cắt."
+      "In Portfolio và các màn khác: không lộ sidebar, nội dung không bị cắt; bản in không đổi theo trạng thái đóng/mở.",
+      "Chuyển động đóng/mở ≤200ms, tắt khi prefers-reduced-motion, không nhảy bố cục."
     ]
   },
   "acceptance": [
-    "Trên desktop có nút đóng/mở sidebar ở thanh trên cùng; nhãn truy cập tiếng Việt có dấu, trạng thái `aria-expanded`, `aria-controls` đúng.",
-    "Bấm đóng: sidebar ẩn hẳn, vùng nội dung chiếm toàn bộ chiều ngang; bấm lại: sidebar hiện về như cũ.",
-    "Phần tử sidebar bị ẩn không còn nhận focus bàn phím (không tab vào được khi đóng).",
-    "Mỗi lần tải trang sidebar ở trạng thái mở; trạng thái không được lưu.",
-    "Đổi route khi sidebar đang đóng thì giữ nguyên trạng thái đóng.",
-    "Mobile/tablet (< 1024px): hành vi drawer hiện có không đổi; nút menu cũ vẫn hoạt động, không xuất hiện hai nút trùng chức năng.",
-    "Không còn nhảy bố cục khó chịu khi đóng/mở (có chuyển động nhẹ, tôn trọng `prefers-reduced-motion`).",
-    "Có test (đóng/mở, aria, focus) và verify PASS theo `.context/project-config.md`; kiểm trình duyệt ở 1024/1280/1440px.",
-    "In (Ctrl+P) không đổi: sidebar vẫn ẩn như hiện tại (`globals.css` `@media print` → `[data-app-shell] > aside { display: none }`), chỉ in vùng nội dung; trạng thái đóng/mở không làm đổi bản in."
+    "Sidebar mở (≥1024px): nút đóng nằm trong sidebar ở hàng logo đầu sidebar; topbar không còn nút đóng/mở sidebar.",
+    "Sidebar đóng: nút mở lại nằm ở topbar, bấm mở về như cũ; không bao giờ hiện đồng thời hai nút đóng/mở.",
+    "Nhãn/aria đúng cả hai vị trí: tiếng Việt có dấu, aria-expanded, aria-controls trỏ sidebar-desktop; nút trong sidebar có title \"Ẩn thanh điều hướng\", nút mở ở topbar có title \"Hiện thanh điều hướng\".",
+    "Focus: đóng khi focus trong sidebar → focus về nút mở ở topbar (không rơi về body); Tab khi đóng không vào sidebar.",
+    "Không lưu trạng thái: reload luôn mở; đổi route khi đóng vẫn đóng; không ghi localStorage/sessionStorage/cookie/URL.",
+    "Mobile/tablet (< 1024px) không đổi: drawer và nút menu cũ hoạt động như trước; drawer không có thêm nút đóng mới.",
+    "Transition ≤200ms + prefers-reduced-motion; không nhảy bố cục; in vẫn ẩn sidebar như CR-026 (globals.css @media print → [data-app-shell] > aside { display: none }).",
+    "Có test cập nhật (vị trí nút theo trạng thái, một-nút-tại-một-thời-điểm, focus, drawer không đổi) và verify PASS theo .context/project-config.md (typecheck/lint/test); kiểm trình duyệt ở 1024/1280/1440px và mobile drawer.",
+    "Design-spec/DESIGN as-built được cập nhật ở bước build để khớp vị trí nút mới (không còn mô tả nút đóng luôn ở topbar của CR-026).",
+    "In (Ctrl+P) không đổi: sidebar vẫn ẩn như hiện tại (globals.css @media print → [data-app-shell] > aside { display:none }), chỉ in vùng nội dung; trạng thái đóng/mở không làm đổi bản in."
   ],
   "outOfScope": [
     "Lưu trạng thái đóng/mở (localStorage, cookie, URL) hoặc nhớ giữa các lần tải trang.",
     "Phím tắt đóng/mở (ví dụ Ctrl+B).",
     "Thu gọn thành thanh icon thay vì ẩn hoàn toàn.",
-    "Đổi nội dung/mục của sidebar (thuộc CR-017/CR-019 và các change khác).",
-    "Đổi API, DB/migration hoặc contract."
+    "Đặt nút đóng mới trong drawer mobile (drawer giữ nút X sẵn có).",
+    "Đổi nội dung/mục của sidebar (ngoài hàng logo), API, DB/migration hoặc contract."
   ],
   "risk": "medium"
 }

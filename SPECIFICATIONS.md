@@ -1,5 +1,5 @@
 ---
-spec_version: 7.1.0
+spec_version: 7.2.0
 updated_at: 2026-12-09
 ---
 
@@ -154,16 +154,18 @@ Màn Đồng bộ có khối "Lịch tự động" đọc lịch **từ DB** (`c
 
 **Nguồn:** `spec/changes/2026-12-09-pg-cron-schedule-ui.md` (CR-028); nối tiếp R-44 và R-10.
 
-### R-46 — Đóng/mở thanh điều hướng trên desktop (CR-026)
-Từ 1024px trở lên, thanh trên cùng có một nút để **ẩn hoàn toàn** hoặc hiện lại thanh điều hướng bên trái. Khi ẩn, thanh điều hướng biến mất, vùng nội dung chiếm toàn bộ chiều ngang và thanh điều hướng không còn nhận focus bàn phím hay được trình đọc màn hình đọc.
+### R-46 — Đóng/mở thanh điều hướng trên desktop (CR-026, sửa bởi CR-030)
+Từ 1024px trở lên, người dùng **ẩn hoàn toàn** hoặc hiện lại thanh điều hướng bên trái bằng **đúng một nút tại mỗi thời điểm** (vị trí nút theo trạng thái — CR-030): khi thanh đang mở, nút đóng nằm **trong thanh điều hướng, cùng hàng logo ở đầu thanh điều hướng** và thanh trên cùng không có nút đóng/mở sidebar; khi thanh đang đóng, nút mở nằm ở **thanh trên cùng**. Khi ẩn, thanh điều hướng biến mất, vùng nội dung chiếm toàn bộ chiều ngang và thanh điều hướng không còn nhận focus bàn phím hay được trình đọc màn hình đọc.
 
-- **Nút và trạng thái:** nút có nhãn truy cập tiếng Việt có dấu và báo trạng thái mở/đóng cho công nghệ hỗ trợ (`aria-expanded`, `aria-controls` trỏ đúng vùng điều hướng đang dùng).
+- **Vị trí nút theo trạng thái:** mở → nút đóng trong sidebar (hàng logo đầu sidebar), topbar không có nút đóng/mở sidebar; đóng → nút mở ở topbar. Không bao giờ hiện đồng thời hai nút đóng/mở sidebar.
+- **Nút và trạng thái:** nút (ở bất kỳ vị trí nào trong hai trạng thái trên) có nhãn truy cập tiếng Việt có dấu và báo trạng thái mở/đóng cho công nghệ hỗ trợ (`aria-expanded`, `aria-controls="sidebar-desktop"` trỏ đúng vùng điều hướng đang dùng); nút trong sidebar có `title` "Ẩn thanh điều hướng", nút mở ở topbar có `title` "Hiện thanh điều hướng".
+- **Focus:** khi đóng mà focus đang nằm trong sidebar (kể cả đang ở nút đóng) thì focus chuyển về nút mở ở topbar, không rơi về `body`; khi mở từ nút ở topbar thì focus chuyển vào nút đóng trong sidebar. Khi đóng, Tab không vào được sidebar.
 - **Không nhớ trạng thái:** mỗi lần tải trang thanh điều hướng luôn mở; trạng thái không lưu ở trình duyệt hay URL. Đổi màn trong app (không tải lại trang) giữ nguyên trạng thái đang chọn.
-- **Dưới 1024px:** giữ nguyên hành vi ngăn kéo (drawer) hiện có; ở mỗi độ rộng màn hình chỉ có một nút điều hướng hiển thị, không có hai nút trùng chức năng.
+- **Dưới 1024px:** giữ nguyên hành vi ngăn kéo (drawer) hiện có; nút đóng trong sidebar chỉ thuộc bản desktop — drawer mobile (dùng chung nội dung sidebar) không có nút này mà chỉ giữ nút menu mở drawer và nút đóng (X) sẵn có. Ở mỗi độ rộng màn hình chỉ có một nút điều hướng hiển thị theo ngữ cảnh, không có hai nút trùng chức năng.
 - **Chuyển động:** ngắn (≤ 200 ms) và tắt khi người dùng bật giảm chuyển động (`prefers-reduced-motion`); đóng/mở không gây nhảy bố cục.
 - **In (Ctrl+P) không đổi:** sidebar vẫn **ẩn** như hiện tại (`globals.css` `@media print` → `[data-app-shell] > aside { display: none }`), chỉ in vùng nội dung; trạng thái đóng/mở không làm đổi bản in.
 
-**Nguồn:** `spec/changes/2026-12-09-sidebar-toggle.md` (CR-026).
+**Nguồn:** `spec/changes/2026-12-09-sidebar-toggle.md` (CR-026); sửa vị trí nút bởi `spec/changes/2026-12-09-sidebar-toggle-inside.md` (CR-030).
 
 ## 4. Mô hình dữ liệu nghiệp vụ
 
@@ -348,6 +350,7 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 20. **CR-027 (2026-12-09, user duyệt):** tự động đồng bộ bằng **Supabase `pg_cron` + `pg_net`** (miễn phí), 1 job `15 1,7,13 * * *` UTC (08:15/14:15/20:15 VN) gọi `POST /api/sync/cron` với token Vault; token **không** nằm trong `cron.job.command` (dùng function `security definer`); `pg_net` async + timeout 120s cho cold start; thêm job cleanup `cron.job_run_details` > 7 ngày; chung `runSync`/guard/`sync_logs` (`trigger_type='cron'`). Không dùng Render Cron Job; thay CR-010/CR-011 đã huỷ vì chi phí. **Vận hành:** thêm **pinger ngoài miễn phí** (cron-job.org/UptimeRobot) gọi `GET /health` **1 lần/ngày** để giữ Supabase không bị pause sau 7 ngày — không phải cron trong DB, không tốn phí. **Rủi ro đã ghi:** không có pinger → project pause, cron không chạy và không chạy bù; pg_cron không retry. Chi tiết: `spec/updates/2026-12-09-supabase-pg-cron-sync.md`.
 21. **CR-028 (2026-12-09, user duyệt; phụ thuộc CR-027):** màn Đồng bộ đọc/sửa lịch từ `cron.job` qua `GET`/`POST /api/sync/schedule`; **cả hai route công khai, không token** (mô hình mở CR-004/CR-011 — rủi ro đã chấp nhận: ai biết URL cũng đổi được giờ sync; sync một chiều + guard nên không mất dữ liệu); lệnh `cron.*` dùng kết nối session/direct qua env riêng `DATABASE_URL_SESSION` (pooler 6543 không được tài liệu hoá; thiếu → 503, không tự dùng `DATABASE_URL` production); `cron.alter_job` khi job đang chạy chỉ đổi metadata, áp dụng lần kế tiếp. Bỏ toàn bộ nút đồng bộ thủ công trên web; `POST /api/sync` giữ làm dự phòng curl. Chi tiết: `spec/updates/2026-12-09-pg-cron-schedule-ui.md`.
 22. **CR-026 (2026-12-09, user duyệt):** thêm nút đóng/mở thanh điều hướng trên desktop từ 1024px (R-46): ẩn hoàn toàn, nội dung chiếm toàn bộ chiều ngang; **không lưu trạng thái** (mỗi lần tải trang luôn mở, đổi route giữ nguyên trạng thái đang chọn); dưới 1024px giữ drawer hiện có; chuyển động ≤ 200 ms, tôn trọng `prefers-reduced-motion`. Không đổi DB/API/contract. **Chưa implement tại thời điểm phát hành (scope 28).** Chi tiết: `spec/updates/2026-12-09-sidebar-toggle.md`.
+23. **CR-030 (2026-12-09, user duyệt):** sửa R-46/CR-026 — khi sidebar đang mở, nút đóng nằm trong sidebar cùng hàng logo ở đầu sidebar và topbar không còn nút đóng/mở; khi đang đóng, nút mở nằm ở topbar; mỗi thời điểm chỉ một nút hiển thị. Giữ nguyên: không lưu trạng thái (reload luôn mở, đổi route giữ trạng thái), drawer mobile dưới 1024px không đổi (nút trong sidebar chỉ ở bản desktop, drawer không có thêm nút), chuyển động ≤ 200 ms + `prefers-reduced-motion`, in vẫn ẩn sidebar. Không đổi DB/API/contract. **Chưa implement tại thời điểm phát hành (scope 29).** Chi tiết: `spec/updates/2026-12-09-sidebar-toggle-inside.md`.
 
 ### Còn mở — gate
 
