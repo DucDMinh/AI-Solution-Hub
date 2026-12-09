@@ -31,9 +31,16 @@ Postgres tạm bằng Docker (export `POSTGRES_PASSWORD` trong shell trước): 
 
 ## Đồng bộ Google Sheets theo lịch
 
-Render Cron Job `ai-solutions-hub-demo-sheet-sync` chạy lúc 08:15, 14:15 và 20:15 giờ Việt Nam. Biểu thức trong `render.yaml` là `15 1,7,13 * * *` theo UTC. Tác vụ dùng chung luồng xử lý và khóa PostgreSQL với nút **Đồng bộ**, và nhật ký API phân biệt `cron` với `manual`.
+Lịch khởi tạo của Render Cron Job `ai-solutions-hub-demo-sheet-sync` là 08:15, 14:15 và 20:15 giờ Việt Nam. Biểu thức trong `render.yaml` là `15 1,7,13 * * *` theo UTC. Tác vụ dùng chung luồng xử lý và khóa PostgreSQL với nút **Đồng bộ**, và nhật ký API phân biệt `cron` với `manual`.
 
 Khi triển khai bản demo, đồng bộ Blueprint trên Render và cấu hình `DATABASE_URL`, `GOOGLE_SERVICE_ACCOUNT_JSON` và `GOOGLE_SHEET_ID` cho Cron Job. Dùng cùng PostgreSQL demo và Google Sheet mà API demo đang sử dụng. Sau khi triển khai, dùng **Trigger Run** khi job đang rảnh và kiểm tra `GET /api/sync/status` có bản ghi `triggerType: "cron"`. [Tài liệu Render Cron Jobs](https://render.com/docs/cronjobs)
+
+### Bật chỉnh lịch từ màn Đồng bộ
+
+1. Tạo Cron Job CR-010 từ cấu hình khởi tạo nếu môi trường chưa có job. Nếu đã có, dùng lại ID của job đó.
+2. Trước khi bật chỉnh lịch, bỏ mục Cron Job khỏi file YAML mà Blueprint đang đồng bộ và chạy một lần đồng bộ Blueprint. Render giữ job hiện có khi bỏ định nghĩa, nhưng các lần đồng bộ Blueprint còn định nghĩa job sẽ ghi đè lịch sửa từ app. Xác nhận job giữ nguyên ID và đã ra khỏi Blueprint. [Quản lý tài nguyên Blueprint](https://render.com/docs/infrastructure-as-code#managing-blueprint-resources)
+3. Trên dịch vụ **API backend**, đặt `RENDER_SYNC_CRON_ID` bằng ID job đó và `RENDER_API_KEY` bằng khóa Render có quyền đọc và cập nhật job thuộc workspace tương ứng. Khởi động lại API để nạp cấu hình. Chỉ điền khóa trong môi trường backend.
+4. Trên màn **Đồng bộ**, sửa ba giờ khác nhau có cùng phút và chọn **Lưu lịch**. Tải lại màn hình để đối chiếu lịch Render. Tại khung giờ mới, kiểm tra lịch sử Runs trên Render và bản ghi `cron` mới trong nhật ký ứng dụng.
 
 Để thử một lượt theo lịch trên local, dùng cấu hình demo trong `.env.local` và chạy từ thư mục gốc:
 

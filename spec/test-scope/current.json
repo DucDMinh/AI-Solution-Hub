@@ -1,73 +1,75 @@
 {
-  "specVersion": "3.1.0",
-  "scopeVersion": 10,
-  "generatedAt": "2026-12-09T09:48:08+07:00",
+  "specVersion": "3.2.0",
+  "scopeVersion": 11,
+  "generatedAt": "2026-12-09T10:12:58.561+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/scheduled-sheet-sync",
+  "workItem": "feature/configurable-sync-schedule",
   "implementationStatus": "implemented",
   "specRefs": [
+    "R-02",
     "R-10",
-    "R-11",
     "R-12",
-    "R-14",
-    "R-15",
-    "R-16",
-    "R-19"
+    "R-16"
   ],
   "changed": {
     "files": [
       "SPECIFICATIONS.md",
       "spec/CHANGELOG.md",
-      "spec/updates/2026-12-09-scheduled-sheet-sync.md",
+      "spec/updates/2026-12-09-configurable-sync-schedule.md",
       "spec/test-scope/current.json",
-      "apps/api/package.json",
-      "apps/api/src/sync-once.ts",
-      "apps/api/src/modules/sync/service.ts",
-      "apps/api/src/__tests__/api-sync.test.ts",
-      "render.yaml",
+      ".env.example",
       "README.md",
       "docs/API_SPEC.md",
       "docs/DESIGN.md",
-      "docs/ERD.md"
+      "apps/api/src/modules/sync/routes.ts",
+      "apps/api/src/modules/sync/schedule.ts",
+      "apps/api/src/plugins/errors.ts",
+      "apps/api/src/__tests__/api-sync-schedule.test.ts",
+      "apps/web/src/components/sync/sync-screen.tsx",
+      "apps/web/src/components/sync/sync-schedule.tsx",
+      "apps/web/src/components/sync/sync-screen.test.tsx",
+      "packages/contracts/src/index.ts",
+      "packages/contracts/src/sync.ts"
     ],
     "modules": [
-      "sync service",
-      "scheduled sync worker",
-      "deployment schedule"
+      "Sync screen",
+      "Schedule API",
+      "Render Cron Job configuration and Blueprint ownership"
     ]
   },
   "impact": {
     "direct": [
-      "Kích hoạt lịch theo giờ Việt Nam",
-      "Khóa chung cron và Sync Now",
-      "Nguồn và kết quả trong nhật ký"
+      "Đọc và cập nhật ba khung giờ Việt Nam của Cron Job Render",
+      "Kiểm tra dữ liệu đầu vào và phân biệt trạng thái chưa cấu hình/lỗi Render",
+      "Xác nhận lịch từ Render sau khi lưu"
     ],
     "dependents": [
-      "Thư viện sau đồng bộ",
-      "Trạng thái và lịch sử đồng bộ"
+      "Cấu hình và kiểm tra Cron Job CR-010 khi bật chỉnh lịch"
     ],
     "regression": [
       "Sync Now",
-      "UPsert dữ liệu nguồn",
-      "Đánh giá, ghi chú, shortlist và custom tags",
-      "Archive guard và khôi phục"
+      "Khóa dùng chung với cron",
+      "Nhật ký",
+      "Bảo toàn dữ liệu nội bộ"
     ]
   },
   "acceptance": [
-    "Lịch kích hoạt luồng đồng bộ một chiều lúc 08:15, 14:15 và 20:15 Asia/Ho_Chi_Minh.",
-    "Cron và Sync Now dùng chung khóa; lượt đang chạy ngăn lượt mới xử lý đồng thời.",
-    "Nhật ký ghi loại trigger cron hoặc manual và hiển thị kết quả hoặc lỗi của lượt đồng bộ.",
-    "Sync Now tiếp tục hoạt động; đồng bộ theo lịch áp dụng cùng quy tắc bảo toàn dữ liệu nội bộ."
+    "Màn Đồng bộ đọc lịch Render hiện hành và hiển thị đúng ba giờ theo Asia/Ho_Chi_Minh, kể cả giờ UTC chuyển qua ngày khác.",
+    "Chỉ lưu ba giờ khác nhau từ 00 đến 23 dùng chung một phút từ 00 đến 59. Dữ liệu không hợp lệ bị từ chối trước khi gọi Render.",
+    "Backend thay đổi duy nhất lịch của Cron Job CR-010 đã cấu hình ở máy chủ. Màn hình chỉ báo lưu thành công sau khi đọc lại lịch khớp từ Render và tải lại vẫn hiện lịch đó.",
+    "Thiếu cấu hình hoặc Render lỗi, không đúng loại dịch vụ hay không xác nhận được lịch thì màn hình báo trạng thái rõ ràng. Không trả khóa Render ra trình duyệt, response, hoặc log.",
+    "Theo mô hình mở R-02, ai truy cập được ứng dụng có thể chỉnh lịch. API ghi lịch giữ kiểm tra Origin hiện có.",
+    "Giữ một Cron Job có sẵn, lệnh đồng bộ, Sync Now, khóa và nhật ký. Lịch chỉnh trong ứng dụng vẫn có hiệu lực sau lần sync Blueprint tiếp theo."
   ],
   "risk": "high",
   "verification": {
-    "test": "PASS 258/258",
+    "test": "PASS 274/274",
     "lint": "PASS",
     "typecheck": "PASS 6/6",
     "build": "PASS 6/6",
     "review": "STRICT PASS",
     "specValidation": "PASS",
-    "local": "Cron 50 rows, manual overlap HTTP 409 SYNC_RUNNING",
-    "deployment": "Blueprint configured; Render activation and live schedule unverified"
+    "browser": "PASS local Chromium: unconfigured state, mock Render save and reload",
+    "deployment": "Activation and real scheduled firing pending Render job and credentials"
   }
 }

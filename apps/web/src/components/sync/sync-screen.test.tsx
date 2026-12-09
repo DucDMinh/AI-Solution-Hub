@@ -9,6 +9,9 @@ afterEach(() => {
 });
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const unavailable = () => json({ error: { code: 'SYNC_SCHEDULE_NOT_CONFIGURED' } }, 503);
+const idle = () => json({ data: { status: 'idle', lastSyncAt: null, newAdded: 0, logs: [] } });
+const schedulePath = '/api/sync/schedule';
 
 const log = {
   id: '1',
@@ -29,6 +32,7 @@ describe('SyncScreen', () => {
   it('hiện lần gần nhất và nhật ký; 503 báo chưa cấu hình', async () => {
     vi.stubGlobal('fetch', vi.fn(async (path: string) => {
       if (path === '/api/sync') return json({ error: { code: 'SYNC_NOT_CONFIGURED', message: 'x' } }, 503);
+      if (path === schedulePath) return unavailable();
       return json({ data: { status: 'failed', lastSyncAt: log.startedAt, newAdded: 2, logs: [log] } });
     }));
     render(<SyncScreen />);
@@ -39,12 +43,58 @@ describe('SyncScreen', () => {
   });
 
   it('rỗng và lỗi tải', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => json({ data: { status: 'idle', lastSyncAt: null, newAdded: 0, logs: [] } })));
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => path === schedulePath ? unavailable() : idle()));
     render(<SyncScreen />);
     expect(await screen.findByText('Chưa có lượt đồng bộ nào.')).toBeTruthy();
     cleanup();
-    vi.stubGlobal('fetch', vi.fn(async () => json({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, 500)));
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => path === schedulePath
+      ? unavailable()
+      : json({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, 500)));
     render(<SyncScreen />);
     expect(await screen.findByRole('button', { name: 'Thử lại' })).toBeTruthy();
+  });
+
+  it('nạp lịch Render, lưu ba mốc và hiển thị lịch đã đọc lại', async () => {
+    const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
+      if (path !== schedulePath) return idle();
+      return init?.method === 'PATCH'
+        ? json({ data: { times: ['01:15', '08:15', '14:15'] } })
+        : json({ data: { times: ['08:15', '14:15', '20:15'] } });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    render(<SyncScreen />);
+    const third = await screen.findByLabelText<HTMLInputElement>('Giờ 3');
+    expect(third.value).toBe('20:15');
+    fireEvent.change(third, { target: { value: '01:15' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu lịch' }));
+    expect(await screen.findByText('Đã lưu lịch đồng bộ.')).toBeTruthy();
+    expect(fetcher).toHaveBeenCalledWith(schedulePath, expect.objectContaining({
+      method: 'PATCH', body: JSON.stringify({ times: ['08:15', '14:15', '01:15'] }),
+    }));
+    expect(screen.getByLabelText<HTMLInputElement>('Giờ 1').value).toBe('01:15');
+  });
+
+  it('ẩn biểu mẫu khi chưa cấu hình và giữ Sync Now', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => path === schedulePath ? unavailable() : idle()));
+    render(<SyncScreen />);
+    expect(await screen.findByText('Chưa cấu hình chỉnh lịch đồng bộ trên Render.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Lưu lịch' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Đồng bộ ngay' })).toBeTruthy();
+  });
+
+  it('giữ bản nháp khi Render không xác nhận lịch', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path !== schedulePath) return idle();
+      return init?.method === 'PATCH'
+        ? json({ error: { code: 'SYNC_SCHEDULE_UNCONFIRMED', message: 'Render chưa xác nhận lịch đã yêu cầu.' } }, 502)
+        : json({ data: { times: ['08:15', '14:15', '20:15'] } });
+    }));
+    render(<SyncScreen />);
+    const third = await screen.findByLabelText<HTMLInputElement>('Giờ 3');
+    fireEvent.change(third, { target: { value: '01:15' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu lịch' }));
+    expect(await screen.findByText('Render chưa xác nhận lịch đã yêu cầu.')).toBeTruthy();
+    expect(screen.queryByText('Đã lưu lịch đồng bộ.')).toBeNull();
+    expect(third.value).toBe('01:15');
   });
 });
