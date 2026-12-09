@@ -53,7 +53,7 @@ const routes: FastifyPluginAsync = async (app) => {
   app.get<{ Params: { id: string } }>('/api/solutions/:id', async (request) => {
     const query = parseListQuery(request.query);
     const pool = (app as typeof app & { pool: Pool }).pool;
-    // Archived vẫn trả detail để deep-link / read / evaluation / Compare (API_SPEC §5).
+    // Archived vẫn trả detail để deep-link / read / evaluation (API_SPEC §5).
     // Chỉ solution không tồn tại mới trả 404 SOLUTION_NOT_FOUND.
     const result = await pool.query<SolutionRow>('SELECT * FROM ai_solutions WHERE id = $1 LIMIT 1', [request.params.id]);
     const row = result.rows[0];

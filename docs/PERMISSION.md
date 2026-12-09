@@ -49,14 +49,14 @@ Không có session guard, role guard, ownership guard hoặc throttle.
 | `PATCH /api/solutions/:id/evaluation` | Công khai + Origin check |
 | `POST /api/sync` | Công khai + Origin check |
 | `GET /api/sync/status`, `GET /api/tags` | Công khai |
-| Tag mutations, compare, portfolio APIs | Chưa implement; contract trong `docs/API_SPEC.md` cũng không xác thực |
+| Tag mutations, portfolio APIs | Chưa implement; contract trong `docs/API_SPEC.md` cũng không xác thực |
 | `/health`, `/ready` | Công khai, không chứa business data |
 | `/api/auth/*` | Không tồn tại (`404`) |
 | Worker Cron/Outbox/notification/export/backup jobs | Chưa implement; chạy nội bộ, không phải public route |
 
 ## 5. Business Invariants
 
-Các invariant này áp dụng cho mọi caller. Mục 5.2, 5.4, 5.5, 5.6 gồm phần thiết kế đang hoãn (CR-002).
+Các invariant này áp dụng cho mọi caller. Mục 5.2, 5.5, 5.6 gồm phần thiết kế đang hoãn (CR-002).
 
 ### 5.1 Evaluation và shortlist
 
@@ -81,9 +81,9 @@ Archived đổi status → `ARCHIVED_STATUS_LOCKED`. Version mismatch → `STATU
 - Request khi đang có đợt chạy → `SYNC_RUNNING`, không tạo đợt thứ hai.
 - Guard fail-closed khi hơn 30% dòng lỗi (R-14); chi tiết tại `docs/API_SPEC.md` §6.
 
-### 5.4 Compare
+### 5.4 Compare [ĐÃ BỎ — CR-017]
 
-Compare/export 2–3 solutions, kể cả archived. Không lưu Compare history.
+Đã bỏ Compare/export theo CR-017 (2026-12-09); không còn chức năng, endpoint hoặc invariant này.
 
 ### 5.5 Portfolio
 

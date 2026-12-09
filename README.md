@@ -76,7 +76,7 @@ SPECIFICATIONS.md
 - UPSERT theo `id`, bảo toàn dữ liệu đánh giá nội bộ.
 - Đồng bộ `status` hai chiều bằng Transactional Outbox + LWW + status history.
 - List/Grid, filter AND/OR, full-text + tag search và trang chi tiết `/solutions/:id`.
-- Evaluation/shortlist, Compare 2–3 solutions, Portfolio PDF/HTML/Markdown.
+- Evaluation/shortlist, Portfolio PDF/HTML/Markdown.
 - Tag Manager và notification Telegram/Email lúc 08:15 `Asia/Ho_Chi_Minh`.
 - Phase 4: detailed history/logs, URL checks, Excel, dashboard và backup/restore.
 

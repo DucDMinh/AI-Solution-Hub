@@ -74,6 +74,14 @@ describe('AppShell', () => {
     expect(hrefs).not.toContain('/login');
   });
 
+  // CR-017 — bỏ hoàn toàn So sánh.
+  it('không còn mục So sánh hay link /compare trong nav', () => {
+    render(<AppShell>x</AppShell>);
+    const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+    expect(hrefs).not.toContain('/compare');
+    expect(screen.queryByRole('link', { name: 'So sánh' })).toBeNull();
+  });
+
   it('count > 0 mới hiện pill', () => {
     const { rerender } = render(<AppShell counts={{ shortlist: 0 }}>x</AppShell>);
     expect(screen.queryByText('mục đã chọn')).toBeNull();

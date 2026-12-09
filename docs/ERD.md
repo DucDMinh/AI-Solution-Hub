@@ -100,7 +100,7 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 - Migration `packages/db/drizzle/0004_descriptive_sheet_text.sql` nới kiểu của `title`, `deploy_year` và `location` lên TEXT, rồi thêm `metrics_raw`. Bản ghi cũ có `metrics_raw` là NULL. API tiếp tục đọc danh sách từ `metrics_json` cho cả bản ghi cũ và mới. Schema Drizzle nằm tại `packages/db/src/schema/solutions.ts`.
 
 - Sync không ghi đè `feasibility`, `internal_note`, `is_shortlisted`, `custom_tags`.
-- `is_archived=true`: ẩn khỏi main list, khóa status, vẫn xem/evaluate/shortlist/tag/Compare; cấm Portfolio mới.
+- `is_archived=true`: ẩn khỏi main list, khóa status, vẫn xem/evaluate/shortlist/tag; cấm Portfolio mới.
 - `status` và `is_archived` là hai khái niệm độc lập.
 - `notified_at IS NULL` + active + bài mới thực sự là điều kiện eligibility cho digest.
 
@@ -225,7 +225,7 @@ Index (`solution_id`,`changed_at DESC`). Chỉ ghi khi status thực sự thay �
 | Field | Type đề xuất | Rules |
 |---|---|---|
 | `id` | UUID/identity PK | |
-| `kind` | VARCHAR(32) | `compare`, `portfolio`, `solution_excel` |
+| `kind` | VARCHAR(32) | `portfolio`, `solution_excel` |
 | `payload_json` | JSONB | Validated export config |
 | `state` | VARCHAR(16) | `queued|running|success|failed` |
 | `retry_count` | INTEGER default 0 | |
