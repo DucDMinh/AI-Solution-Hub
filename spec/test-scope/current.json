@@ -1,65 +1,87 @@
 {
-  "specVersion": "4.2.0",
-  "scopeVersion": 17,
-  "generatedAt": "2026-12-09T14:52:33+07:00",
+  "specVersion": "4.3.0",
+  "scopeVersion": 18,
+  "generatedAt": "2026-12-09T20:00:00+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/library-solution-tags",
-  "implementationStatus": "implemented",
+  "workItem": "feature/news-tab",
+  "implementationStatus": "pending",
   "specRefs": [
-    "R-20",
-    "R-21"
+    "R-08",
+    "R-10",
+    "R-16",
+    "R-37",
+    "R-43"
   ],
   "changed": {
     "files": [
-      "apps/web/src/components/detail/detail-header.tsx",
-      "apps/web/src/components/library/library-screen.test.tsx",
-      "apps/web/src/components/library/library-screen.tsx",
-      "apps/web/src/components/library/portfolio-pick.test.tsx",
-      "apps/web/src/components/library/solution-card.tsx",
-      "apps/web/src/components/library/solution-grid.tsx",
-      "apps/web/src/lib/library-query.ts",
-      "apps/web/src/lib/solution-view.ts",
+      "packages/core/src/sheet/news.ts",
+      "packages/contracts/src/news.ts",
+      "packages/db/src/schema/news.ts",
+      "packages/db/drizzle/0005_news_pricing.sql",
+      "apps/api/src/modules/sync/news-sheets-client.ts",
+      "apps/api/src/modules/sync/news-sync.ts",
+      "apps/api/src/modules/sync/service.ts",
+      "apps/api/src/modules/sync/status.ts",
+      "apps/api/src/modules/sync/routes.ts",
+      "apps/api/src/modules/news/routes.ts",
+      "apps/web/src/app/(app)/news/page.tsx",
+      "apps/web/src/components/news/news-screen.tsx",
+      "apps/web/src/components/layout/sidebar.tsx",
+      "apps/web/src/components/sync/sync-run.tsx",
       "SPECIFICATIONS.md",
+      "apps/api/src/app.ts",
+      "apps/api/src/modules/sync/sheets-client.ts",
+      "apps/api/src/modules/sync/sync-shared.ts",
+      "apps/api/src/modules/news/read.ts",
+      "apps/web/src/components/news/news-table.tsx",
+      "apps/web/src/lib/news-view.ts",
+      "apps/web/src/components/layout/topbar.tsx",
+      "apps/web/src/components/layout/sync-status.tsx",
+      "packages/core/src/index.ts",
+      "packages/contracts/src/index.ts",
+      "packages/db/src/schema/index.ts",
+      ".env.example",
+      "render.yaml",
+      "docs/API_SPEC.md",
+      "docs/ERD.md",
       "docs/DESIGN.md"
     ],
     "modules": [
-      "library",
-      "library-card",
-      "library-filters",
-      "detail-tags"
+      "news-page",
+      "news-sheet-parser",
+      "news-sync",
+      "news-api",
+      "sync-log",
+      "sidebar"
     ]
   },
   "impact": {
     "direct": [
-      "Hiện toàn bộ thẻ thiết bị và thẻ tùy chỉnh trên thẻ Library và bật/tắt đúng mã trong bộ lọc Thẻ."
+      "Trang Tin tức có hai nhóm Model Ảnh và Chat & Sub, đủ cột, giá USD đọc được, N/A giữ nguyên.",
+      "Đồng bộ đọc hai tab từ spreadsheet riêng; thiếu GOOGLE_NEWS_SHEET_ID thì bỏ qua Tin tức.",
+      "GET /api/news và trường news ở kết quả/nhật ký đồng bộ."
     ],
     "dependents": [
-      "Nhãn thẻ ở Library và Chi tiết, kể cả khi danh mục thiếu nhãn.",
-      "Giá trị bộ lọc Thẻ và URL đồng bộ sau khi bấm; tải lại giữ lựa chọn."
+      "Thông báo kết quả đồng bộ, Header và nhật ký phản ánh phần Tin tức.",
+      "Mục Tin tức trong sidebar và drawer di động."
     ],
     "regression": [
-      "Hiển thị các badge Lĩnh vực, Khả thi, Công nghệ và Trạng thái.",
-      "Các bộ lọc khác và thao tác Shortlist, Compare, Portfolio, Chi tiết trên thẻ."
+      "Đồng bộ Solutions (upsert, archive, guard 30%, khóa chạy đồng thời) khi Tin tức bật và tắt.",
+      "Nút Cập nhật ngay trên Header và màn Nhật ký đồng bộ.",
+      "Điều hướng sidebar."
     ]
   },
   "acceptance": [
-    "Hiện đủ thẻ từ tags và customTags, mỗi mã một lần, nhãn giống Chi tiết và fallback mã gốc.",
-    "Bấm thẻ để thêm hoặc bỏ mã trong query tags; OR giữa các thẻ và AND với filter khác.",
-    "Giữ tìm kiếm, sắp xếp, các điều kiện khác và khôi phục qua URL.",
-    "Kiểm tra dạng lưới, danh sách, màn hình di động, thẻ dài và giải pháp chưa gắn thẻ."
+    "Sidebar có Tin tức; trang có chọn nhóm Model Ảnh / Chat & Sub, nhãn tiếng Việt có dấu.",
+    "Dòng Tổng cộng và dòng trống không vào dữ liệu; dòng lỗi được báo; dữ liệu cũ không hỏng khi guard chặn.",
+    "Lỗi Tin tức không làm hỏng Solutions và ngược lại.",
+    "Dữ liệu mẫu 13 + 12 dòng hiển thị đủ 25 dòng.",
+    "Kiểm tra 375/768/1280 px.",
+    "Thiếu GOOGLE_NEWS_SHEET_ID thì bỏ qua Tin tức, Solutions vẫn đồng bộ.",
+    "Header báo riêng khi lượt gần nhất có Tin tức lỗi."
   ],
   "outOfScope": [
-    "Thay đổi hợp đồng API và lược đồ cơ sở dữ liệu."
+    "Sửa hoặc ghi ngược Sheet, lọc/sắp xếp/tìm kiếm trong Tin tức, thông báo deal mới."
   ],
-  "risk": "medium",
-  "verification": {
-    "test": "PASS 407/407 với 2 worker (hồi quy CR-022 PASS)",
-    "lint": "PASS",
-    "typecheck": "PASS",
-    "build": "PASS",
-    "browser": "Chrome PASS: bản build production, Grid/List ở 375/768/1280 px, API giả lập.",
-    "limitations": [
-      "Bấm bằng bàn phím hoạt động; focus mất khi danh sách tải lại."
-    ]
-  }
+  "risk": "high"
 }
