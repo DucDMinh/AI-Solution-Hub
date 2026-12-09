@@ -130,11 +130,12 @@ check_commands:
 
 ```yaml
 models:
-  builder:        opencode/nemotron-3.5-super-vl-free
-  builder_strong: opencode-go/kimi-k3.1-pro     # chỉ dùng khi user yêu cầu rõ (§7 gate)
-  reviewer:       opencode/deepseek-v4.1-flash-free  # Free model khác họ builder (nemotron); flint-40b-free hết quota 2026-12-08 → fallback deepseek; restart opencode
-  spec_validator: opencode/big-pickle
-  change_request: opencode/deepseek-v4.1-flash-free
+  builder:        opencode-go/mimo-v2.6-flash        # đổi theo yêu cầu user 2026-12-08
+  builder_strong: opencode-go/deepseek-v4.1-flash      # chỉ dùng khi user yêu cầu rõ (§7 gate); bỏ hậu tố -1017 vì id đó không tồn tại
+  reviewer:       opencode/big-pickle                   # deepseek-v4-flash-1017 unavailable 2026-12-09 → free khác provider builder
+  spec_validator: opencode-go/muse-ember-1.1-free   # deepseek-v4-flash-1017 unavailable 2026-12-09
+  change_request: opencode-go/muse-ember-1.1-free   # deepseek-v4.1-flash-free hết quota 2026-12-09 → fallback free khác họ
+  explore:        opencode-go/mimo-v2.6-flash
 ```
 
 > `models:` ở trên chỉ dành cho opencode. Claude Code dùng block dưới (`sonnet` | `opus` | `haiku` | `inherit`),
