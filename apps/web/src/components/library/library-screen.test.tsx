@@ -190,6 +190,40 @@ describe('LibraryScreen', () => {
     expect(textIn(await cardOf(solution.title), 'Khả thi')).toHaveLength(1);
   });
 
+  it('lưu pending→feasible: nút Portfolio xuất hiện ngay trên thẻ, không reload', async () => {
+    const solution = { ...mockSolutions[0], feasibility: 'pending' as const, internalNote: undefined, isArchived: false };
+    const fetchMock = stubEvaluation(solution, { feasibility: 'feasible' });
+    renderScreen();
+
+    await cardOf(solution.title);
+    expect(screen.queryByRole('button', { name: `Portfolio: ${solution.title}` })).toBeNull();
+
+    const listCallsBefore = listCallsOf(fetchMock);
+    evaluateOnCard(solution.title);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    expect(await screen.findByRole('button', { name: `Portfolio: ${solution.title}` })).toBeTruthy();
+    expect(listCallsOf(fetchMock)).toBe(listCallsBefore);
+  });
+
+  it('lưu feasible→not_feasible: nút Portfolio biến mất ngay trên thẻ, không reload', async () => {
+    const solution = { ...mockSolutions[0], feasibility: 'feasible' as const, internalNote: undefined, isArchived: false };
+    const fetchMock = stubEvaluation(solution, { feasibility: 'not_feasible', internalNote: 'không đủ dữ liệu' });
+    renderScreen();
+
+    expect(await screen.findByRole('button', { name: `Portfolio: ${solution.title}` })).toBeTruthy();
+
+    const listCallsBefore = listCallsOf(fetchMock);
+    fireEvent.click(screen.getByRole('button', { name: `Đánh giá: ${solution.title}` }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Không khả thi' }));
+    fireEvent.change(within(screen.getByRole('dialog')).getByRole('textbox'), { target: { value: 'không đủ dữ liệu' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    expect(screen.queryByRole('button', { name: `Portfolio: ${solution.title}` })).toBeNull();
+    expect(listCallsOf(fetchMock)).toBe(listCallsBefore);
+  });
+
   it('hiện tất cả thẻ được gắn và dùng chung bộ lọc Thẻ với URL', async () => {
     const slugWithoutLabel = 'khong-co-nhan-' + 'dai'.repeat(20);
     const solution = {

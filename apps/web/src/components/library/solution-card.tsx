@@ -12,11 +12,13 @@ import { FEASIBILITY, imageUrls, solutionTagSlugs, splitPipe, STATUS, TECH_LABEL
 import { labelFor, type TagOption } from '@/lib/use-tags';
 import { cn } from '@/lib/utils';
 import { CoverImage } from './cover-image';
-import { EvaluationPopover } from './evaluation-popover';
+import { EvaluationDialog } from './evaluation-dialog';
 import { PickButtons } from './pick-buttons';
 
 interface SolutionCardProps {
   solution: SolutionDTO;
+  /** Báo grid gộp kết quả đánh giá vừa lưu (badge + eligibility đổi ngay, không reload). */
+  onSaved: (solution: SolutionDTO) => void;
   view: LibraryView;
   query: LibraryQuery;
   domains: TagOption[];
@@ -48,15 +50,13 @@ function TagButton({ pressed, onClick, children }: TagButtonProps) {
   );
 }
 
-export function SolutionCard({ solution, view, query, domains, tagLabels, onToggleTag }: SolutionCardProps) {
-  // CR-020: badge feasibility đổi ngay sau khi lưu đánh giá mà không tải lại danh sách;
-  // đồng bộ lại khi prop đổi do refetch (search/filter).
-  const [current, setCurrent] = React.useState(solution);
-  React.useEffect(() => setCurrent(solution), [solution]);
+export function SolutionCard({ solution, onSaved, view, query, domains, tagLabels, onToggleTag }: SolutionCardProps) {
+  // `solution` đã qua gộp của SolutionGrid (bản lưu đánh giá mới nhất theo id) nên badge,
+  // dialog prefill và eligibility Portfolio luôn theo đúng giá trị vừa lưu — không cần state cục bộ.
   const metrics = splitPipe(solution.metrics).slice(0, 3);
   const tags = solutionTagSlugs(solution);
   const selectedTags = selectedFilterValues(query, 'tags');
-  const feasibility = FEASIBILITY[current.feasibility];
+  const feasibility = FEASIBILITY[solution.feasibility];
   const status = STATUS[solution.status];
   const isList = view === 'list';
   const src = imageUrls(solution)[0];
@@ -116,7 +116,7 @@ export function SolutionCard({ solution, view, query, domains, tagLabels, onTogg
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
           <PickButtons id={solution.id} title={solution.title} portfolioEligible={isPortfolioEligible(solution)} />
           <div className="flex flex-wrap items-center gap-2">
-            <EvaluationPopover solution={current} onSaved={setCurrent} />
+            <EvaluationDialog solution={solution} onSaved={onSaved} />
             <Link
               href={href}
               aria-label={`Chi tiết: ${solution.title}`}

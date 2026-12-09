@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockSolutions } from '@/lib/solutions-fixture';
-import { EvaluationPopover } from './evaluation-popover';
+import { EvaluationDialog } from './evaluation-dialog';
 
 // jsdom không triển khai HTMLDialogElement.showModal() / close() (giống ui/dialog.test.tsx).
 beforeAll(() => {
@@ -36,7 +36,7 @@ function setup(respond: () => Response) {
   const fetchMock = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(async () => respond());
   vi.stubGlobal('fetch', fetchMock);
   const onSaved = vi.fn();
-  render(<EvaluationPopover solution={solution} onSaved={onSaved} />);
+  render(<EvaluationDialog solution={solution} onSaved={onSaved} />);
   return { fetchMock, onSaved };
 }
 
@@ -48,7 +48,7 @@ const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { nam
 const typeNote = (value: string) => fireEvent.change(screen.getByRole('textbox'), { target: { value } });
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
 
-describe('EvaluationPopover', () => {
+describe('EvaluationDialog', () => {
   it('nút Đánh giá mở dialog tại chỗ; Huỷ và Esc đóng lại', () => {
     setup(() => json({ data: solution }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -102,7 +102,7 @@ describe('EvaluationPopover', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
     const onSaved = vi.fn();
-    render(<EvaluationPopover solution={existing} onSaved={onSaved} />);
+    render(<EvaluationDialog solution={existing} onSaved={onSaved} />);
 
     fireEvent.click(screen.getByRole('button', { name: `Đánh giá: ${existing.title}` }));
     expect((screen.getByRole('radio', { name: 'Không khả thi' }) as HTMLInputElement).checked).toBe(true);
@@ -156,6 +156,39 @@ describe('EvaluationPopover', () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
+  it('đang lưu: chặn mọi đường đóng (Huỷ disabled + Esc); PATCH lỗi sau đó giữ nguyên dữ liệu', async () => {
+    let rejectPatch!: (error: unknown) => void;
+    const pending = new Promise<Response>((_, reject) => {
+      rejectPatch = reject;
+    });
+    const fetchMock = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(async (_path, init) =>
+      init?.method === 'PATCH' ? pending : json({ data: solution }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const onSaved = vi.fn();
+    render(<EvaluationDialog solution={solution} onSaved={onSaved} />);
+    open();
+    choose('Khả thi');
+    typeNote('đang lưu dở');
+    save(); // PATCH treo → saving = true, dialog phải khóa mọi đường đóng
+
+    const cancel = screen.getByRole('button', { name: 'Huỷ' }) as HTMLButtonElement;
+    expect(cancel.disabled).toBe(true);
+    fireEvent.click(cancel);
+    expect(dialog().open).toBe(true);
+
+    fireEvent.keyDown(dialog(), { key: 'Escape' });
+    fireEvent(dialog(), new Event('cancel', { cancelable: true }));
+    expect(dialog().open).toBe(true);
+
+    rejectPatch(new Error('mất mạng'));
+    expect((await screen.findByRole('alert')).textContent).toContain('Không lưu được đánh giá');
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('đang lưu dở');
+    expect((screen.getByRole('radio', { name: 'Khả thi' }) as HTMLInputElement).checked).toBe(true);
+    expect(dialog().open).toBe(true);
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
   it('thẻ archived vẫn đánh giá được', async () => {
     const archived = { ...mockSolutions[3], feasibility: 'pending' as const, internalNote: undefined };
     expect(archived.status).toBe('archive');
@@ -164,7 +197,7 @@ describe('EvaluationPopover', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
     const onSaved = vi.fn();
-    render(<EvaluationPopover solution={archived} onSaved={onSaved} />);
+    render(<EvaluationDialog solution={archived} onSaved={onSaved} />);
 
     fireEvent.click(screen.getByRole('button', { name: `Đánh giá: ${archived.title}` }));
     fireEvent.click(screen.getByRole('radio', { name: 'Khả thi' }));

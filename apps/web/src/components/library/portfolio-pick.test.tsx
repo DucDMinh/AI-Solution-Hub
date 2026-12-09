@@ -44,7 +44,7 @@ function renderCards(solutions: SolutionDTO[], view: 'grid' | 'list' = 'grid') {
       <PicksProvider>
         <Probe />
         {solutions.map((solution) => (
-          <SolutionCard key={solution.id} solution={solution} view={view} query={{ search: '', sort: 'newest' }} domains={[]} tagLabels={[]} onToggleTag={() => undefined} />
+          <SolutionCard key={solution.id} solution={solution} onSaved={() => undefined} view={view} query={{ search: '', sort: 'newest' }} domains={[]} tagLabels={[]} onToggleTag={() => undefined} />
         ))}
       </PicksProvider>
     </ToastProvider>,
