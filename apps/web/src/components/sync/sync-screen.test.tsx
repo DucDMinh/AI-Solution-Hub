@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { SyncStatus } from '@/components/layout/sync-status';
 import { formatVnDateTime, SyncScreen } from './sync-screen';
 
 afterEach(() => {
@@ -72,6 +73,35 @@ describe('SyncScreen', () => {
       method: 'PATCH', body: JSON.stringify({ times: ['08:15', '14:15', '01:15'] }),
     }));
     expect(screen.getByLabelText<HTMLInputElement>('Giờ 1').value).toBe('01:15');
+  });
+
+  it('Đồng bộ ngay làm mới cả Header, không xoá giờ đang sửa, không dựng lại bảng', async () => {
+    let latest = { ...log, status: 'success', finishedAt: log.startedAt, errorMessage: null };
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === schedulePath) return json({ data: { times: ['08:15', '14:15', '20:15'] } });
+      if (init?.method === 'POST') {
+        latest = { ...latest, id: '2', newAdded: 8, finishedAt: '2026-12-08T02:30:00.000Z' };
+        return json({ data: latest });
+      }
+      return json({ data: { status: 'success', lastSyncAt: latest.finishedAt, newAdded: latest.newAdded, logs: [latest] } });
+    }));
+    render(
+      <>
+        <SyncStatus pathname="/sync" />
+        <SyncScreen />
+      </>,
+    );
+    const third = await screen.findByLabelText<HTMLInputElement>('Giờ 3');
+    fireEvent.change(third, { target: { value: '01:15' } });
+    const table = await screen.findByRole('table');
+    expect(await screen.findByText('2 mới')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Đồng bộ ngay' }));
+    expect(await screen.findByText('8 mới')).toBeTruthy();
+    expect(await screen.findByText('Lần gần nhất: 08/12/2026 09:30')).toBeTruthy();
+    expect(screen.getByRole('table')).toBe(table);
+    expect(screen.getByLabelText('Giờ 3')).toBe(third);
+    expect(third.value).toBe('01:15');
   });
 
   it('ẩn biểu mẫu khi chưa cấu hình và giữ Sync Now', async () => {

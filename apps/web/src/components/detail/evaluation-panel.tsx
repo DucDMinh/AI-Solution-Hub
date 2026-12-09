@@ -14,6 +14,8 @@ const LEVELS = ['pending', 'feasible', 'not_feasible'] as const;
 
 type Notice = { kind: 'saved' | 'error'; text: string };
 
+type Draft = { feasibility: SolutionDTO['feasibility']; note: string };
+
 interface EvaluationPanelProps {
   solution: SolutionDTO;
   onSaved: (solution: SolutionDTO) => void;
@@ -21,11 +23,13 @@ interface EvaluationPanelProps {
 
 /** Không autosave: feasibility và ghi chú chỉ được gửi cùng nhau khi bấm Lưu. */
 function useEvaluation({ solution, onSaved }: EvaluationPanelProps) {
-  const [feasibility, setFeasibility] = React.useState(solution.feasibility);
-  const [note, setNote] = React.useState(solution.internalNote ?? '');
+  const server: Draft = { feasibility: solution.feasibility, note: solution.internalNote ?? '' };
+  // Chỉ giữ bản nháp khi người dùng đã sửa; chưa sửa thì form đi theo dữ liệu mới nhất.
+  const [draft, setDraft] = React.useState<Draft>();
+  const { feasibility, note } = draft ?? server;
   const [saving, setSaving] = React.useState(false);
   const [notice, setNotice] = React.useState<Notice>();
-  const dirty = feasibility !== solution.feasibility || note !== (solution.internalNote ?? '');
+  const dirty = feasibility !== server.feasibility || note !== server.note;
   useUnsavedWarning(dirty);
 
   async function save(event: React.FormEvent) {
@@ -41,8 +45,7 @@ function useEvaluation({ solution, onSaved }: EvaluationPanelProps) {
       const url = `/api/solutions/${encodeURIComponent(solution.id)}/evaluation`;
       const saved = await api.patch<SolutionDTO>(url, { feasibility, internal_note: note });
       onSaved(saved);
-      setNote(saved.internalNote ?? '');
-      setFeasibility(saved.feasibility);
+      setDraft(undefined);
       setNotice({ kind: 'saved', text: 'Đã lưu đánh giá.' });
     } catch (error) {
       const text = error instanceof ApiError ? error.message : 'Không lưu được đánh giá. Kiểm tra kết nối rồi thử lại.';
@@ -52,11 +55,14 @@ function useEvaluation({ solution, onSaved }: EvaluationPanelProps) {
     }
   }
 
-  const edit = <T,>(set: (value: T) => void) => (value: T) => {
-    set(value);
+  function edit(change: Partial<Draft>) {
+    const next = { feasibility, note, ...change };
+    setDraft(next.feasibility === server.feasibility && next.note === server.note ? undefined : next);
     setNotice(undefined);
-  };
-  return { feasibility, setFeasibility: edit(setFeasibility), note, setNote: edit(setNote), saving, notice, dirty, save };
+  }
+  const setFeasibility = (value: Draft['feasibility']) => edit({ feasibility: value });
+  const setNote = (value: string) => edit({ note: value });
+  return { feasibility, setFeasibility, note, setNote, saving, notice, dirty, save };
 }
 
 export function EvaluationPanel(props: EvaluationPanelProps) {

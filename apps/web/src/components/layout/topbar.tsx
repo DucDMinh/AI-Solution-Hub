@@ -2,25 +2,37 @@
 
 import * as React from 'react';
 import { Menu } from 'lucide-react';
+import { formatVnDateTime } from '@/components/sync/sync-run';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-export type SyncState = 'idle' | 'ok' | 'running' | 'fail';
+export type SyncState = 'loading' | 'unknown' | 'idle' | 'ok' | 'running' | 'fail';
 
 const SYNC: Record<SyncState, { text: string; dot: string }> = {
-  idle: { text: 'Chưa bật đồng bộ', dot: 'bg-line-strong' },
+  loading: { text: 'Đang tải trạng thái đồng bộ', dot: 'bg-line-strong' },
+  unknown: { text: 'Không đọc được trạng thái đồng bộ', dot: 'bg-line-strong' },
+  idle: { text: 'Chưa đồng bộ lần nào', dot: 'bg-line-strong' },
   ok: { text: 'Đã đồng bộ', dot: 'bg-[var(--success-ink)]' },
   running: { text: 'Đang đồng bộ', dot: 'bg-[var(--warn-ink)]' },
   fail: { text: 'Đồng bộ thất bại', dot: 'bg-[var(--danger-ink)]' },
 };
 
-/** Luôn có text: không truyền đạt trạng thái chỉ bằng màu. */
-export function SyncSummary({ state }: { state: SyncState }) {
+export interface SyncSummaryProps {
+  state: SyncState;
+  /** Thời điểm của lượt gần nhất (ISO). */
+  at?: string | null;
+  newAdded?: number;
+}
+
+/** Luôn có text: không truyền đạt trạng thái chỉ bằng màu. Dùng `span` vì nằm trong nút bấm. */
+export function SyncSummary({ state, at, newAdded }: SyncSummaryProps) {
   return (
-    <p className="flex items-center gap-2 text-xs text-ink-muted">
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-ink-muted">
       <span aria-hidden="true" className={cn('size-2 rounded-[var(--radius-pill)]', SYNC[state].dot)} />
-      {SYNC[state].text}
-    </p>
+      <span>{SYNC[state].text}</span>
+      {at ? <span className="tabular-nums">{formatVnDateTime(at)}</span> : null}
+      {at && newAdded !== undefined ? <span className="tabular-nums">{newAdded} mới</span> : null}
+    </span>
   );
 }
 
@@ -29,12 +41,13 @@ interface TopbarProps {
   menuOpen: boolean;
   onMenu: () => void;
   menuRef: React.Ref<HTMLButtonElement>;
-  syncState: SyncState;
+  /** Khu đồng bộ ở bên phải. */
+  children?: React.ReactNode;
 }
 
-export function Topbar({ title, menuOpen, onMenu, menuRef, syncState }: TopbarProps) {
+export function Topbar({ title, menuOpen, onMenu, menuRef, children }: TopbarProps) {
   return (
-    <header className="sticky top-0 z-[var(--z-topbar)] flex min-h-[68px] flex-wrap items-center gap-3 border-b border-line bg-surface-raised/90 px-4 backdrop-blur-md lg:px-8">
+    <header className="sticky top-0 z-[var(--z-topbar)] flex min-h-[68px] flex-wrap items-center gap-3 border-b border-line bg-surface-raised/90 px-4 py-2 backdrop-blur-md lg:px-8">
       <Button
         ref={menuRef}
         size="icon"
@@ -51,7 +64,7 @@ export function Topbar({ title, menuOpen, onMenu, menuRef, syncState }: TopbarPr
         <span className="hidden text-ink-muted sm:inline">Không gian làm việc › </span>
         <span className="font-semibold">{title}</span>
       </p>
-      <SyncSummary state={syncState} />
+      {children}
     </header>
   );
 }

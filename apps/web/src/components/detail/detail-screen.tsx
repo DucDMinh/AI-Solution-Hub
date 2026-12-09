@@ -46,12 +46,45 @@ function DetailSkeleton() {
   );
 }
 
+/** URL trang dùng `shortlisted=1`, còn API chỉ nhận `true|false`. */
+function apiQuery(query: string): string {
+  const params = new URLSearchParams(query);
+  if (params.get('shortlisted') !== '1') return query;
+  params.set('shortlisted', 'true');
+  return `?${params.toString()}`;
+}
+
+type LoadedDetail = Detail & { savesBefore: number };
+type Saved = { order: number; solution: SolutionDTO };
+
+/**
+ * Đánh giá vừa lưu qua PATCH hiện ngay mà không tải lại (tránh nháy skeleton). Nó chỉ đè phần đánh giá,
+ * và chỉ lên dữ liệu của request gửi TRƯỚC khi PATCH xong: request gửi sau (vd làm mới sau đồng bộ)
+ * đã chứa nó, nên không bị che.
+ */
+function withSaved({ data, savesBefore }: LoadedDetail, saved: Saved | undefined): SolutionDTO {
+  if (saved?.solution.id !== data.id || savesBefore >= saved.order) return data;
+  return { ...data, feasibility: saved.solution.feasibility, internalNote: saved.solution.internalNote };
+}
+
+function useDetail(url: string) {
+  const saveCount = React.useRef(0);
+  const [saved, setSaved] = React.useState<Saved>();
+  const detail = useResource(url, async (): Promise<LoadedDetail> => {
+    const savesBefore = saveCount.current;
+    return { ...(await apiEnvelope<Detail>(url)), savesBefore };
+  });
+  const onSaved = React.useCallback((solution: SolutionDTO) => {
+    saveCount.current += 1;
+    setSaved({ order: saveCount.current, solution });
+  }, []);
+  return { detail, saved, onSaved };
+}
+
 /** `query` là ngữ cảnh search + sort của Thư viện, giữ cho prev/next và nút quay lại. */
 export function DetailScreen({ id, query }: { id: string; query: string }) {
-  const url = `/api/solutions/${encodeURIComponent(id)}${query}`;
-  const detail = useResource(url, () => apiEnvelope<Detail>(url));
-  // Bản trả về từ PATCH, đè dữ liệu đã tải mà không phải tải lại (tránh nháy skeleton).
-  const [saved, setSaved] = React.useState<SolutionDTO>();
+  const url = `/api/solutions/${encodeURIComponent(id)}${apiQuery(query)}`;
+  const { detail, saved, onSaved } = useDetail(url);
 
   if (detail.status === 'loading') return <DetailSkeleton />;
   if (detail.status === 'error') {
@@ -69,8 +102,8 @@ export function DetailScreen({ id, query }: { id: string; query: string }) {
     return <ErrorCallout message="Không tải được chi tiết giải pháp." onRetry={detail.reload} />;
   }
 
-  const { data: loaded, previousId, nextId } = detail.data;
-  const solution = saved?.id === loaded.id ? saved : loaded;
+  const { previousId, nextId } = detail.data;
+  const solution = withSaved(detail.data, saved);
   return (
     <article>
       <DetailHeader solution={solution} backHref={`/${query}`} />
@@ -89,7 +122,7 @@ export function DetailScreen({ id, query }: { id: string; query: string }) {
             <PickButtons id={solution.id} title={solution.title} only="compare" showLabel />
             <p className="text-xs text-ink-muted">Lựa chọn so sánh chỉ giữ trong phiên này.</p>
           </Card>
-          <EvaluationPanel key={solution.id} solution={solution} onSaved={setSaved} />
+          <EvaluationPanel key={solution.id} solution={solution} onSaved={onSaved} />
         </aside>
       </div>
     </article>
