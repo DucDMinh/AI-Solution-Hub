@@ -9,5 +9,6 @@ interface DetailPageProps {
 
 export default async function DetailPage({ params, searchParams }: DetailPageProps) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  return <DetailScreen id={decodeURIComponent(id)} query={libraryQueryString(parseLibraryQuery(query))} />;
+  // `includePage: false`: link quay lại/bài trước/bài tiếp giữ filter ngày nhưng không mang trang.
+  return <DetailScreen id={decodeURIComponent(id)} query={libraryQueryString(parseLibraryQuery(query), { includePage: false })} />;
 }

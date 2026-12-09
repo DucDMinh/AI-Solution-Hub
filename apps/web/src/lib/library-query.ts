@@ -12,9 +12,17 @@ export type FilterKey = (typeof FILTER_KEYS)[number];
 /** Mọi filter trừ `shortlisted` nhận nhiều giá trị phân tách dấu phẩy (OR trong cùng nhóm). */
 export type LibraryFilters = Partial<Record<FilterKey, string>>;
 
+/** Số bài mỗi trang của Library — cố định 24, không có selector và không đưa `pageSize` lên URL (CR-021). */
+export const LIBRARY_PAGE_SIZE = 24;
+
 export interface LibraryQuery extends LibraryFilters {
   search: string;
   sort: Sort;
+  /** Trang đang xem, ≥ 1 (sai giá trị → 1; vượt tổng trang → màn hình tự clamp). */
+  page: number;
+  /** Khoảng ngày cập nhật `YYYY-MM-DD` (ngày lịch giờ VN); giá trị rác bị bỏ trước khi gửi API. */
+  updatedFrom?: string;
+  updatedTo?: string;
 }
 
 export function selectedFilterValues(query: LibraryQuery, key: FilterKey): string[] {
@@ -48,14 +56,39 @@ function filterValue(key: FilterKey, raw: string): string | undefined {
   return [...kept].join(',') || undefined;
 }
 
+/** `YYYY-MM-DD` đúng ngày lịch thật (30/02 → bỏ) — API trả 400 nên web loại trước khi gửi. */
+function calendarDate(raw: string | string[] | undefined): string | undefined {
+  if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return undefined;
+  const [year, month, day] = raw.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const isReal =
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  return isReal ? raw : undefined;
+}
+
+/** `page` không hợp lệ (rỗng, 0, âm, chữ, phẩy) → trang 1; vượt tổng trang do màn hình clamp. */
+function pageNumber(raw: string | string[] | undefined): number {
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw)) return 1;
+  const page = Number(raw);
+  return Number.isSafeInteger(page) && page >= 1 ? page : 1;
+}
+
 export function parseLibraryQuery(params: Record<string, string | string[] | undefined>): LibraryQuery {
   const sort = SORT_OPTIONS.find((option) => option.value === params.sort)?.value ?? 'newest';
-  const query: LibraryQuery = { search: typeof params.search === 'string' ? params.search : '', sort };
+  const query: LibraryQuery = {
+    search: typeof params.search === 'string' ? params.search : '',
+    sort,
+    page: pageNumber(params.page),
+  };
   for (const key of FILTER_KEYS) {
     const raw = params[key];
     const value = typeof raw === 'string' ? filterValue(key, raw) : undefined;
     if (value) query[key] = value;
   }
+  const updatedFrom = calendarDate(params.updatedFrom);
+  const updatedTo = calendarDate(params.updatedTo);
+  if (updatedFrom) query.updatedFrom = updatedFrom;
+  if (updatedTo) query.updatedTo = updatedTo;
   return query;
 }
 
@@ -68,25 +101,37 @@ function filterParams(query: LibraryQuery): URLSearchParams {
     // URL dùng `shortlisted=1`; API dùng `shortlisted=true` (xem `solutionsApiQueryString`).
     if (value) params.set(key, key === 'shortlisted' ? '1' : value);
   }
+  // Kiểm lại ngày: query dựng tay (test, link cũ) cũng không được gửi ngày rác đi API.
+  const updatedFrom = calendarDate(query.updatedFrom);
+  const updatedTo = calendarDate(query.updatedTo);
+  if (updatedFrom) params.set('updatedFrom', updatedFrom);
+  if (updatedTo) params.set('updatedTo', updatedTo);
   return params;
 }
 
-/** Query string (có `?`) giữ ngữ cảnh search + sort + filter; rỗng khi là mặc định. */
-export function libraryQueryString(query: LibraryQuery): string {
-  const text = filterParams(query).toString();
+/**
+ * Query string (có `?`) giữ ngữ cảnh search + sort + filter + khoảng ngày; rỗng khi là mặc định.
+ * `includePage: false` cho link Chi tiết/bài trước/bài tiếp: quay lại Thư viện luôn về trang 1 (CR-021).
+ */
+export function libraryQueryString(query: LibraryQuery, options: { includePage?: boolean } = {}): string {
+  const params = filterParams(query);
+  if (options.includePage !== false && query.page > 1) params.set('page', String(query.page));
+  const text = params.toString();
   return text ? `?${text}` : '';
 }
 
-/** Query cho `GET /api/solutions` (không có `?`); backend chỉ nhận `shortlisted=true|false`. */
+/** Query cho `GET /api/solutions` (không có `?`); luôn mang trang hiện tại + `pageSize` cố định. */
 export function solutionsApiQueryString(query: LibraryQuery): string {
   const params = filterParams(query);
+  params.set('page', String(query.page));
+  params.set('pageSize', String(LIBRARY_PAGE_SIZE));
   if (params.has('shortlisted')) params.set('shortlisted', 'true');
   return params.toString();
 }
 
-/** Bỏ mọi điều kiện lọc và tìm kiếm, giữ cách sắp xếp. */
+/** Bỏ mọi điều kiện lọc, tìm kiếm và khoảng ngày, giữ cách sắp xếp; về trang 1. */
 export function clearedQuery({ sort }: LibraryQuery): LibraryQuery {
-  return { search: '', sort };
+  return { search: '', sort, page: 1 };
 }
 
 const VIEW_KEY = 'aih.libraryView';

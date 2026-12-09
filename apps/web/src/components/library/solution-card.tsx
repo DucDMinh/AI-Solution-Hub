@@ -55,7 +55,8 @@ export function SolutionCard({ solution, view, query, domains, tagLabels, onTogg
   const status = STATUS[solution.status];
   const isList = view === 'list';
   const src = imageUrls(solution)[0];
-  const href = `/solutions/${encodeURIComponent(solution.id)}${libraryQueryString(query)}`;
+  // Không truyền `page`: quay lại từ Chi tiết luôn về trang 1 với nguyên bộ lọc (CR-021).
+  const href = `/solutions/${encodeURIComponent(solution.id)}${libraryQueryString(query, { includePage: false })}`;
 
   // flex-1: Card là flex child của <li> grid — kéo giãn hết chiều cao hàng để mt-auto đẩy footer bám đáy.
   return (

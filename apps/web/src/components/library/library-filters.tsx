@@ -4,6 +4,7 @@ import * as React from 'react';
 import { X } from 'lucide-react';
 import { usePicks } from '@/components/layout/picks-provider';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useFilterCounts, type FilterCounts } from '@/lib/filter-counts';
 import { clearedQuery, FILTER_KEYS, FILTER_VALUES, selectedFilterValues, type FilterKey, type LibraryQuery } from '@/lib/library-query';
 import { FEASIBILITY, SCALE_LABEL, STATUS, TECH_LABEL } from '@/lib/solution-view';
@@ -83,18 +84,62 @@ function FilterSelect({ field, query, groups, counts, onChange }: FilterSelectPr
   );
 }
 
+type DateKey = 'updatedFrom' | 'updatedTo';
+
+const DATE_FIELDS: readonly { key: DateKey; label: string }[] = [
+  { key: 'updatedFrom', label: 'Từ ngày' },
+  { key: 'updatedTo', label: 'Đến ngày' },
+];
+
+/** Rỗng = bỏ điều kiện ngày; giá trị `YYYY-MM-DD` do `<input type="date">` đảm bảo đúng định dạng. */
+function withDate(query: LibraryQuery, key: DateKey, value: string): LibraryQuery {
+  const updated = value || undefined;
+  return key === 'updatedFrom' ? { ...query, updatedFrom: updated } : { ...query, updatedTo: updated };
+}
+
+function DateRangeInputs({ query, onChange }: LibraryFiltersProps) {
+  return (
+    <>
+      {DATE_FIELDS.map(({ key, label }) => (
+        <label
+          key={key}
+          className="flex w-full min-w-0 flex-col gap-1 text-xs font-semibold text-ink-soft sm:w-auto sm:min-w-44"
+        >
+          {label}
+          <Input
+            type="date"
+            aria-label={label}
+            value={query[key] ?? ''}
+            onChange={(event) => onChange(withDate(query, key, event.target.value))}
+          />
+        </label>
+      ))}
+    </>
+  );
+}
+
+/** Nhãn chip khoảng ngày: một đầu vẫn hiển thị được đầu còn lại. */
+function dateRangeLabel(from: string | undefined, to: string | undefined): string | null {
+  if (from && to) return `Cập nhật: từ ${from} đến ${to}`;
+  if (from) return `Cập nhật: từ ${from}`;
+  if (to) return `Cập nhật: đến ${to}`;
+  return null;
+}
+
 function ActiveFilters({ query, groups, onChange }: LibraryFiltersProps) {
   const chips = FILTER_KEYS.flatMap((key) =>
     selectedFilterValues(query, key).map((value) => ({ key, value, text: `${FIELD_LABEL[key]}: ${labelFor(optionsFor(key, groups), value)}` })),
   );
   const search = query.search.trim();
-  if (chips.length === 0 && !search) return null;
+  const dates = dateRangeLabel(query.updatedFrom, query.updatedTo);
+  if (chips.length === 0 && !search && !dates) return null;
   const remove = (key: FilterKey, value: string) => {
     const rest = selectedFilterValues(query, key).filter((item) => item !== value).join(',');
     onChange({ ...query, [key]: rest || undefined });
   };
   const items = [
     ...(search ? [{ id: 'search', text: `Tìm: ${search}`, onRemove: () => onChange({ ...query, search: '' }) }] : []),
+    ...(dates ? [{ id: 'dates', text: dates, onRemove: () => onChange({ ...query, updatedFrom: undefined, updatedTo: undefined }) }] : []),
     ...chips.map((chip) => ({ id: `${chip.key}:${chip.value}`, text: chip.text, onRemove: () => remove(chip.key, chip.value) })),
   ];
   return (
@@ -146,9 +191,11 @@ export function LibraryFilters(props: LibraryFiltersProps) {
   const counts = useFilterCounts();
   return (
     <div className="mb-4 flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+      {/* `sm:items-end`: ô ngày có nhãn phía trên nên cao hơn select — canh đáy để hàng vẫn thẳng. */}
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
         {SELECT_KEYS.map((key) => <FilterSelect key={key} field={key} counts={counts} {...props} />)}
         <ShortlistToggle {...props} />
+        <DateRangeInputs {...props} />
       </div>
       <ActiveFilters {...props} />
     </div>

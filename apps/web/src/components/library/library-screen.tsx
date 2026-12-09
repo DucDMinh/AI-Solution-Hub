@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/common/empty-state';
 import { ErrorCallout } from '@/components/common/error-callout';
 import { PageHead } from '@/components/common/page-head';
 import { Button } from '@/components/ui/button';
-import { fetchAllSolutions } from '@/lib/fetch-all-solutions';
+import { apiEnvelope } from '@/lib/api-client';
 import {
   clearedQuery, FILTER_KEYS, libraryQueryString, parseLibraryQuery, readView, solutionsApiQueryString, writeView,
   toggleLibraryTag, type LibraryQuery, type LibraryView,
@@ -18,18 +18,22 @@ import { STATUS } from '@/lib/solution-view';
 import { useResource } from '@/lib/use-resource';
 import { tagOptions, useTagGroups, type TagOption } from '@/lib/use-tags';
 import { LibraryFilters } from './library-filters';
+import { LibraryPagination } from './library-pagination';
 import { LibraryStats } from './library-stats';
 import { LibraryToolbar } from './library-toolbar';
 import { SolutionGrid, SolutionGridSkeleton } from './solution-grid';
 
-type Page = { data: SolutionDTO[]; pagination: { total: number } };
+type Page = { data: SolutionDTO[]; pagination: { total: number; totalPages: number } };
 
 const queryFrom = (search: URLSearchParams) => parseLibraryQuery(Object.fromEntries(search));
 
-/** search + sort + filter đồng bộ hai chiều với URL (Back khôi phục, link sidebar đặt lại). */
+/**
+ * search + sort + filter + khoảng ngày + trang đồng bộ hai chiều với URL
+ * (Back khôi phục, link sidebar đặt lại).
+ */
 function useLibraryState() {
   const params = useSearchParams();
-  const [query, setQuery] = React.useState(() => queryFrom(params));
+  const [query, applyQuery] = React.useState(() => queryFrom(params));
   const [view, setView] = React.useState<LibraryView>('grid');
   React.useEffect(() => setView(readView()), []);
   React.useEffect(() => {
@@ -42,13 +46,23 @@ function useLibraryState() {
   React.useEffect(() => {
     const fromUrl = queryFrom(new URLSearchParams(window.location.search));
     // So theo query string đã chuẩn hoá để không cắt dấu cách người dùng đang gõ.
-    setQuery((current) => (libraryQueryString(current) === libraryQueryString(fromUrl) ? current : fromUrl));
+    applyQuery((current) => (libraryQueryString(current) === libraryQueryString(fromUrl) ? current : fromUrl));
   }, [routerSearch]);
   const changeView = (next: LibraryView) => {
     setView(next);
     writeView(next);
   };
-  return { query, setQuery, view, changeView };
+  // Đổi search/sort/filter/ngày luôn về trang 1; đổi trang đi qua setPage nên không tự đưa về 1.
+  const setQuery = React.useCallback((next: LibraryQuery | ((current: LibraryQuery) => LibraryQuery)) => {
+    applyQuery((current) => {
+      const resolved = typeof next === 'function' ? next(current) : next;
+      return resolved.page === 1 ? resolved : { ...resolved, page: 1 };
+    });
+  }, []);
+  const setPage = React.useCallback((page: number) => {
+    applyQuery((current) => (current.page === page ? current : { ...current, page }));
+  }, []);
+  return { query, setQuery, setPage, view, changeView };
 }
 
 interface ResultsProps {
@@ -58,11 +72,13 @@ interface ResultsProps {
   tagLabels: TagOption[];
   onClear: () => void;
   onToggleTag: (slug: string) => void;
+  onPageChange: (page: number) => void;
 }
 
 function EmptyResults({ query, onClear }: { query: LibraryQuery; onClear: () => void }) {
   const search = query.search.trim();
-  const filtered = FILTER_KEYS.some((key) => query[key]);
+  // Khoảng ngày là điều kiện đang lọc (CR-016), tính cả khi chỉ có một đầu.
+  const filtered = FILTER_KEYS.some((key) => query[key]) || Boolean(query.updatedFrom || query.updatedTo);
   if (!search && !filtered) {
     return <EmptyState icon={Sheet} title="Chưa có dữ liệu giải pháp" description="Chạy lệnh seed để nạp dữ liệu mẫu, rồi tải lại trang." />;
   }
@@ -78,25 +94,34 @@ function EmptyResults({ query, onClear }: { query: LibraryQuery; onClear: () => 
 
 const STATUS_GROUPS = ['new', 'archive'] as const;
 
-// Tải đủ mọi trang (API giới hạn 100 mục/trang) để không cắt im lặng danh sách >100.
-function Results({ onClear, ...gridProps }: ResultsProps) {
+/** Tải đúng một trang (`pageSize` cố định 24) — không còn tải toàn bộ danh sách (CR-021). */
+function Results({ onClear, onPageChange, ...gridProps }: ResultsProps) {
   const { query } = gridProps;
-  const queryString = libraryQueryString(query);
-  const page = useResource(`solutions${queryString}`, async (): Promise<Page> => {
-    const solutions = await fetchAllSolutions(solutionsApiQueryString(query));
-    return { data: solutions, pagination: { total: solutions.length } };
-  });
+  const apiQuery = solutionsApiQueryString(query);
+  const resource = useResource(`solutions?${apiQuery}`, () => apiEnvelope<Page>(`/api/solutions?${apiQuery}`));
+  const data = resource.status === 'ready' ? resource.data : undefined;
+  const total = data?.pagination.total ?? 0;
+  const totalPages = data ? Math.max(data.pagination.totalPages, 1) : 0;
 
-  if (page.status === 'loading') return <SolutionGridSkeleton />;
-  if (page.status === 'error') return <ErrorCallout message="Không tải được danh sách giải pháp." onRetry={page.reload} />;
-  const solutions = page.data.data;
-  if (solutions.length === 0) return <EmptyResults query={query} onClear={onClear} />;
-  const { total } = page.data.pagination;
+  // Trang vượt tổng (`?page=999`, filter rút ngắn danh sách) → về trang cuối; effect chạy lại
+  // với trang đã hợp lệ nên không lặp vô hạn.
+  React.useEffect(() => {
+    if (!data) return;
+    const { total, totalPages } = data.pagination;
+    if (total > 0 && totalPages > 0 && query.page > totalPages) onPageChange(totalPages);
+  }, [data, query.page, onPageChange]);
+
+  if (resource.status === 'loading') return <SolutionGridSkeleton />;
+  if (resource.status === 'error') return <ErrorCallout message="Không tải được danh sách giải pháp." onRetry={resource.reload} />;
+  if (!data) return <SolutionGridSkeleton />;
+  if (total === 0) return <EmptyResults query={query} onClear={onClear} />;
+  const solutions = data.data;
+  // Trang vượt tổng chưa clamp xong: giữ skeleton thay vì báo "không có kết quả" sai.
+  if (solutions.length === 0) return <SolutionGridSkeleton />;
+
   return (
     <>
-      <p className="mb-3 text-sm text-ink-muted tabular-nums">
-        {total} giải pháp{total > solutions.length ? `, đang hiện ${solutions.length}` : ''}
-      </p>
+      <p className="mb-3 text-sm text-ink-muted tabular-nums">{total} giải pháp</p>
       {STATUS_GROUPS.map((status) => {
         const group = solutions.filter((solution) => solution.status === status);
         if (group.length === 0) return null;
@@ -107,12 +132,13 @@ function Results({ onClear, ...gridProps }: ResultsProps) {
           </section>
         );
       })}
+      <LibraryPagination page={query.page} total={total} totalPages={totalPages} onChange={onPageChange} />
     </>
   );
 }
 
 export function LibraryScreen() {
-  const { query, setQuery, view, changeView } = useLibraryState();
+  const { query, setQuery, setPage, view, changeView } = useLibraryState();
   const groups = useTagGroups();
   return (
     <>
@@ -134,6 +160,7 @@ export function LibraryScreen() {
         tagLabels={tagOptions(groups, 'device_tag', 'custom_tag')}
         onClear={() => setQuery(clearedQuery)}
         onToggleTag={(slug) => setQuery((current) => toggleLibraryTag(current, slug))}
+        onPageChange={setPage}
       />
       <CompareBar />
     </>
