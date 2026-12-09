@@ -29,6 +29,13 @@
       "when": 1796741750713,
       "tag": "0004_descriptive_sheet_text",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796804396556,
+      "tag": "0005_news_pricing",
+      "breakpoints": true
     }
   ]
 }

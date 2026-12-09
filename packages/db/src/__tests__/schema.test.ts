@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import { getTableConfig } from 'drizzle-orm/pg-core';
 import { appUsers, authSessions } from '../schema/auth';
+import { newsPricingRows, newsSyncResults } from '../schema/news';
+import { syncLogs } from '../schema/sync';
 import { aiSolutions } from '../schema/solutions';
 import { tagDefinitions } from '../schema/tags';
 
@@ -44,6 +47,39 @@ describe('@aih/db schema', () => {
     }
     expect(aiSolutions.metricsRaw.notNull).toBe(false);
     expect(aiSolutions.deployYear.notNull).toBe(false);
+  });
+
+  it('news_pricing_rows có đủ cột, UNIQUE(group_key, position) và CHECK nhóm', () => {
+    const config = getTableConfig(newsPricingRows);
+    expect(config.name).toBe('news_pricing_rows');
+    expect(config.columns.map((column) => column.name)).toEqual([
+      'id', 'group_key', 'position', 'updated_on', 'provider', 'model', 'kind',
+      'price_main', 'price_secondary', 'cost_estimate', 'offer', 'note', 'source', 'synced_at',
+    ]);
+    expect(newsPricingRows.groupKey.getSQLType()).toBe('varchar(16)');
+    expect(newsPricingRows.updatedOn.getSQLType()).toBe('date');
+    expect(newsPricingRows.priceSecondary.notNull).toBe(false);
+    expect(newsPricingRows.costEstimate.notNull).toBe(false);
+    for (const column of [newsPricingRows.offer, newsPricingRows.note, newsPricingRows.source]) {
+      expect(column.notNull).toBe(true);
+      expect(column.default).toBe('');
+    }
+    expect(config.uniqueConstraints).toHaveLength(1);
+    expect(config.uniqueConstraints[0]?.columns.map((column) => column.name)).toEqual(['group_key', 'position']);
+    expect(config.checks.map((check) => check.name)).toEqual(['news_pricing_rows_group_key_check']);
+  });
+
+  it('news_sync_results khóa chính là sync_id, xóa theo sync_logs', () => {
+    const config = getTableConfig(newsSyncResults);
+    expect(config.name).toBe('news_sync_results');
+    expect(newsSyncResults.syncId.primary).toBe(true);
+    expect(config.foreignKeys).toHaveLength(1);
+    const reference = config.foreignKeys[0]?.reference();
+    expect(reference?.foreignTable).toBe(syncLogs);
+    expect(config.foreignKeys[0]?.onDelete).toBe('cascade');
+    expect(newsSyncResults.errorMessage.notNull).toBe(false);
+    expect(newsSyncResults.totalRows.default).toBe(0);
+    expect(newsSyncResults.importedRows.default).toBe(0);
   });
 
   it('tag_definitions có cột R-18', () => {

@@ -2,3 +2,4 @@ export * from './auth';
 export * from './solutions';
 export * from './tags';
 export * from './sync';
+export * from './news';
