@@ -1,10 +1,10 @@
 {
-  "specVersion": "4.3.0",
-  "scopeVersion": 18,
+  "specVersion": "5.1.0",
+  "scopeVersion": 20,
   "generatedAt": "2026-12-09T20:00:00+07:00",
   "trigger": "feature-update",
   "workItem": "feature/news-tab",
-  "implementationStatus": "pending",
+  "implementationStatus": "implemented",
   "specRefs": [
     "R-08",
     "R-10",
@@ -15,36 +15,39 @@
   "changed": {
     "files": [
       "packages/core/src/sheet/news.ts",
+      "packages/core/src/index.ts",
       "packages/contracts/src/news.ts",
+      "packages/contracts/src/index.ts",
       "packages/db/src/schema/news.ts",
+      "packages/db/src/schema/index.ts",
       "packages/db/drizzle/0005_news_pricing.sql",
+      "packages/db/drizzle/meta/0005_snapshot.json",
+      "packages/db/drizzle/meta/_journal.json",
+      "apps/api/src/app.ts",
+      "apps/api/src/modules/news/read.ts",
+      "apps/api/src/modules/news/routes.ts",
       "apps/api/src/modules/sync/news-sheets-client.ts",
       "apps/api/src/modules/sync/news-sync.ts",
-      "apps/api/src/modules/sync/service.ts",
-      "apps/api/src/modules/sync/status.ts",
       "apps/api/src/modules/sync/routes.ts",
-      "apps/api/src/modules/news/routes.ts",
+      "apps/api/src/modules/sync/service.ts",
+      "apps/api/src/modules/sync/sheets-client.ts",
+      "apps/api/src/modules/sync/status.ts",
+      "apps/api/src/modules/sync/sync-shared.ts",
       "apps/web/src/app/(app)/news/page.tsx",
       "apps/web/src/components/news/news-screen.tsx",
-      "apps/web/src/components/layout/sidebar.tsx",
-      "apps/web/src/components/sync/sync-run.tsx",
-      "SPECIFICATIONS.md",
-      "apps/api/src/app.ts",
-      "apps/api/src/modules/sync/sheets-client.ts",
-      "apps/api/src/modules/sync/sync-shared.ts",
-      "apps/api/src/modules/news/read.ts",
       "apps/web/src/components/news/news-table.tsx",
       "apps/web/src/lib/news-view.ts",
+      "apps/web/src/components/layout/sidebar.tsx",
+      "apps/web/src/components/layout/app-shell.tsx",
       "apps/web/src/components/layout/topbar.tsx",
       "apps/web/src/components/layout/sync-status.tsx",
-      "packages/core/src/index.ts",
-      "packages/contracts/src/index.ts",
-      "packages/db/src/schema/index.ts",
+      "apps/web/src/components/sync/sync-run.tsx",
       ".env.example",
       "render.yaml",
       "docs/API_SPEC.md",
       "docs/ERD.md",
-      "docs/DESIGN.md"
+      "docs/DESIGN.md",
+      "SPECIFICATIONS.md"
     ],
     "modules": [
       "news-page",
@@ -52,7 +55,9 @@
       "news-sync",
       "news-api",
       "sync-log",
-      "sidebar"
+      "sidebar",
+      "news-db-schema",
+      "app-shell-title"
     ]
   },
   "impact": {
@@ -78,10 +83,39 @@
     "Dữ liệu mẫu 13 + 12 dòng hiển thị đủ 25 dòng.",
     "Kiểm tra 375/768/1280 px.",
     "Thiếu GOOGLE_NEWS_SHEET_ID thì bỏ qua Tin tức, Solutions vẫn đồng bộ.",
-    "Header báo riêng khi lượt gần nhất có Tin tức lỗi."
+    "Header báo riêng khi lượt gần nhất có Tin tức lỗi.",
+    "Tiêu đề Header trên /news là Tin tức."
   ],
   "outOfScope": [
     "Sửa hoặc ghi ngược Sheet, lọc/sắp xếp/tìm kiếm trong Tin tức, thông báo deal mới."
   ],
-  "risk": "high"
+  "risk": "high",
+  "commits": [
+    "665d25e",
+    "ad6c9e6",
+    "0e28109",
+    "16b3397",
+    "cb2fc0d",
+    "9564c23",
+    "3e660c4",
+    "5325578",
+    "f0fc466",
+    "f80269e"
+  ],
+  "verification": {
+    "test": "PASS 500/500",
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "build": "PASS (chạy trong worktree riêng, trước fix tiêu đề Header)",
+    "browser": "Chưa kiểm 375/768/1280 bằng trình duyệt; xác minh qua class CSS và test.",
+    "limitations": [
+      "Migration 0005 chưa áp lên DB staging; áp trước khi deploy.",
+      "Chưa gọi Google Sheets thật; tên tab và quyền share chưa kiểm chứng."
+    ]
+  },
+  "renumberedFrom": {
+    "specVersion": "4.3.0",
+    "scopeVersion": 18,
+    "reason": "gộp với CR-024 (5.0.0 / scope 19) khi push staging"
+  }
 }

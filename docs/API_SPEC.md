@@ -109,7 +109,7 @@ Query parameters:
 |---|---|---|
 | Domain | `domain` | Mã slug (`tourism`, `fnb`, `heritage`…), giá trị động; repeatable/comma-separated theo runtime schema |
 | Tech | `techType` | `hybrid`, `software`; một hoặc nhiều giá trị phân tách dấu phẩy |
-| Tags | `tags` | Slug từ Sheet/custom tags |
+| Tags | `tags` | Các mã thẻ phân cách bằng dấu phẩy. Giải pháp phải có đủ tất cả mã đã chọn trong tập thẻ thiết bị và thẻ tùy chỉnh gộp chung (CR-024). |
 | Status | `status` | `new`, `archive`; một hoặc nhiều giá trị phân tách dấu phẩy |
 | Feasibility | `feasibility` | `pending`, `feasible`, `not_feasible`; một hoặc nhiều giá trị phân tách dấu phẩy |
 | Scale | `scaleTier` | `small`, `medium`, `large`; một hoặc nhiều giá trị phân tách dấu phẩy |
@@ -117,7 +117,7 @@ Query parameters:
 | Search | `search` | Full-text 6 trường OR tag predicate |
 | Sort | `sort` | `newest`, `oldest`, `feasible_first` |
 
-- AND giữa các nhóm filter; OR trong cùng nhóm; không có `tagMode`.
+- Các nhóm lọc kết hợp AND. Các giá trị trong nhóm Thẻ kết hợp AND. Các giá trị trong từng nhóm còn lại kết hợp OR. API không có tham số `tagMode`.
 - `techType`, `status`, `feasibility`, `scaleTier` (CR-012): ví dụ `feasibility=feasible,pending`. Một giá trị lạ hoặc phần tử rỗng trong danh sách, tham số rỗng, hoặc lặp lại tên tham số đều trả `400 VALIDATION_ERROR` (`packages/contracts/src/filters.ts`).
 - Solution chưa từng đánh giá (cột `feasibility` NULL) được coi là `pending`, giống payload trả về: khớp `feasibility=pending` và khi `sort=feasible_first` đứng cùng hạng `pending`, trước `not_feasible`.
 - Trường `domain` trong response (list/detail) là mã slug; tên hiển thị lấy từ `GET /api/tags` nhóm `domain` (`SPECIFICATIONS.md` §13 mục 10).
