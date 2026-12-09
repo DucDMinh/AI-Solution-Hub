@@ -6,7 +6,7 @@
   "workItem": "bug/library-card-alignment",
   "implementationStatus": "implemented",
   "verification": {
-    "commit": "pending",
+    "commit": "0385a74",
     "test": "406/406 (scoped 38/38)",
     "lint": "PASS",
     "typecheck": "PASS",
