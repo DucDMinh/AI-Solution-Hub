@@ -30,6 +30,12 @@ describe('timezone (Asia/Ho_Chi_Minh)', () => {
     expect(parsed.toISOString()).toBe('2026-12-07T07:30:00.000Z');
   });
 
+  it('giờ một chữ số parse cùng kết quả với giờ hai chữ số (CR-014)', () => {
+    expect(parseVietnamTimestamp('2026-12-08 8:28').getTime())
+      .toBe(parseVietnamTimestamp('2026-12-08 08:28').getTime());
+    expect(parseVietnamTimestamp('2026-12-08 8:28').toISOString()).toBe('2026-12-08T01:28:00.000Z');
+  });
+
   it('timestamp ISO với Z được parse nguyên bản', () => {
     const d = parseVietnamTimestamp('2026-12-07T07:30:00Z');
     expect(d.getUTCHours()).toBe(7);

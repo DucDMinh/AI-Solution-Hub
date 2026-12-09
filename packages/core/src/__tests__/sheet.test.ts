@@ -31,6 +31,38 @@ describe('parseSheetRows', () => {
     expect(parsed.solutions[0]?.sheetUpdatedAt.toISOString()).toBe('2026-12-01T02:30:00.000Z');
   });
 
+  it('updatedAt giờ một chữ số parse PASS, giờ hai chữ số giữ nguyên — CR-014', () => {
+    const parsed = parseSheetRows(
+      [
+        sheetRow({ id: 'h8', updatedAt: '2026-12-08 8:28' }),
+        sheetRow({ id: 'h9', updatedAt: '2026-12-09 8:15' }),
+        sheetRow({ id: 'pad', updatedAt: '2026-12-08 08:28' }),
+      ],
+      DEFINITIONS,
+    );
+    expect(parsed.rowErrors).toEqual([]);
+    // 8:28 / 8:15 giờ Việt Nam = 01:28 / 01:15 UTC.
+    expect(parsed.solutions.map((item) => item.sheetUpdatedAt.toISOString())).toEqual([
+      '2026-12-08T01:28:00.000Z',
+      '2026-12-09T01:15:00.000Z',
+      '2026-12-08T01:28:00.000Z',
+    ]);
+  });
+
+  it('giờ/phút ngoài range và ngày không tồn tại vẫn là row error — CR-014', () => {
+    const parsed = parseSheetRows(
+      [
+        sheetRow({ updatedAt: '2026-12-08 24:00' }),
+        sheetRow({ id: 'b', updatedAt: '2026-12-08 12:60' }),
+        sheetRow({ id: 'c', updatedAt: '2026-02-30 8:28' }),
+      ],
+      DEFINITIONS,
+    );
+    expect(parsed.solutions).toEqual([]);
+    expect(parsed.rowErrors.map((error) => error.row)).toEqual([2, 3, 4]);
+    expect(parsed.rowErrors.every((error) => error.reason === 'updatedAt sai định dạng thời gian')).toBe(true);
+  });
+
   it('domain lạ được slug hoá không dấu, tạo một definition với label gốc', () => {
     const parsed = parseSheetRows([sheetRow({ domain: 'Giáo dục Đào tạo' }), sheetRow({ id: 'b', domain: 'Giáo dục Đào tạo' })], DEFINITIONS);
     expect(parsed.newDomains).toEqual([{ slug: 'giao-duc-dao-tao', displayLabel: 'Giáo dục Đào tạo' }]);

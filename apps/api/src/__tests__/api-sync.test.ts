@@ -8,7 +8,7 @@ import { createMockPool, emptyResult, rowsResult } from './mock-pool.ts';
 
 const HEADER = [...SHEET_COLUMNS];
 
-function sheetRow(id: string, title = 'T', fields: { deployYear?: string; metrics?: string; status?: string } = {}): string[] {
+function sheetRow(id: string, title = 'T', fields: { deployYear?: string; metrics?: string; status?: string; updatedAt?: string } = {}): string[] {
   const values: Record<string, string> = {
     id, title, domain: 'Nông nghiệp', techType: 'software', status: 'archive', addedDate: '2026-12-01',
     location: 'Huế', summary: 'S', software: 'AI', reason: 'R', impact: 'I', operationDetails: 'O',
@@ -119,6 +119,19 @@ describe('POST /api/sync', () => {
     expect(response.json().data.errorMessage).toBeNull();
     const upsert = calls.find((call) => call.sql.startsWith('INSERT INTO ai_solutions'));
     expect(upsert?.params).toHaveLength(22);
+  });
+
+  it('updatedAt giờ một chữ số "2026-12-08 8:28" vẫn sync success, không row error — CR-014', async () => {
+    const { response, calls } = await sync({
+      rows: [HEADER, sheetRow('old', 'T', { updatedAt: '2026-12-08 8:28' })],
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data).toMatchObject({ status: 'success', totalRows: 1, updatedRows: 1, newAdded: 0 });
+    expect(response.json().data.errorMessage).toBeNull();
+    const upsert = calls.find((call) => call.sql.startsWith('INSERT INTO ai_solutions'));
+    expect(upsert).toBeDefined();
+    // 8:28 giờ Việt Nam = 01:28 UTC.
+    expect(upsert?.params).toContainEqual(new Date('2026-12-08T01:28:00.000Z'));
   });
 
   it('header sai một ô giữa A–U → fail-closed: failed, không ghi, không archive', async () => {

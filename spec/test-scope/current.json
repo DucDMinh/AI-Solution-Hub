@@ -1,86 +1,72 @@
 {
   "specVersion": "4.0.0",
-  "scopeVersion": 13,
-  "generatedAt": "2026-12-09T13:45:00+07:00",
-  "trigger": "feature-update",
-  "workItem": "feature/sync-columns-a-u",
+  "scopeVersion": 14,
+  "generatedAt": "2026-12-09T15:10:00+07:00",
+  "trigger": "bug-fix",
+  "workItem": "bug/sync-single-digit-hour",
   "implementationStatus": "implemented",
   "verification": {
-    "commit": "17df708",
-    "test": "399/399 (scoped 31/31)",
+    "commit": "pending",
+    "test": "403/403 (scoped 50/50)",
     "lint": "PASS",
     "typecheck": "PASS",
     "build": "PASS",
     "notVerified": [
-      "sync với Sheet thật của user (header 21 cột A–U + dữ liệu cũ V/W)",
-      "DB integration cho bảo toàn status_updated_at/status_updated_by (mock pool chỉ chứng minh SQL/params)"
+      "redeploy demo API và sync lại Sheet thật (13 dòng 27-31/44-51)",
+      "single-digit hour kèm giây/offset/fractional runtime"
     ]
   },
   "specRefs": [
-    "R-08",
     "R-09",
-    "R-11"
+    "R-08"
   ],
   "changed": {
     "files": [
-      "SPECIFICATIONS.md",
-      "spec/CHANGELOG.md",
-      "spec/updates/2026-12-09-sync-columns-a-u.md",
-      "spec/test-scope/current.json",
       "packages/core/src/sheet/parse.ts",
+      "packages/core/src/time/tz.ts",
       "packages/core/src/__tests__/sheet.test.ts",
-      "apps/api/src/modules/sync/sheets-client.ts",
-      "apps/api/src/modules/sync/service.ts",
+      "packages/core/src/__tests__/core.test.ts",
       "apps/api/src/__tests__/api-sync.test.ts",
-      "docs/sheet-template.csv",
-      "docs/API_SPEC.md",
-      "docs/DESIGN.md",
-      "README.md"
+      "spec/test-scope/current.json"
     ],
     "modules": [
-      "sync",
-      "sheet-parser"
+      "sheet-parser",
+      "time"
     ]
   },
   "impact": {
     "direct": [
-      "Đọc Google Sheet range Solutions!A:U (21 cột), bỏ V/W khỏi schema nguồn đồng bộ",
-      "Header đúng 21 cột A–U mới đồng bộ; header sai trong A–U bị fail-closed, không ghi/archive",
-      "Sheet còn dữ liệu cũ V/W không ảnh hưởng: ngoài range A–U không đọc, không validate",
-      "UPSERT không ghi status_updated_at/status_updated_by: bản ghi mới NULL, bản ghi đã có (kể cả restore) giữ nguyên",
-      "Cột E status vẫn được cập nhật như trước"
+      "updatedAt dạng 2026-12-08 8:28 và 2026-12-09 8:15 được chấp nhận",
+      "Giờ/phút/giây 1-2 chữ số vẫn giữ validate range 0-23/0-59",
+      "API sync với updatedAt 8:28 trả success, không row error"
     ],
     "dependents": [
-      "API serializer/contract statusUpdatedAt/statusUpdatedBy không đổi; list/detail vẫn hoạt động",
-      "docs/sheet-template.csv và tài liệu sync khớp 21 cột",
-      "Dòng legacy 23 ô vẫn parse/sync được"
+      "POST /api/sync và mọi luồng parse Sheet dùng parseSheetRows",
+      "parseVietnamTimestamp dùng chung cho timestamp không offset"
     ],
     "regression": [
-      "UPSERT theo id, đếm new_added/updated_rows/restored_rows",
-      "Archive bản ghi mất khỏi Sheet và restore khi xuất hiện lại",
-      "Guard R-14: 0 dòng hợp lệ, tỷ lệ lỗi >30% fail-closed, đúng 30% vẫn chạy",
-      "Khóa đồng thời 409 SYNC_RUNNING, stale 5 phút, 503 thiếu cấu hình",
-      "Lưu nguyên văn deployYear/metrics và bỏ ký tự NUL"
+      "Header 21 cột A-U, range Solutions!A:U",
+      "updatedAt 08:28, có giây, offset/Z/fractional vẫn parse như cũ",
+      "24:00, 12:60, ngày 2026-02-30 vẫn bị từ chối",
+      "Full suite 403/403, lint/typecheck/build"
     ]
   },
   "acceptance": [
-    "(1) Sheet có header đúng 21 cột A–U (bỏ V, W) đồng bộ thành công, không lỗi header.",
-    "(2) Header sai ở bất kỳ ô nào trong A–U vẫn bị từ chối, không ghi/archive gì.",
-    "(3) Sheet vẫn còn V, W (dữ liệu cũ) thì không ảnh hưởng: ngoài A–U không đọc, không validate.",
-    "(4) Đồng bộ không ghi đè status_updated_at/status_updated_by của bản ghi đã có (không đặt về rỗng).",
-    "(5) docs/sheet-template.csv, thông báo lỗi, test và tài liệu phần đồng bộ khớp 21 cột.",
-    "(6) Không đổi migration, contract, giao diện."
+    "(1) 2026-12-08 8:28 và 2026-12-09 8:15 parse/đồng bộ thành công.",
+    "(2) 2026-12-08 08:28 và các định dạng hiện có (có giây/offset) vẫn PASS.",
+    "(3) Giờ/phút sai range (24:00, 12:60) và ngày không hợp lệ (2026-02-30) vẫn bị từ chối.",
+    "(4) Test hồi quy + full suite/lint/typecheck/build PASS.",
+    "(5) Không đổi DB/migration, contract, UI."
   ],
   "outOfScope": [
-    "DB schema/migration (status_updated_at/status_updated_by vẫn tồn tại theo R-17)",
-    "Contract API và serializer statusUpdatedAt/statusUpdatedBy (không đổi)",
-    "Giao diện web/UI",
-    "R-13 đồng bộ status hai chiều (vẫn hoãn theo CR-002)"
+    "Bump spec version (bug fix thuần, R-09 không đổi)",
+    "DB schema/migration",
+    "Contract API và giao diện"
   ],
   "residualRisk": [
-    "Mock pool chỉ chứng minh hình dạng SQL/params; chưa có DB integration xác minh INSERT NULL và UPDATE giữ nguyên giá trị cũ.",
-    "Chưa sync với Sheet thật của user (21 cột + dữ liệu cũ V/W).",
-    "Khi R-13 mở lại, freshness phải dùng sheet_updated_at (cột U) vì V/W ngoài range A–U."
+    "Chưa redeploy demo API / sync lại Sheet thật để xác nhận 13 dòng hết lỗi.",
+    "Chưa có test single-digit hour kèm giây/offset/fractional.",
+    "Nhánh hh:mmZ/offset với giờ 1 chữ số đi qua new Date(); nếu V8 từ chối có thể throw ngoài RowError (cùng lớp hành vi cũ)."
   ],
-  "risk": "medium"
+  "risk": "low"
 }

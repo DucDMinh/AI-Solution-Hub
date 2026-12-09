@@ -16,7 +16,8 @@ export function parseVietnamTimestamp(value: string): Date {
   }
 
   const m = value.match(
-    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/,
+    // Giờ/phút/giây 1–2 chữ số; range chặt do caller (parse.ts) chặn trước.
+    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/,
   );
   if (m) {
     const y = Number(m[1]);
