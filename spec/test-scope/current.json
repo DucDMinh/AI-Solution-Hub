@@ -6,7 +6,7 @@
   "workItem": "feature/sync-columns-a-u",
   "implementationStatus": "implemented",
   "verification": {
-    "commit": "pending",
+    "commit": "17df708",
     "test": "399/399 (scoped 31/31)",
     "lint": "PASS",
     "typecheck": "PASS",
