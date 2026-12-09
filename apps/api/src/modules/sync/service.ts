@@ -2,40 +2,31 @@ import type { Pool, PoolClient } from 'pg';
 import { hasValidHeader, parseSheetRows, type ParsedSheet, type SheetSolution, type SheetTagDefinition } from '@aih/core';
 import { ApiError } from '../../plugins/errors.ts';
 import { SheetsError, type SheetsClient } from './sheets-client.ts';
+import type { NewsSheetsClient } from './news-sheets-client.ts';
+import { syncNews, type NewsOutcome } from './news-sync.ts';
+import {
+  inTransaction, invalidRatioMessage, MAX_INVALID_ROW_RATIO, STALE_AFTER_MINUTES, STALE_MESSAGE, summarizeRowErrors,
+} from './sync-shared.ts';
+
+export { STALE_AFTER_MINUTES, STALE_MESSAGE };
 
 const SYNC_LOCK_KEY = 815_141_520;
-export const STALE_AFTER_MINUTES = 5;
-const MAX_REPORTED_ROW_ERRORS = 20;
-// R-14: chặn archive cả đợt khi tỷ lệ dòng lỗi vượt 30% (fail-closed, đúng 30% vẫn chạy).
-const MAX_INVALID_ROW_RATIO = 0.3;
-export const STALE_MESSAGE = `Quá ${STALE_AFTER_MINUTES} phút không hoàn tất.`;
 
 export interface SyncResult {
   syncId: number;
+  /** Kết quả của Solutions (tương thích ngược); Tin tức báo riêng ở `news`. */
   status: 'success' | 'failed';
   totalRows: number;
   newAdded: number;
   updatedRows: number;
   restoredRows: number;
   errorMessage: string | null;
+  /** Chỉ có khi Tin tức đã chạy (cấu hình đủ); bỏ qua thì không có trường này. */
+  news?: NewsOutcome;
 }
 
 type Counts = Pick<SyncResult, 'newAdded' | 'updatedRows' | 'restoredRows'>;
-
-async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> {
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const result = await work(client);
-    await client.query('COMMIT');
-    return result;
-  } catch (error) {
-    await client.query('ROLLBACK').catch(() => undefined);
-    throw error;
-  } finally {
-    client.release();
-  }
-}
+type SolutionsOutcome = Omit<SyncResult, 'syncId' | 'news'>;
 
 /**
  * Giữ chỗ bằng bản ghi `running`. Advisory lock cấp transaction (không phải cấp phiên, vì
@@ -110,13 +101,10 @@ async function writeSolutions(client: PoolClient, parsed: ParsedSheet): Promise<
 }
 
 function rowErrorSummary(parsed: ParsedSheet): string | null {
-  if (parsed.rowErrors.length === 0) return null;
-  const shown = parsed.rowErrors.slice(0, MAX_REPORTED_ROW_ERRORS).map((error) => `dòng ${error.row}: ${error.reason}`);
-  const hidden = parsed.rowErrors.length - shown.length;
-  return `${parsed.rowErrors.length} dòng lỗi. ${shown.join('; ')}${hidden > 0 ? `; và ${hidden} dòng khác` : ''}`;
+  return summarizeRowErrors(parsed.rowErrors);
 }
 
-async function finishRun(client: Pool | PoolClient, result: SyncResult): Promise<void> {
+async function finishRun(client: Pool, result: SyncResult): Promise<void> {
   await client.query(
     `UPDATE sync_logs SET status = $2, finished_at = NOW(), total_rows = $3, new_added = $4,
        updated_rows = $5, restored_rows = $6, error_message = $7 WHERE id = $1`,
@@ -124,8 +112,11 @@ async function finishRun(client: Pool | PoolClient, result: SyncResult): Promise
   );
 }
 
-/** Fetch, parse và ghi toàn bộ trong một transaction. Ném lỗi trước khi ghi nếu dữ liệu nguồn không tin được. */
-async function applySheet(pool: Pool, client: SheetsClient, syncId: number, seen: { totalRows: number }): Promise<SyncResult> {
+/**
+ * Fetch, parse và ghi toàn bộ Solutions trong một transaction. Ném lỗi trước khi ghi nếu dữ liệu nguồn không tin được.
+ * Không ghi kết quả vào `sync_logs`: dòng log phải còn `running` cho tới hết bước Tin tức (xem `runSync`).
+ */
+async function applySheet(pool: Pool, client: SheetsClient, syncId: number, seen: { totalRows: number }): Promise<SolutionsOutcome> {
   const [header, ...rows] = await client.readRows();
   if (!hasValidHeader(header)) throw new SheetsError('Dòng header của tab Solutions không đúng 21 cột A–U.');
 
@@ -145,33 +136,49 @@ async function applySheet(pool: Pool, client: SheetsClient, syncId: number, seen
     const invalidRatio = parsed.rowErrors.length / parsed.totalRows;
     if (invalidRatio > MAX_INVALID_ROW_RATIO) {
       // R-14: quá 30% dòng lỗi → không tin được Sheet, không archive/upsert dòng nào.
-      const percent = Math.round(invalidRatio * 100);
       throw new SheetsError([
-        `Tỷ lệ dòng lỗi ${percent}% vượt ngưỡng ${Math.round(MAX_INVALID_ROW_RATIO * 100)}%, giữ nguyên toàn bộ dữ liệu.`,
+        `${invalidRatioMessage(invalidRatio)}, giữ nguyên toàn bộ dữ liệu.`,
         rowErrorSummary(parsed),
       ].filter(Boolean).join(' '));
     }
     const counts = await writeSolutions(tx, parsed);
-    const result: SyncResult = {
-      syncId, status: 'success', totalRows: parsed.totalRows, ...counts, errorMessage: rowErrorSummary(parsed),
-    };
-    await finishRun(tx, result);
-    return result;
+    return { status: 'success', totalRows: parsed.totalRows, ...counts, errorMessage: rowErrorSummary(parsed) };
   });
 }
 
-export async function runSync(pool: Pool, client: SheetsClient, onError: (error: unknown) => void): Promise<SyncResult> {
-  const syncId = await claimRun(pool);
+/** Không bao giờ ném: lỗi được đổi thành kết quả `failed` để bước Tin tức vẫn chạy. */
+async function syncSolutions(pool: Pool, client: SheetsClient, syncId: number, onError: (error: unknown) => void): Promise<SolutionsOutcome> {
   const seen = { totalRows: 0 };
   try {
     return await applySheet(pool, client, syncId, seen);
   } catch (error) {
     if (!(error instanceof SheetsError)) onError(error);
-    const result: SyncResult = {
-      syncId, status: 'failed', totalRows: seen.totalRows, newAdded: 0, updatedRows: 0, restoredRows: 0,
+    return {
+      status: 'failed', totalRows: seen.totalRows, newAdded: 0, updatedRows: 0, restoredRows: 0,
       errorMessage: error instanceof SheetsError ? error.message : 'Lỗi hệ thống khi ghi dữ liệu đồng bộ.',
     };
-    await finishRun(pool, result);
-    return result;
   }
+}
+
+/**
+ * Một claim, một advisory lock, một dòng `sync_logs`. Solutions rồi Tin tức (độc lập, lỗi bên này không
+ * kéo bên kia), và `finishRun` đúng một lần ở cuối để dòng log còn `running` suốt cả lượt (chặn lượt POST khác).
+ */
+export async function runSync(
+  pool: Pool,
+  client: SheetsClient,
+  onError: (error: unknown) => void,
+  newsClient: NewsSheetsClient | null = null,
+): Promise<SyncResult> {
+  const syncId = await claimRun(pool);
+  const solutions = await syncSolutions(pool, client, syncId, onError);
+  const news = newsClient ? await syncNews(pool, newsClient, syncId, onError) : null;
+  const result: SyncResult = { syncId, ...solutions, ...(news ? { news } : {}) };
+  try {
+    await finishRun(pool, result);
+  } catch (error) {
+    // Dữ liệu đã commit; vẫn trả kết quả thật. Log kẹt `running` tự hết hạn sau STALE_AFTER_MINUTES.
+    onError(error);
+  }
+  return result;
 }
