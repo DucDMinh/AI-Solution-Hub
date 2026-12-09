@@ -1,5 +1,5 @@
 ---
-spec_version: 3.2.0
+spec_version: 3.3.0
 updated_at: 2026-12-09
 ---
 
@@ -104,7 +104,11 @@ CR-008 bỏ kiểm định định dạng cho các cột chữ mô tả. `title`
 
 ### R-16 — Trạng thái và lịch sử sync
 Header hiển thị thời điểm sync gần nhất `DD/MM/YYYY HH:mm`, số `new_added` của lần sync và trạng thái `running|success|failed`. Bấm vào mở lịch sử tối thiểu 10 lần gần nhất với `new_added`, `updated_rows`, `restored_rows` và lỗi nếu có.  
-**Nguồn:** `docs/BRD.md:461-481,677-684`.
+
+**CR-012 — Nút "Cập nhật ngay" trên Header:** Header có nút "Cập nhật ngay" trên mọi màn, chạy đúng luồng Sync Now của R-10 (cùng khóa và nhật ký). Nút thể hiện trạng thái đang chạy và báo kết quả hoặc lỗi. Khi lượt chạy kết thúc, thông tin đồng bộ trên Header và dữ liệu của màn đang xem được làm mới. Nút đồng bộ trên màn Đồng bộ giữ nguyên.
+
+**Nguồn:** `docs/BRD.md:461-481,677-684`.  
+**Điều chỉnh CR-012:** `spec/changes/2026-12-09-ui-gap-closeout.md`.
 
 ## 4. Mô hình dữ liệu nghiệp vụ
 
@@ -131,7 +135,11 @@ Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`, chia
 
 ### R-21 — Filter AND/OR cố định
 Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag động từ dữ liệu, status, feasibility, scaleTier và shortlist. Bất biến: AND giữa các nhóm, OR giữa các giá trị trong cùng nhóm; không có toggle AND/OR toàn cục và không dùng tham số `tagMode`. Giá trị lọc domain là slug (§13 mục 10); tag chỉ có trong dữ liệu cũng thuộc "tag động từ dữ liệu" (§13 mục 11).  
-**Nguồn:** `docs/BRD.md:690-729`.
+
+**CR-012 — Số bài cạnh lựa chọn lọc:** Mỗi giá trị lọc hiển thị số giải pháp mang giá trị đó. Số đếm là tổng trên các giải pháp `is_archived=FALSE`, không đổi theo ô tìm kiếm hoặc các bộ lọc khác đang chọn.
+
+**Nguồn:** `docs/BRD.md:690-729`.  
+**Điều chỉnh CR-012:** `spec/changes/2026-12-09-ui-gap-closeout.md`.
 
 ### R-22 — Full-text search và selected filters
 Tìm toàn văn trên tên giải pháp, địa điểm, hardware, software, hiệu quả và ghi chú nội bộ. Hiển thị các điều kiện đã chọn, cho bỏ từng điều kiện và reset toàn bộ. Cách tag tham gia tìm kiếm (filter/tag query hay full-text) cần được làm rõ ở Brainstorm/Design mà không mở rộng scope ngoài R-18.  
@@ -139,7 +147,11 @@ Tìm toàn văn trên tên giải pháp, địa điểm, hardware, software, hi�
 
 ### R-23 — Chọn nhanh Compare/Portfolio
 Cho phép chọn giải pháp từ danh sách để Compare hoặc đưa vào Portfolio. Compare hỗ trợ 2–3 giải pháp; Portfolio mới chỉ chấp nhận `feasibility=feasible` và `is_archived=FALSE`.  
-**Nguồn:** `docs/BRD.md:759-763,838-862`.
+
+**CR-012 (user chốt):** lựa chọn Portfolio được nhớ trên trình duyệt đang dùng, còn sau khi tải lại trang, và không lưu vào DB. Giải pháp đã chọn nhưng không còn đủ điều kiện không được vào bản xuất.
+
+**Nguồn:** `docs/BRD.md:759-763,838-862`.  
+**Điều chỉnh CR-012:** `spec/changes/2026-12-09-ui-gap-closeout.md`.
 
 ### R-24 — URL chi tiết, header và media
 Trang chi tiết có URL riêng `/solutions/:id`, không chỉ là modal, hỗ trợ deep-link từ Telegram/Email và reload. Đầu trang gồm tiêu đề, địa điểm, năm triển khai, ngày cập nhật, tag và nút shortlist. Có gallery nhiều ảnh, lightbox và nhúng video YouTube.  

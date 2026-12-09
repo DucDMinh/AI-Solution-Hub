@@ -1,75 +1,116 @@
 {
-  "specVersion": "3.2.0",
-  "scopeVersion": 11,
-  "generatedAt": "2026-12-09T10:12:58.561+07:00",
+  "specVersion": "3.3.0",
+  "scopeVersion": 12,
+  "generatedAt": "2026-12-09T10:32:47.962+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/configurable-sync-schedule",
-  "implementationStatus": "implemented",
+  "workItem": "feature/ui-gap-closeout",
+  "implementationStatus": "planned",
   "specRefs": [
-    "R-02",
     "R-10",
-    "R-12",
-    "R-16"
+    "R-16",
+    "R-21",
+    "R-23",
+    "R-30",
+    "R-32",
+    "R-33"
   ],
   "changed": {
     "files": [
       "SPECIFICATIONS.md",
       "spec/CHANGELOG.md",
-      "spec/updates/2026-12-09-configurable-sync-schedule.md",
+      "spec/updates/2026-12-09-ui-gap-closeout.md",
       "spec/test-scope/current.json",
-      ".env.example",
-      "README.md",
-      "docs/API_SPEC.md",
-      "docs/DESIGN.md",
-      "apps/api/src/modules/sync/routes.ts",
-      "apps/api/src/modules/sync/schedule.ts",
-      "apps/api/src/plugins/errors.ts",
-      "apps/api/src/__tests__/api-sync-schedule.test.ts",
+      "apps/web/src/components/layout/topbar.tsx",
+      "apps/web/src/components/layout/app-shell.tsx",
+      "apps/web/src/components/layout/app-shell.test.tsx",
+      "apps/web/src/components/layout/sync-status.tsx",
+      "apps/web/src/components/sync/sync-run.tsx",
       "apps/web/src/components/sync/sync-screen.tsx",
-      "apps/web/src/components/sync/sync-schedule.tsx",
       "apps/web/src/components/sync/sync-screen.test.tsx",
-      "packages/contracts/src/index.ts",
-      "packages/contracts/src/sync.ts"
+      "apps/web/src/components/detail/detail-screen.tsx",
+      "apps/web/src/components/detail/detail-screen.test.tsx",
+      "apps/web/src/lib/use-resource.ts",
+      "apps/web/src/lib/use-resource.test.tsx",
+      "docs/DESIGN.md",
+      "apps/web/src/components/compare/compare-screen.tsx",
+      "apps/web/src/components/compare/compare-screen.test.tsx",
+      "packages/contracts/src/filters.ts",
+      "packages/contracts/src/__tests__/contracts.test.ts",
+      "apps/api/src/modules/solutions/list-query.ts",
+      "apps/api/src/__tests__/api-multi-filter.test.ts",
+      "apps/web/src/lib/library-query.ts",
+      "apps/web/src/lib/layer0-lib.test.ts",
+      "apps/web/src/lib/use-tags.ts",
+      "apps/web/src/lib/filter-counts.ts",
+      "apps/web/src/components/library/library-filters.tsx",
+      "apps/web/src/components/library/library-filters.test.tsx",
+      "apps/web/src/components/library/library-select.tsx",
+      "apps/web/src/components/library/library-select.test.tsx",
+      "apps/web/src/components/library/library-screen.test.tsx",
+      "docs/API_SPEC.md",
+      "apps/web/src/lib/portfolio-eligibility.ts",
+      "apps/web/src/components/layout/picks-provider.tsx",
+      "apps/web/src/components/library/pick-buttons.tsx",
+      "apps/web/src/components/library/solution-card.tsx",
+      "apps/web/src/components/library/portfolio-pick.test.tsx",
+      "apps/web/src/app/(app)/layout.tsx",
+      "apps/web/src/components/portfolio/portfolio-document.tsx",
+      "apps/web/src/components/portfolio/portfolio-document.test.tsx",
+      "apps/web/src/lib/portfolio-presets.ts",
+      "apps/web/src/lib/portfolio-presets.test.ts",
+      "apps/web/src/components/portfolio/portfolio-selection.tsx",
+      "apps/web/src/components/portfolio/portfolio-selection.test.tsx",
+      "apps/web/src/components/portfolio/portfolio-screen.tsx",
+      "apps/web/src/components/portfolio/portfolio-screen.test.tsx",
+      "apps/web/src/components/portfolio/portfolio-settings.tsx",
+      "apps/web/src/app/globals.css"
     ],
     "modules": [
-      "Sync screen",
-      "Schedule API",
-      "Render Cron Job configuration and Blueprint ownership"
+      "Top bar and sync status",
+      "Shared data loading hook",
+      "Compare table",
+      "Library filters and list query API",
+      "Portfolio picks",
+      "Portfolio builder and print document"
     ]
   },
   "impact": {
     "direct": [
-      "Đọc và cập nhật ba khung giờ Việt Nam của Cron Job Render",
-      "Kiểm tra dữ liệu đầu vào và phân biệt trạng thái chưa cấu hình/lỗi Render",
-      "Xác nhận lịch từ Render sau khi lưu"
+      "Header: thời điểm, số mới, trạng thái, popup lịch sử, nút Cập nhật ngay",
+      "So sánh: dòng Địa điểm",
+      "Lọc nhiều giá trị công nghệ, trạng thái, khả thi, quy mô và số bài cạnh từng lựa chọn",
+      "Chọn Portfolio trên thẻ, nhớ trên trình duyệt",
+      "Portfolio: điều kiện chọn, 6 preset, thứ tự, cấu hình và bản in"
     ],
     "dependents": [
-      "Cấu hình và kiểm tra Cron Job CR-010 khi bật chỉnh lịch"
+      "Mọi màn tải dữ liệu qua useResource (làm mới sau đồng bộ)",
+      "Previous/next ở Chi tiết theo bộ lọc danh sách",
+      "Link lọc từ Phân tích và URL Thư viện cũ",
+      "Số đếm ở sidebar"
     ],
     "regression": [
-      "Sync Now",
-      "Khóa dùng chung với cron",
-      "Nhật ký",
-      "Bảo toàn dữ liệu nội bộ"
+      "Đồng bộ trên màn Đồng bộ, lịch đồng bộ, khóa và nhật ký",
+      "Đánh giá chưa lưu và nút Lưu đánh giá",
+      "Shortlist, So sánh, tìm kiếm, sắp xếp, xem Grid/List",
+      "In/Lưu PDF không lẫn khung ứng dụng và không lộ ghi chú nội bộ"
     ]
   },
   "acceptance": [
-    "Màn Đồng bộ đọc lịch Render hiện hành và hiển thị đúng ba giờ theo Asia/Ho_Chi_Minh, kể cả giờ UTC chuyển qua ngày khác.",
-    "Chỉ lưu ba giờ khác nhau từ 00 đến 23 dùng chung một phút từ 00 đến 59. Dữ liệu không hợp lệ bị từ chối trước khi gọi Render.",
-    "Backend thay đổi duy nhất lịch của Cron Job CR-010 đã cấu hình ở máy chủ. Màn hình chỉ báo lưu thành công sau khi đọc lại lịch khớp từ Render và tải lại vẫn hiện lịch đó.",
-    "Thiếu cấu hình hoặc Render lỗi, không đúng loại dịch vụ hay không xác nhận được lịch thì màn hình báo trạng thái rõ ràng. Không trả khóa Render ra trình duyệt, response, hoặc log.",
-    "Theo mô hình mở R-02, ai truy cập được ứng dụng có thể chỉnh lịch. API ghi lịch giữ kiểm tra Origin hiện có.",
-    "Giữ một Cron Job có sẵn, lệnh đồng bộ, Sync Now, khóa và nhật ký. Lịch chỉnh trong ứng dụng vẫn có hiệu lực sau lần sync Blueprint tiếp theo."
+    "(1) Header hiện DD/MM/YYYY HH:mm giờ Việt Nam, số bài mới của lần gần nhất và trạng thái bằng chữ; bấm mở popup tối thiểu 10 lần gần nhất với bài mới, cập nhật, khôi phục, lỗi.",
+    "(2) Nút Cập nhật ngay trên Header chạy đồng bộ, có trạng thái đang chạy, báo kết quả hoặc lỗi, làm mới Header và dữ liệu đang xem mà không mất nội dung đang nhập; nút ở /sync vẫn giữ.",
+    "(3) So sánh có dòng Địa điểm.",
+    "(4) Công nghệ, trạng thái, khả thi, quy mô chọn được nhiều giá trị (OR trong nhóm, AND giữa nhóm); URL và API đúng; link một giá trị vẫn chạy; feasibility=pending gồm cả bản ghi chưa từng đánh giá.",
+    "(5) Mỗi giá trị lọc hiện số bài, là tổng trên is_archived=FALSE, không đổi theo tìm kiếm hay bộ lọc khác.",
+    "(6) Thẻ có nút chọn Portfolio chỉ với bài đủ điều kiện; tải lại trang vẫn còn lựa chọn; bài không còn đủ điều kiện không vào bản xuất.",
+    "(7) Chọn tất cả/bỏ chọn, đủ 6 preset, sắp thứ tự bằng nút lên/xuống, bản in đúng thứ tự đó.",
+    "(8) Nhập tên, đơn vị/người lập, lời mở đầu; tùy chọn ảnh, bảng tổng hợp, ghi chú (mặc định tắt). Bản in có bìa (ngày xuất, tổng số, phân bổ domain), mục lục, bảng tổng hợp khi bật, chi tiết gồm ảnh khi bật, phần cứng, phần mềm, lý do, operationDetails theo bước, hiệu quả, ghi chú khi bật, link nguồn; tắt ghi chú thì không xuất hiện ở bất kỳ phần nào.",
+    "(9) Bài Khả thi có status=archive chọn được vào Portfolio; bài is_archived=TRUE thì không.",
+    "(10) Sắp Khả thi trước xếp bản ghi chưa từng đánh giá cùng hạng Cần xem xét, trước Không khả thi.",
+    "(11) Mở Chi tiết từ Shortlist (?shortlisted=1) tải được, previous/next theo danh sách shortlist."
   ],
-  "risk": "high",
-  "verification": {
-    "test": "PASS 274/274",
-    "lint": "PASS",
-    "typecheck": "PASS 6/6",
-    "build": "PASS 6/6",
-    "review": "STRICT PASS",
-    "specValidation": "PASS",
-    "browser": "PASS local Chromium: unconfigured state, mock Render save and reload",
-    "deployment": "Activation and real scheduled firing pending Render job and credentials"
-  }
+  "outOfScope": [
+    "R-32: kiểm tra điều kiện phía backend lúc export (chưa có export server, hoãn CR-002)",
+    "R-33: include_notes ở DB/API (đợt này chỉ UI, hoãn CR-002)"
+  ],
+  "risk": "high"
 }
