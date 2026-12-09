@@ -14,6 +14,7 @@ const SCREEN_TITLES: Record<string, string> = {
   '/portfolio': 'Portfolio',
   '/analytics': 'Phân tích',
   '/sync': 'Nhật ký đồng bộ',
+  '/news': 'Tin tức',
 };
 
 function screenTitle(pathname: string): string {

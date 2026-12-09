@@ -61,6 +61,12 @@ describe('AppShell', () => {
     expect(within(drawer).getByRole('link', { name: 'Tin tức' }).getAttribute('href')).toBe('/news');
   });
 
+  it('tiêu đề Header ở /news là Tin tức', () => {
+    url.path = '/news';
+    render(<AppShell>x</AppShell>);
+    expect(within(screen.getByRole('banner')).getByText('Tin tức')).toBeTruthy();
+  });
+
   it('không còn link tài khoản / đăng nhập', () => {
     render(<AppShell>x</AppShell>);
     const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
