@@ -14,6 +14,10 @@
 | 4.0.0 | 2026-12-09 | MAJOR | CR-013: đồng bộ chỉ đọc `Solutions!A:U` (21 trường). SỬA R-08 (range), R-09 (schema nguồn bỏ V/W; UPSERT không ghi `status_updated_at`/`status_updated_by`). Không đổi contract, schema DB, migration, giao diện | 13 |
 | 4.1.0 | 2026-12-09 | MINOR | CR-018: bật/tắt bộ lọc Library từ bốn nhóm badge trên thẻ giải pháp, lưu điều kiện vào URL (R-20, R-21) | 16 |
 | 4.2.0 | 2026-12-09 | MINOR | CR-022: hiển thị mọi thẻ gắn với giải pháp và bật/tắt bộ lọc Thẻ ngay trên thẻ Library (R-20, R-21, thay tương tác CR-018) | 17 |
+| 5.1.0 | 2026-12-09 | MINOR | CR-019: bỏ popup Lịch sử đồng bộ + bảng log ở màn Đồng bộ và mục Sao lưu & khôi phục khỏi nav; giữ `sync_logs` nội bộ (R-16, §13 mục 19) | 22 |
+| 5.0.0 | 2026-12-09 | MAJOR | CR-017: bỏ hoàn toàn Compare (R-23, R-30/R-31 DEPRECATED, bỏ API compare, sửa R-01/R-37/R-39/§13 4+7+12, thêm §13 mục 18) | 21 |
+| 4.5.0 | 2026-12-09 | MINOR | CR-020: đánh giá nhanh (feasibility + ghi chú) trên thẻ Library bằng popover, dùng API/quy tắc R-28; badge đổi ngay (R-28, §13 mục 17) | 20 |
+| 4.4.0 | 2026-12-09 | MINOR | CR-016 + CR-021: Library lọc theo khoảng ngày cập nhật (`updatedFrom`/`updatedTo`) và phân trang server-side 24 bài/trang; sửa R-20, R-21, làm rõ R-37, thêm §13 mục 16 | 19 |
 | 4.3.0 | 2026-12-09 | MINOR | CR-023: thêm mục Tin tức (deal và bảng giá API) đọc từ Google Sheet riêng, chung nút Đồng bộ. THÊM R-43; làm rõ R-08, R-10, R-16, R-37; §13 mục 15 | 18 |
 
 - 2026-12-08 — CR-002: bản rút gọn bàn giao nhanh (hoãn cron/worker, ghi ngược Sheet, tag manager, thông báo, backup, export server). Xem spec/updates/2026-12-08-mvp-scope.md.

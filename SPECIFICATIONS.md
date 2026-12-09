@@ -1,5 +1,5 @@
 ---
-spec_version: 4.3.0
+spec_version: 5.1.0
 updated_at: 2026-12-09
 ---
 
@@ -17,7 +17,7 @@ updated_at: 2026-12-09
 ## 1. Tổng quan và phạm vi
 
 ### R-01 — Kho giải pháp AI tập trung
-Hệ thống web nội bộ tập hợp các giải pháp AI đã triển khai thực tế trong Tourism & Hospitality, F&B và Museums/Heritage/Temples; gồm phần cứng, phần mềm hoặc hybrid. Dữ liệu từ Google Sheet được đồng bộ vào PostgreSQL để tra cứu, lọc, xem chi tiết, đánh giá khả năng áp dụng tại Việt Nam, so sánh và tạo Portfolio.  
+Hệ thống web nội bộ tập hợp các giải pháp AI đã triển khai thực tế trong Tourism & Hospitality, F&B và Museums/Heritage/Temples; gồm phần cứng, phần mềm hoặc hybrid. Dữ liệu từ Google Sheet được đồng bộ vào PostgreSQL để tra cứu, lọc, xem chi tiết, đánh giá khả năng áp dụng tại Việt Nam và tạo Portfolio.  
 Truy cập mở theo R-02: từ "nội bộ" chỉ mục đích sử dụng, không phải giới hạn truy cập (CR-004).  
 **Nguồn:** `docs/BRD.md:45-57,66-93,161-190`.
 
@@ -101,12 +101,12 @@ CR-008 bỏ kiểm định định dạng cho các cột chữ mô tả. `title`
 
 **Nguồn:** `docs/BRD.md:446-454`.
 
-### R-16 — Trạng thái và lịch sử sync
-Header hiển thị thời điểm sync gần nhất `DD/MM/YYYY HH:mm`, số `new_added` của lần sync và trạng thái `running|success|failed`. Bấm vào mở lịch sử tối thiểu 10 lần gần nhất với `new_added`, `updated_rows`, `restored_rows` và lỗi nếu có.  
+### R-16 — Trạng thái sync
+Header hiển thị thời điểm sync gần nhất `DD/MM/YYYY HH:mm`, số `new_added` của lần sync và trạng thái `running|success|failed`. Không còn popup lịch sử đồng bộ. Màn Đồng bộ hiển thị lần chạy gần nhất (trạng thái, thời điểm, số mới) và nút đồng bộ; không còn bảng log. `sync_logs` vẫn được ghi/đọc nội bộ cho khóa chống chạy song song, trạng thái và thông báo lỗi. Lỗi của lượt chạy (nếu có) hiển thị trong thông báo kết quả.  
 
 **CR-012 — Nút "Cập nhật ngay" trên Header:** Header có nút "Cập nhật ngay" trên mọi màn, chạy đúng luồng Sync Now của R-10 (cùng khóa và nhật ký). Nút thể hiện trạng thái đang chạy và báo kết quả hoặc lỗi. Khi lượt chạy kết thúc, thông tin đồng bộ trên Header và dữ liệu của màn đang xem được làm mới. Nút đồng bộ trên màn Đồng bộ giữ nguyên.
 
-**CR-023 — Kết quả phần Tin tức:** thông báo kết quả, Header và lịch sử/nhật ký đồng bộ phản ánh cả kết quả Tin tức (trạng thái, số dòng nhập, lỗi). `status` của lượt vẫn là kết quả Solutions; Tin tức hiển thị riêng. Khi Tin tức không được cấu hình, giao diện và thông báo không đổi.
+**CR-023 — Kết quả phần Tin tức:** thông báo kết quả và Header phản ánh cả kết quả Tin tức (trạng thái, số dòng nhập, lỗi). `status` của lượt vẫn là kết quả Solutions; Tin tức hiển thị riêng. Khi Tin tức không được cấu hình, giao diện và thông báo không đổi. Lịch sử/bảng nhật ký đồng bộ đã bỏ theo CR-019.
 
 **Nguồn:** `docs/BRD.md:461-481,677-684`.  
 **Điều chỉnh CR-012:** `spec/changes/2026-12-09-ui-gap-closeout.md`.
@@ -119,7 +119,7 @@ Sidebar nhóm "Khám phá" có mục **Tin tức** (`/news`). Trang có hai nhó
 - **Cột Chat & Sub:** Ngày cập nhật · Nhà cung cấp / Gói · Model / Phạm vi · Loại · Giá Input (/1M) hoặc Tháng (USD) · Giá Output (/1M, USD) · Chi phí dự tính (1M In + 1M Out hoặc /Tháng) · Ưu đãi / Giảm giá · Lưu ý & Rủi ro · Nguồn.
 - **Quy tắc đọc:** dòng 1 là header; vị trí cột cố định; header kiểm không phân biệt hoa thường và dấu, theo từ khóa neo của từng cột. Dòng trống và dòng `Tổng cộng` (cột A, bất kể vị trí) bị bỏ qua, không tính vào tổng dòng. Bắt buộc: ngày cập nhật, nhà cung cấp, model, loại, giá chính. Ngày là số serial hoặc chuỗi `YYYY-MM-DD` / `D/M/YYYY`. Giá và ô chữ lưu nguyên văn; `N/A` giữ nguyên. Dòng sai bị bỏ và báo trong kết quả đồng bộ (tối đa 20 dòng, kèm tên nhóm).
 - **Hiển thị:** ngày `DD/MM/YYYY`; giá dạng số hiển thị USD (tối đa 6 chữ số thập phân, vd `$0.0011`, `$1,000.00`); giá không phải số (`N/A`) giữ nguyên chuỗi. Nhãn cột tiếng Việt có dấu như trên.
-- **Nhật ký và Header:** thông báo kết quả, bảng nhật ký và Header đều phản ánh kết quả Tin tức; Header báo riêng khi lượt gần nhất có Tin tức lỗi.
+- **Nhật ký và Header:** thông báo kết quả và Header đều phản ánh kết quả Tin tức; Header báo riêng khi lượt gần nhất có Tin tức lỗi. Bảng nhật ký đồng bộ đã bỏ theo CR-019.
 - **Không có ID:** mỗi lần đồng bộ thay thế toàn bộ dòng của cả hai nhóm trong một transaction, giữ thứ tự Sheet. Không archive, không UPSERT.
 - **Guard fail-closed (như R-14):** header sai, một nhóm có 0 dòng hợp lệ, hoặc hơn 30% dòng lỗi ở một nhóm → cả phần Tin tức `failed`, giữ nguyên dữ liệu Tin tức cũ của cả hai nhóm.
 - **Cô lập với Solutions:** thiếu `GOOGLE_NEWS_SHEET_ID` → bỏ qua Tin tức, Solutions đồng bộ bình thường. Lỗi Tin tức không rollback hay archive Solutions và ngược lại; hai phần có transaction riêng, chung một lượt đồng bộ. `POST /api/sync` vẫn trả `503 SYNC_NOT_CONFIGURED` chỉ khi thiếu cấu hình Solutions.
@@ -152,12 +152,16 @@ Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`, chia
 
 **CR-022 — Thẻ được gắn cho giải pháp:** Trong lưới và danh sách Library, thẻ giải pháp hiển thị đầy đủ thẻ thiết bị và thẻ tùy chỉnh (`tags` và `customTags`). Gộp theo mã để mỗi thẻ chỉ xuất hiện một lần. Dùng tên như ở Chi tiết và dùng mã gốc khi thiếu tên hiển thị. Từng thẻ này có thể bấm để lọc theo R-21, kể cả trên thiết bị di động. Bốn badge Lĩnh vực, Công nghệ, Trạng thái và Khả thi hiển thị thông tin giải pháp. CR-022 thay yêu cầu tương tác trên thẻ của CR-018.
 
+**CR-021 — Phân trang Library:** Library tải theo trang bằng `page` và `pageSize` của `GET /api/solutions`; Library cố định `pageSize=24`, không có lựa chọn kích thước trang và không đưa `pageSize` lên URL (API mặc định 20 giữ nguyên). Chỉ tải trang đang xem, không gọi lặp để tải toàn bộ danh sách — kể cả bộ đếm cạnh bộ lọc: đếm bằng các truy vấn `pageSize=1` đọc `pagination.total`, không tải toàn bộ dữ liệu. Có nút Trước/Sau và dòng "Trang X/Y" (không liệt kê từng số trang); hiển thị tổng số giải pháp; nút bị vô hiệu đúng ở trang đầu/cuối; ẩn toàn bộ điều khiển khi tổng bằng 0. `?page=N` giữ trên URL khi tải lại và back/forward; chuyển trang dùng cùng cơ chế thay URL của bộ lọc, không tạo thêm history entry cho từng trang. Giá trị `page` không hợp lệ → 1; `page` lớn hơn tổng số trang khi có dữ liệu → đưa về trang cuối. Đổi search, sort hoặc bất kỳ bộ lọc nào đưa về trang 1. Hai nhóm Mới/Lưu trữ vẫn tách trong phạm vi trang hiện tại; tổng số và số trang lấy từ `pagination` của API. Thẻ thống kê đầu trang giữ số tổng toàn bộ, không phụ thuộc trang. `page` không truyền sang liên kết Chi tiết/bài trước/bài tiếp; quay lại từ Chi tiết về trang 1 với nguyên bộ lọc.
+
 ### R-21 — Filter AND/OR cố định
 Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag động từ dữ liệu, status, feasibility, scaleTier và shortlist. Bất biến: AND giữa các nhóm, OR giữa các giá trị trong cùng nhóm; không có toggle AND/OR toàn cục và không dùng tham số `tagMode`. Giá trị lọc domain là slug (§13 mục 10); tag chỉ có trong dữ liệu cũng thuộc "tag động từ dữ liệu" (§13 mục 11).  
 
 **CR-012 — Số bài cạnh lựa chọn lọc:** Mỗi giá trị lọc hiển thị số giải pháp mang giá trị đó. Số đếm là tổng trên các giải pháp `is_archived=FALSE`, không đổi theo ô tìm kiếm hoặc các bộ lọc khác đang chọn.
 
 **CR-022 — Trạng thái lọc khi bấm thẻ:** Bấm thẻ được gắn cho giải pháp để thêm hoặc bỏ đúng mã trong bộ lọc Thẻ (`tags`). Dùng OR cho nhiều mã thẻ, AND với các nhóm lọc khác. Thao tác trên thẻ giải pháp và bộ lọc Thẻ dùng chung trạng thái. URL giữ các lựa chọn khi tải lại cùng với từ khóa, sắp xếp và các điều kiện lọc khác. Chi tiết tại `spec/updates/2026-12-09-library-solution-tags.md`.
+
+**CR-016 — Lọc theo ngày cập nhật:** Thêm khoảng `Từ ngày`–`Đến ngày` dùng `<input type="date">`, lọc trên ngày cập nhật (`sheetUpdatedAt` của DTO, cột `sheet_updated_at`). Khoảng tính theo ngày lịch giờ Việt Nam và bao gồm cả hai đầu. Chỉ một đầu được nhập thì lọc từ/đến ngày đó. Giải pháp không có ngày cập nhật bị loại khi bật lọc, kể cả khi `updatedAt` hiển thị có giá trị dự phòng. Điều kiện này AND với search và các nhóm lọc khác; URL giữ `updatedFrom`/`updatedTo` dạng `YYYY-MM-DD` khi tải lại. Không nhập gì thì danh sách như cũ. Khoảng ngược (`updatedFrom` sau `updatedTo`) trả danh sách rỗng, không báo lỗi. Ngày sai định dạng hoặc không phải ngày lịch thật → API trả 400 `VALIDATION_ERROR`; chuỗi rỗng coi như không có; web bỏ giá trị không hợp lệ trước khi gửi API. Khoảng ngày là một điều kiện đã chọn: có chip hiển thị khoảng, bỏ được, bị xoá bởi "Xoá hết"/reset, được tính là đang lọc ở empty-state và được giữ khi mở Chi tiết.
 
 **Nguồn:** `docs/BRD.md:690-729`.  
 **Điều chỉnh CR-012:** `spec/changes/2026-12-09-ui-gap-closeout.md`.
@@ -166,8 +170,10 @@ Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag đ
 Tìm toàn văn trên tên giải pháp, địa điểm, hardware, software, hiệu quả và ghi chú nội bộ. Hiển thị các điều kiện đã chọn, cho bỏ từng điều kiện và reset toàn bộ. Cách tag tham gia tìm kiếm (filter/tag query hay full-text) cần được làm rõ ở Brainstorm/Design mà không mở rộng scope ngoài R-18.  
 **Nguồn:** `docs/BRD.md:577-584,731-739`.
 
-### R-23 — Chọn nhanh Compare/Portfolio
-Cho phép chọn giải pháp từ danh sách để Compare hoặc đưa vào Portfolio. Compare hỗ trợ 2–3 giải pháp; Portfolio mới chỉ chấp nhận `feasibility=feasible` và `is_archived=FALSE`.  
+### R-23 — Chọn nhanh Portfolio
+Cho phép chọn giải pháp từ danh sách để đưa vào Portfolio. Portfolio mới chỉ chấp nhận `feasibility=feasible` và `is_archived=FALSE`.  
+
+**CR-017 — Bỏ Compare:** lựa chọn Compare (2–3 giải pháp), nút so sánh trên thẻ/Chi tiết, thanh so sánh và route `/compare` bị bỏ hoàn toàn. Giữ nguyên lựa chọn Shortlist và Portfolio.
 
 **CR-012 (user chốt):** lựa chọn Portfolio được nhớ trên trình duyệt đang dùng, còn sau khi tải lại trang, và không lưu vào DB. Giải pháp đã chọn nhưng không còn đủ điều kiện không được vào bản xuất.
 
@@ -196,17 +202,19 @@ Cho phép chuyển `new|archive` và đồng bộ hai chiều theo R-13; khóa t
 Khi chọn `not_feasible`, bắt buộc `internal_note` không rỗng và thể hiện lý do; note cũ chỉ là nhận xét/ước tính chi phí phải được xác nhận hoặc chỉnh sửa. Không autosave: nút **Lưu đánh giá** phải cập nhật feasibility và note thành công cùng nhau. Đánh giá áp dụng trực tiếp, không có phê duyệt nhiều cấp.  
 **Nguồn:** `docs/BRD.md:805-826`.
 
+**CR-020 — Đánh giá nhanh trên thẻ Library:** Mỗi thẻ giải pháp trong lưới và danh sách có nút "Đánh giá" mở popover/dialog tại chỗ gồm ba trạng thái Khả thi / Cần xem xét / Không khả thi và ô ghi chú nội bộ. Dùng đúng `PATCH /api/solutions/:id/evaluation` và quy tắc của R-28: `not_feasible` bắt buộc ghi chú, không autosave, bấm Lưu cập nhật cả hai. Lưu xong badge Khả thi trên thẻ cập nhật ngay, giữ nguyên vị trí cuộn và trang hiện tại; không ảnh hưởng Shortlist/Portfolio. Lỗi API hiển thị thông báo và giữ dữ liệu đang nhập. Áp dụng cho cả grid và list, kể cả trên thiết bị di động.
+
 ### R-29 — Một note và bảo toàn đánh giá
 Mỗi giải pháp có một `internal_note` duy nhất trong phạm vi lõi. Feasibility, note và shortlist phải được bảo toàn khi sync theo R-12.  
 **Nguồn:** `docs/BRD.md:814-816,828-836`.
 
-## 7. Compare Mode
+## 7. Compare Mode [DEPRECATED — CR-017]
 
-### R-30 — So sánh 2–3 giải pháp
+### R-30 — [DEPRECATED — CR-017] So sánh 2–3 giải pháp
 Hiển thị cạnh nhau tên, domain, hardware, software, địa điểm, hiệu quả, scaleTier và feasibility. Không lưu lịch sử Compare Mode.  
 **Nguồn:** `docs/BRD.md:838-855`.
 
-### R-31 — Xuất Compare
+### R-31 — [DEPRECATED — CR-017] Xuất Compare
 Xuất bảng so sánh thành PDF và Excel.  
 **Nguồn:** `docs/BRD.md:849-851`.
 
@@ -237,7 +245,7 @@ Chỉ sau Cron 08:15 giờ Việt Nam, gửi Telegram + Email khi có giải ph�
 ## 10. API nghiệp vụ dự kiến
 
 ### R-37 — Nhóm API dự kiến
-BRD định hướng: `GET /api/solutions`; `GET /api/solutions/:id`; `PATCH /api/solutions/:id/evaluation`; `GET /api/tags` (danh sách tag động và số lượng theo nhóm); `POST /api/tags`; `PATCH /api/tags` hoặc endpoint theo ID; `POST /api/sync`; `GET /api/sync/status`; `POST /api/compare`; `POST /api/compare/export`; `POST /api/portfolio/export`. Không có API auth: `/api/auth/*` đã bỏ (CR-004) và mọi endpoint nghiệp vụ gọi được không cần xác thực (R-02). Portfolio history/download/delete đã được đặc tả tại `docs/API_SPEC.md`; response envelope `{data}` / `{error:{code,message,details?}}`, pagination `page=1`/`pageSize=20`/max 100 và PATCH tag theo ID là contract canonical của design baseline. Không lấy endpoint register/users/RBAC từ template. `GET /api/tags` gồm cả tag chỉ xuất hiện trong dữ liệu (§13 mục 11). CR-023 thêm `GET /api/news` (R-43); `POST /api/sync` và `GET /api/sync/status` thêm trường `news` tùy chọn.  
+BRD định hướng: `GET /api/solutions`; `GET /api/solutions/:id`; `PATCH /api/solutions/:id/evaluation`; `GET /api/tags` (danh sách tag động và số lượng theo nhóm); `POST /api/tags`; `PATCH /api/tags` hoặc endpoint theo ID; `POST /api/sync`; `GET /api/sync/status`; `POST /api/portfolio/export`. `POST /api/compare` và `POST /api/compare/export` đã bỏ theo CR-017. Không có API auth: `/api/auth/*` đã bỏ (CR-004) và mọi endpoint nghiệp vụ gọi được không cần xác thực (R-02). Portfolio history/download/delete đã được đặc tả tại `docs/API_SPEC.md`; response envelope `{data}` / `{error:{code,message,details?}}`, pagination `page=1`/`pageSize=20`/max 100 và PATCH tag theo ID là contract canonical của design baseline. Không lấy endpoint register/users/RBAC từ template. `GET /api/tags` gồm cả tag chỉ xuất hiện trong dữ liệu (§13 mục 11). CR-023 thêm `GET /api/news` (R-43); `POST /api/sync` và `GET /api/sync/status` thêm trường `news` tùy chọn. CR-016 thêm tham số `updatedFrom`/`updatedTo` (`YYYY-MM-DD`, bao gồm hai đầu, lọc `sheet_updated_at`, sai định dạng → 400) vào `GET /api/solutions`; CR-021 chỉ dùng `page`/`pageSize` sẵn có, không đổi contract.  
 **Nguồn:** `docs/BRD.md:1074-1114`.
 
 ## 11. Roadmap
@@ -246,8 +254,8 @@ BRD định hướng: `GET /api/solutions`; `GET /api/solutions/:id`; `PATCH /ap
 Gồm Google Sheets Service Account, UPSERT + Outbox hai chiều status + status history, 3 Cron, Sync Now, List/Grid, filter/search, trang chi tiết + media + previous/next, đánh giá bằng nút Lưu, note và shortlist.  
 **Nguồn:** `docs/BRD.md:1118-1126`.
 
-### R-39 — Phase 2: Portfolio & Compare
-Gồm Portfolio Builder + 6 preset, PDF/HTML/MD với `operationDetails` và `include_notes=false`, Supabase Storage + metadata, Compare 2–3 và export PDF/Excel.  
+### R-39 — Phase 2: Portfolio
+Gồm Portfolio Builder + 6 preset, PDF/HTML/MD với `operationDetails` và `include_notes=false`, Supabase Storage + metadata. Compare 2–3 và export PDF/Excel đã bỏ theo CR-017.  
 **Nguồn:** `docs/BRD.md:1127-1130`.
 
 ### R-40 — Phase 3: Tag & Notification
@@ -271,16 +279,16 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 1. **ORM/migration:** PostgreSQL/Supabase + Drizzle, versioned migrations; migration gate có hiệu lực qua `pnpm run db:migrate`.
 2. **Worker/PDF:** Node.js Worker trên Render; Cron 08:15/14:15/20:15 `Asia/Ho_Chi_Minh` dùng advisory lock + catch-up tối đa một slot bị lỡ trong 24h; PDF render bằng Playwright.
 3. **[DEPRECATED — CR-004] Phiên và tài khoản cố định:** opaque database session cookie, Argon2id, hết hạn sau 7 ngày; đổi mật khẩu thu hồi mọi phiên; một tài khoản bootstrap từ environment. Thay bằng mục 14; vẫn không có register/multi-user/RBAC.
-4. **API contract:** envelope `{data}` / `{error:{code,message,details?}}`; pagination `page=1`, `pageSize=20`, max 100; Portfolio/Compare export bất đồng bộ trả `202`; chi tiết tại `docs/API_SPEC.md`.
+4. **API contract:** envelope `{data}` / `{error:{code,message,details?}}`; pagination `page=1`, `pageSize=20`, max 100; Portfolio export bất đồng bộ trả `202`; chi tiết tại `docs/API_SPEC.md`.
 5. **Sort và tag search:** sort mặc định `sheet_updated_at` → `added_date` → `id`; full-text 6 trường OR tag predicate `slug`/`display_label`; filter AND giữa các nhóm, OR trong cùng nhóm.
 6. **Outbox/LWW:** enum kết thúc duy nhất là `cancelled`; `skipped` trong BRD chỉ là alias mô tả, không phải enum riêng. Timestamp không offset được hiểu là `Asia/Ho_Chi_Minh` rồi chuyển UTC; hai timestamp bằng nhau thì giữ giá trị trong DB.
-7. **Archived:** ẩn khỏi danh sách chính; vẫn xem/evaluate/shortlist/tag/Compare; khóa đổi status; không vào Portfolio mới. Không có tham số `includeArchived` và không có chế độ quản trị riêng.
+7. **Archived:** ẩn khỏi danh sách chính; vẫn xem/evaluate/shortlist/tag; khóa đổi status; không vào Portfolio mới. Không có tham số `includeArchived` và không có chế độ quản trị riêng.
 8. **Thông báo:** Telegram hoạt động ngay; Email provider/người nhận/secrets chốt trước Phase 3 (OPEN-01). Mỗi giải pháp có delivery row riêng theo channel; retry chỉ channel lỗi; `notified_at` chỉ set khi cả Telegram và Email đều `sent`.
 9. **Docs/config:** BRD là canonical cho business intent; API_SPEC/ERD/PERMISSION/DESIGN là design baseline và phải reconcile với code/migrations sau implementation; `.context/project-config.md` chứa giá trị runtime (pnpm, branch `staging`, Vercel/Render, model mapping). Ngoại lệ CR-004: về đăng nhập/tài khoản, spec này thay thế BRD.
 10. **Domain (CR-001, 2026-12-08):** `ai_solutions.domain` lưu mã slug (`tourism`, `fnb`, `heritage`…); tên hiển thị lấy từ `tag_definitions` nhóm `domain`. Giá trị cột C của Sheet viết theo slug, `display_label` hoặc alias đều được ánh xạ về slug; tham số lọc `domain` nhận slug (R-17, R-18, R-21).
 11. **Tag ngoài danh mục (CR-001, 2026-12-08):** `GET /api/tags` trả cả tag có trong `tags_json`/`custom_tags` nhưng chưa có definition, kèm số lượng (R-21, R-37; `docs/BRD.md` FR-FILTER-003).
 
-12. **Bản rút gọn (CR-002, 2026-12-08, user duyệt):** đợt bàn giao này chỉ gồm đăng nhập (đã bỏ bởi CR-004, mục 14), thư viện + lọc/tìm kiếm, chi tiết, đánh giá + ghi chú (nút Lưu), shortlist, đồng bộ một chiều từ Google Sheets khi bấm nút + nhật ký, so sánh 2-3, Portfolio in từ trình duyệt, phân tích đơn giản. **Hoãn:** cron/worker, ghi ngược status về Sheet + outbox + status history + đổi status trên App, Tag Manager, thông báo Telegram/Email, backup/restore, kiểm URL nguồn, Excel, PDF phía server + lịch sử export, e2e Playwright. Chi tiết: `spec/updates/2026-12-08-mvp-scope.md`.
+12. **Bản rút gọn (CR-002, 2026-12-08, user duyệt):** đợt bàn giao này chỉ gồm đăng nhập (đã bỏ bởi CR-004, mục 14), thư viện + lọc/tìm kiếm, chi tiết, đánh giá + ghi chú (nút Lưu), shortlist, đồng bộ một chiều từ Google Sheets khi bấm nút + nhật ký, so sánh 2-3 (đã bỏ bởi CR-017), Portfolio in từ trình duyệt, phân tích đơn giản. **Hoãn:** cron/worker, ghi ngược status về Sheet + outbox + status history + đổi status trên App, Tag Manager, thông báo Telegram/Email, backup/restore, kiểm URL nguồn, Excel, PDF phía server + lịch sử export, e2e Playwright. Chi tiết: `spec/updates/2026-12-08-mvp-scope.md`.
 13. **CR-003 (2026-12-08, user duyệt):** cắt màn `/sources` (task 1.07) — "kiểm tra nguồn" gộp vào `/sync` (trạng thái kết nối + log gần nhất); shortlist không có màn riêng, dùng filter `/solutions?shortlisted=1` trong Library. Chi tiết: `spec/updates/2026-12-08-layer-1-gap-closeout.md`.
 14. **CR-004 (2026-12-08, user chốt "Bỏ hết, mở hoàn toàn"):** bỏ đăng nhập ở web và API, kể cả bản deploy. Giữ nguyên bảng `app_users`, `auth_sessions` (không migration). Giữ kiểm tra Origin cho mutation. Chi tiết: `spec/updates/2026-12-08-remove-login.md`.
 
@@ -293,6 +301,10 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
     - Repo không khai báo `robots.txt`/`noindex`, nên công cụ tìm kiếm có thể tìm thấy trang web.
 
 15. **CR-023 (2026-12-09, user duyệt):** mục Tin tức lấy từ spreadsheet riêng, chung nút Đồng bộ (R-43). Lưu bằng thay thế toàn bộ, tất cả-hoặc-không giữa hai nhóm. Kết quả Tin tức lưu ở bảng riêng `news_sync_results`, không thêm cột vào `sync_logs`. **Ngoài phạm vi:** sửa/ghi ngược Sheet, lọc/sắp xếp/tìm kiếm trong Tin tức, thông báo Telegram/Email cho deal mới. Chi tiết: `spec/updates/2026-12-09-news-tab.md`.
+16. **CR-016 + CR-021 (2026-12-09, user duyệt):** Library lọc theo khoảng ngày cập nhật và phân trang phía server 24 bài/trang. Không đổi DB schema; API thêm `updatedFrom`/`updatedTo`, dùng `page`/`pageSize` sẵn có. Chi tiết: `spec/updates/2026-12-09-library-date-filter-pagination.md`.
+17. **CR-020 (2026-12-09, user duyệt):** đánh giá nhanh (feasibility + ghi chú) ngay trên thẻ Library bằng popover/dialog, dùng lại API và quy tắc R-28; badge đổi ngay sau khi lưu, giữ vị trí trang. Không đổi DB/contract. Chi tiết: `spec/updates/2026-12-09-quick-evaluation.md`.
+18. **CR-017 (2026-12-09, user duyệt):** bỏ hoàn toàn Compare (UI, route `/compare`, thanh so sánh, lựa chọn so sánh, API `POST /api/compare`, `POST /api/compare/export`, tài liệu liên quan). Giữ Shortlist và Portfolio. Chi tiết: `spec/updates/2026-12-09-remove-compare.md`.
+19. **CR-019 (2026-12-09, user duyệt):** bỏ popup Lịch sử đồng bộ trên Header và bảng log ở màn Đồng bộ; bỏ mục placeholder Sao lưu & khôi phục khỏi nav. Giữ `sync_logs` nội bộ cho khóa/ trạng thái/ lỗi, không migration. Không đụng `status_history` (R-13 vẫn hoãn). Chi tiết: `spec/updates/2026-12-09-remove-history.md`.
 
 ### Còn mở — gate
 
