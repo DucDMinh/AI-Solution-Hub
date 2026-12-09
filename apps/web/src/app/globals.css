@@ -224,6 +224,15 @@ dialog::backdrop {
     display: none !important;
   }
 
+  body {
+    min-height: 0;
+  }
+
+  /* Toast nằm ngoài khung ứng dụng và fixed: không ẩn thì in lên bản in. */
+  [data-app-shell] ~ [role='status'] {
+    display: none !important;
+  }
+
   main {
     max-width: none !important;
     padding: 0 !important;

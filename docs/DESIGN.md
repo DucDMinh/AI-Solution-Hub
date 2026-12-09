@@ -101,6 +101,8 @@ Email provider/recipients/secrets là quyết định mở duy nhất, phải ch
 
 Ở chế độ List của Library, thẻ đặt thumbnail hoặc placeholder 16:9 cạnh tiêu đề và mô tả. Chỉ số, địa điểm và thao tác nằm bên dưới và dùng toàn chiều ngang. Grid hiển thị ảnh toàn chiều ngang ở đầu thẻ.
 
+**Màn Portfolio (CR-012, as-built):** Bài đủ điều kiện khi `feasibility=feasible` và `is_archived=FALSE` (`apps/web/src/lib/portfolio-eligibility.ts`); `status=archive` vẫn được chọn. Chữ "archived"/"active" về Portfolio trong tài liệu này hiểu theo `is_archived`. Lựa chọn và thứ tự nhớ trong `localStorage` (`aih.portfolioPicks`); id không còn đủ điều kiện chỉ bị bỏ sau khi tải danh sách thành công. Cấu hình bản in không được lưu, ghi chú nội bộ mặc định tắt mỗi lần mở màn. Màn hiện tại in bằng `window.print()` (chờ ảnh tối đa 8 giây), chưa tạo file ở Worker/Storage (`apps/web/src/components/portfolio/portfolio-screen.tsx`).
+
 ## 6. Engineering Gates
 
 - TDD trước implementation; verify bằng commands trong `.context/project-config.md`.
