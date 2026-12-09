@@ -1,5 +1,5 @@
 ---
-spec_version: 6.1.0
+spec_version: 7.0.0
 updated_at: 2026-12-09
 ---
 
@@ -22,8 +22,8 @@ Truy cập mở theo R-02: từ "nội bộ" chỉ mục đích sử dụng, kh�
 **Nguồn:** `docs/BRD.md:45-57,66-93,161-190`.
 
 ### R-02 — Truy cập mở, không tài khoản (sửa bởi CR-004)
-Không có đăng nhập, tài khoản hay phiên. Mọi trang và API nghiệp vụ dùng được ngay, kể cả trên bản deploy; ai truy cập được web hoặc API đều có toàn quyền nghiệp vụ (đọc, sửa đánh giá, chạy đồng bộ). Không có chế độ chỉ xem và không có cơ chế bảo vệ thay thế. Không có đăng ký, quản lý người dùng, RBAC, cổng khách/đối tác hoặc phê duyệt đánh giá nhiều cấp. Không còn UI đăng nhập/đăng xuất/đổi mật khẩu/tài khoản, không còn endpoint `/api/auth/*`, API khởi động không cần `ADMIN_USERNAME`/`ADMIN_PASSWORD`/`SESSION_SECRET`. Rủi ro đã được chấp nhận: §13 mục 14.  
-**Nguồn:** `spec/changes/2026-12-08-remove-login.md` (CR-004); thay cho `docs/BRD.md:113-123,203-219,232-241`.
+Không có đăng nhập, tài khoản hay phiên. Mọi trang và API nghiệp vụ dùng được ngay, kể cả trên bản deploy; ai truy cập được web hoặc API đều có toàn quyền nghiệp vụ (đọc, sửa đánh giá, chạy đồng bộ). Không có chế độ chỉ xem và không có cơ chế bảo vệ thay thế. Không có đăng ký, quản lý người dùng, RBAC, cổng khách/đối tác hoặc phê duyệt đánh giá nhiều cấp. Không còn UI đăng nhập/đăng xuất/đổi mật khẩu/tài khoản, không còn endpoint `/api/auth/*`, API khởi động không cần `ADMIN_USERNAME`/`ADMIN_PASSWORD`/`SESSION_SECRET`. Rủi ro đã được chấp nhận: §13 mục 14. **Ngoại lệ vận hành duy nhất (CR-027):** chỉ `POST /api/sync/cron` yêu cầu header `x-sync-token` khớp `SYNC_CRON_TOKEN`; đây là đường vận hành tự động, không phải API nghiệp vụ cho người dùng. Các API còn lại vẫn công khai như trên, gồm `POST /api/sync` (gọi tay) và **`GET`/`POST /api/sync/schedule` đổi giờ sync (CR-028 — công khai, rủi ro đã chấp nhận: ai biết URL cũng đổi được giờ)**.  
+**Nguồn:** `spec/changes/2026-12-08-remove-login.md` (CR-004); ngoại lệ theo `spec/changes/2026-12-09-supabase-pg-cron-sync.md` (CR-027) và `spec/changes/2026-12-09-pg-cron-schedule-ui.md` (CR-028); thay cho `docs/BRD.md:113-123,203-219,232-241`.
 
 ### R-03 — Nguyên tắc phạm vi và nghiệm thu
 Hoàn thiện chức năng lõi trước add-on; không mở rộng thành đa người dùng; không quản lý các version V2/V3 cho cùng một Portfolio. Không tự đặt KPI định lượng hoặc SLA ngoài các chỉ tiêu đã được Product Owner xác nhận; nghiệm thu dựa trên hành vi và phạm vi nghiệp vụ.  
@@ -74,9 +74,11 @@ CR-013 (2026-12-09) bỏ V và W khỏi schema nguồn đồng bộ: hai cột n
 **Điều chỉnh CR-013:** `spec/changes/2026-12-09-sync-columns-a-u.md`.
 
 ### R-10 — Lịch sync và khóa đồng thời
-Worker chạy lúc 08:15, 14:15, 20:15 theo `Asia/Ho_Chi_Minh`; hỗ trợ Sync Now. Cron và manual không được chạy đồng thời: yêu cầu mới phải bị từ chối hoặc báo đang chạy. Sync Now hiển thị trạng thái, kết quả/lỗi và làm mới danh sách sau khi hoàn tất. CR-023: một lượt Sync Now chạy cả Solutions lẫn Tin tức (R-43, nếu đã cấu hình), dùng chung một khóa và một dòng `sync_logs`.
+Lịch tự động chạy lúc 08:15, 14:15, 20:15 theo `Asia/Ho_Chi_Minh` (UTC `01:15, 07:15, 13:15`; Việt Nam không có DST) bằng **Supabase `pg_cron` + `pg_net`** (CR-027, miễn phí): cron job nằm trong database và gọi `POST /api/sync/cron` kèm token. Không dùng Render Cron Job, worker hay dịch vụ lập lịch trả phí. Cron và lượt gọi tay không được chạy đồng thời: yêu cầu mới bị từ chối `409 SYNC_RUNNING`. Lượt tự động và lượt gọi tay dùng chung `runSync`, chung advisory lock, chung dòng `sync_logs` (`trigger_type=cron|manual`) và chung guard tỷ lệ dòng lỗi 30% (R-14). CR-023: một lượt chạy cả Solutions lẫn Tin tức (R-43, nếu đã cấu hình), dùng chung một khóa và một dòng `sync_logs`. Website **không còn nút đồng bộ thủ công** (CR-028 — xem R-45); `POST /api/sync` giữ nguyên làm đường dự phòng gọi bằng curl/script, không cần token. Trạng thái, lần gần nhất, số mới và lỗi vẫn hiển thị ở Header và màn Đồng bộ theo R-16.
 
 **Nguồn:** `docs/BRD.md:365-380,456-481`.
+**Điều chỉnh CR-027:** `spec/changes/2026-12-09-supabase-pg-cron-sync.md`.
+**Điều chỉnh CR-028:** `spec/changes/2026-12-09-pg-cron-schedule-ui.md`.
 
 ### R-11 — UPSERT theo `id`
 `id` là khóa định danh duy nhất. Bản ghi mới được thêm và đếm `new_added`; bản ghi đang hoạt động được cập nhật các trường nguồn và đếm `updated_rows`; không tạo duplicate theo cùng `id`.  
@@ -104,7 +106,7 @@ CR-008 bỏ kiểm định định dạng cho các cột chữ mô tả. `title`
 ### R-16 — Trạng thái sync
 Header hiển thị thời điểm sync gần nhất `DD/MM/YYYY HH:mm`, số `new_added` của lần sync và trạng thái `running|success|failed`. Không còn popup lịch sử đồng bộ. Màn Đồng bộ (giữ tên "Nhật ký đồng bộ" và route `/sync`) hiển thị lần chạy gần nhất: trạng thái, thời điểm, số mới và **nguyên văn lỗi của lần gần nhất** (Solutions và Tin tức) đọc từ `logs[0]`; không còn bảng log. `sync_logs` vẫn được ghi/đọc nội bộ cho khóa chống chạy song song, trạng thái và lỗi. Lỗi chi tiết của các lần cũ hơn không còn hiển thị.  
 
-**CR-012 — Nút "Cập nhật ngay" trên Header:** Header có nút "Cập nhật ngay" trên mọi màn, chạy đúng luồng Sync Now của R-10 (cùng khóa và nhật ký). Nút thể hiện trạng thái đang chạy và báo kết quả hoặc lỗi. Khi lượt chạy kết thúc, thông tin đồng bộ trên Header và dữ liệu của màn đang xem được làm mới. Nút đồng bộ trên màn Đồng bộ giữ nguyên.
+**CR-012 (đã bị CR-028 thay thế) — nút "Cập nhật ngay" trên Header:** không còn hiệu lực từ spec 7.0.0. Header và màn Đồng bộ **không còn bất kỳ nút/kích hoạt đồng bộ thủ công nào** ("Cập nhật ngay", "Đồng bộ ngay"); không còn chỗ nào ở web gọi `POST /api/sync`. Giữ nguyên phần hiển thị: Header tóm tắt trạng thái, giờ Việt Nam, số mới của lượt gần nhất; màn Đồng bộ hiển thị lượt gần nhất và lỗi nguyên văn; cả hai vẫn hỏi lại mỗi 5 giây khi đang chạy và tải lại dữ liệu đang hiển thị khi lượt kết thúc. Đồng bộ chỉ chạy theo lịch tự động (R-10/R-44); khi cần chạy tay dùng `POST /api/sync` bằng curl/script (README ghi cách dùng).
 
 **CR-023 — Kết quả phần Tin tức:** thông báo kết quả và Header phản ánh cả kết quả Tin tức (trạng thái, số dòng nhập, lỗi). `status` của lượt vẫn là kết quả Solutions; Tin tức hiển thị riêng. Khi Tin tức không được cấu hình, giao diện và thông báo không đổi. Lịch sử/bảng nhật ký đồng bộ đã bỏ theo CR-019.
 
@@ -126,6 +128,31 @@ Sidebar nhóm "Khám phá" có mục **Tin tức** (`/news`). Trang có hai nhó
 - **API:** `GET /api/news` (công khai như các API đọc khác, §13 mục 14) trả cả hai nhóm và thời điểm đồng bộ gần nhất.
 
 **Nguồn:** `spec/changes/2026-12-09-news-tab.md` (CR-023).
+
+### R-44 — Tự động đồng bộ bằng Supabase pg_cron (CR-027)
+Lịch tự động chạy **trong database Supabase** bằng `pg_cron` + `pg_net` (không phát sinh chi phí), không dùng Render Cron Job, worker trả phí hay dịch vụ lập lịch khác. Một cron job duy nhất (`15 1,7,13 * * *` UTC = 08:15 / 14:15 / 20:15 giờ Việt Nam; Việt Nam không DST) gọi `POST /api/sync/cron` bằng `net.http_post` kèm header `x-sync-token`.
+
+- **Token:** token chỉ nằm trong Supabase Vault và biến môi trường API `SYNC_CRON_TOKEN`; không hardcode, không đưa vào bundle web. Thiếu header → `401 SYNC_CRON_UNAUTHORIZED`; sai token → `403 SYNC_CRON_FORBIDDEN`; API chưa cấu hình token → `503 SYNC_CRON_NOT_CONFIGURED` (fail-closed, không chạy sync). So sánh token theo thời gian hằng; không log giá trị token.
+- **Dùng chung luồng:** lượt tự động gọi đúng `runSync` như lượt gọi tay — chung advisory lock, chung dòng `sync_logs` với `trigger_type='cron'`, chung `409 SYNC_RUNNING`, chung guard 30% dòng lỗi (R-14) và chung kết quả Solutions + Tin tức (R-43). Không có retry tự động: lượt hỏng chờ mốc sau hoặc chạy tay; guard chống chạy trùng và guard dữ liệu không đổi.
+- **`POST /api/sync` gọi tay giữ nguyên:** không cần token, hành vi và contract không đổi (đường dự phòng).
+- **Lịch nằm trong script SQL versioned** trong repo: bật `pg_cron` + `pg_net`, đọc URL API và token từ Vault, tạo job **chỉ khi chưa có** job cùng tên, nên chạy lại khi deploy không ghi đè lịch đã sửa. Không cài cron ở DB local/dev; README ghi cách chạy script.
+- **Timeout:** lời gọi HTTP đặt timeout đủ dài cho cold start của Render free (khuyến nghị 120 giây). Nếu phía database timeout, lượt đã chạy trong API vẫn tiếp tục và kết quả vẫn xem được ở `sync_logs`, nên không mất dữ liệu.
+- **Kiểm chứng vận hành:** `cron.job` (lịch hiện tại), `cron.job_run_details` (lịch sử chạy), `net._http_response` (mã HTTP/phản hồi) và `sync_logs`/màn Đồng bộ. README ghi lệnh kiểm tra và cách đổi giờ.
+- **Pinger ngoài miễn phí (chống Supabase pause):** dùng một dịch vụ free (cron-job.org hoặc UptimeRobot) gọi `GET /health` của API **1 lần/ngày** để project Supabase không bị pause sau ~7 ngày ít hoạt động. Đây là **bước vận hành, không phải cron trong DB**, không code app và **không tốn phí**; nếu chưa cấu hình pinger thì rủi ro pause + cron không chạy/không chạy bù vẫn còn (ghi trong README).
+- **Quyền:** chỉ role `postgres` trên Supabase tạo/sửa được job; script và README ghi rõ yêu cầu này. `trigger_type` là `varchar(16)` đã hỗ trợ `cron` — không cần migration.
+
+**Nguồn:** `spec/changes/2026-12-09-supabase-pg-cron-sync.md` (CR-027); thay cơ chế worker cron ở R-38 và §13 mục 2; thay CR-010/CR-011 đã huỷ vì chi phí.
+
+### R-45 — Xem và sửa lịch tự động trên màn Đồng bộ (CR-028)
+Màn Đồng bộ có khối "Lịch tự động" đọc lịch **từ DB** (`cron.job`) qua API, không dùng giá trị hardcode ở web: hiển thị 1–3 mốc giờ Việt Nam, biểu thức cron UTC tương ứng và trạng thái (có/không có job, không đọc được, lịch dạng không hỗ trợ).
+
+- **API:** `GET /api/sync/schedule` (công khai) trả lịch hiện tại kèm cờ `jobExists`, `readable`, `editable`; `POST /api/sync/schedule` (**công khai, không token** — như CR-004/CR-011) với body `{times:["HH:mm", …]}` cập nhật lịch. **Rủi ro đã chấp nhận:** ai biết URL cũng đổi được giờ sync; sync một chiều Sheets → DB và có guard chống chạy trùng + guard 30% dòng lỗi nên không mất dữ liệu, hỏng lịch chỉ làm lượt chạy sai giờ (sửa lại được).
+- **Quy tắc sửa:** 1–3 mốc `HH:mm` (0–23 giờ, 0–59 phút), **cùng một phút**, không trùng mốc; sai → `400 VALIDATION_ERROR` nêu lý do, không ghi DB. Hợp lệ → dựng `M H1,H2,H3 * * *` UTC (VN = UTC+7, không DST), `cron.alter_job(...)` rồi đọc lại `cron.job` xác nhận; đọc lại lệch → lỗi nghiệp vụ, không báo thành công.
+- **Điều kiện biên:** chưa có job → `409 SYNC_SCHEDULE_MISSING` (không tự tạo job rác); thiếu quyền DB → `503 SYNC_SCHEDULE_FORBIDDEN_DB` kèm hướng dẫn; lịch hiện tại không đúng dạng do app sinh → chỉ đọc (`editable=false`), UI cảnh báo và hướng dẫn sửa bằng SQL. Route này không yêu cầu token nên không trả lỗi xác thực; mã lỗi còn lại là 400/409/503.
+- **Bỏ nút đồng bộ thủ công trên web:** không còn "Đồng bộ ngay" (màn Đồng bộ) và "Cập nhật ngay" (Header); dọn hook/thông báo/test chỉ phục vụ bấm tay, không còn chỗ nào ở client gọi `POST /api/sync`. Trạng thái, lần gần nhất, số mới và lỗi vẫn hiển thị, vẫn poll 5 giây khi đang chạy và tải lại dữ liệu khi lượt kết thúc (R-16).
+- **Giới hạn:** không thêm/xoá mốc tuỳ ý ngoài 1–3 mốc cùng phút, không đổi nguồn Sheet, không đổi cơ chế chống chạy trùng. `POST /api/sync` vẫn tồn tại làm đường dự phòng bằng curl/script (README ghi cách dùng).
+
+**Nguồn:** `spec/changes/2026-12-09-pg-cron-schedule-ui.md` (CR-028); nối tiếp R-44 và R-10.
 
 ## 4. Mô hình dữ liệu nghiệp vụ
 
@@ -152,7 +179,7 @@ Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`, chia
 
 **CR-022 — Thẻ được gắn cho giải pháp:** Trong lưới và danh sách Library, thẻ giải pháp hiển thị đầy đủ thẻ thiết bị và thẻ tùy chỉnh (`tags` và `customTags`). Gộp theo mã để mỗi thẻ chỉ xuất hiện một lần. Dùng tên như ở Chi tiết và dùng mã gốc khi thiếu tên hiển thị. Từng thẻ này có thể bấm để lọc theo R-21, kể cả trên thiết bị di động. Bốn badge Lĩnh vực, Công nghệ, Trạng thái và Khả thi hiển thị thông tin giải pháp. CR-022 thay yêu cầu tương tác trên thẻ của CR-018.
 
-**CR-021 — Phân trang Library:** Library tải theo trang bằng `page` và `pageSize` của `GET /api/solutions`; Library cố định `pageSize=24`, không có lựa chọn kích thước trang và không đưa `pageSize` lên URL (API mặc định 20 giữ nguyên). Chỉ tải trang đang xem, không gọi lặp để tải toàn bộ danh sách — kể cả bộ đếm cạnh bộ lọc: đếm bằng các truy vấn `pageSize=1` đọc `pagination.total`, không tải toàn bộ dữ liệu. Có nút Trước/Sau và dòng "Trang X/Y" (không liệt kê từng số trang); hiển thị tổng số giải pháp; nút bị vô hiệu đúng ở trang đầu/cuối; ẩn toàn bộ điều khiển khi tổng bằng 0. `?page=N` giữ trên URL khi tải lại và back/forward; chuyển trang dùng cùng cơ chế thay URL của bộ lọc, không tạo thêm history entry cho từng trang. Giá trị `page` không hợp lệ → 1; `page` lớn hơn tổng số trang khi có dữ liệu → đưa về trang cuối. Đổi search, sort hoặc bất kỳ bộ lọc nào đưa về trang 1. Hai nhóm Mới/Lưu trữ vẫn tách trong phạm vi trang hiện tại; tổng số và số trang lấy từ `pagination` của API. Thẻ thống kê đầu trang giữ số tổng toàn bộ, không phụ thuộc trang. `page` không truyền sang liên kết Chi tiết/bài trước/bài tiếp; quay lại từ Chi tiết về trang 1 với nguyên bộ lọc.
+**CR-021 — Phân trang Library:** Library tải theo trang bằng `page` và `pageSize` của `GET /api/solutions`; mặc định **10 bài/trang**, người dùng chỉnh được trong khoảng **5–10** (5, 6, 7, 8, 9, 10). `pageSize` giữ trên URL và trong `localStorage` của trình duyệt; giá trị trên URL thắng giá trị đã nhớ. API mặc định 20 giữ nguyên. Chỉ tải trang đang xem, không gọi lặp để tải toàn bộ danh sách — kể cả bộ đếm cạnh bộ lọc: đếm bằng các truy vấn `pageSize=1` đọc `pagination.total`, không tải toàn bộ dữ liệu. Có nút Trước/Sau, dòng "Trang X/Y" (không liệt kê từng số trang) và điều khiển chọn số bài/trang; hiển thị tổng số giải pháp; nút bị vô hiệu đúng ở trang đầu/cuối; ẩn toàn bộ điều khiển khi tổng bằng 0. `?page=N&pageSize=M` giữ trên URL khi tải lại và back/forward; chuyển trang dùng cùng cơ chế thay URL của bộ lọc, không tạo thêm history entry cho từng trang. Giá trị `page` không hợp lệ → 1; `pageSize` ngoài 5–10 → giá trị đã nhớ hoặc mặc định 10; `page` lớn hơn tổng số trang khi có dữ liệu → đưa về trang cuối. Đổi search, sort, bất kỳ bộ lọc nào hoặc số bài/trang đều đưa về trang 1. Hai nhóm Mới/Lưu trữ vẫn tách trong phạm vi trang hiện tại; tổng số và số trang lấy từ `pagination` của API. Thẻ thống kê đầu trang giữ số tổng toàn bộ, không phụ thuộc trang. `page`/`pageSize` không truyền sang liên kết Chi tiết/bài trước/bài tiếp; quay lại từ Chi tiết về trang 1 với nguyên bộ lọc.
 
 ### R-21 — Filter AND/OR cố định
 Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag động từ dữ liệu, status, feasibility, scaleTier và shortlist. AND giữa các nhóm và OR trong từng nhóm trừ Thẻ; nhóm Thẻ yêu cầu đủ tất cả giá trị đã chọn; không có toggle AND/OR toàn cục và không dùng tham số `tagMode`. Giá trị lọc domain là slug (§13 mục 10); tag chỉ có trong dữ liệu cũng thuộc "tag động từ dữ liệu" (§13 mục 11).
@@ -247,13 +274,13 @@ Chỉ sau Cron 08:15 giờ Việt Nam, gửi Telegram + Email khi có giải ph�
 ## 10. API nghiệp vụ dự kiến
 
 ### R-37 — Nhóm API dự kiến
-BRD định hướng: `GET /api/solutions`; `GET /api/solutions/:id`; `PATCH /api/solutions/:id/evaluation`; `GET /api/tags` (danh sách tag động và số lượng theo nhóm); `POST /api/tags`; `PATCH /api/tags` hoặc endpoint theo ID; `POST /api/sync`; `GET /api/sync/status`; `POST /api/portfolio/export`. `POST /api/compare` và `POST /api/compare/export` đã bỏ theo CR-017. Không có API auth: `/api/auth/*` đã bỏ (CR-004) và mọi endpoint nghiệp vụ gọi được không cần xác thực (R-02). Portfolio history/download/delete đã được đặc tả tại `docs/API_SPEC.md`; response envelope `{data}` / `{error:{code,message,details?}}`, pagination `page=1`/`pageSize=20`/max 100 và PATCH tag theo ID là contract canonical của design baseline. Không lấy endpoint register/users/RBAC từ template. `GET /api/tags` gồm cả tag chỉ xuất hiện trong dữ liệu (§13 mục 11). CR-023 thêm `GET /api/news` (R-43); `POST /api/sync` và `GET /api/sync/status` thêm trường `news` tùy chọn. CR-016 thêm tham số `updatedFrom`/`updatedTo` (`YYYY-MM-DD`, bao gồm hai đầu, lọc `sheet_updated_at`, sai định dạng → 400) vào `GET /api/solutions`; CR-021 chỉ dùng `page`/`pageSize` sẵn có, không đổi contract.  
+BRD định hướng: `GET /api/solutions`; `GET /api/solutions/:id`; `PATCH /api/solutions/:id/evaluation`; `GET /api/tags` (danh sách tag động và số lượng theo nhóm); `POST /api/tags`; `PATCH /api/tags` hoặc endpoint theo ID; `POST /api/sync`; `GET /api/sync/status`; `POST /api/portfolio/export`. `POST /api/compare` và `POST /api/compare/export` đã bỏ theo CR-017. Không có API auth: `/api/auth/*` đã bỏ (CR-004) và mọi endpoint nghiệp vụ gọi được không cần xác thực (R-02). Portfolio history/download/delete đã được đặc tả tại `docs/API_SPEC.md`; response envelope `{data}` / `{error:{code,message,details?}}`, pagination `page=1`/`pageSize=20`/max 100 và PATCH tag theo ID là contract canonical của design baseline. Không lấy endpoint register/users/RBAC từ template. `GET /api/tags` gồm cả tag chỉ xuất hiện trong dữ liệu (§13 mục 11). CR-023 thêm `GET /api/news` (R-43); `POST /api/sync` và `GET /api/sync/status` thêm trường `news` tùy chọn. CR-016 thêm tham số `updatedFrom`/`updatedTo` (`YYYY-MM-DD`, bao gồm hai đầu, lọc `sheet_updated_at`, sai định dạng → 400) vào `GET /api/solutions`; CR-021 chỉ dùng `page`/`pageSize` sẵn có, không đổi contract. CR-027 thêm `POST /api/sync/cron` (yêu cầu `x-sync-token`); CR-028 thêm `GET /api/sync/schedule` (chỉ đọc) và `POST /api/sync/schedule` (đổi lịch) — **cả hai công khai, không token**.  
 **Nguồn:** `docs/BRD.md:1074-1114`.
 
 ## 11. Roadmap
 
 ### R-38 — Phase 1: Core/MVP
-Gồm Google Sheets Service Account, UPSERT + Outbox hai chiều status + status history, 3 Cron, Sync Now, List/Grid, filter/search, trang chi tiết + media + previous/next, đánh giá bằng nút Lưu, note và shortlist.  
+Gồm Google Sheets Service Account, UPSERT + Outbox hai chiều status + status history, 3 Cron (Supabase `pg_cron` — CR-027, thay worker cron), List/Grid, filter/search, trang chi tiết + media + previous/next, đánh giá bằng nút Lưu, note và shortlist. Đồng bộ chỉ chạy theo lịch tự động; không còn nút Sync Now trên web (CR-028), `POST /api/sync` giữ làm đường dự phòng.  
 **Nguồn:** `docs/BRD.md:1118-1126`.
 
 ### R-39 — Phase 2: Portfolio
@@ -279,7 +306,7 @@ Next.js Web App trên Vercel; Supabase PostgreSQL + Storage; Worker/Background S
 Các quyết định ảnh hưởng phạm vi/contract/schema đã được chốt tại Brainstorm/Design và ghi trong `docs/specs/2026-12-07-ai-solutions-hub-design.md`, `docs/API_SPEC.md`, `docs/ERD.md`, `docs/PERMISSION.md` và `.context/project-config.md`:
 
 1. **ORM/migration:** PostgreSQL/Supabase + Drizzle, versioned migrations; migration gate có hiệu lực qua `pnpm run db:migrate`.
-2. **Worker/PDF:** Node.js Worker trên Render; Cron 08:15/14:15/20:15 `Asia/Ho_Chi_Minh` dùng advisory lock + catch-up tối đa một slot bị lỡ trong 24h; PDF render bằng Playwright.
+2. **Worker/PDF:** Node.js Worker trên Render; PDF render bằng Playwright. Cron 08:15/14:15/20:15 `Asia/Ho_Chi_Minh` dùng advisory lock; **phần cron + catch-up tối đa một slot bị lỡ trong 24h bị CR-027 thay thế** (mục 20): lịch chạy bằng Supabase `pg_cron`/`pg_net`, **không catch-up** khi lỡ mốc.
 3. **[DEPRECATED — CR-004] Phiên và tài khoản cố định:** opaque database session cookie, Argon2id, hết hạn sau 7 ngày; đổi mật khẩu thu hồi mọi phiên; một tài khoản bootstrap từ environment. Thay bằng mục 14; vẫn không có register/multi-user/RBAC.
 4. **API contract:** envelope `{data}` / `{error:{code,message,details?}}`; pagination `page=1`, `pageSize=20`, max 100; Portfolio export bất đồng bộ trả `202`; chi tiết tại `docs/API_SPEC.md`.
 5. **Sort và tag search:** sort mặc định `sheet_updated_at` → `added_date` → `id`; full-text 6 trường OR tag predicate `slug`/`display_label`; filter AND giữa các nhóm và giữa các giá trị nhóm Thẻ, OR trong các nhóm còn lại.
@@ -303,10 +330,12 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
     - Repo không khai báo `robots.txt`/`noindex`, nên công cụ tìm kiếm có thể tìm thấy trang web.
 
 15. **CR-023 (2026-12-09, user duyệt):** mục Tin tức lấy từ spreadsheet riêng, chung nút Đồng bộ (R-43). Lưu bằng thay thế toàn bộ, tất cả-hoặc-không giữa hai nhóm. Kết quả Tin tức lưu ở bảng riêng `news_sync_results`, không thêm cột vào `sync_logs`. **Ngoài phạm vi:** sửa/ghi ngược Sheet, lọc/sắp xếp/tìm kiếm trong Tin tức, thông báo Telegram/Email cho deal mới. Chi tiết: `spec/updates/2026-12-09-news-tab.md`.
-16. **CR-016 + CR-021 (2026-12-09, user duyệt):** Library lọc theo khoảng ngày cập nhật và phân trang phía server 24 bài/trang. Không đổi DB schema; API thêm `updatedFrom`/`updatedTo`, dùng `page`/`pageSize` sẵn có. Chi tiết: `spec/updates/2026-12-09-library-date-filter-pagination.md`.
+16. **CR-016 + CR-021 (2026-12-09, user duyệt):** Library lọc theo khoảng ngày cập nhật và phân trang phía server; mặc định 10 bài/trang, người dùng chỉnh 5–10 (CR-029). Không đổi DB schema; API thêm `updatedFrom`/`updatedTo`, dùng `page`/`pageSize` sẵn có. Chi tiết: `spec/updates/2026-12-09-library-date-filter-pagination.md`, `spec/updates/2026-12-09-library-page-size.md`.
 17. **CR-020 (2026-12-09, user duyệt):** đánh giá nhanh (feasibility + ghi chú) ngay trên thẻ Library bằng dialog, dùng lại API và quy tắc R-28; badge đổi ngay sau khi lưu, giữ vị trí trang. Không đổi DB/contract. Chi tiết: `spec/updates/2026-12-09-quick-evaluation.md`.
 18. **CR-017 (2026-12-09, user duyệt):** bỏ hoàn toàn Compare (UI, route `/compare`, thanh so sánh, lựa chọn so sánh, API `POST /api/compare`, `POST /api/compare/export`, tài liệu liên quan). Giữ Shortlist và Portfolio. Chi tiết: `spec/updates/2026-12-09-remove-compare.md`.
 19. **CR-019 (2026-12-09, user duyệt):** bỏ popup Lịch sử đồng bộ trên Header và bảng log ở màn Đồng bộ; bỏ mục placeholder Sao lưu & khôi phục khỏi nav. Giữ `sync_logs` nội bộ cho khóa/ trạng thái/ lỗi, không migration. Không đụng `status_history` (R-13 vẫn hoãn). Chi tiết: `spec/updates/2026-12-09-remove-history.md`.
+20. **CR-027 (2026-12-09, user duyệt):** tự động đồng bộ bằng **Supabase `pg_cron` + `pg_net`** (miễn phí), 1 job `15 1,7,13 * * *` UTC (08:15/14:15/20:15 VN) gọi `POST /api/sync/cron` với token Vault; token **không** nằm trong `cron.job.command` (dùng function `security definer`); `pg_net` async + timeout 120s cho cold start; thêm job cleanup `cron.job_run_details` > 7 ngày; chung `runSync`/guard/`sync_logs` (`trigger_type='cron'`). Không dùng Render Cron Job; thay CR-010/CR-011 đã huỷ vì chi phí. **Vận hành:** thêm **pinger ngoài miễn phí** (cron-job.org/UptimeRobot) gọi `GET /health` **1 lần/ngày** để giữ Supabase không bị pause sau 7 ngày — không phải cron trong DB, không tốn phí. **Rủi ro đã ghi:** không có pinger → project pause, cron không chạy và không chạy bù; pg_cron không retry. Chi tiết: `spec/updates/2026-12-09-supabase-pg-cron-sync.md`.
+21. **CR-028 (2026-12-09, user duyệt; phụ thuộc CR-027):** màn Đồng bộ đọc/sửa lịch từ `cron.job` qua `GET`/`POST /api/sync/schedule`; **cả hai route công khai, không token** (mô hình mở CR-004/CR-011 — rủi ro đã chấp nhận: ai biết URL cũng đổi được giờ sync; sync một chiều + guard nên không mất dữ liệu); lệnh `cron.*` dùng kết nối session/direct qua env riêng `DATABASE_URL_SESSION` (pooler 6543 không được tài liệu hoá; thiếu → 503, không tự dùng `DATABASE_URL` production); `cron.alter_job` khi job đang chạy chỉ đổi metadata, áp dụng lần kế tiếp. Bỏ toàn bộ nút đồng bộ thủ công trên web; `POST /api/sync` giữ làm dự phòng curl. Chi tiết: `spec/updates/2026-12-09-pg-cron-schedule-ui.md`.
 
 ### Còn mở — gate
 

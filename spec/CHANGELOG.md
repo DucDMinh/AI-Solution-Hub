@@ -14,6 +14,9 @@
 | 4.0.0 | 2026-12-09 | MAJOR | CR-013: đồng bộ chỉ đọc `Solutions!A:U` (21 trường). SỬA R-08 (range), R-09 (schema nguồn bỏ V/W; UPSERT không ghi `status_updated_at`/`status_updated_by`). Không đổi contract, schema DB, migration, giao diện | 13 |
 | 4.1.0 | 2026-12-09 | MINOR | CR-018: bật/tắt bộ lọc Library từ bốn nhóm badge trên thẻ giải pháp, lưu điều kiện vào URL (R-20, R-21) | 16 |
 | 4.2.0 | 2026-12-09 | MINOR | CR-022: hiển thị mọi thẻ gắn với giải pháp và bật/tắt bộ lọc Thẻ ngay trên thẻ Library (R-20, R-21, thay tương tác CR-018) | 17 |
+| 7.0.0 | 2026-12-09 | MAJOR | CR-028: màn Đồng bộ xem/sửa lịch pg_cron từ DB (`GET`/`POST /api/sync/schedule` công khai, không token), validate 1–3 mốc cùng phút; bỏ nút đồng bộ thủ công trên web (R-16/CR-012 bị thay thế), giữ `POST /api/sync` làm dự phòng. THÊM R-45; sửa R-10/R-16/R-02/R-37; §13 mục 21. Phụ thuộc CR-027 | 27 |
+| 6.3.0 | 2026-12-09 | MINOR | CR-027: tự động đồng bộ Google Sheets bằng Supabase `pg_cron` + `pg_net` (miễn phí), `POST /api/sync/cron` + `x-sync-token`, pinger ngoài miễn phí gọi `GET /health` 1 lần/ngày chống Supabase pause, chung `runSync`/guard/`sync_logs` với `trigger_type='cron'`. SỬA R-10/R-02, làm rõ R-37/R-38; THÊM R-44; §13 mục 20. Thay CR-010/CR-011 đã huỷ | 26 |
+| 6.2.0 | 2026-12-09 | MINOR | CR-029: Library mặc định 10 bài/trang, người dùng chỉnh 5–10, nhớ trên URL + localStorage (R-20/CR-021, §13 mục 16) | 25 |
 | 6.1.0 | 2026-12-09 | MINOR | CR-019: bỏ popup Lịch sử đồng bộ + bảng log ở màn Đồng bộ và mục Sao lưu & khôi phục khỏi nav; giữ `sync_logs` nội bộ (R-16, §13 mục 19) | 24 |
 | 6.0.0 | 2026-12-09 | MAJOR | CR-017: bỏ hoàn toàn Compare (R-23, R-30/R-31 DEPRECATED, bỏ API compare, sửa R-01/R-37/R-39/§13 4+7+12, thêm §13 mục 18) | 23 |
 | 5.3.0 | 2026-12-09 | MINOR | CR-020: đánh giá nhanh (feasibility + ghi chú) trên thẻ Library bằng dialog, dùng API/quy tắc R-28; badge đổi ngay (R-28, §13 mục 17) | 22 |

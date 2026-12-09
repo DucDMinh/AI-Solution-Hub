@@ -1,0 +1,46 @@
+{
+  "specVersion": "6.2.0",
+  "scopeVersion": 25,
+  "generatedAt": "2026-12-09T17:40:00+07:00",
+  "trigger": "feature-update",
+  "workItem": "feature/library-page-size",
+  "implementationStatus": "pending",
+  "specRefs": ["R-20"],
+  "changed": {
+    "files": [
+      "apps/web/src/lib/library-query.ts",
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/components/library/library-pagination.tsx",
+      "apps/web/src/components/library/library-screen.test.tsx",
+      "apps/web/src/lib/layer0-lib.test.ts",
+      "apps/web/src/components/library/library-filters.test.tsx",
+      "SPECIFICATIONS.md"
+    ],
+    "modules": ["library-list"]
+  },
+  "impact": {
+    "direct": [
+      "Library mặc định 10 bài/trang, có điều khiển chọn 5–10.",
+      "pageSize giữ trên URL và localStorage; URL thắng."
+    ],
+    "dependents": [
+      "Đổi pageSize đưa về trang 1; Trang X/Y và tổng cập nhật theo pageSize.",
+      "Link Chi tiết/bài trước-bài tiếp không mang pageSize."
+    ],
+    "regression": [
+      "Phân trang page/last-page/clamp và filter ngày cũ.",
+      "Các bộ lọc, sort, search của Library."
+    ]
+  },
+  "acceptance": [
+    "Mặc định 10 bài/trang; chọn 5–10 đúng, tải đúng pageSize.",
+    "Đổi pageSize ghi URL + localStorage; reload/mở lại trình duyệt giữ lựa chọn; giá trị URL sai dùng giá trị đã nhớ/mặc định.",
+    "Đổi pageSize/filter/search/sort về trang 1; Trang X/Y và tổng khớp API; tổng 0 ẩn điều khiển.",
+    "Link Chi tiết không có page/pageSize; không đổi API/DB; test/lint/typecheck PASS."
+  ],
+  "outOfScope": [
+    "Đổi API/DB/migration, thay đổi backend.",
+    "Đổi bộ lọc, đánh giá nhanh, Compare/Sync."
+  ],
+  "risk": "low"
+}
