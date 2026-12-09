@@ -8,6 +8,7 @@ import { api, apiEnvelope } from '@/lib/api-client';
 import { useResource } from '@/lib/use-resource';
 
 export const MAX_COMPARE = 3;
+const PORTFOLIO_KEY = 'aih.portfolioPicks';
 
 interface Picks {
   shortlist: ReadonlySet<string>;
@@ -19,6 +20,12 @@ interface Picks {
   reload: () => void;
   toggleShortlist: (id: string) => void;
   toggleCompare: (id: string) => void;
+  /** Id theo thứ tự chọn. */
+  portfolio: readonly string[];
+  /** false khi chưa đọc xong localStorage; chỉ đổi lựa chọn sau khi true, nếu không lần đọc sẽ đè mất. */
+  portfolioReady: boolean;
+  togglePortfolio: (id: string) => void;
+  setPortfolio: (ids: readonly string[]) => void;
 }
 
 const PicksContext = React.createContext<Picks | null>(null);
@@ -85,12 +92,54 @@ function useShortlist() {
   return { server, shortlist, toggleShortlist };
 }
 
+/** Storage bị chặn hoặc giá trị hỏng thì coi như chưa chọn gì. */
+function readStoredPortfolio(): string[] {
+  try {
+    const stored: unknown = JSON.parse(window.localStorage.getItem(PORTFOLIO_KEY) ?? '[]');
+    if (!Array.isArray(stored)) return [];
+    return [...new Set(stored.filter((id): id is string => typeof id === 'string'))];
+  } catch {
+    return [];
+  }
+}
+
+/** Lựa chọn Portfolio: nhớ trên trình duyệt, không lên server. */
+function usePortfolioPicks() {
+  const [portfolio, setIds] = React.useState<readonly string[]>([]);
+  const [portfolioReady, setReady] = React.useState(false);
+
+  // Đọc trong effect để HTML server và lần render đầu ở client giống nhau.
+  React.useEffect(() => {
+    setIds(readStoredPortfolio());
+    setReady(true);
+  }, []);
+
+  React.useEffect(() => {
+    // Chưa đọc xong mà ghi sẽ xoá lựa chọn đã lưu.
+    if (!portfolioReady) return;
+    try {
+      window.localStorage.setItem(PORTFOLIO_KEY, JSON.stringify(portfolio));
+    } catch {
+      // Storage bị chặn hoặc đầy: lựa chọn vẫn còn trong bộ nhớ của phiên.
+    }
+  }, [portfolio, portfolioReady]);
+
+  const togglePortfolio = React.useCallback((id: string) => {
+    setIds((current) => (current.includes(id) ? current.filter((picked) => picked !== id) : [...current, id]));
+  }, []);
+  const setPortfolio = React.useCallback((ids: readonly string[]) => setIds([...new Set(ids)]), []);
+
+  return { portfolio, portfolioReady, togglePortfolio, setPortfolio };
+}
+
 export function PicksProvider({ children }: { children: React.ReactNode }) {
   const toast = useToast();
   const { server, shortlist, toggleShortlist } = useShortlist();
+  const portfolioPicks = usePortfolioPicks();
   const [compare, setCompare] = React.useState<ReadonlySet<string>>(new Set());
 
   const value: Picks = {
+    ...portfolioPicks,
     shortlist,
     compare,
     ready: server.status === 'ready',

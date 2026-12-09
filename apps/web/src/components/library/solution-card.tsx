@@ -7,6 +7,7 @@ import type { SolutionDTO } from '@aih/contracts';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import type { LibraryView } from '@/lib/library-query';
+import { isPortfolioEligible } from '@/lib/portfolio-eligibility';
 import { FEASIBILITY, imageUrls, splitPipe, STATUS, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, type TagOption } from '@/lib/use-tags';
 import { cn } from '@/lib/utils';
@@ -67,8 +68,8 @@ export function SolutionCard({ solution, view, query, domains }: SolutionCardPro
             </p>
           ) : null}
         </div>
-        <div className={cn('flex items-center justify-between gap-2 pt-2', isList && 'flex-wrap')}>
-          <PickButtons id={solution.id} title={solution.title} />
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <PickButtons id={solution.id} title={solution.title} portfolioEligible={isPortfolioEligible(solution)} />
           <Link
             href={href}
             aria-label={`Chi tiết: ${solution.title}`}
