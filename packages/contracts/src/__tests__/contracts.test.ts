@@ -249,6 +249,48 @@ describe('contracts filters', () => {
   });
 });
 
+describe('updatedFrom/updatedTo (CR-016)', () => {
+  it('nhận ngày YYYY-MM-DD hợp lệ, thiếu trường là undefined', () => {
+    expect(SolutionFilterQuerySchema.parse({ updatedFrom: '2026-12-01' }).updatedFrom).toBe('2026-12-01');
+    expect(SolutionFilterQuerySchema.parse({ updatedTo: '2026-12-31' }).updatedTo).toBe('2026-12-31');
+    expect(SolutionFilterQuerySchema.parse({}).updatedFrom).toBeUndefined();
+    expect(SolutionFilterQuerySchema.parse({}).updatedTo).toBeUndefined();
+  });
+
+  it('chuỗi rỗng coi như không truyền', () => {
+    const parsed = SolutionFilterQuerySchema.parse({ updatedFrom: '', updatedTo: '' });
+    expect(parsed.updatedFrom).toBeUndefined();
+    expect(parsed.updatedTo).toBeUndefined();
+  });
+
+  it.each([
+    '2026-02-31',
+    '2026-02-29',
+    '2026-13-01',
+    '2026-00-01',
+    '2026-12-00',
+    'abc',
+    '2026-1-01',
+    '2026/12/01',
+    '2026-12-01T00:00:00Z',
+    '2026-12-01 extra',
+    '20261201',
+  ])('từ chối ngày không hợp lệ %s ở cả hai tham số', (value) => {
+    expect(SolutionFilterQuerySchema.safeParse({ updatedFrom: value }).success).toBe(false);
+    expect(SolutionFilterQuerySchema.safeParse({ updatedTo: value }).success).toBe(false);
+  });
+
+  it('từ chối ngày nhuận không tồn tại, chấp nhận ngày nhuận thật', () => {
+    expect(SolutionFilterQuerySchema.safeParse({ updatedFrom: '2028-02-29' }).success).toBe(true);
+    expect(SolutionFilterQuerySchema.safeParse({ updatedFrom: '2026-02-29' }).success).toBe(false);
+  });
+
+  it('từ chối giá trị không phải chuỗi và tham số lặp', () => {
+    expect(SolutionFilterQuerySchema.safeParse({ updatedFrom: 20261201 }).success).toBe(false);
+    expect(SolutionFilterQuerySchema.safeParse({ updatedTo: ['2026-12-01', '2026-12-02'] }).success).toBe(false);
+  });
+});
+
 describe('contracts envelope factories', () => {
   it('makePaginatedEnvelope tạo schema phân trang', () => {
     const PaginatedSolution = makePaginatedEnvelope(SolutionSchema);

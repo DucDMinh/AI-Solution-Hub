@@ -15,6 +15,29 @@ function commaList<Item extends z.ZodTypeAny>(item: Item) {
     .pipe(z.array(item));
 }
 
+/** Kiểm tra `YYYY-MM-DD` là ngày lịch thật (loại 2026-02-31, 2026-13-01, 2026-12-00). */
+function isRealCalendarDate(value: string): boolean {
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+/**
+ * Ngày lọc `YYYY-MM-DD` (CR-016): ngày lịch thật, chuỗi rỗng = không truyền,
+ * sai định dạng/ngày không tồn tại → lỗi validation (route trả 400).
+ */
+function calendarDay() {
+  return z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày phải có định dạng YYYY-MM-DD.')
+      .refine(isRealCalendarDate, 'Ngày không tồn tại.')
+      .optional(),
+  );
+}
+
 /**
  * Filter-search-sort-pagination query cho GET /api/solutions (API_SPEC §5).
  *
@@ -39,6 +62,8 @@ export const SolutionFilterQuerySchema = PaginationQuerySchema.extend({
     .optional(),
   search: z.string().optional(),
   sort: z.enum(['newest', 'oldest', 'feasible_first']).optional(),
+  updatedFrom: calendarDay(),
+  updatedTo: calendarDay(),
 });
 
 export type SolutionFilterQuery = z.infer<typeof SolutionFilterQuerySchema>;

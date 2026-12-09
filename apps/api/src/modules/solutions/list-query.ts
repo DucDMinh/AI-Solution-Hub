@@ -60,6 +60,43 @@ function time(value: string | Date | null | undefined): number {
   return Number.isNaN(date.getTime()) ? 0 : date.getTime();
 }
 
+/** Đầu ngày `YYYY-MM-DD` theo giờ Việt Nam (UTC+7) → epoch ms. */
+function vnDayStart(date: string): number {
+  return Date.parse(`${date}T00:00:00+07:00`);
+}
+
+function nextCalendarDay(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+}
+
+interface UpdatedDayRange {
+  /** 00:00 ngày `updatedFrom` giờ VN, inclusive. */
+  start: number;
+  /** 00:00 sau ngày `updatedTo` giờ VN, exclusive — nên 23:59:59.999 của ngày `to` vẫn vào. */
+  end: number;
+}
+
+/**
+ * Khoảng ngày lịch giờ Việt Nam (UTC+7) trên `sheet_updated_at`.
+ * Không có đầu nào → null (không lọc). Range ngược (`from` sau `to`) cho
+ * `start > end` nên tập kết quả rỗng tự nhiên, không phải lỗi.
+ */
+function updatedDayRange(from: string | undefined, to: string | undefined): UpdatedDayRange | null {
+  if (!from && !to) return null;
+  return {
+    start: from ? vnDayStart(from) : Number.NEGATIVE_INFINITY,
+    end: to ? vnDayStart(nextCalendarDay(to)) : Number.POSITIVE_INFINITY,
+  };
+}
+
+/** Bật lọc ngày thì bản ghi thiếu `sheet_updated_at` bị loại (CR-016). */
+function withinUpdatedRange(value: string | Date | null, range: UpdatedDayRange): boolean {
+  if (!value) return false;
+  const at = time(value);
+  return at >= range.start && at < range.end;
+}
+
 function idCompare(a: string, b: string): number {
   return a.localeCompare(b);
 }
@@ -127,8 +164,10 @@ export function filterAndSortSolutions<T extends RawSolutionRow>(
   const domains = list(query.domain);
   const wantedTags = list(query.tags);
   const search = query.search?.trim().toLowerCase() ?? '';
+  const updatedRange = updatedDayRange(query.updatedFrom, query.updatedTo);
   const filtered = rows.filter((row) => {
     if (row.is_archived) return false;
+    if (updatedRange && !withinUpdatedRange(row.sheet_updated_at, updatedRange)) return false;
     if (domains.length > 0 && !hasAny([row.domain], domains)) return false;
     if (!matchesAny(query.techType, row.tech_type)) return false;
     if (!matchesAny(query.status, row.status)) return false;
