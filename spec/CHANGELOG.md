@@ -14,6 +14,7 @@
 | 4.0.0 | 2026-12-09 | MAJOR | CR-013: đồng bộ chỉ đọc `Solutions!A:U` (21 trường). SỬA R-08 (range), R-09 (schema nguồn bỏ V/W; UPSERT không ghi `status_updated_at`/`status_updated_by`). Không đổi contract, schema DB, migration, giao diện | 13 |
 | 4.1.0 | 2026-12-09 | MINOR | CR-018: bật/tắt bộ lọc Library từ bốn nhóm badge trên thẻ giải pháp, lưu điều kiện vào URL (R-20, R-21) | 16 |
 | 4.2.0 | 2026-12-09 | MINOR | CR-022: hiển thị mọi thẻ gắn với giải pháp và bật/tắt bộ lọc Thẻ ngay trên thẻ Library (R-20, R-21, thay tương tác CR-018) | 17 |
+| 5.0.0 | 2026-12-09 | MAJOR | CR-024: nhóm Thẻ yêu cầu khớp tất cả giá trị đã chọn trong danh sách và điều hướng Chi tiết (R-21) | 19 |
 
 - 2026-12-08 — CR-002: bản rút gọn bàn giao nhanh (hoãn cron/worker, ghi ngược Sheet, tag manager, thông báo, backup, export server). Xem spec/updates/2026-12-08-mvp-scope.md.
 - 2026-12-08 — CR-006: bỏ hai dòng chân sidebar; không đổi requirement, không bump version. Đã implement, nằm trong scope 6.

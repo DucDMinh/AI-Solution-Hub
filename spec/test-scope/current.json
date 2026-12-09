@@ -1,65 +1,48 @@
 {
-  "specVersion": "4.2.0",
-  "scopeVersion": 17,
-  "generatedAt": "2026-12-09T14:52:33+07:00",
+  "specVersion": "5.0.0",
+  "scopeVersion": 19,
+  "generatedAt": "2026-12-09T15:10:45+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/library-solution-tags",
+  "workItem": "feature/library-tag-match-all",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-20",
     "R-21"
   ],
   "changed": {
     "files": [
-      "apps/web/src/components/detail/detail-header.tsx",
-      "apps/web/src/components/library/library-screen.test.tsx",
-      "apps/web/src/components/library/library-screen.tsx",
-      "apps/web/src/components/library/portfolio-pick.test.tsx",
-      "apps/web/src/components/library/solution-card.tsx",
-      "apps/web/src/components/library/solution-grid.tsx",
-      "apps/web/src/lib/library-query.ts",
-      "apps/web/src/lib/solution-view.ts",
-      "SPECIFICATIONS.md",
-      "docs/DESIGN.md"
+      "apps/api/src/modules/solutions/list-query.ts",
+      "docs/API_SPEC.md",
+      "docs/DESIGN.md",
+      "SPECIFICATIONS.md"
     ],
     "modules": [
+      "solutions-filter",
       "library",
-      "library-card",
-      "library-filters",
-      "detail-tags"
+      "detail-navigation"
     ]
   },
   "impact": {
     "direct": [
-      "Hiện toàn bộ thẻ thiết bị và thẻ tùy chỉnh trên thẻ Library và bật/tắt đúng mã trong bộ lọc Thẻ."
+      "Kết quả GET /api/solutions với nhiều giá trị tags."
     ],
     "dependents": [
-      "Nhãn thẻ ở Library và Chi tiết, kể cả khi danh mục thiếu nhãn.",
-      "Giá trị bộ lọc Thẻ và URL đồng bộ sau khi bấm; tải lại giữ lựa chọn."
+      "Tổng phân trang, URL Library đã lưu và dãy Bài trước/Bài tiếp."
     ],
     "regression": [
-      "Hiển thị các badge Lĩnh vực, Khả thi, Công nghệ và Trạng thái.",
-      "Các bộ lọc khác và thao tác Shortlist, Compare, Portfolio, Chi tiết trên thẻ."
+      "Parser tags, mã/nhãn/alias, bộ lọc khác, tìm kiếm và sắp xếp."
     ]
   },
   "acceptance": [
-    "Hiện đủ thẻ từ tags và customTags, mỗi mã một lần, nhãn giống Chi tiết và fallback mã gốc.",
-    "Bấm thẻ để thêm hoặc bỏ mã trong query tags; OR giữa các thẻ và AND với filter khác.",
-    "Giữ tìm kiếm, sắp xếp, các điều kiện khác và khôi phục qua URL.",
-    "Kiểm tra dạng lưới, danh sách, màn hình di động, thẻ dài và giải pháp chưa gắn thẻ."
-  ],
-  "outOfScope": [
-    "Thay đổi hợp đồng API và lược đồ cơ sở dữ liệu."
+    "A và B phải có mặt; chấp nhận C dư, loại các giải pháp chỉ có A hoặc B.",
+    "Tính cả hai nguồn thẻ, kể cả trường hợp một mã thuộc mỗi nguồn.",
+    "Một thẻ lọc theo một giá trị; bỏ lựa chọn cuối bỏ điều kiện Thẻ và giữ quy tắc parser hiện hành cho giá trị rỗng.",
+    "Bấm thẻ, chọn bộ lọc và tải lại URL giữ cùng kết quả. Các bộ lọc khác và thứ tự tiếp tục áp dụng."
   ],
   "risk": "medium",
   "verification": {
-    "test": "PASS 407/407 với 2 worker (hồi quy CR-022 PASS)",
+    "test": "PASS 416/416 (2 workers); Library 15/15 sau chỉnh fixture",
     "lint": "PASS",
     "typecheck": "PASS",
-    "build": "PASS",
-    "browser": "Chrome PASS: bản build production, Grid/List ở 375/768/1280 px, API giả lập.",
-    "limitations": [
-      "Bấm bằng bàn phím hoạt động; focus mất khi danh sách tải lại."
-    ]
+    "build": "PASS"
   }
 }

@@ -67,8 +67,8 @@ const handler: MockHandler = (sql, params) => {
   return emptyResult();
 };
 
-async function get(url: string) {
-  const app = await buildApp({ pool: createMockPool(handler).pool });
+async function get(url: string, mockHandler = handler) {
+  const app = await buildApp({ pool: createMockPool(mockHandler).pool });
   try {
     const response = await app.inject({ method: 'GET', url });
     return { statusCode: response.statusCode, body: response.json() };
@@ -131,5 +131,65 @@ describe('lọc nhiều giá trị', () => {
     const { statusCode, body } = await get('/api/solutions/yes?feasibility=feasible,pending&status=new');
     expect(statusCode).toBe(200);
     expect(body).toMatchObject({ previousId: 'unrated', nextId: 'pending' });
+  });
+});
+
+describe('CR-024: lọc theo tất cả thẻ đang chọn', () => {
+  const taggedRows = [
+    solutionRow({ id: 'camera-only', tags_json: ['camera'], sheet_updated_at: updated(9) }),
+    solutionRow({ id: 'both-newest', tags_json: ['camera'], custom_tags: ['indoor', 'extra'], sheet_updated_at: updated(8) }),
+    solutionRow({ id: 'indoor-only', custom_tags: ['indoor'], sheet_updated_at: updated(7) }),
+    solutionRow({ id: 'both-middle', tags_json: ['camera'], custom_tags: ['indoor'], tech_type: 'hybrid', sheet_updated_at: updated(6) }),
+    solutionRow({ id: 'both-oldest', tags_json: ['camera'], custom_tags: ['indoor'], sheet_updated_at: updated(5) }),
+    solutionRow({ id: 'hidden', tags_json: ['camera'], custom_tags: ['indoor'], is_archived: true }),
+  ];
+  const taggedHandler: MockHandler = (sql, params) => {
+    if (sql === 'SELECT * FROM ai_solutions') return rowsResult(taggedRows);
+    if (sql === 'SELECT * FROM ai_solutions WHERE id = $1 LIMIT 1') {
+      return rowsResult(taggedRows.filter((row) => row.id === params[0]));
+    }
+    if (sql === 'SELECT slug, display_label, aliases FROM tag_definitions WHERE is_active = TRUE') {
+      return rowsResult([{ slug: 'camera', display_label: 'Camera AI', aliases: ['Vision'] }]);
+    }
+    return emptyResult();
+  };
+
+  it.each([
+    ['', ['camera-only', 'both-newest', 'indoor-only', 'both-middle', 'both-oldest']],
+    ['tags=', ['camera-only', 'both-newest', 'indoor-only', 'both-middle', 'both-oldest']],
+    ['tags=camera', ['camera-only', 'both-newest', 'both-middle', 'both-oldest']],
+    ['tags=indoor', ['both-newest', 'indoor-only', 'both-middle', 'both-oldest']],
+    ['tags=camera,unknown', []],
+    ['tags=CAMERA%20AI,INDOOR', ['both-newest', 'both-middle', 'both-oldest']],
+    ['tags=ViSiOn,indoor', ['both-newest', 'both-middle', 'both-oldest']],
+  ])('lọc giá trị rỗng, một thẻ, mã lạ, nhãn hoặc alias: %s', async (query, expected) => {
+    const { statusCode, body } = await get('/api/solutions?' + query, taggedHandler);
+    expect(statusCode).toBe(200);
+    expect((body as { data: { id: string }[] }).data.map((solution) => solution.id)).toEqual(expected);
+  });
+
+  it('lọc tất cả thẻ trước khi phân trang và giữ sort, search, OR trong nhóm Công nghệ', async () => {
+    const query = 'tags=camera,indoor&techType=hybrid,software&search=HCMC&sort=oldest&pageSize=2';
+    const first = await get('/api/solutions?' + query, taggedHandler);
+    expect(first.statusCode).toBe(200);
+    expect(first.body).toMatchObject({
+      data: [{ id: 'both-oldest' }, { id: 'both-middle' }],
+      pagination: { page: 1, total: 3, totalPages: 2 },
+    });
+    const second = await get('/api/solutions?' + query + '&page=2', taggedHandler);
+    expect(second.statusCode).toBe(200);
+    expect(second.body).toMatchObject({
+      data: [{ id: 'both-newest' }],
+      pagination: { page: 2, total: 3, totalPages: 2 },
+    });
+    const restricted = await get('/api/solutions?tags=camera,indoor&techType=hybrid', taggedHandler);
+    expect(restricted.statusCode).toBe(200);
+    expect(restricted.body).toMatchObject({ data: [{ id: 'both-middle' }], pagination: { total: 1 } });
+  });
+
+  it('Bài trước/Bài tiếp bỏ qua bài chỉ có một thẻ đã chọn', async () => {
+    const { statusCode, body } = await get('/api/solutions/both-middle?tags=camera,indoor', taggedHandler);
+    expect(statusCode).toBe(200);
+    expect(body).toMatchObject({ previousId: 'both-newest', nextId: 'both-oldest' });
   });
 });

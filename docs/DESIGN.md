@@ -53,7 +53,7 @@ Vercel proxy `/api/*` giữ web và API same-origin; không có cookie hay phiê
 | Outbox | `cancelled` duy nhất; không persist `skipped` |
 | Timestamp | Naive timestamp theo Asia/Ho_Chi_Minh → UTC; hòa giữ DB |
 | Search | Full-text 6 trường BRD OR tag slug/display_label predicate |
-| Filter | AND giữa nhóm, OR trong nhóm; không `tagMode` |
+| Filter | AND giữa các nhóm, AND giữa các giá trị Thẻ, OR giữa các giá trị trong từng nhóm còn lại. Không có `tagMode`. |
 | Sort | `sheet_updated_at` → `added_date` → `id`; feasibility rank khi chọn Khả thi trước |
 | Archived | Xem/evaluate/shortlist/tag/Compare được; khóa status, cấm Portfolio mới |
 | Cron | Advisory lock; catch-up một slot gần nhất trong 24h |
@@ -101,7 +101,7 @@ Email provider/recipients/secrets là quyết định mở duy nhất, phải ch
 
 Ở chế độ List của Library, thẻ đặt thumbnail hoặc placeholder 16:9 cạnh tiêu đề và mô tả. Chỉ số, địa điểm và thao tác nằm bên dưới và dùng toàn chiều ngang. Grid hiển thị ảnh toàn chiều ngang ở đầu thẻ.
 
-**Thẻ gắn với giải pháp trong Library (CR-022):** Trong Grid và List, mỗi thẻ giải pháp hiển thị toàn bộ thẻ thiết bị và thẻ tùy chỉnh, gộp theo mã và dùng cùng tên như ở Chi tiết. Bấm thẻ để thêm hoặc bỏ mã trong bộ lọc Thẻ. URL giữ lựa chọn, từ khóa, sắp xếp và các bộ lọc khác. Các thẻ kết hợp OR và kết hợp AND với các nhóm lọc khác. Bốn badge Lĩnh vực, Khả thi, Công nghệ và Trạng thái hiển thị thông tin. Nguồn triển khai gồm `apps/web/src/components/library/solution-card.tsx` và `apps/web/src/components/library/library-screen.tsx`.
+**Thẻ gắn với giải pháp trong Library (CR-022, CR-024):** Trong Grid và List, mỗi thẻ giải pháp hiển thị toàn bộ thẻ thiết bị và thẻ tùy chỉnh, gộp theo mã và dùng cùng tên như ở Chi tiết. Bấm thẻ để thêm hoặc bỏ mã trong bộ lọc Thẻ. URL giữ lựa chọn, từ khóa, sắp xếp và các bộ lọc khác. Giải pháp phải có đủ mọi thẻ đã chọn, tính gộp thẻ thiết bị và thẻ tùy chỉnh. Điều kiện Thẻ kết hợp AND với các nhóm lọc khác. Bốn badge Lĩnh vực, Khả thi, Công nghệ và Trạng thái hiển thị thông tin. Nguồn triển khai gồm `apps/web/src/components/library/solution-card.tsx` và `apps/web/src/components/library/library-screen.tsx`.
 
 **Màn Portfolio (CR-012, as-built):** Bài đủ điều kiện khi `feasibility=feasible` và `is_archived=FALSE` (`apps/web/src/lib/portfolio-eligibility.ts`); `status=archive` vẫn được chọn. Chữ "archived"/"active" về Portfolio trong tài liệu này hiểu theo `is_archived`. Lựa chọn và thứ tự nhớ trong `localStorage` (`aih.portfolioPicks`); id không còn đủ điều kiện chỉ bị bỏ sau khi tải danh sách thành công. Cấu hình bản in không được lưu, ghi chú nội bộ mặc định tắt mỗi lần mở màn. Màn hiện tại in bằng `window.print()` (chờ ảnh tối đa 8 giây), chưa tạo file ở Worker/Storage (`apps/web/src/components/portfolio/portfolio-screen.tsx`).
 
