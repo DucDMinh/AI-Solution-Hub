@@ -2,7 +2,7 @@ import { createSign } from 'node:crypto';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
-const RANGE = 'Solutions!A:W';
+const RANGE = 'Solutions!A:U';
 const TIMEOUT_MS = 20_000;
 
 export interface SheetsClient {

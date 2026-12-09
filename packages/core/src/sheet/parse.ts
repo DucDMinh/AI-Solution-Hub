@@ -1,11 +1,15 @@
 import { isValidSlug, normalizeSlug } from '../slug.ts';
 import { parseVietnamTimestamp } from '../time/tz.ts';
 
-/** 23 cột A–W của tab `Solutions`, đúng thứ tự R-09. */
+/**
+ * 21 cột A–U của tab `Solutions`, đúng thứ tự R-09 (CR-013).
+ * Cột V/W (`statusUpdatedAt`/`statusUpdatedBy`) ngoài range: không đọc, không validate;
+ * dòng/header cũ còn 23 ô vẫn hoạt động vì chỉ 21 chỉ số đầu được dùng.
+ */
 export const SHEET_COLUMNS = [
   'id', 'title', 'domain', 'techType', 'status', 'addedDate', 'deployYear', 'location', 'summary',
   'hardware', 'software', 'reason', 'impact', 'metrics', 'sources', 'operationDetails', 'imageUrl',
-  'videoUrl', 'tags', 'scaleTier', 'updatedAt', 'statusUpdatedAt', 'statusUpdatedBy',
+  'videoUrl', 'tags', 'scaleTier', 'updatedAt',
 ] as const;
 
 type Column = (typeof SHEET_COLUMNS)[number];
@@ -41,8 +45,6 @@ export interface SheetSolution {
   tags: string[];
   scaleTier: 'small' | 'medium' | 'large' | null;
   sheetUpdatedAt: Date;
-  statusUpdatedAt: Date | null;
-  statusUpdatedBy: 'app' | 'sheet' | null;
 }
 
 export interface SheetRowError {
@@ -180,10 +182,6 @@ function parseRow(cells: Cells, tags: Map<string, string>): Omit<SheetSolution, 
     tags: tagSlugs(cells.tags, tags),
     scaleTier: cells.scaleTier ? oneOf(cells.scaleTier, ['small', 'medium', 'large'] as const, 'scaleTier') : null,
     sheetUpdatedAt: timestamp(required(cells, 'updatedAt'), 'updatedAt'),
-    statusUpdatedAt: cells.statusUpdatedAt ? timestamp(cells.statusUpdatedAt, 'statusUpdatedAt') : null,
-    statusUpdatedBy: cells.statusUpdatedBy
-      ? oneOf(cells.statusUpdatedBy, ['app', 'sheet'] as const, 'statusUpdatedBy')
-      : null,
   };
 }
 

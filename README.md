@@ -72,7 +72,7 @@ SPECIFICATIONS.md
 ## Nghiệp vụ cốt lõi
 
 - Không đăng nhập, tài khoản hay phiên; không register, multi-user hoặc RBAC.
-- Đồng bộ Google Sheets A:W bằng Service Account; chỉ ghi columns E/V/W.
+- Đồng bộ Google Sheets A:U (21 cột A–U) bằng Service Account; chỉ ghi columns E/V/W (thiết kế hoãn R-13). UPSERT không ghi `status_updated_at`/`status_updated_by`: bản ghi mới để `NULL`, bản ghi đã có giữ nguyên.
 - UPSERT theo `id`, bảo toàn dữ liệu đánh giá nội bộ.
 - Đồng bộ `status` hai chiều bằng Transactional Outbox + LWW + status history.
 - List/Grid, filter AND/OR, full-text + tag search và trang chi tiết `/solutions/:id`.

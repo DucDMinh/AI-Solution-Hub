@@ -88,16 +88,46 @@ describe('parseSheetRows', () => {
     expect(parsed.rowErrors).toEqual([{ row: 2, reason: 'thiếu title' }]);
   });
 
-  it('file mẫu khớp 23 cột và hai dòng ví dụ hợp lệ', () => {
+  it('file mẫu khớp 21 cột và hai dòng ví dụ hợp lệ', () => {
     const lines = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../../docs/sheet-template.csv'), 'utf8').trim().split(/\r?\n/);
     const csv = lines.map((line) =>
       [...line.matchAll(/(?:^|,)("(?:[^"]|"")*"|[^,]*)/g)].map((match) => (match[1] ?? '').replace(/^"|"$/g, '')),
     );
     expect(csv[0]).toEqual([...SHEET_COLUMNS]);
     expect(hasValidHeader(csv[0])).toBe(true);
-    expect(csv.every((cells) => cells.length === 23)).toBe(true);
+    expect(csv.every((cells) => cells.length === 21)).toBe(true);
     const parsed = parseSheetRows(csv.slice(1), DEFINITIONS);
     expect(parsed.rowErrors).toEqual([]);
     expect(parsed.solutions).toHaveLength(2);
+  });
+});
+
+describe('header 21 cột A–U (CR-013)', () => {
+  it('đúng 21 cột A–U → hasValidHeader true và parse thành công', () => {
+    expect(SHEET_COLUMNS).toHaveLength(21);
+    expect(hasValidHeader([...SHEET_COLUMNS])).toBe(true);
+    const parsed = parseSheetRows([sheetRow()], DEFINITIONS);
+    expect(parsed.rowErrors).toEqual([]);
+    expect(parsed.solutions).toHaveLength(1);
+  });
+
+  it('header sai một ô bất kỳ giữa A–U → fail-closed', () => {
+    for (let index = 0; index < 21; index += 1) {
+      const header: string[] = [...SHEET_COLUMNS];
+      header[index] = `${header[index]}_sai`;
+      expect(hasValidHeader(header), `ô ${index} (${SHEET_COLUMNS[index]})`).toBe(false);
+    }
+    // Thiếu cột cuối (U) cũng bị từ chối.
+    expect(hasValidHeader([...SHEET_COLUMNS].slice(0, 20))).toBe(false);
+  });
+
+  it('dòng legacy 23 ô vẫn parse PASS, ô V/W bị bỏ qua', () => {
+    const legacy = [...sheetRow(), '2026-12-01 10:00:00', 'sheet'];
+    expect(legacy).toHaveLength(23);
+    const parsed = parseSheetRows([legacy], DEFINITIONS);
+    expect(parsed.rowErrors).toEqual([]);
+    expect(parsed.solutions).toHaveLength(1);
+    expect(parsed.solutions[0]).not.toHaveProperty('statusUpdatedAt');
+    expect(parsed.solutions[0]).not.toHaveProperty('statusUpdatedBy');
   });
 });

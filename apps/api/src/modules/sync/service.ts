@@ -59,11 +59,13 @@ async function claimRun(pool: Pool): Promise<number> {
 }
 
 // R-12: feasibility, internal_note, is_shortlisted, custom_tags, evaluated_at không có mặt ở đây.
+// CR-013: 22 cột DB tương ứng 21 trường Sheet A–U (metrics tách metrics_raw/metrics_json);
+// không có status_updated_at/status_updated_by — bản ghi mới nhận NULL từ DB,
+// bản ghi đã có (kể cả restore) giữ nguyên vì DO UPDATE không đụng 2 cột.
 const SOURCE_COLUMNS = [
   'id', 'title', 'domain', 'tech_type', 'status', 'added_date', 'deploy_year', 'location', 'summary',
   'hardware', 'software', 'reason', 'impact', 'metrics_raw', 'metrics_json', 'sources_json', 'operation_details',
-  'images_json', 'videos_json', 'tags_json', 'scale_tier', 'sheet_updated_at', 'status_updated_at',
-  'status_updated_by',
+  'images_json', 'videos_json', 'tags_json', 'scale_tier', 'sheet_updated_at',
 ];
 
 const UPSERT_SQL = `INSERT INTO ai_solutions (${SOURCE_COLUMNS.join(', ')}, synced_at, is_archived)
@@ -78,7 +80,7 @@ function upsertParams(item: SheetSolution): unknown[] {
     item.location, item.summary, item.hardware, item.software, item.reason, item.impact,
     item.metricsRaw, JSON.stringify(item.metrics), JSON.stringify(item.sources), item.operationDetails,
     JSON.stringify(item.images), JSON.stringify(item.videos), JSON.stringify(item.tags), item.scaleTier,
-    item.sheetUpdatedAt, item.statusUpdatedAt, item.statusUpdatedBy,
+    item.sheetUpdatedAt,
   ];
 }
 
@@ -125,7 +127,7 @@ async function finishRun(client: Pool | PoolClient, result: SyncResult): Promise
 /** Fetch, parse và ghi toàn bộ trong một transaction. Ném lỗi trước khi ghi nếu dữ liệu nguồn không tin được. */
 async function applySheet(pool: Pool, client: SheetsClient, syncId: number, seen: { totalRows: number }): Promise<SyncResult> {
   const [header, ...rows] = await client.readRows();
-  if (!hasValidHeader(header)) throw new SheetsError('Dòng header của tab Solutions không đúng 23 cột A–W.');
+  if (!hasValidHeader(header)) throw new SheetsError('Dòng header của tab Solutions không đúng 21 cột A–U.');
 
   return inTransaction(pool, async (tx) => {
     // Khóa dòng log: nếu đợt này đã bị coi là quá hạn thì không được ghi đè dữ liệu của đợt sau.

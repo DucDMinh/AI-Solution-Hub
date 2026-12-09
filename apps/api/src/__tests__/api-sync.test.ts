@@ -8,7 +8,7 @@ import { createMockPool, emptyResult, rowsResult } from './mock-pool.ts';
 
 const HEADER = [...SHEET_COLUMNS];
 
-function sheetRow(id: string, title = 'T', fields: { deployYear?: string; metrics?: string } = {}): string[] {
+function sheetRow(id: string, title = 'T', fields: { deployYear?: string; metrics?: string; status?: string } = {}): string[] {
   const values: Record<string, string> = {
     id, title, domain: 'Nông nghiệp', techType: 'software', status: 'archive', addedDate: '2026-12-01',
     location: 'Huế', summary: 'S', software: 'AI', reason: 'R', impact: 'I', operationDetails: 'O',
@@ -90,6 +90,55 @@ describe('POST /api/sync', () => {
     expect(calls.find((call) => call.sql.includes('SET is_archived = TRUE'))?.params).toEqual([['old', 'back', 'fresh']]);
     expect(calls.find((call) => call.sql.includes('INSERT INTO tag_definitions'))?.params).toEqual(['nong-nghiep', 'Nông nghiệp']);
     expect(sql.filter((query) => query === 'COMMIT')).toHaveLength(2);
+  });
+
+  it('UPSERT 21 cột A–U: SQL không chứa status_updated_at/by, đúng 22 params', async () => {
+    expect(HEADER).toHaveLength(21);
+    const { response, calls } = await sync({ rows: [HEADER, sheetRow('old'), sheetRow('fresh')] });
+    expect(response.json().data).toMatchObject({ status: 'success' });
+    const upserts = calls.filter((call) => call.sql.startsWith('INSERT INTO ai_solutions'));
+    expect(upserts).toHaveLength(2);
+    for (const upsert of upserts) {
+      expect(upsert.sql).not.toContain('status_updated_at');
+      expect(upsert.sql).not.toContain('status_updated_by');
+      // ON CONFLICT DO UPDATE không set hai cột status → bản ghi đã có giữ nguyên.
+      expect(upsert.sql.slice(upsert.sql.indexOf('ON CONFLICT'))).not.toContain('status_updated');
+      // 21 cột nguồn + synced_at + is_archived là literal → 22 placeholder.
+      expect(upsert.params).toHaveLength(22);
+    }
+    // Bản ghi mới: hai cột không có trong INSERT → DB để NULL.
+    expect(upserts[0]?.sql).not.toMatch(/INSERT INTO ai_solutions \([^)]*status_updated/);
+  });
+
+  it('dòng legacy 23 ô vẫn đồng bộ, ô V/W bị bỏ qua', async () => {
+    // Giá trị V/W cố tình sai định dạng: nếu parser còn đọc thì dòng sẽ thành rowError.
+    const legacy = [...sheetRow('old'), 'không-phai-thoi-gian', 'khong-phai-nguon'];
+    expect(legacy).toHaveLength(23);
+    const { response, calls } = await sync({ rows: [HEADER, legacy] });
+    expect(response.json().data).toMatchObject({ status: 'success', totalRows: 1, updatedRows: 1, newAdded: 0 });
+    expect(response.json().data.errorMessage).toBeNull();
+    const upsert = calls.find((call) => call.sql.startsWith('INSERT INTO ai_solutions'));
+    expect(upsert?.params).toHaveLength(22);
+  });
+
+  it('header sai một ô giữa A–U → fail-closed: failed, không ghi, không archive', async () => {
+    const header: string[] = [...HEADER];
+    header[10] = 'phần mềm sai';
+    const { response, sql, archived } = await sync({ rows: [header, sheetRow('a')] });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data).toMatchObject({ status: 'failed', newAdded: 0 });
+    expect(response.json().data.errorMessage).toContain('21 cột A–U');
+    expect(archived).toBe(false);
+    expect(sql.some((query) => query.startsWith('INSERT INTO ai_solutions'))).toBe(false);
+    expect(sql.at(-1)).toContain('UPDATE sync_logs SET status = $2');
+  });
+
+  it('cột E (status) vẫn update bản ghi đã có — không hồi quy R-13 một chiều', async () => {
+    const { response, calls } = await sync({ rows: [HEADER, sheetRow('old', 'T', { status: 'new' })] });
+    expect(response.json().data).toMatchObject({ status: 'success', updatedRows: 1 });
+    const upsert = calls.find((call) => call.sql.startsWith('INSERT INTO ai_solutions'));
+    expect(upsert?.sql).toContain('status = EXCLUDED.status');
+    expect(upsert?.params?.[4]).toBe('new');
   });
 
   it.each([
@@ -194,7 +243,7 @@ describe('createSheetsClient', () => {
       scope: 'https://www.googleapis.com/auth/spreadsheets.readonly',
     });
     expect(form.get('grant_type')).toBe('urn:ietf:params:oauth:grant-type:jwt-bearer');
-    expect(requests[1]?.url).toBe('https://sheets.googleapis.com/v4/spreadsheets/sheet-1/values/Solutions!A%3AW');
+    expect(requests[1]?.url).toBe('https://sheets.googleapis.com/v4/spreadsheets/sheet-1/values/Solutions!A%3AU');
     await expect(createSheetsClient('{"private_key": "SECRET', 'x', fetcher).readRows()).rejects.toThrow(
       'GOOGLE_SERVICE_ACCOUNT_JSON không phải JSON hợp lệ.',
     );

@@ -1,5 +1,5 @@
 ---
-spec_version: 3.3.0
+spec_version: 4.0.0
 updated_at: 2026-12-09
 ---
 
@@ -58,16 +58,19 @@ Supabase Auth chỉ là hướng xem xét khi cần nhiều tài khoản/phân q
 ## 3. Google Sheets và đồng bộ
 
 ### R-08 — Kết nối Sheet và giới hạn quyền ghi
-Nguồn là spreadsheet `AI Solutions Hub - Database`, tab `Solutions`, range `A:W`. Kết nối bằng Google Sheets API + Service Account có quyền Editor; không dùng CSV công khai làm phương thức chính. App/Worker chỉ được ghi cột E (`status`), V (`statusUpdatedAt`), W (`statusUpdatedBy`). Apps Script `onEdit` phải cập nhật V và ghi W=`sheet` khi E bị sửa trực tiếp.  
-**Nguồn:** `docs/BRD.md:291-305`.
+Nguồn là spreadsheet `AI Solutions Hub - Database`, tab `Solutions`, range `A:U` (21 cột). Kết nối bằng Google Sheets API + Service Account có quyền Editor; không dùng CSV công khai làm phương thức chính. App/Worker chỉ được ghi cột E (`status`), V (`statusUpdatedAt`), W (`statusUpdatedBy`). Apps Script `onEdit` phải cập nhật V và ghi W=`sheet` khi E bị sửa trực tiếp. Cột V và W nằm ngoài range nên không được đọc, không được validate và không ảnh hưởng khi Sheet còn dữ liệu cũ ở hai cột này.  
+**Nguồn:** `docs/BRD.md:291-305`; range `A:U` theo CR-013.
 
-### R-09 — Schema nguồn 23 trường A–W
-Mapping và validation bắt buộc gồm: A `id` (slug không dấu, required), B `title` (required), C `domain` (required), D `techType`=`hybrid|software` (required), E `status`=`new|archive` (required), F `addedDate`=`YYYY-MM-DD` (required), G `deployYear` (optional), H `location` (required), I `summary` (required), J `hardware` (required chỉ với `hybrid`, được rỗng với `software`), K `software` (required), L `reason` (required), M `impact` (required), N `metrics` (optional, phân tách `|`), O `sources` (optional, `Tên::URL || Tên 2::URL2`), P `operationDetails` (required), Q `imageUrl` (optional, nhiều URL phân tách `|`), R `videoUrl` (optional, nhiều URL phân tách `|`), S `tags` (optional, nhiều tag phân tách `|`), T `scaleTier`=`small|medium|large` (optional), U `updatedAt`=`YYYY-MM-DD HH:mm` (required), V `statusUpdatedAt` (ISO timestamp hoặc `YYYY-MM-DD HH:mm:ss`, tự sinh), W `statusUpdatedBy`=`app|sheet` (tự sinh).  
+### R-09 — Schema nguồn 21 trường A–U
+Mapping và validation bắt buộc gồm: A `id` (slug không dấu, required), B `title` (required), C `domain` (required), D `techType`=`hybrid|software` (required), E `status`=`new|archive` (required), F `addedDate`=`YYYY-MM-DD` (required), G `deployYear` (optional), H `location` (required), I `summary` (required), J `hardware` (required chỉ với `hybrid`, được rỗng với `software`), K `software` (required), L `reason` (required), M `impact` (required), N `metrics` (optional, phân tách `|`), O `sources` (optional, `Tên::URL || Tên 2::URL2`), P `operationDetails` (required), Q `imageUrl` (optional, nhiều URL phân tách `|`), R `videoUrl` (optional, nhiều URL phân tách `|`), S `tags` (optional, nhiều tag phân tách `|`), T `scaleTier`=`small|medium|large` (optional), U `updatedAt`=`YYYY-MM-DD HH:mm` (required).  
 
 CR-008 lưu nguyên văn giá trị hiển thị từ Sheet, kể cả khoảng trắng đầu và cuối, cho `title`, `deployYear`, `location`, `summary`, `hardware`, `software`, `reason`, `impact`, `operationDetails` và `metrics`. Ô chỉ có khoảng trắng vẫn được tính là thiếu đối với trường bắt buộc. `deployYear` chấp nhận mọi chuỗi, gồm `2025`, `2023-2025`, `2024 - nay` và `Q3/2024`. API trả `deployYear` dưới dạng chuỗi nguyên văn hoặc `null` khi ô trống. Web hiển thị giá trị đó ở nơi có năm triển khai. API tiếp tục trả `metrics` dưới dạng chuỗi tùy chọn phân tách bằng `|`, cắt khoảng trắng của từng mục và bỏ mục rỗng như trước. Web tiếp tục hiển thị danh sách chỉ số.
 
+CR-013 (2026-12-09) bỏ V và W khỏi schema nguồn đồng bộ: hai cột này chỉ còn là thiết kế hoãn của R-13 (CR-002), không được đọc, không validate và không ảnh hưởng khi Sheet còn dữ liệu cũ ở V/W. UPSERT không ghi `status_updated_at` và `status_updated_by`: bản ghi mới để hai cột `NULL`; bản ghi đã có (kể cả bản ghi khôi phục từ archive) giữ nguyên giá trị hiện tại. Hai cột vẫn tồn tại theo R-17 và trường `statusUpdatedAt`/`statusUpdatedBy` của API không đổi.
+
 **Nguồn:** `docs/BRD.md:307-363,446-454`.
 **Điều chỉnh CR-008:** `spec/changes/2026-12-08-deploy-year-range.md`.
+**Điều chỉnh CR-013:** `spec/changes/2026-12-09-sync-columns-a-u.md`.
 
 ### R-10 — Lịch sync và khóa đồng thời
 Worker chạy lúc 08:15, 14:15, 20:15 theo `Asia/Ho_Chi_Minh`; hỗ trợ Sync Now. Cron và manual không được chạy đồng thời: yêu cầu mới phải bị từ chối hoặc báo đang chạy. Sync Now hiển thị trạng thái, kết quả/lỗi và làm mới danh sách sau khi hoàn tất.

@@ -11,6 +11,7 @@
 | 2.0.0 | 2026-12-08 | MAJOR | CR-004: bỏ hoàn toàn đăng nhập, web + API mở công khai. SỬA R-02, R-01, R-37, R-38; DEPRECATED R-04..R-07, §13 mục 3; THÊM §13 mục 14 (rủi ro đã chấp nhận). Chưa implement tại thời điểm phát hành (scope 5); đã implement và merge tại `ddabab2` (scope 6) | 5, 6 |
 | 3.0.0 | 2026-12-08 | MAJOR | CR-008: lưu nguyên văn cột chữ mô tả từ Sheet; API đổi `deployYear` từ số nguyên sang chuỗi, giữ `null` cho ô trống. Sửa R-09, R-15, R-17 | 7 |
 | 3.3.0 | 2026-12-09 | MINOR | CR-012: nút "Cập nhật ngay" trên Header (R-16); số bài cạnh từng lựa chọn lọc (R-21); nhớ lựa chọn Portfolio trên trình duyệt (R-23). Phần còn lại của CR-012 thực hiện requirement sẵn có (R-16, R-21, R-23, R-30, R-32, R-33) | 12 |
+| 4.0.0 | 2026-12-09 | MAJOR | CR-013: đồng bộ chỉ đọc `Solutions!A:U` (21 trường). SỬA R-08 (range), R-09 (schema nguồn bỏ V/W; UPSERT không ghi `status_updated_at`/`status_updated_by`). Không đổi contract, schema DB, migration, giao diện | 13 |
 
 - 2026-12-08 — CR-002: bản rút gọn bàn giao nhanh (hoãn cron/worker, ghi ngược Sheet, tag manager, thông báo, backup, export server). Xem spec/updates/2026-12-08-mvp-scope.md.
 - 2026-12-08 — CR-006: bỏ hai dòng chân sidebar; không đổi requirement, không bump version. Đã implement, nằm trong scope 6.
