@@ -5,10 +5,13 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/compon
 import { cn } from '@/lib/utils';
 import { NEWS_COLUMNS, newsCellText, type NewsColumn } from '@/lib/news-view';
 
+/** Bảng gọn để vừa khung không cuộn ngang: chữ nhỏ, đệm hẹp, cột chữ tự xuống dòng (kể cả từ dài). */
+const COMPACT = 'px-1.5! py-2! text-xs';
+
 function cellClass(column: NewsColumn): string {
-  if (column.money) return 'text-right tabular-nums whitespace-nowrap';
-  if (column.key === 'updatedOn') return 'whitespace-nowrap';
-  return 'min-w-40 break-words';
+  if (column.money) return cn(COMPACT, 'text-right tabular-nums whitespace-nowrap');
+  if (column.key === 'updatedOn') return cn(COMPACT, 'whitespace-nowrap');
+  return cn(COMPACT, 'align-top break-words');
 }
 
 function NewsCell({ row, column }: { row: NewsRowDTO; column: NewsColumn }) {
@@ -28,7 +31,7 @@ export function NewsTableRows({ group, rows }: { group: NewsGroupKey; rows: News
       <TableHeader>
         <TableRow>
           {columns.map((column) => (
-            <TableHead key={column.key} scope="col" className={cn(column.money && 'text-right')}>
+            <TableHead key={column.key} scope="col" className={cn(COMPACT, 'leading-tight', column.money && 'text-right')}>
               {column.label}
             </TableHead>
           ))}
