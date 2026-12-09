@@ -1,52 +1,73 @@
 {
-  "specVersion": "3.0.0",
-  "scopeVersion": 9,
-  "generatedAt": "2026-12-08T15:32:13Z",
-  "trigger": "bug-fix",
-  "workItem": "bug/library-native-select",
+  "specVersion": "3.1.0",
+  "scopeVersion": 10,
+  "generatedAt": "2026-12-09T09:48:08+07:00",
+  "trigger": "feature-update",
+  "workItem": "feature/scheduled-sheet-sync",
   "implementationStatus": "implemented",
-  "verification": {
-    "typecheck": "PASS 6/6",
-    "lint": "PASS",
-    "test": "PASS 255/255",
-    "build": "PASS 6/6",
-    "review": "STRICT round 2 PASS",
-    "browser": "Chrome for Windows PASS, 1280 px pointer, 375 px touch, 900/400 px viewport-edge placement"
-  },
   "specRefs": [
-    "R-20",
-    "R-21"
+    "R-10",
+    "R-11",
+    "R-12",
+    "R-14",
+    "R-15",
+    "R-16",
+    "R-19"
   ],
   "changed": {
     "files": [
-      ".context/design-spec.md",
-      "apps/web/src/components/library/library-filters.test.tsx",
-      "apps/web/src/components/library/library-filters.tsx",
-      "apps/web/src/components/library/library-screen.test.tsx",
-      "apps/web/src/components/library/library-select.test.tsx",
-      "apps/web/src/components/library/library-select.tsx",
-      "apps/web/src/components/library/library-toolbar.tsx",
-      "spec/test-scope/current.json"
+      "SPECIFICATIONS.md",
+      "spec/CHANGELOG.md",
+      "spec/updates/2026-12-09-scheduled-sheet-sync.md",
+      "spec/test-scope/current.json",
+      "apps/api/package.json",
+      "apps/api/src/sync-once.ts",
+      "apps/api/src/modules/sync/service.ts",
+      "apps/api/src/__tests__/api-sync.test.ts",
+      "render.yaml",
+      "README.md",
+      "docs/API_SPEC.md",
+      "docs/DESIGN.md",
+      "docs/ERD.md"
     ],
     "modules": [
-      "web Library filters and sorting"
+      "sync service",
+      "scheduled sync worker",
+      "deployment schedule"
     ]
   },
   "impact": {
     "direct": [
-      "Menu bộ lọc và sắp xếp trên Windows và điện thoại"
+      "Kích hoạt lịch theo giờ Việt Nam",
+      "Khóa chung cron và Sync Now",
+      "Nguồn và kết quả trong nhật ký"
     ],
     "dependents": [
-      "URL filter/sort và trạng thái đã chọn"
+      "Thư viện sau đồng bộ",
+      "Trạng thái và lịch sử đồng bộ"
     ],
     "regression": [
-      "Thêm/bỏ lọc domain và tag, bỏ hết, đổi thứ tự, thao tác bàn phím"
+      "Sync Now",
+      "UPsert dữ liệu nguồn",
+      "Đánh giá, ghi chú, shortlist và custom tags",
+      "Archive guard và khôi phục"
     ]
   },
   "acceptance": [
-    "Cả bảy menu hiển thị theo giao diện Library với trạng thái chọn rõ ràng.",
-    "Menu mở theo khoảng trống và cuộn trong viewport.",
-    "Lọc, sắp xếp và URL giữ hành vi hiện tại; Escape, bàn phím, click ngoài và chạm hoạt động."
+    "Lịch kích hoạt luồng đồng bộ một chiều lúc 08:15, 14:15 và 20:15 Asia/Ho_Chi_Minh.",
+    "Cron và Sync Now dùng chung khóa; lượt đang chạy ngăn lượt mới xử lý đồng thời.",
+    "Nhật ký ghi loại trigger cron hoặc manual và hiển thị kết quả hoặc lỗi của lượt đồng bộ.",
+    "Sync Now tiếp tục hoạt động; đồng bộ theo lịch áp dụng cùng quy tắc bảo toàn dữ liệu nội bộ."
   ],
-  "risk": "medium"
+  "risk": "high",
+  "verification": {
+    "test": "PASS 258/258",
+    "lint": "PASS",
+    "typecheck": "PASS 6/6",
+    "build": "PASS 6/6",
+    "review": "STRICT PASS",
+    "specValidation": "PASS",
+    "local": "Cron 50 rows, manual overlap HTTP 409 SYNC_RUNNING",
+    "deployment": "Blueprint configured; Render activation and live schedule unverified"
+  }
 }

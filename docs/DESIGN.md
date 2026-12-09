@@ -91,6 +91,7 @@ Email provider/recipients/secrets là quyết định mở duy nhất, phải ch
 
 1. **Truy cập:** Web → Vercel rewrite → Fastify, không xác thực; `/login`, `/account` redirect 307 về `/`.
 2. **Sync thủ công:** `POST /api/sync` đăng ký đợt đồng bộ qua khóa DB rồi đọc giá trị hiển thị của `Solutions!A:W`. Parser giữ nguyên văn các ô mô tả, kiểm tra ô bắt buộc và chuẩn hóa các trường dùng để lọc hoặc sắp xếp. Khi qua kiểm tra dữ liệu nguồn, API upsert, archive hoặc khôi phục bản ghi và cập nhật log trong cùng transaction. Ô metrics được lưu cả nguyên văn lẫn danh sách đã tách. Xem `packages/core/src/sheet/parse.ts` và `apps/api/src/modules/sync/service.ts`.
+   **Sync theo lịch (CR-010):** Render chạy `apps/api/src/sync-once.ts` vào 08:15, 14:15 và 20:15 giờ Việt Nam. Lệnh dùng chung khóa và luồng ghi dữ liệu của API, ghi nguồn `cron` trong `sync_logs` và bỏ qua nếu một đợt khác đang chạy.
 3. **Evaluation:** API validate → single transaction; not_feasible bắt buộc lý do.
 4. **Status:** solution + history + Outbox cùng transaction → Worker ghi E/V/W và retry.
 5. **Compare:** 2–3 solutions, archived được; PDF/Excel qua background job.

@@ -10,5 +10,7 @@
 | 1.0.3 | 2026-12-08 | PATCH | CR-003 (layer-1 gap closeout): R-14 thêm guard archive khi tỷ lệ dòng lỗi >30%; §13 mục 13 — cắt màn `/sources` (gộp vào `/sync`), shortlist = filter `/solutions?shortlisted=1` trong Library; contract tags shape as-built; acceptance bổ sung (domain filter, fetch-all, library pagination, detail header/lightbox) | 4 |
 | 2.0.0 | 2026-12-08 | MAJOR | CR-004: bỏ hoàn toàn đăng nhập, web + API mở công khai. SỬA R-02, R-01, R-37, R-38; DEPRECATED R-04..R-07, §13 mục 3; THÊM §13 mục 14 (rủi ro đã chấp nhận). Chưa implement tại thời điểm phát hành (scope 5); đã implement và merge tại `ddabab2` (scope 6) | 5, 6 |
 | 3.0.0 | 2026-12-08 | MAJOR | CR-008: lưu nguyên văn cột chữ mô tả từ Sheet; API đổi `deployYear` từ số nguyên sang chuỗi, giữ `null` cho ô trống. Sửa R-09, R-15, R-17 | 7 |
+| 3.1.0 | 2026-12-09 | MINOR | CR-010: đưa lịch đồng bộ một chiều vào phạm vi bàn giao, dùng chung khóa và nhật ký với Sync Now (R-10) | 10 |
+
 - 2026-12-08 — CR-002: bản rút gọn bàn giao nhanh (hoãn cron/worker, ghi ngược Sheet, tag manager, thông báo, backup, export server). Xem spec/updates/2026-12-08-mvp-scope.md.
 - 2026-12-08 — CR-006: bỏ hai dòng chân sidebar; không đổi requirement, không bump version. Đã implement, nằm trong scope 6.

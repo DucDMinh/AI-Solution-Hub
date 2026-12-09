@@ -1,6 +1,6 @@
 ---
-spec_version: 3.0.0
-updated_at: 2026-12-08
+spec_version: 3.1.0
+updated_at: 2026-12-09
 ---
 
 # SPECIFICATIONS — AI Solutions Hub
@@ -71,6 +71,8 @@ CR-008 lưu nguyên văn giá trị hiển thị từ Sheet, kể cả khoảng 
 
 ### R-10 — Lịch sync và khóa đồng thời
 Worker chạy lúc 08:15, 14:15, 20:15 theo `Asia/Ho_Chi_Minh`; hỗ trợ Sync Now. Cron và manual không được chạy đồng thời: yêu cầu mới phải bị từ chối hoặc báo đang chạy. Sync Now hiển thị trạng thái, kết quả/lỗi và làm mới danh sách sau khi hoàn tất.  
+CR-010 đưa lịch này vào phạm vi bàn giao. Tác vụ định kỳ đọc Sheet và cập nhật PostgreSQL qua luồng đồng bộ hiện có. Lượt định kỳ và Sync Now dùng chung khóa trong PostgreSQL. Lượt định kỳ được ghi với `trigger_type=cron`, lượt Sync Now với `trigger_type=manual`. Hai loại lượt chạy áp dụng cùng kiểm tra dữ liệu, bảo toàn dữ liệu nội bộ và ghi kết quả vào nhật ký.
+
 **Nguồn:** `docs/BRD.md:365-380,456-481`.
 
 ### R-11 — UPSERT theo `id`
@@ -241,7 +243,7 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 10. **Domain (CR-001, 2026-12-08):** `ai_solutions.domain` lưu mã slug (`tourism`, `fnb`, `heritage`…); tên hiển thị lấy từ `tag_definitions` nhóm `domain`. Giá trị cột C của Sheet viết theo slug, `display_label` hoặc alias đều được ánh xạ về slug; tham số lọc `domain` nhận slug (R-17, R-18, R-21).
 11. **Tag ngoài danh mục (CR-001, 2026-12-08):** `GET /api/tags` trả cả tag có trong `tags_json`/`custom_tags` nhưng chưa có definition, kèm số lượng (R-21, R-37; `docs/BRD.md` FR-FILTER-003).
 
-12. **Bản rút gọn (CR-002, 2026-12-08, user duyệt):** đợt bàn giao này chỉ gồm đăng nhập (đã bỏ bởi CR-004, mục 14), thư viện + lọc/tìm kiếm, chi tiết, đánh giá + ghi chú (nút Lưu), shortlist, đồng bộ một chiều từ Google Sheets khi bấm nút + nhật ký, so sánh 2-3, Portfolio in từ trình duyệt, phân tích đơn giản. **Hoãn:** cron/worker, ghi ngược status về Sheet + outbox + status history + đổi status trên App, Tag Manager, thông báo Telegram/Email, backup/restore, kiểm URL nguồn, Excel, PDF phía server + lịch sử export, e2e Playwright. Chi tiết: `spec/updates/2026-12-08-mvp-scope.md`.
+12. **Bản rút gọn (CR-002, 2026-12-08, user duyệt):** đợt bàn giao này chỉ gồm đăng nhập (đã bỏ bởi CR-004, mục 14), thư viện + lọc/tìm kiếm, chi tiết, đánh giá + ghi chú (nút Lưu), shortlist, đồng bộ một chiều từ Google Sheets khi bấm nút + nhật ký, so sánh 2-3, Portfolio in từ trình duyệt, phân tích đơn giản. **Hoãn:** cron/worker, ghi ngược status về Sheet + outbox + status history + đổi status trên App, Tag Manager, thông báo Telegram/Email, backup/restore, kiểm URL nguồn, Excel, PDF phía server + lịch sử export, e2e Playwright. Chi tiết: `spec/updates/2026-12-08-mvp-scope.md`. CR-010 mở lại lịch đồng bộ một chiều theo R-10. Catch-up slot bị lỡ theo mục 2 vẫn thuộc kế hoạch hạ tầng đầy đủ.
 13. **CR-003 (2026-12-08, user duyệt):** cắt màn `/sources` (task 1.07) — "kiểm tra nguồn" gộp vào `/sync` (trạng thái kết nối + log gần nhất); shortlist không có màn riêng, dùng filter `/solutions?shortlisted=1` trong Library. Chi tiết: `spec/updates/2026-12-08-layer-1-gap-closeout.md`.
 14. **CR-004 (2026-12-08, user chốt "Bỏ hết, mở hoàn toàn"):** bỏ đăng nhập ở web và API, kể cả bản deploy. Giữ nguyên bảng `app_users`, `auth_sessions` (không migration). Giữ kiểm tra Origin cho mutation. Chi tiết: `spec/updates/2026-12-08-remove-login.md`.
 

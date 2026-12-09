@@ -21,6 +21,7 @@ export interface SyncResult {
 }
 
 type Counts = Pick<SyncResult, 'newAdded' | 'updatedRows' | 'restoredRows'>;
+type SyncTrigger = 'manual' | 'cron';
 
 async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
@@ -41,7 +42,7 @@ async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promis
  * Giữ chỗ bằng bản ghi `running`. Advisory lock cấp transaction (không phải cấp phiên, vì
  * transaction pooler đổi phiên) làm cho bước kiểm-và-tạo nguyên tử.
  */
-async function claimRun(pool: Pool): Promise<number> {
+async function claimRun(pool: Pool, trigger: SyncTrigger): Promise<number> {
   return inTransaction(pool, async (client) => {
     await client.query('SELECT pg_advisory_xact_lock($1)', [SYNC_LOCK_KEY]);
     await client.query(
@@ -52,7 +53,8 @@ async function claimRun(pool: Pool): Promise<number> {
     const running = await client.query("SELECT id FROM sync_logs WHERE status = 'running' LIMIT 1");
     if (running.rows.length > 0) throw new ApiError(409, 'SYNC_RUNNING', 'Đang có một đợt đồng bộ khác.');
     const inserted = await client.query<{ id: number }>(
-      "INSERT INTO sync_logs (trigger_type, status, started_at) VALUES ('manual', 'running', NOW()) RETURNING id",
+      "INSERT INTO sync_logs (trigger_type, status, started_at) VALUES ($1, 'running', NOW()) RETURNING id",
+      [trigger],
     );
     return (inserted.rows[0] as { id: number }).id;
   });
@@ -158,8 +160,13 @@ async function applySheet(pool: Pool, client: SheetsClient, syncId: number, seen
   });
 }
 
-export async function runSync(pool: Pool, client: SheetsClient, onError: (error: unknown) => void): Promise<SyncResult> {
-  const syncId = await claimRun(pool);
+export async function runSync(
+  pool: Pool,
+  client: SheetsClient,
+  onError: (error: unknown) => void,
+  trigger: SyncTrigger = 'manual',
+): Promise<SyncResult> {
+  const syncId = await claimRun(pool, trigger);
   const seen = { totalRows: 0 };
   try {
     return await applySheet(pool, client, syncId, seen);

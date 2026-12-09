@@ -164,7 +164,7 @@ Rules:
 
 ## 6. Sync Endpoints
 
-Bản rút gọn CR-002: đồng bộ một chiều Sheet → DB, chạy ngay trong request, không có worker/cron/outbox/ghi ngược.
+Đồng bộ một chiều Sheet → DB. Từ CR-010, Render Cron Job chạy cùng luồng đồng bộ với request thủ công và ghi `triggerType: "cron"` trong nhật ký. Request `POST /api/sync` ghi `triggerType: "manual"`.
 
 ### POST `/api/sync`
 

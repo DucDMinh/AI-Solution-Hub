@@ -3,6 +3,7 @@ import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { SHEET_COLUMNS } from '@aih/core';
 import { buildApp } from '../app.ts';
+import { runSync } from '../modules/sync/service.ts';
 import { createSheetsClient, type SheetsClient } from '../modules/sync/sheets-client.ts';
 import { createMockPool, emptyResult, rowsResult } from './mock-pool.ts';
 
@@ -28,15 +29,16 @@ function sheetRows(valid: number, invalid: number): string[][] {
 interface Options {
   rows?: unknown[][] | Error;
   running?: boolean;
+  staleOwner?: boolean;
   failUpsert?: boolean;
   existing?: Array<{ id: string; is_archived: boolean }>;
 }
 
-async function sync(options: Options) {
+function syncFixture(options: Options) {
   const { pool, calls } = createMockPool((sql) => {
     if (sql.includes("WHERE status = 'running' LIMIT 1")) return rowsResult(options.running ? [{ id: 1 }] : []);
     if (sql.includes('INSERT INTO sync_logs')) return rowsResult([{ id: 5 }]);
-    if (sql.includes('FOR UPDATE')) return rowsResult([{ status: 'running' }]);
+    if (sql.includes('FOR UPDATE')) return rowsResult([{ status: options.staleOwner ? 'failed' : 'running' }]);
     if (sql.startsWith('SELECT id, is_archived')) {
       return rowsResult(options.existing ?? [{ id: 'old', is_archived: false }, { id: 'back', is_archived: true }]);
     }
@@ -49,6 +51,11 @@ async function sync(options: Options) {
       return options.rows ?? [];
     },
   };
+  return { pool, calls, sheetsClient };
+}
+
+async function sync(options: Options) {
+  const { pool, calls, sheetsClient } = syncFixture(options);
   const app = await buildApp({ pool, sheetsClient });
   const response = await app.inject({ method: 'POST', url: '/api/sync' });
   await app.close();
@@ -87,6 +94,7 @@ describe('POST /api/sync', () => {
       expect(upsert).not.toContain(column);
     }
     expect(archived).toBe(true);
+    expect(calls.find((call) => call.sql.includes('INSERT INTO sync_logs'))?.params).toEqual(['manual']);
     expect(calls.find((call) => call.sql.includes('SET is_archived = TRUE'))?.params).toEqual([['old', 'back', 'fresh']]);
     expect(calls.find((call) => call.sql.includes('INSERT INTO tag_definitions'))?.params).toEqual(['nong-nghiep', 'Nông nghiệp']);
     expect(sql.filter((query) => query === 'COMMIT')).toHaveLength(2);
@@ -137,6 +145,31 @@ describe('POST /api/sync', () => {
     expect(missing.json().error.code).toBe('SYNC_NOT_CONFIGURED');
     expect(status.statusCode).toBe(200);
     expect(status.json().data).toEqual({ status: 'idle', lastSyncAt: null, newAdded: 0, logs: [] });
+  });
+});
+
+describe('Đồng bộ theo lịch', () => {
+  it('ghi trigger cron và hoàn tất qua cùng luồng cập nhật và lưu trữ', async () => {
+    const { pool, calls, sheetsClient } = syncFixture({ rows: [HEADER, sheetRow('old')] });
+    const result = await runSync(pool, sheetsClient, () => undefined, 'cron');
+    expect(result).toMatchObject({ status: 'success', updatedRows: 1 });
+    expect(calls.find((call) => call.sql.includes('INSERT INTO sync_logs'))?.params).toEqual(['cron']);
+    expect(calls.find((call) => call.sql.includes('SET is_archived = TRUE'))?.params).toEqual([['old']]);
+  });
+
+  it('không tạo đợt cron khi quyền chạy đã thuộc về đợt khác', async () => {
+    const { pool, calls } = syncFixture({ running: true });
+    const sheetsClient = { readRows: () => { throw new Error('Không được đọc Sheet khi đang có đợt khác'); } };
+    await expect(runSync(pool, sheetsClient, () => undefined, 'cron')).rejects.toMatchObject({ code: 'SYNC_RUNNING' });
+    expect(calls.some((call) => call.sql.includes('INSERT INTO sync_logs'))).toBe(false);
+  });
+
+  it('lượt cron đã quá hạn không được ghi giải pháp sau khi đọc Sheet xong', async () => {
+    const { pool, calls, sheetsClient } = syncFixture({ staleOwner: true, rows: [HEADER, sheetRow('old')] });
+    const result = await runSync(pool, sheetsClient, () => undefined, 'cron');
+    expect(result).toMatchObject({ status: 'failed', errorMessage: expect.stringContaining('không hoàn tất') });
+    expect(calls.some((call) => call.sql.startsWith('INSERT INTO ai_solutions'))).toBe(false);
+    expect(calls.some((call) => call.sql.includes('SET is_archived = TRUE'))).toBe(false);
   });
 });
 

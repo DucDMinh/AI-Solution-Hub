@@ -148,7 +148,7 @@ Constraints/indexes:
 
 Index (`started_at DESC`) cho 10 logs gần nhất. Row-level validation details thuộc Phase 4.
 
-Đã implement: migration `0003_sync_logs` (`id` serial). Bản rút gọn CR-002 chỉ ghi `trigger_type=manual`; bản ghi `running` quá 5 phút bị coi là `failed`; dòng lỗi được tóm tắt trong `error_message`. `status_outbox` và `status_history` chưa tạo.
+Migration `0003_sync_logs` tạo bảng với `id` serial. API ghi `trigger_type=manual` và tác vụ theo lịch từ CR-010 ghi `trigger_type=cron`. Bản ghi `running` quá 5 phút được coi là `failed`. Dòng lỗi được tóm tắt trong `error_message`.
 
 ## 7. `status_outbox`
 
