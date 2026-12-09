@@ -35,11 +35,15 @@ interface SolutionGridProps {
 }
 
 export function SolutionGrid({ solutions, ...cardProps }: SolutionGridProps) {
+  // CR-020: giữ bản đánh giá đã lưu theo id — badge/Portfolio đổi ngay sau Lưu và
+  // lần tải nền về muộn (giá trị cũ) không kéo thẻ về giá trị trước khi lưu.
+  const [evaluations, setEvaluations] = React.useState<Record<string, SolutionDTO>>({});
+  const onSaved = (saved: SolutionDTO) => setEvaluations((all) => ({ ...all, [saved.id]: saved }));
   return (
     <ul className={gridClass(cardProps.view)}>
       {solutions.map((solution) => (
         <li key={solution.id} className="flex min-w-0 flex-col">
-          <SolutionCard solution={solution} {...cardProps} />
+          <SolutionCard solution={evaluations[solution.id] ?? solution} onSaved={onSaved} {...cardProps} />
         </li>
       ))}
     </ul>

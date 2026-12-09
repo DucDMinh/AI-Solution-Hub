@@ -48,6 +48,7 @@ describe('PickButtons sau CR-017', () => {
     renderPicks(
       <SolutionCard
         solution={solution}
+        onSaved={() => undefined}
         view="grid"
         query={{ search: '', sort: 'newest', page: 1 }}
         domains={[]}

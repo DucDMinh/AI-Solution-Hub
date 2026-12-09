@@ -1,6 +1,7 @@
 import * as React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { SolutionDTO } from '@aih/contracts';
 import { PicksProvider, ShortlistErrorNotice } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { FEASIBILITY, solutionTagSlugs, STATUS, TECH_LABEL } from '@/lib/solution-view';
@@ -8,6 +9,24 @@ import { LibraryScreen } from './library-screen';
 
 const url = vi.hoisted(() => ({ search: '' }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+
+// jsdom không triển khai HTMLDialogElement.showModal() / close() (giống ui/dialog.test.tsx).
+beforeAll(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+    value: function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    },
+    writable: true,
+    configurable: true,
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+    value: function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+    },
+    writable: true,
+    configurable: true,
+  });
+});
 
 afterEach(() => {
   url.search = '';
@@ -58,6 +77,19 @@ function stubPaged(total: number) {
   return fetchMock;
 }
 
+/** Stub cho đánh giá nhanh: 1 solution; PATCH /evaluation trả về bản đã đổi `patch`. */
+function stubEvaluation(solution: SolutionDTO, patch: Partial<SolutionDTO>) {
+  const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
+    if (path.startsWith('/api/tags')) return json({ data: [{ tags: [{}, {}] }] });
+    if (path.includes('shortlisted=true')) return json({ data: [] });
+    if (path.includes('pageSize=1&') || path.endsWith('pageSize=1')) return json({ data: [], pagination: { total: 1 } });
+    if (init?.method === 'PATCH') return json({ data: { ...solution, ...patch } });
+    return json({ data: [solution], pagination: { total: 1 } });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
 /** Mở một select filter của thanh bộ lọc rồi chọn một giá trị. */
 async function selectFilter(group: string, option: string) {
   fireEvent.click(screen.getByRole('combobox', { name: `Lọc theo ${group}` }));
@@ -69,6 +101,32 @@ function openAt(search: string) {
   url.search = search;
   window.history.replaceState(null, '', `/?${search}`);
 }
+
+/** Số lần tải lại chính danh sách (`pageSize=24`) — loại stats (`pageSize=1`) và shortlist. */
+const listCallsOf = (fetchMock: { mock: { calls: unknown[][] } }) =>
+  fetchMock.mock.calls.filter(([path]) => {
+    const url = String(path);
+    return url.includes('pageSize=24') && !url.includes('shortlisted=true');
+  }).length;
+
+/** Thẻ (li) chứa nút Chi tiết của `title` — scope assert để không lẫn nhãn bộ lọc. */
+const cardOf = async (title: string) => {
+  const link = await screen.findByRole('link', { name: `Chi tiết: ${title}` });
+  return within(link.closest('li')!);
+};
+
+/**
+ * Text trong thẻ, loại phần trùng với nhãn radio của dialog Đánh giá (dialog đóng vẫn
+ * nằm trong DOM nên getByText thấy cả hai) — assert vào badge thật trên thẻ.
+ */
+const textIn = (scope: ReturnType<typeof within>, label: string) =>
+  scope.getAllByText(label).filter((el: HTMLElement) => !el.closest('dialog'));
+
+const evaluateOnCard = (title: string) => {
+  fireEvent.click(screen.getByRole('button', { name: `Đánh giá: ${title}` }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Khả thi' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+};
 
 describe('LibraryScreen', () => {
   it('loading 6 skeleton rồi render card, toggle aria-pressed', async () => {
@@ -188,6 +246,95 @@ describe('LibraryScreen', () => {
     expect(window.localStorage.getItem('aih.libraryView')).toBe('list');
   });
 
+  it('thẻ có nút Đánh giá ở lưới và danh sách; lưu xong badge đổi ngay, không tải lại danh sách', async () => {
+    const solution = { ...mockSolutions[0], feasibility: 'pending' as const, internalNote: undefined };
+    const fetchMock = stubEvaluation(solution, { feasibility: 'feasible' });
+    renderScreen();
+
+    // Grid
+    const gridCard = await cardOf(solution.title);
+    expect(gridCard.getByRole('button', { name: `Đánh giá: ${solution.title}` })).toBeTruthy();
+    expect(textIn(gridCard, 'Cần xem xét')).toHaveLength(1);
+    const listCallsBefore = listCallsOf(fetchMock); // đã có tải nền sau sync; đánh giá không được tải thêm
+    evaluateOnCard(solution.title);
+
+    // Badge đổi ngay, dialog đóng, không tải lại danh sách (không reload/mất vị trí).
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(textIn(await cardOf(solution.title), 'Khả thi')).toHaveLength(1);
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH');
+    expect(patch?.[0]).toBe(`/api/solutions/${solution.id}/evaluation`);
+    expect(listCallsOf(fetchMock)).toBe(listCallsBefore);
+
+    // List
+    fireEvent.click(screen.getByRole('button', { name: 'Xem dạng danh sách' }));
+    const listCard = await cardOf(solution.title);
+    expect(listCard.getByRole('button', { name: `Đánh giá: ${solution.title}` })).toBeTruthy();
+    expect(textIn(listCard, 'Khả thi')).toHaveLength(1);
+  });
+
+  it('đang lọc Khả thi: đánh giá nhanh vẫn cập nhật thẻ, không tải lại danh sách', async () => {
+    const solution = { ...mockSolutions[0], feasibility: 'pending' as const, internalNote: undefined };
+    url.search = 'feasibility=pending';
+    const fetchMock = stubEvaluation(solution, { feasibility: 'feasible' });
+    renderScreen();
+
+    expect(textIn(await cardOf(solution.title), 'Cần xem xét')).toHaveLength(1);
+    const listCallsBefore = listCallsOf(fetchMock);
+    evaluateOnCard(solution.title);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    // Giá trị mới không còn khớp bộ lọc: thẻ vẫn hiển thị tới lần tải lại kế tiếp.
+    expect(textIn(await cardOf(solution.title), 'Khả thi')).toHaveLength(1);
+    expect(listCallsOf(fetchMock)).toBe(listCallsBefore);
+  });
+
+  it('thẻ archived vẫn đánh giá được', async () => {
+    const solution = { ...mockSolutions[3], feasibility: 'pending' as const, internalNote: undefined };
+    expect(solution.status).toBe('archive');
+    stubEvaluation(solution, { feasibility: 'feasible' });
+    renderScreen();
+
+    expect(await screen.findByRole('heading', { name: 'Lưu trữ' })).toBeTruthy();
+    expect((await cardOf(solution.title)).getByRole('button', { name: `Đánh giá: ${solution.title}` })).toBeTruthy();
+    evaluateOnCard(solution.title);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(textIn(await cardOf(solution.title), 'Khả thi')).toHaveLength(1);
+  });
+
+  it('lưu pending→feasible: nút Portfolio xuất hiện ngay trên thẻ, không reload', async () => {
+    const solution = { ...mockSolutions[0], feasibility: 'pending' as const, internalNote: undefined, isArchived: false };
+    const fetchMock = stubEvaluation(solution, { feasibility: 'feasible' });
+    renderScreen();
+
+    await cardOf(solution.title);
+    expect(screen.queryByRole('button', { name: `Portfolio: ${solution.title}` })).toBeNull();
+
+    const listCallsBefore = listCallsOf(fetchMock);
+    evaluateOnCard(solution.title);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    expect(await screen.findByRole('button', { name: `Portfolio: ${solution.title}` })).toBeTruthy();
+    expect(listCallsOf(fetchMock)).toBe(listCallsBefore);
+  });
+
+  it('lưu feasible→not_feasible: nút Portfolio biến mất ngay trên thẻ, không reload', async () => {
+    const solution = { ...mockSolutions[0], feasibility: 'feasible' as const, internalNote: undefined, isArchived: false };
+    const fetchMock = stubEvaluation(solution, { feasibility: 'not_feasible', internalNote: 'không đủ dữ liệu' });
+    renderScreen();
+
+    expect(await screen.findByRole('button', { name: `Portfolio: ${solution.title}` })).toBeTruthy();
+
+    const listCallsBefore = listCallsOf(fetchMock);
+    fireEvent.click(screen.getByRole('button', { name: `Đánh giá: ${solution.title}` }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Không khả thi' }));
+    fireEvent.change(within(screen.getByRole('dialog')).getByRole('textbox'), { target: { value: 'không đủ dữ liệu' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    expect(screen.queryByRole('button', { name: `Portfolio: ${solution.title}` })).toBeNull();
+    expect(listCallsOf(fetchMock)).toBe(listCallsBefore);
+  });
+
   it('hiện tất cả thẻ được gắn và dùng chung bộ lọc Thẻ với URL', async () => {
     const slugWithoutLabel = 'khong-co-nhan-' + 'dai'.repeat(20);
     const solution = {
@@ -227,7 +374,8 @@ describe('LibraryScreen', () => {
     expect(tags().getAllByRole('button', { name: 'Thẻ chung' })).toHaveLength(1);
     expect(tags().getByRole('button', { name: slugWithoutLabel, pressed: false })).toBeTruthy();
     for (const label of [solution.domain, FEASIBILITY[solution.feasibility].label, TECH_LABEL[solution.techType], STATUS[solution.status].label]) {
-      expect(original.getByText(label)).toBeTruthy();
+      // textIn loại nhãn radio trong dialog Đánh giá đóng (cùng text) — còn lại phải là badge trên thẻ.
+      expect(textIn(original, label).length).toBeGreaterThan(0);
       expect(original.queryByRole('button', { name: label })).toBeNull();
     }
     fireEvent.click(tags().getByRole('button', { name: 'Camera có AI' }));
