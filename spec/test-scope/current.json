@@ -1,9 +1,9 @@
 {
-  "specVersion": "4.1.0",
-  "scopeVersion": 16,
-  "generatedAt": "2026-12-09T14:41:04+07:00",
+  "specVersion": "4.2.0",
+  "scopeVersion": 17,
+  "generatedAt": "2026-12-09T14:52:33+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/detail-tag-filter",
+  "workItem": "feature/library-solution-tags",
   "implementationStatus": "implemented",
   "specRefs": [
     "R-20",
@@ -11,55 +11,55 @@
   ],
   "changed": {
     "files": [
-      "apps/web/src/components/library/library-filters.tsx",
+      "apps/web/src/components/detail/detail-header.tsx",
       "apps/web/src/components/library/library-screen.test.tsx",
       "apps/web/src/components/library/library-screen.tsx",
       "apps/web/src/components/library/portfolio-pick.test.tsx",
       "apps/web/src/components/library/solution-card.tsx",
       "apps/web/src/components/library/solution-grid.tsx",
       "apps/web/src/lib/library-query.ts",
-      "docs/DESIGN.md",
-      "SPECIFICATIONS.md"
+      "apps/web/src/lib/solution-view.ts",
+      "SPECIFICATIONS.md",
+      "docs/DESIGN.md"
     ],
     "modules": [
       "library",
       "library-card",
-      "library-filters"
+      "library-filters",
+      "detail-tags"
     ]
   },
   "impact": {
     "direct": [
-      "Bật hoặc tắt bộ lọc từ badge Lĩnh vực, Khả thi, Công nghệ và Trạng thái trên thẻ Library."
+      "Hiện toàn bộ thẻ thiết bị và thẻ tùy chỉnh trên thẻ Library và bật/tắt đúng mã trong bộ lọc Thẻ."
     ],
     "dependents": [
-      "Các lựa chọn lọc và URL phản ánh cùng trạng thái; tải lại khôi phục kết quả đã lọc.",
-      "Liên kết Chi tiết tiếp tục mang ngữ cảnh tìm kiếm, lọc và sắp xếp của Library."
+      "Nhãn thẻ ở Library và Chi tiết, kể cả khi danh mục thiếu nhãn.",
+      "Giá trị bộ lọc Thẻ và URL đồng bộ sau khi bấm; tải lại giữ lựa chọn."
     ],
     "regression": [
-      "Thao tác Shortlist, Compare và Portfolio trên thẻ.",
-      "Bố cục lưới, danh sách và màn hình di động."
+      "Hiển thị các badge Lĩnh vực, Khả thi, Công nghệ và Trạng thái.",
+      "Các bộ lọc khác và thao tác Shortlist, Compare, Portfolio, Chi tiết trên thẻ."
     ]
   },
   "acceptance": [
-    "Bấm badge từng nhóm thêm đúng giá trị lọc; bấm lần nữa trên thẻ đang hiển thị bỏ đúng giá trị.",
-    "Giữ lựa chọn cùng nhóm đã có và dùng OR trong nhóm, AND giữa nhóm; bộ lọc Library có thể thêm giá trị hiện bị ẩn.",
-    "Giữ tìm kiếm, thứ tự và điều kiện khác; tải lại URL cho cùng trạng thái lọc.",
-    "Thao tác khả dụng ở lưới, danh sách và trên thiết bị di động; kiểm thử và verify đầy đủ PASS.",
-    "Không đổi hợp đồng API hoặc lược đồ cơ sở dữ liệu."
+    "Hiện đủ thẻ từ tags và customTags, mỗi mã một lần, nhãn giống Chi tiết và fallback mã gốc.",
+    "Bấm thẻ để thêm hoặc bỏ mã trong query tags; OR giữa các thẻ và AND với filter khác.",
+    "Giữ tìm kiếm, sắp xếp, các điều kiện khác và khôi phục qua URL.",
+    "Kiểm tra dạng lưới, danh sách, màn hình di động, thẻ dài và giải pháp chưa gắn thẻ."
   ],
   "outOfScope": [
-    "Tương tác trên trang Chi tiết.",
-    "Hợp đồng API và lược đồ cơ sở dữ liệu."
+    "Thay đổi hợp đồng API và lược đồ cơ sở dữ liệu."
   ],
   "risk": "medium",
   "verification": {
-    "test": "PASS 407/407 (39/39 scoped)",
+    "test": "PASS 407/407 với 2 worker (hồi quy CR-022 PASS)",
     "lint": "PASS",
     "typecheck": "PASS",
     "build": "PASS",
-    "browser": "PASS: Chrome 375/768/1280 px, Grid/List, API giả lập",
+    "browser": "Chrome PASS: bản build production, Grid/List ở 375/768/1280 px, API giả lập.",
     "limitations": [
-      "Badge mất focus khi danh sách tải lại."
+      "Bấm bằng bàn phím hoạt động; focus mất khi danh sách tải lại."
     ]
   }
 }

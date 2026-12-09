@@ -6,7 +6,7 @@ import { ArrowLeft } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
 import { PickButtons } from '@/components/library/pick-buttons';
 import { Badge } from '@/components/ui/badge';
-import { FEASIBILITY, parseSources, splitPipe, STATUS, TECH_LABEL } from '@/lib/solution-view';
+import { FEASIBILITY, parseSources, solutionTagSlugs, STATUS, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, tagOptions, useTagGroups } from '@/lib/use-tags';
 
 function formatDate(value: string): string {
@@ -19,7 +19,7 @@ export function DetailHeader({ solution, backHref }: { solution: SolutionDTO; ba
   const status = STATUS[solution.status];
   const groups = useTagGroups();
   const tagLabels = tagOptions(groups, 'device_tag', 'custom_tag');
-  const tags = [...new Set([...splitPipe(solution.tags), ...splitPipe(solution.customTags)])];
+  const tags = solutionTagSlugs(solution);
   const meta = [
     ['Lĩnh vực', labelFor(tagOptions(groups, 'domain'), solution.domain)],
     ['Công nghệ', TECH_LABEL[solution.techType]],

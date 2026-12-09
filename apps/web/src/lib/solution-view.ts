@@ -19,6 +19,10 @@ export function splitPipe(value: string | undefined): string[] {
   return value ? value.split('|').map((item) => item.trim()).filter(Boolean) : [];
 }
 
+export function solutionTagSlugs(solution: Pick<SolutionDTO, 'tags' | 'customTags'>): string[] {
+  return [...new Set([...splitPipe(solution.tags), ...splitPipe(solution.customTags)])];
+}
+
 /** Dữ liệu nguồn đến từ Sheet: chỉ cho phép http/https (chặn `javascript:`, `data:`). */
 export function safeHttpUrl(value: string): string | null {
   try {

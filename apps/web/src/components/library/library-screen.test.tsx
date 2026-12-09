@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { PicksProvider, ShortlistErrorNotice } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
-import { FEASIBILITY, STATUS, TECH_LABEL } from '@/lib/solution-view';
+import { FEASIBILITY, solutionTagSlugs, STATUS, TECH_LABEL } from '@/lib/solution-view';
 import { LibraryScreen } from './library-screen';
 
 const url = vi.hoisted(() => ({ search: '' }));
@@ -77,57 +77,77 @@ describe('LibraryScreen', () => {
     expect(window.localStorage.getItem('aih.libraryView')).toBe('list');
   });
 
-  it('badge trên thẻ dùng chung bộ lọc với URL và giữ các điều kiện khác', async () => {
-    const solution = mockSolutions[0];
-    const alternate = solution.techType === 'hybrid' ? 'software' : 'hybrid';
-    const otherSolution = { ...solution, id: 'alternate-solution', title: 'Giải pháp khác', techType: alternate };
-    const base = { search: 'Huế', sort: 'oldest', domain: solution.domain, tags: 'camera' };
+  it('hiện tất cả thẻ được gắn và dùng chung bộ lọc Thẻ với URL', async () => {
+    const slugWithoutLabel = 'khong-co-nhan-' + 'dai'.repeat(20);
+    const solution = {
+      ...mockSolutions[0],
+      tags: ' camera | | shared ',
+      customTags: 'shared | ' + slugWithoutLabel,
+    };
+    const otherSolution = { ...solution, id: 'other', title: 'Giải pháp khác', tags: '', customTags: 'shared' };
+    const untagged = { ...solution, id: 'empty', title: 'Giải pháp không có thẻ', tags: '', customTags: undefined };
+    const base = { search: 'Huế', sort: 'oldest', domain: solution.domain, status: solution.status };
     url.search = new URLSearchParams(base).toString();
     const fetchList = vi.fn(async (path: string) => {
       const params = new URL(path, window.location.origin).searchParams;
-      if (path.startsWith('/api/tags') || params.has('shortlisted')) return json({ data: [] });
-      const selectedTech = params.get('techType')?.split(',');
-      const data = [solution, otherSolution].filter((item) => !selectedTech || selectedTech.includes(item.techType));
+      if (path.startsWith('/api/tags')) return json({ data: [
+        { groupKey: 'device_tag', tags: [{ slug: 'camera', displayLabel: 'Camera có AI' }] },
+        { groupKey: 'custom_tag', tags: [{ slug: 'shared', displayLabel: 'Thẻ chung' }] },
+      ] });
+      if (params.has('shortlisted')) return json({ data: [] });
+      const selected = params.get('tags')?.split(',');
+      const data = [solution, otherSolution, untagged].filter((item) =>
+        !selected || selected.some((slug) => solutionTagSlugs(item).includes(slug)),
+      );
       return json({ data, pagination: { total: data.length } });
     });
     vi.stubGlobal('fetch', fetchList);
     const rendered = renderScreen();
-    const card = async (title = solution.title) =>
-      within((await screen.findByRole('link', { name: `Chi tiết: ${title}` })).closest('li')!);
-    expect((await card()).getByRole('button', { name: solution.domain, pressed: true })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Xem dạng danh sách' }));
-    for (const [key, label] of [
-      ['feasibility', FEASIBILITY[solution.feasibility].label],
-      ['techType', TECH_LABEL[solution.techType]],
-      ['status', STATUS[solution.status].label],
-    ] as const) {
-      fireEvent.click((await card()).getByRole('button', { name: label, pressed: false }));
-      expect((await card()).getByRole('button', { name: label, pressed: true })).toBeTruthy();
-      expect(new URLSearchParams(window.location.search).get(key)).toBe(solution[key]);
+    const card = async (title: string) => {
+      const link = await screen.findByRole('link', { name: 'Chi tiết: ' + title });
+      return within(link.closest('li')!);
+    };
+    const original = await card(solution.title);
+    expect((await card(untagged.title)).queryByRole('list', { name: 'Thẻ' })).toBeNull();
+    const tags = () => within(original.getByRole('list', { name: 'Thẻ' }));
+    await tags().findByRole('button', { name: 'Camera có AI', pressed: false });
+    expect(tags().getAllByRole('button')).toHaveLength(3);
+    expect(tags().getAllByRole('button', { name: 'Thẻ chung' })).toHaveLength(1);
+    expect(tags().getByRole('button', { name: slugWithoutLabel, pressed: false })).toBeTruthy();
+    for (const label of [solution.domain, FEASIBILITY[solution.feasibility].label, TECH_LABEL[solution.techType], STATUS[solution.status].label]) {
+      expect(original.getByText(label)).toBeTruthy();
+      expect(original.queryByRole('button', { name: label })).toBeNull();
     }
-    expect(screen.queryByRole('link', { name: `Chi tiết: ${otherSolution.title}` })).toBeNull();
-    fireEvent.click(screen.getByRole('combobox', { name: 'Lọc theo Công nghệ' }));
-    fireEvent.click(screen.getByRole('option', { name: TECH_LABEL[alternate] }));
-    expect(new URLSearchParams(window.location.search).get('techType')).toBe(`${solution.techType},${alternate}`);
-    expect((await card(otherSolution.title)).getByRole('button', { name: TECH_LABEL[alternate], pressed: true })).toBeTruthy();
-    fireEvent.click((await card()).getByRole('button', { name: TECH_LABEL[solution.techType], pressed: true }));
-    expect((await card(otherSolution.title)).getByRole('button', { name: TECH_LABEL[alternate], pressed: true })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
-    expect(new URLSearchParams(window.location.search).get('techType')).toBe(alternate);
+    fireEvent.click(tags().getByRole('button', { name: 'Camera có AI' }));
+
+    const labelButton = async (name: string, pressed: boolean) =>
+      (await card(solution.title)).getByRole('button', { name, pressed });
+    const selectedTags = () => new URLSearchParams(window.location.search).get('tags');
+    expect(await labelButton('Camera có AI', true)).toBeTruthy();
+    expect(selectedTags()).toBe('camera');
+    expect(screen.queryByRole('link', { name: 'Chi tiết: ' + otherSolution.title })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem dạng danh sách' }));
+    fireEvent.click(await labelButton('Thẻ chung', false));
+    expect(selectedTags()).toBe('camera,shared');
+    expect((await card(otherSolution.title)).getByRole('button', { name: 'Thẻ chung', pressed: true })).toBeTruthy();
+    fireEvent.click(await labelButton('Camera có AI', true));
+    expect(await labelButton('Camera có AI', false)).toBeTruthy();
+    expect(selectedTags()).toBe('shared');
     expect(fetchList.mock.calls.some(([path]) => {
       const params = new URL(path, window.location.origin).searchParams;
-      return params.get('pageSize') === '100' && params.get('techType') === alternate &&
-        params.get('status') === solution.status && params.get('feasibility') === solution.feasibility &&
+      return params.get('pageSize') === '100' && params.get('tags') === 'shared' &&
         Object.entries(base).every(([key, value]) => params.get(key) === value);
     })).toBe(true);
-    fireEvent.click((await card(otherSolution.title)).getByRole('button', { name: solution.domain, pressed: true }));
-    expect((await card(otherSolution.title)).getByRole('button', { name: solution.domain, pressed: false })).toBeTruthy();
+
     url.search = window.location.search;
     rendered.unmount();
     renderScreen();
-    const reloadedCard = await card(otherSolution.title);
-    expect(reloadedCard.getByRole('button', { name: STATUS[solution.status].label, pressed: true })).toBeTruthy();
-    expect(reloadedCard.getByRole('link', { name: /^Chi tiết:/ }).getAttribute('href')).toContain(window.location.search);
+    expect(await labelButton('Thẻ chung', true)).toBeTruthy();
+    expect((await card(solution.title)).getByRole('link', { name: /^Chi tiết:/ }).getAttribute('href')).toContain(window.location.search);
+    fireEvent.click(await labelButton('Thẻ chung', true));
+    expect(await labelButton('Thẻ chung', false)).toBeTruthy();
+    expect(selectedTags()).toBeNull();
   });
 
   it('chỉ đặt ảnh cạnh tiêu đề ở dạng danh sách, phần thông tin dưới vẫn dùng cả thẻ', async () => {

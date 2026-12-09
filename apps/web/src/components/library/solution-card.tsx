@@ -4,11 +4,11 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Cpu, MapPin } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
-import { Badge, type BadgeProps } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { libraryQueryString, selectedFilterValues, type CardFilterKey, type LibraryQuery, type LibraryView } from '@/lib/library-query';
+import { libraryQueryString, selectedFilterValues, type LibraryQuery, type LibraryView } from '@/lib/library-query';
 import { isPortfolioEligible } from '@/lib/portfolio-eligibility';
-import { FEASIBILITY, imageUrls, splitPipe, STATUS, TECH_LABEL } from '@/lib/solution-view';
+import { FEASIBILITY, imageUrls, solutionTagSlugs, splitPipe, STATUS, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, type TagOption } from '@/lib/use-tags';
 import { cn } from '@/lib/utils';
 import { CoverImage } from './cover-image';
@@ -19,17 +19,17 @@ interface SolutionCardProps {
   view: LibraryView;
   query: LibraryQuery;
   domains: TagOption[];
-  onToggleFilter: (key: CardFilterKey, value: string) => void;
+  tagLabels: TagOption[];
+  onToggleTag: (slug: string) => void;
 }
 
-interface FilterBadgeProps {
+interface TagButtonProps {
   pressed: boolean;
   onClick: () => void;
-  variant: BadgeProps['variant'];
   children: string;
 }
 
-function FilterBadge({ pressed, onClick, variant, children }: FilterBadgeProps) {
+function TagButton({ pressed, onClick, children }: TagButtonProps) {
   return (
     <button
       type="button"
@@ -38,7 +38,7 @@ function FilterBadge({ pressed, onClick, variant, children }: FilterBadgeProps) 
       className="flex min-h-11 min-w-11 max-w-full items-center justify-center rounded-[var(--radius-md)] px-0.5 hover:bg-surface-sage focus-visible:outline-2 focus-visible:outline-brand"
     >
       <Badge
-        variant={variant}
+        variant="outline"
         className={cn('max-w-full text-left [overflow-wrap:anywhere]', pressed && 'ring-2 ring-brand')}
       >
         {children}
@@ -47,19 +47,15 @@ function FilterBadge({ pressed, onClick, variant, children }: FilterBadgeProps) 
   );
 }
 
-export function SolutionCard({ solution, view, query, domains, onToggleFilter }: SolutionCardProps) {
+export function SolutionCard({ solution, view, query, domains, tagLabels, onToggleTag }: SolutionCardProps) {
   const metrics = splitPipe(solution.metrics).slice(0, 3);
+  const tags = solutionTagSlugs(solution);
+  const selectedTags = selectedFilterValues(query, 'tags');
   const feasibility = FEASIBILITY[solution.feasibility];
   const status = STATUS[solution.status];
   const isList = view === 'list';
   const src = imageUrls(solution)[0];
   const href = `/solutions/${encodeURIComponent(solution.id)}${libraryQueryString(query)}`;
-  const badges = [
-    { key: 'domain', label: labelFor(domains, solution.domain), variant: 'secondary' },
-    { key: 'feasibility', ...feasibility },
-    { key: 'techType', label: TECH_LABEL[solution.techType], variant: 'outline' },
-    { key: 'status', ...status },
-  ] as const;
 
   // flex-1: Card là flex child của <li> grid — kéo giãn hết chiều cao hàng để mt-auto đẩy footer bám đáy.
   return (
@@ -68,17 +64,13 @@ export function SolutionCard({ solution, view, query, domains, onToggleFilter }:
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
         <div className={cn(isList && 'flex items-start gap-3 sm:gap-4')}>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <div className="flex flex-wrap gap-x-1">
-              {badges.map(({ key, label, variant }) => (
-                <FilterBadge
-                  key={key}
-                  variant={variant}
-                  pressed={selectedFilterValues(query, key).includes(solution[key])}
-                  onClick={() => onToggleFilter(key, solution[key])}
-                >
-                  {label}
-                </FilterBadge>
-              ))}
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="secondary" className={cn(isList && 'max-w-full [overflow-wrap:anywhere]')}>
+                {labelFor(domains, solution.domain)}
+              </Badge>
+              <Badge variant={feasibility.variant}>{feasibility.label}</Badge>
+              <Badge variant="outline">{TECH_LABEL[solution.techType]}</Badge>
+              <Badge variant={status.variant}>{status.label}</Badge>
             </div>
             <h3 className={cn('line-clamp-2 text-[1.0625rem] font-bold', isList && 'break-words')}>{solution.title}</h3>
             <p className={cn('line-clamp-2 text-sm text-ink-soft', isList && 'break-words')}>{solution.summary}</p>
@@ -89,6 +81,17 @@ export function SolutionCard({ solution, view, query, domains, onToggleFilter }:
             </div>
           ) : null}
         </div>
+        {tags.length > 0 ? (
+          <ul aria-label="Thẻ" className="flex flex-wrap gap-x-1">
+            {tags.map((slug) => (
+              <li key={slug} className="max-w-full">
+                <TagButton pressed={selectedTags.includes(slug)} onClick={() => onToggleTag(slug)}>
+                  {labelFor(tagLabels, slug)}
+                </TagButton>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {metrics.length > 0 ? (
           <ul aria-label="Chỉ số" className="flex flex-col gap-1 text-xs font-semibold break-words tabular-nums">
             {metrics.map((metric, index) => <li key={index}>{metric}</li>)}

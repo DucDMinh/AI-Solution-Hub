@@ -17,16 +17,14 @@ export interface LibraryQuery extends LibraryFilters {
   sort: Sort;
 }
 
-export type CardFilterKey = 'domain' | 'techType' | 'status' | 'feasibility';
-
 export function selectedFilterValues(query: LibraryQuery, key: FilterKey): string[] {
   return query[key]?.split(',').filter(Boolean) ?? [];
 }
 
-export function toggleCardFilter(query: LibraryQuery, key: CardFilterKey, value: string): LibraryQuery {
-  const selected = new Set(selectedFilterValues(query, key));
-  if (!selected.delete(value)) selected.add(value);
-  return { ...query, [key]: [...selected].join(',') || undefined };
+export function toggleLibraryTag(query: LibraryQuery, slug: string): LibraryQuery {
+  const selected = new Set(selectedFilterValues(query, 'tags'));
+  if (!selected.delete(slug)) selected.add(slug);
+  return { ...query, tags: [...selected].join(',') || undefined };
 }
 
 /**

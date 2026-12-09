@@ -1,5 +1,5 @@
 ---
-spec_version: 4.1.0
+spec_version: 4.2.0
 updated_at: 2026-12-09
 ---
 
@@ -131,14 +131,14 @@ CR-008 lưu thêm ô `metrics` nguyên văn bên cạnh danh sách đã tách tr
 Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`, chia hai nhóm `status=new` và `status=archive`; sort Mới nhất/Cũ nhất/Khả thi trước. Card gồm thumbnail 16:9 hoặc placeholder, badge domain/techType/status/feasibility, biểu tượng shortlist, tên, địa điểm, summary và tối đa 3 metrics.  
 **Nguồn:** `docs/BRD.md:675-688,741-757`.
 
-**CR-018 — Lọc từ thẻ giải pháp:** Trong chế độ lưới và danh sách của Library, mỗi badge Lĩnh vực, Công nghệ, Trạng thái, Khả thi trên thẻ bật hoặc tắt giá trị lọc tương ứng theo R-21. Tương tác dùng được trên thiết bị di động.
+**CR-022 — Thẻ được gắn cho giải pháp:** Trong lưới và danh sách Library, thẻ giải pháp hiển thị đầy đủ thẻ thiết bị và thẻ tùy chỉnh (`tags` và `customTags`). Gộp theo mã để mỗi thẻ chỉ xuất hiện một lần. Dùng tên như ở Chi tiết và dùng mã gốc khi thiếu tên hiển thị. Từng thẻ này có thể bấm để lọc theo R-21, kể cả trên thiết bị di động. Bốn badge Lĩnh vực, Công nghệ, Trạng thái và Khả thi hiển thị thông tin giải pháp. CR-022 thay yêu cầu tương tác trên thẻ của CR-018.
 
 ### R-21 — Filter AND/OR cố định
 Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag động từ dữ liệu, status, feasibility, scaleTier và shortlist. Bất biến: AND giữa các nhóm, OR giữa các giá trị trong cùng nhóm; không có toggle AND/OR toàn cục và không dùng tham số `tagMode`. Giá trị lọc domain là slug (§13 mục 10); tag chỉ có trong dữ liệu cũng thuộc "tag động từ dữ liệu" (§13 mục 11).  
 
 **CR-012 — Số bài cạnh lựa chọn lọc:** Mỗi giá trị lọc hiển thị số giải pháp mang giá trị đó. Số đếm là tổng trên các giải pháp `is_archived=FALSE`, không đổi theo ô tìm kiếm hoặc các bộ lọc khác đang chọn.
 
-**CR-018 — Trạng thái lọc khi bấm badge:** Bấm badge thêm giá trị vào nhóm tương ứng hoặc bỏ giá trị nếu đã chọn. Bật/tắt từ badge và bộ lọc Library dùng chung trạng thái. Giá trị lọc được ghi vào URL để khôi phục khi tải lại, cùng với tìm kiếm, sắp xếp và các giá trị lọc khác đang dùng. Chi tiết tại `spec/updates/2026-12-09-detail-tag-filter.md`.
+**CR-022 — Trạng thái lọc khi bấm thẻ:** Bấm thẻ được gắn cho giải pháp để thêm hoặc bỏ đúng mã trong bộ lọc Thẻ (`tags`). Dùng OR cho nhiều mã thẻ, AND với các nhóm lọc khác. Thao tác trên thẻ giải pháp và bộ lọc Thẻ dùng chung trạng thái. URL giữ các lựa chọn khi tải lại cùng với từ khóa, sắp xếp và các điều kiện lọc khác. Chi tiết tại `spec/updates/2026-12-09-library-solution-tags.md`.
 
 **Nguồn:** `docs/BRD.md:690-729`.  
 **Điều chỉnh CR-012:** `spec/changes/2026-12-09-ui-gap-closeout.md`.
