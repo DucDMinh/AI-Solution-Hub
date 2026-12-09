@@ -25,3 +25,10 @@
 - Docs: `docs/API_SPEC.md` §6 (2 endpoint + mã lỗi), `docs/DESIGN.md` (luồng sửa lịch + bỏ nút), `docs/PERMISSION.md` (bảng endpoint: schedule công khai, chỉ cron cần token), `README.md` (đổi giờ, giới hạn role postgres, dự phòng curl).
 - Test: `packages/core/src/__tests__/sync-schedule.test.ts`, `apps/api/src/__tests__/api-sync-schedule.test.ts`, `apps/web/src/components/sync/sync-schedule.test.tsx`, cập nhật `sync-screen.test.tsx`.
 - Không đổi schema DB, không migration; không đổi hành vi dữ liệu sync.
+
+## Reconcile 7.0.1 (2026-12-09, spec-validator)
+
+- `GET /api/sync/schedule` đọc `cron.job` bằng **pool chính** (`DATABASE_URL`) vì chỉ là SELECT; chỉ `POST` (alter) mới dùng `DATABASE_URL_SESSION`. Thiếu env session → GET vẫn trả lịch, POST trả 503.
+- Thiếu quyền `cron.*` (`42501`) → `503 SYNC_SCHEDULE_FORBIDDEN_DB`, **không** trả `readable=false` (chỉ `42P01` mới `readable=false`).
+- Bổ sung mã `500 SYNC_SCHEDULE_VERIFY_MISMATCH` (alter xong đọc lại lệch/không đọc lại được → không báo thành công giả) vào R-45/API_SPEC/README/DESIGN.
+- Bổ sung điều kiện validate "các mốc phải sắp tăng" (code đã chặt hơn spec cũ).

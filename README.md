@@ -109,7 +109,7 @@ Yêu cầu: role **`postgres`** qua session mode (cổng 5432) — `cron.*` khô
 
 4. Đặt `SYNC_CRON_TOKEN` cho API trên Render rồi redeploy (thiếu thì lượt cron nhận `503 SYNC_CRON_NOT_CONFIGURED`, fail-closed).
 
-5. Đặt `DATABASE_URL_SESSION` cho API trên Render: Supabase pooler **cổng 5432**, role **`postgres`**, session mode — dùng cho mọi lệnh `cron.*` (không dùng `DATABASE_URL`). Thiếu env này thì khối "Lịch tự động" ở màn Đồng bộ chỉ đọc (`503`).
+5. Đặt `DATABASE_URL_SESSION` cho API trên Render: Supabase pooler **cổng 5432**, role **`postgres`**, session mode — dùng cho lệnh `cron.alter_job` khi **lưu** lịch (không dùng `DATABASE_URL`). Thiếu env này thì khối "Lịch tự động" vẫn **đọc** được (GET chạy trên pool chính) nhưng bấm Lưu trả `503 SYNC_SCHEDULE_FORBIDDEN_DB`.
 
 ### Kiểm chứng
 

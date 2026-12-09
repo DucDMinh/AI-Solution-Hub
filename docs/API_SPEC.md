@@ -1,9 +1,9 @@
 # AI Solutions Hub — API Specification
 
 - **Status:** As-built MVP baseline (through lot2); deferred design items are marked explicitly
-- **Version:** 2.0.0
-- **Updated:** 2026-12-08
-- **Requirements:** `SPECIFICATIONS.md` R-02, R-16, R-20..R-40
+- **Version:** 2.1.0
+- **Updated:** 2026-12-09
+- **Requirements:** `SPECIFICATIONS.md` R-02, R-16, R-20..R-45
 - **Design:** `docs/specs/2026-12-07-ai-solutions-hub-design.md`
 
 > Đây là overview contract đã được reconcile với implementation MVP hiện có. Source of truth cho hành vi thật là routes + runtime schemas trong `apps/api` và `packages/contracts`; khi code thay đổi, file này phải được reconcile cùng task.
@@ -217,8 +217,8 @@ Công khai, **không token** (ngoại lệ token duy nhất vẫn là `POST /api
 
 `{data:{times:["HH:mm", …],cron:string|null,jobExists:boolean,readable:boolean,editable:boolean}}`
 
-- Đọc từ `cron.job` theo `jobname='sheet-sync-3x'` qua env `DATABASE_URL_SESSION`; `times` là các mốc giờ Việt Nam, `cron` là biểu thức UTC nguyên văn; chưa có job thì `jobExists:false`, `cron:null`, `times:[]`.
-- `readable=false` khi thiếu schema `cron` (mã pg `42P01`, kèm `jobExists:false`) hoặc thiếu quyền `cron.*` (`42501`) — `times`/`cron` rỗng, UI chỉ đọc.
+- Đọc từ `cron.job` theo `jobname='sheet-sync-3x'`. `GET` dùng **pool chính** (`DATABASE_URL`) vì chỉ là `SELECT`, chạy được qua pooler; `times` là các mốc giờ Việt Nam, `cron` là biểu thức UTC nguyên văn; chưa có job thì `jobExists:false`, `cron:null`, `times:[]`.
+- `readable=false` khi thiếu schema `cron` (mã pg `42P01`, kèm `jobExists:false`) — `times`/`cron` rỗng, UI chỉ đọc. Thiếu quyền `cron.*` (`42501`) → `503 SYNC_SCHEDULE_FORBIDDEN_DB` (không trả `readable=false`).
 - `editable=false` khi lịch hiện tại không đúng dạng do app sinh (không đoán): UI cảnh báo và hướng dẫn sửa bằng SQL.
 
 ### POST `/api/sync/schedule` (CR-028, R-45)
@@ -226,7 +226,7 @@ Công khai, **không token** (ngoại lệ token duy nhất vẫn là `POST /api
 Công khai, **không token**. Body `{times:["HH:mm", …]}` — 1–3 mốc giờ Việt Nam. **Rủi ro đã chấp nhận (CR-004):** ai biết URL cũng đổi được giờ sync; sync một chiều Sheets → DB, có guard chống chạy trùng + guard 30% dòng lỗi nên hỏng lịch chỉ làm lượt chạy sai giờ (sửa lại được), không mất dữ liệu.
 
 - `200`: áp dụng xong, response cùng dạng `GET` sau khi đọc lại `cron.job` xác nhận.
-- `400 VALIDATION_ERROR`: sai định dạng `HH:mm`, ngoài 1–3 mốc, các mốc khác phút hoặc trùng mốc — nêu lý do, không ghi DB.
+- `400 VALIDATION_ERROR`: sai định dạng `HH:mm`, ngoài 1–3 mốc, các mốc khác phút, trùng mốc hoặc không sắp tăng — nêu lý do, không ghi DB.
 - `409 SYNC_SCHEDULE_MISSING`: chưa có job `sheet-sync-3x` — không tự tạo job.
 - `503 SYNC_SCHEDULE_FORBIDDEN_DB`: thiếu env `DATABASE_URL_SESSION` hoặc thiếu quyền `cron.*` — không tự dùng `DATABASE_URL`.
 - `500 SYNC_SCHEDULE_VERIFY_MISMATCH`: sau `cron.alter_job`, đọc lại `cron.job` thấy lịch khác biểu thức vừa áp (hoặc không đọc lại được dòng job) — không báo thành công giả; người vận hành kiểm tra `cron.job` bằng SQL rồi thử lại.

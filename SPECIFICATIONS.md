@@ -1,5 +1,5 @@
 ---
-spec_version: 7.0.0
+spec_version: 7.0.1
 updated_at: 2026-12-09
 ---
 
@@ -147,7 +147,7 @@ Lịch tự động chạy **trong database Supabase** bằng `pg_cron` + `pg_ne
 Màn Đồng bộ có khối "Lịch tự động" đọc lịch **từ DB** (`cron.job`) qua API, không dùng giá trị hardcode ở web: hiển thị 1–3 mốc giờ Việt Nam, biểu thức cron UTC tương ứng và trạng thái (có/không có job, không đọc được, lịch dạng không hỗ trợ).
 
 - **API:** `GET /api/sync/schedule` (công khai) trả lịch hiện tại kèm cờ `jobExists`, `readable`, `editable`; `POST /api/sync/schedule` (**công khai, không token** — như CR-004/CR-011) với body `{times:["HH:mm", …]}` cập nhật lịch. **Rủi ro đã chấp nhận:** ai biết URL cũng đổi được giờ sync; sync một chiều Sheets → DB và có guard chống chạy trùng + guard 30% dòng lỗi nên không mất dữ liệu, hỏng lịch chỉ làm lượt chạy sai giờ (sửa lại được).
-- **Quy tắc sửa:** 1–3 mốc `HH:mm` (0–23 giờ, 0–59 phút), **cùng một phút**, không trùng mốc; sai → `400 VALIDATION_ERROR` nêu lý do, không ghi DB. Hợp lệ → dựng `M H1,H2,H3 * * *` UTC (VN = UTC+7, không DST), `cron.alter_job(...)` rồi đọc lại `cron.job` xác nhận; đọc lại lệch → lỗi nghiệp vụ, không báo thành công.
+- **Quy tắc sửa:** 1–3 mốc `HH:mm` (0–23 giờ, 0–59 phút), **cùng một phút**, không trùng mốc, **sắp tăng**; sai → `400 VALIDATION_ERROR` nêu lý do, không ghi DB. Hợp lệ → dựng `M H1,H2,H3 * * *` UTC (VN = UTC+7, không DST), `cron.alter_job(...)` rồi đọc lại `cron.job` xác nhận; đọc lại lệch → `500 SYNC_SCHEDULE_VERIFY_MISMATCH`, không báo thành công.
 - **Điều kiện biên:** chưa có job → `409 SYNC_SCHEDULE_MISSING` (không tự tạo job rác); thiếu quyền DB → `503 SYNC_SCHEDULE_FORBIDDEN_DB` kèm hướng dẫn; lịch hiện tại không đúng dạng do app sinh → chỉ đọc (`editable=false`), UI cảnh báo và hướng dẫn sửa bằng SQL. Route này không yêu cầu token nên không trả lỗi xác thực; mã lỗi còn lại là 400/409/503.
 - **Bỏ nút đồng bộ thủ công trên web:** không còn "Đồng bộ ngay" (màn Đồng bộ) và "Cập nhật ngay" (Header); dọn hook/thông báo/test chỉ phục vụ bấm tay, không còn chỗ nào ở client gọi `POST /api/sync`. Trạng thái, lần gần nhất, số mới và lỗi vẫn hiển thị, vẫn poll 5 giây khi đang chạy và tải lại dữ liệu khi lượt kết thúc (R-16).
 - **Giới hạn:** không thêm/xoá mốc tuỳ ý ngoài 1–3 mốc cùng phút, không đổi nguồn Sheet, không đổi cơ chế chống chạy trùng. `POST /api/sync` vẫn tồn tại làm đường dự phòng bằng curl/script (README ghi cách dùng).

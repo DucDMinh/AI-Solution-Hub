@@ -14,7 +14,7 @@ const loadSchedule = () => api.get<SyncScheduleDTO>('/api/sync/schedule');
 const NOTE = {
   unreadable: 'Không đọc được lịch tự động: database thiếu schema cron hoặc quyền đọc.',
   noJob: 'Chưa có lịch tự động: job cron chưa tồn tại nên chưa sửa được.',
-  unsupported: 'Lịch hiện tại không ở dạng hỗ trợ nên không sửa được từ đây.',
+  unsupported: 'Lịch hiện tại không ở dạng hỗ trợ nên không sửa được từ đây. Sửa bằng SQL theo README mục "Đổi giờ đồng bộ".',
 } as const;
 
 export function SyncSchedule() {
