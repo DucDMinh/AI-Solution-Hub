@@ -6,7 +6,7 @@
   "workItem": "bug/sync-single-digit-hour",
   "implementationStatus": "implemented",
   "verification": {
-    "commit": "pending",
+    "commit": "311df7c",
     "test": "403/403 (scoped 50/50)",
     "lint": "PASS",
     "typecheck": "PASS",
