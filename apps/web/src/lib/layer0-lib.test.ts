@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearedQuery, libraryQueryString, parseLibraryQuery, solutionsApiQueryString } from './library-query';
+import { clearedQuery, libraryQueryString, parseLibraryQuery, readStoredPageSize, solutionsApiQueryString } from './library-query';
 import { parseSources, safeHttpUrl, videoEmbed } from './solution-view';
 
 describe('solution-view', () => {
@@ -30,7 +30,7 @@ describe('library-query', () => {
   });
 
   it('giữ search + sort', () => {
-    expect(libraryQueryString({ search: ' bàn ', sort: 'oldest', page: 1 })).toBe('?search=b%C3%A0n&sort=oldest');
+    expect(libraryQueryString({ search: ' bàn ', sort: 'oldest', page: 1, pageSize: 10 })).toBe('?search=b%C3%A0n&sort=oldest');
   });
 
   it('nhóm enum nhận danh sách: bỏ từng giá trị lạ và trùng, giữ thứ tự phần hợp lệ', () => {
@@ -42,7 +42,7 @@ describe('library-query', () => {
     });
     expect(query).toMatchObject({ techType: 'software,hybrid', status: 'archive', feasibility: 'pending,feasible' });
     expect(query.scaleTier).toBeUndefined();
-    expect(solutionsApiQueryString(query)).toBe('techType=software%2Chybrid&status=archive&feasibility=pending%2Cfeasible&page=1&pageSize=24');
+    expect(solutionsApiQueryString(query)).toBe('techType=software%2Chybrid&status=archive&feasibility=pending%2Cfeasible&page=1&pageSize=10');
   });
 
   it('link cũ một giá trị giữ nguyên; shortlisted không nhận danh sách', () => {
@@ -51,7 +51,7 @@ describe('library-query', () => {
     expect(parseLibraryQuery({ shortlisted: 'true' }).shortlisted).toBe('1');
   });
 
-  it('page không hợp lệ về 1; page > 1 lên URL và lên API kèm pageSize 24', () => {
+  it('page không hợp lệ về 1; page > 1 lên URL và lên API kèm pageSize mặc định 10', () => {
     expect(parseLibraryQuery({}).page).toBe(1);
     expect(parseLibraryQuery({ page: '0' }).page).toBe(1);
     expect(parseLibraryQuery({ page: '-3' }).page).toBe(1);
@@ -59,15 +59,43 @@ describe('library-query', () => {
     expect(parseLibraryQuery({ page: '1.5' }).page).toBe(1);
     expect(parseLibraryQuery({ page: '999' }).page).toBe(999);
     expect(libraryQueryString(parseLibraryQuery({ page: '3' }))).toBe('?page=3');
-    expect(solutionsApiQueryString(parseLibraryQuery({ page: '3' }))).toBe('page=3&pageSize=24');
-    expect(solutionsApiQueryString(parseLibraryQuery({}))).toBe('page=1&pageSize=24');
+    expect(solutionsApiQueryString(parseLibraryQuery({ page: '3' }))).toBe('page=3&pageSize=10');
+    expect(solutionsApiQueryString(parseLibraryQuery({}))).toBe('page=1&pageSize=10');
   });
 
-  it('link Chi tiết bỏ page nhưng giữ filter và khoảng ngày', () => {
+  it('pageSize URL hợp lệ 5–10; sai/rỗng về mặc định; parse không đọc localStorage (SSR-safe)', () => {
+    window.localStorage.clear();
+    expect(parseLibraryQuery({ pageSize: '5' }).pageSize).toBe(5);
+    expect(parseLibraryQuery({ pageSize: '7' }).pageSize).toBe(7);
+    expect(parseLibraryQuery({ pageSize: '10' }).pageSize).toBe(10);
+    expect(parseLibraryQuery({}).pageSize).toBe(10);
+    expect(parseLibraryQuery({ pageSize: '4' }).pageSize).toBe(10);
+    expect(parseLibraryQuery({ pageSize: '24' }).pageSize).toBe(10);
+    expect(parseLibraryQuery({ pageSize: 'abc' }).pageSize).toBe(10);
+    // Giá trị đã nhớ chỉ dùng ở client (readStoredPageSize), không ảnh hưởng parse thuần.
+    window.localStorage.setItem('aih.libraryPageSize', '6');
+    expect(parseLibraryQuery({}).pageSize).toBe(10);
+    expect(readStoredPageSize()).toBe(6);
+    expect(parseLibraryQuery({ pageSize: '9' }).pageSize).toBe(9);
+    window.localStorage.setItem('aih.libraryPageSize', '24');
+    expect(readStoredPageSize()).toBe(10);
+    window.localStorage.clear();
+  });
+
+  it('libraryQueryString chỉ đưa pageSize khác mặc định; includePage:false bỏ cả page lẫn pageSize', () => {
+    const base = { search: '', sort: 'newest' as const, page: 1, pageSize: 10 };
+    expect(libraryQueryString(base)).toBe('');
+    expect(libraryQueryString({ ...base, pageSize: 5 })).toBe('?pageSize=5');
+    expect(libraryQueryString({ ...base, page: 3, pageSize: 7 })).toBe('?page=3&pageSize=7');
+    expect(libraryQueryString({ ...base, page: 3, pageSize: 7 }, { includePage: false })).toBe('');
+    expect(solutionsApiQueryString({ ...base, page: 2, pageSize: 5 })).toBe('page=2&pageSize=5');
+  });
+
+  it('link Chi tiết bỏ page và pageSize nhưng giữ filter và khoảng ngày', () => {
     const query = parseLibraryQuery({ search: 'Huế', page: '4', updatedFrom: '2026-01-01', updatedTo: '2026-01-31' });
     expect(libraryQueryString(query, { includePage: false })).toBe('?search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31');
     expect(libraryQueryString(query)).toBe('?search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31&page=4');
-    expect(solutionsApiQueryString(query)).toBe('search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31&page=4&pageSize=24');
+    expect(solutionsApiQueryString(query)).toBe('search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31&page=4&pageSize=10');
   });
 
   it('ngày rác bị bỏ, ngày thật giữ nguyên', () => {
@@ -78,11 +106,11 @@ describe('library-query', () => {
     expect(parseLibraryQuery({ updatedTo: '2028-02-29' }).updatedTo).toBe('2028-02-29');
     // Một đầu vẫn lọc được; ngày rác tự dựng tay cũng không lọt vào API.
     expect(libraryQueryString(parseLibraryQuery({ updatedFrom: '2026-01-01' }))).toBe('?updatedFrom=2026-01-01');
-    expect(libraryQueryString({ search: '', sort: 'newest', page: 1, updatedFrom: 'nope' })).toBe('');
+    expect(libraryQueryString({ search: '', sort: 'newest', page: 1, pageSize: 10, updatedFrom: 'nope' })).toBe('');
   });
 
-  it('Xoá hết giữ sort, bỏ ngày và đưa về trang 1', () => {
-    const query = parseLibraryQuery({ search: 'Huế', sort: 'oldest', page: '7', status: 'new', updatedTo: '2026-01-31' });
-    expect(clearedQuery(query)).toEqual({ search: '', sort: 'oldest', page: 1 });
+  it('Xoá hết giữ sort và số bài/trang, bỏ ngày và đưa về trang 1', () => {
+    const query = parseLibraryQuery({ search: 'Huế', sort: 'oldest', page: '7', status: 'new', updatedTo: '2026-01-31', pageSize: '7' });
+    expect(clearedQuery(query)).toEqual({ search: '', sort: 'oldest', page: 1, pageSize: 7 });
   });
 });

@@ -38,7 +38,7 @@ export function ShortlistErrorNotice() {
   if (!failed) return null;
   return (
     <div className="mb-4">
-      <ErrorCallout message="Không tải được shortlist." onRetry={reload} />
+      <ErrorCallout message="Không tải được danh sách rút gọn." onRetry={reload} />
     </div>
   );
 }
@@ -74,7 +74,7 @@ function useShortlist() {
       await api.patch(`/api/solutions/${encodeURIComponent(id)}/evaluation`, { is_shortlisted: picked });
     } catch {
       setPicked(id, !picked);
-      toast('Không lưu được shortlist. Thử lại sau.');
+      toast('Không lưu được danh sách rút gọn. Thử lại sau.');
     } finally {
       pending.current.delete(id);
     }

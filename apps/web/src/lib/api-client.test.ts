@@ -34,7 +34,10 @@ describe('api-client', () => {
 
   it('rejects invalid success envelope', async () => {
     globalThis.fetch = async () => new Response(JSON.stringify({ ok: true }), { status: 200 });
-    await expect(apiRequest('/api/test')).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
+    await expect(apiRequest('/api/test')).rejects.toMatchObject({
+      code: 'INVALID_RESPONSE',
+      message: 'Phản hồi không đúng định dạng {data}.',
+    });
   });
 
   it('accepts 204 without parsing body', async () => {

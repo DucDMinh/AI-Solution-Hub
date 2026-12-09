@@ -56,7 +56,7 @@ const orderedRows = () =>
 describe('PortfolioSelection preset', () => {
   it('hiện đủ 6 preset, mặc định Tùy chỉnh', () => {
     setup();
-    const group = screen.getByRole('group', { name: 'Preset' });
+    const group = screen.getByRole('group', { name: 'Mẫu có sẵn' });
     const controls = within(group).getAllByRole<HTMLButtonElement>('button');
     // Nút thường: Enter/Space kích hoạt theo mặc định trình duyệt, mũi tên không làm gì.
     expect(controls.every((control) => control.type === 'button')).toBe(true);
@@ -109,7 +109,7 @@ describe('PortfolioSelection preset', () => {
     const onChange = setup(['t1'], [eligible[0]!]);
     fireEvent.click(button('F&B'));
     expect(onChange).toHaveBeenLastCalledWith([]);
-    expect(screen.getByText('Không có giải pháp đủ điều kiện khớp preset này.')).toBeTruthy();
+    expect(screen.getByText('Không có giải pháp đủ điều kiện khớp mẫu này.')).toBeTruthy();
     expect(screen.getByText('Đã chọn 0/1')).toBeTruthy();
   });
 
@@ -207,7 +207,7 @@ describe('PortfolioSelection bàn phím và đồng bộ preset', () => {
 
   it('eligible rỗng thì khoá preset và Chọn tất cả, không xoá lựa chọn của cha', () => {
     const onChange = setup(['t1'], []);
-    const group = screen.getByRole('group', { name: 'Preset' });
+    const group = screen.getByRole('group', { name: 'Mẫu có sẵn' });
     const controls = within(group).getAllByRole<HTMLButtonElement>('button');
     expect(controls.every((control) => control.disabled)).toBe(true);
     expect(button('Chọn tất cả').disabled).toBe(true);

@@ -10,8 +10,8 @@ import { PageHead } from '@/components/common/page-head';
 import { Button } from '@/components/ui/button';
 import { apiEnvelope } from '@/lib/api-client';
 import {
-  clearedQuery, FILTER_KEYS, libraryQueryString, parseLibraryQuery, readView, solutionsApiQueryString, writeView,
-  toggleLibraryTag, type LibraryQuery, type LibraryView,
+  clearedQuery, DEFAULT_PAGE_SIZE, FILTER_KEYS, libraryQueryString, PAGE_SIZE_OPTIONS, parseLibraryQuery, readStoredPageSize, readView,
+  solutionsApiQueryString, writePageSize, writeView, toggleLibraryTag, type LibraryQuery, type LibraryView,
 } from '@/lib/library-query';
 import { STATUS } from '@/lib/solution-view';
 import { useResource } from '@/lib/use-resource';
@@ -35,6 +35,15 @@ function useLibraryState() {
   const [query, applyQuery] = React.useState(() => queryFrom(params));
   const [view, setView] = React.useState<LibraryView>('grid');
   React.useEffect(() => setView(readView()), []);
+  // URL không có pageSize hợp lệ mới dùng lựa chọn đã nhớ. Chạy sau mount để server/client render
+  // giống nhau (tránh hydration mismatch); URL hợp lệ luôn thắng giá trị đã nhớ.
+  React.useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get('pageSize');
+    const explicit = raw !== null && /^\d+$/.test(raw) && PAGE_SIZE_OPTIONS.includes(Number(raw));
+    if (explicit) return;
+    const stored = readStoredPageSize();
+    if (stored !== DEFAULT_PAGE_SIZE) applyQuery((current) => (current.pageSize === stored ? current : { ...current, pageSize: stored }));
+  }, []);
   React.useEffect(() => {
     const next = `${window.location.pathname}${libraryQueryString(query)}`;
     // State `null` để router của Next đồng bộ URL (truyền history.state thì router bỏ qua).
@@ -42,7 +51,14 @@ function useLibraryState() {
   }, [query]);
   // Phải đứng sau effect ghi URL. Đọc window.location vì `params` có thể trễ hơn phím đang gõ.
   const routerSearch = params.toString();
+  const firstRouterSync = React.useRef(true);
   React.useEffect(() => {
+    // Bỏ lượt đầu: state vừa khởi tạo từ URL (và có thể đã áp pageSize đã nhớ); đọc lại lúc này
+    // sẽ xoá lựa chọn đó trước khi effect ghi URL kịp cập nhật.
+    if (firstRouterSync.current) {
+      firstRouterSync.current = false;
+      return;
+    }
     const fromUrl = queryFrom(new URLSearchParams(window.location.search));
     // So theo query string đã chuẩn hoá để không cắt dấu cách người dùng đang gõ.
     applyQuery((current) => (libraryQueryString(current) === libraryQueryString(fromUrl) ? current : fromUrl));
@@ -61,7 +77,12 @@ function useLibraryState() {
   const setPage = React.useCallback((page: number) => {
     applyQuery((current) => (current.page === page ? current : { ...current, page }));
   }, []);
-  return { query, setQuery, setPage, view, changeView };
+  // Đổi số bài/trang: nhớ trong localStorage và đưa về trang 1 như filter/search/sort (CR-029).
+  const changePageSize = React.useCallback((pageSize: number) => {
+    writePageSize(pageSize);
+    setQuery((current) => ({ ...current, pageSize }));
+  }, [setQuery]);
+  return { query, setQuery, setPage, changePageSize, view, changeView };
 }
 
 interface ResultsProps {
@@ -72,6 +93,7 @@ interface ResultsProps {
   onClear: () => void;
   onToggleTag: (slug: string) => void;
   onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
 }
 
 function EmptyResults({ query, onClear }: { query: LibraryQuery; onClear: () => void }) {
@@ -93,8 +115,8 @@ function EmptyResults({ query, onClear }: { query: LibraryQuery; onClear: () => 
 
 const STATUS_GROUPS = ['new', 'archive'] as const;
 
-/** Tải đúng một trang (`pageSize` cố định 24) — không còn tải toàn bộ danh sách (CR-021). */
-function Results({ onClear, onPageChange, ...gridProps }: ResultsProps) {
+/** Tải đúng một trang theo `pageSize` của query (mặc định 10, CR-029) — không tải toàn bộ danh sách (CR-021). */
+function Results({ onClear, onPageChange, onPageSizeChange, ...gridProps }: ResultsProps) {
   const { query } = gridProps;
   const apiQuery = solutionsApiQueryString(query);
   const resource = useResource(`solutions?${apiQuery}`, () => apiEnvelope<Page>(`/api/solutions?${apiQuery}`));
@@ -131,13 +153,20 @@ function Results({ onClear, onPageChange, ...gridProps }: ResultsProps) {
           </section>
         );
       })}
-      <LibraryPagination page={query.page} total={total} totalPages={totalPages} onChange={onPageChange} />
+      <LibraryPagination
+        page={query.page}
+        total={total}
+        totalPages={totalPages}
+        pageSize={query.pageSize}
+        onChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+      />
     </>
   );
 }
 
 export function LibraryScreen() {
-  const { query, setQuery, setPage, view, changeView } = useLibraryState();
+  const { query, setQuery, setPage, changePageSize, view, changeView } = useLibraryState();
   const groups = useTagGroups();
   return (
     <>
@@ -160,6 +189,7 @@ export function LibraryScreen() {
         onClear={() => setQuery(clearedQuery)}
         onToggleTag={(slug) => setQuery((current) => toggleLibraryTag(current, slug))}
         onPageChange={setPage}
+        onPageSizeChange={changePageSize}
       />
     </>
   );

@@ -186,7 +186,7 @@ export function PortfolioSelection(props: {
   const selectAll = () => changeManually([...new Set([...ids, ...idsForPreset(eligible, 'all')])]);
   return (
     <div className="flex flex-col gap-4 print:hidden">
-      <ToggleGroup legend="Preset" options={PORTFOLIO_PRESETS} pressed={preset} disabled={isEmpty} onPress={choosePreset} />
+      <ToggleGroup legend="Mẫu có sẵn" options={PORTFOLIO_PRESETS} pressed={preset} disabled={isEmpty} onPress={choosePreset} />
       {preset === 'scale' ? (
         <ToggleGroup legend="Quy mô" options={SCALE_OPTIONS} pressed={tier} disabled={isEmpty} onPress={chooseTier} />
       ) : null}
@@ -195,7 +195,7 @@ export function PortfolioSelection(props: {
         <Button variant="outline" onClick={() => changeManually([])} disabled={ids.length === 0}>Bỏ chọn tất cả</Button>
         <div aria-live="polite" className="text-sm text-ink-muted">
           <p className="tabular-nums">Đã chọn {ids.length}/{eligible.length}</p>
-          {hasNoMatch ? <p>Không có giải pháp đủ điều kiện khớp preset này.</p> : null}
+          {hasNoMatch ? <p>Không có giải pháp đủ điều kiện khớp mẫu này.</p> : null}
         </div>
       </div>
       <SelectionChecklist eligible={eligible} domains={domains} ids={ids} onToggle={(id) => changeManually(toggleSelected(ids, id))} />

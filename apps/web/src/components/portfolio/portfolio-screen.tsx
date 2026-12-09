@@ -120,7 +120,7 @@ function PortfolioContent() {
   if (list.status === 'error') return <ErrorCallout message="Không tải được giải pháp khả thi." onRetry={list.reload} />;
   if (!eligible || !portfolioReady) return <Skeleton data-testid="portfolio-skeleton" className="h-64 w-full" />;
   if (eligible.length === 0) {
-    return <EmptyState icon={Folder} title="Chưa có giải pháp khả thi" description="Đánh giá giải pháp là Khả thi để đưa vào portfolio." />;
+    return <EmptyState icon={Folder} title="Chưa có giải pháp khả thi" description="Đánh giá giải pháp là Khả thi để đưa vào hồ sơ giải pháp." />;
   }
   return <PortfolioBuilder eligible={eligible} />;
 }

@@ -58,7 +58,7 @@ const renderScreen = (search = '') => {
   );
 };
 
-/** Trả đúng 24 bài cho một trang; request `pageSize=1` là đếm filter. `total` 60 → 3 trang. */
+/** Trả đúng `pageSize` bài cho một trang; request `pageSize=1` là đếm filter. `total` 60, mặc định 10 → 6 trang. */
 function stubPaged(total: number) {
   const many = Array.from({ length: total }, (_, index) => ({
     ...mockSolutions[index % mockSolutions.length],
@@ -70,8 +70,9 @@ function stubPaged(total: number) {
     if (path.includes('shortlisted=true')) return json({ data: [] });
     if (/pageSize=1(&|$)/.test(path)) return json({ data: [], pagination: { total } });
     const page = Number(/[?&]page=(\d+)/.exec(path)?.[1] ?? 1);
-    const start = (page - 1) * 24;
-    return json({ data: many.slice(start, start + 24), pagination: { total, totalPages: Math.ceil(total / 24) } });
+    const pageSize = Number(/[?&]pageSize=(\d+)/.exec(path)?.[1] ?? 10);
+    const start = (page - 1) * pageSize;
+    return json({ data: many.slice(start, start + pageSize), pagination: { total, totalPages: Math.ceil(total / pageSize) } });
   });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
@@ -102,11 +103,11 @@ function openAt(search: string) {
   window.history.replaceState(null, '', `/?${search}`);
 }
 
-/** Số lần tải lại chính danh sách (`pageSize=24`) — loại stats (`pageSize=1`) và shortlist. */
+/** Số lần tải lại chính danh sách (`pageSize=10` mặc định) — loại stats (`pageSize=1`) và shortlist. */
 const listCallsOf = (fetchMock: { mock: { calls: unknown[][] } }) =>
   fetchMock.mock.calls.filter(([path]) => {
     const url = String(path);
-    return url.includes('pageSize=24') && !url.includes('shortlisted=true');
+    return /pageSize=10(&|$)/.test(url) && !url.includes('shortlisted=true');
   }).length;
 
 /** Thẻ (li) chứa nút Chi tiết của `title` — scope assert để không lẫn nhãn bộ lọc. */
@@ -140,38 +141,46 @@ describe('LibraryScreen', () => {
     expect(bookmark.getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('1 trang 24 bài kèm tổng số, không tải toàn bộ danh sách', async () => {
+  it('mặc định 10 bài/trang: trang 1 có 10 bài, không tải trang sau', async () => {
     const fetchMock = stubPaged(60);
     renderScreen();
-    expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 })).toHaveLength(24);
+    expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 })).toHaveLength(10);
     expect(screen.getByText('60 giải pháp')).toBeTruthy();
-    expect(fetchMock.mock.calls.some(([path]) => String(path).includes('page=1&pageSize=24'))).toBe(true);
-    expect(fetchMock.mock.calls.some(([path]) => String(path).includes('page=2&pageSize=24'))).toBe(false);
+    expect(fetchMock.mock.calls.some(([path]) => /page=1&pageSize=10(&|$)/.test(String(path)))).toBe(true);
+    expect(fetchMock.mock.calls.some(([path]) => String(path).includes('page=2&pageSize=10'))).toBe(false);
   });
 
   it('một trang vẫn hiện Trang 1/1 với hai nút disabled; tổng 0 mới ẩn điều khiển', async () => {
-    stubPaged(24);
+    stubPaged(10);
     renderScreen();
     expect(await screen.findByText('Trang 1/1', {}, { timeout: 3000 })).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Trang trước' }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole('button', { name: 'Trang sau' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it('tổng 0 ẩn điều khiển phân trang', async () => {
+    stubPaged(0);
+    renderScreen();
+    expect(await screen.findByText('Chưa có dữ liệu giải pháp', {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.queryByLabelText('Số bài/trang')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Trang trước' })).toBeNull();
+  });
+
   it('Phân trang: Trước/Sau đổi trang, ghi URL và tải đúng trang mới', async () => {
     stubPaged(60);
     renderScreen();
-    expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 })).toHaveLength(24);
-    expect(screen.getByText('Trang 1/3')).toBeTruthy();
+    expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 })).toHaveLength(10);
+    expect(screen.getByText('Trang 1/6')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Trang trước' }) as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
     expect(window.location.search).toBe('?page=2');
-    await waitFor(() => expect(screen.getByText('Trang 2/3')).toBeTruthy());
-    expect(await screen.findByRole('link', { name: 'Chi tiết: Giải pháp 24' })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Trang 2/6')).toBeTruthy());
+    expect(await screen.findByRole('link', { name: 'Chi tiết: Giải pháp 10' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Trang trước' }));
     expect(window.location.search).toBe('');
-    await waitFor(() => expect(screen.getByText('Trang 1/3')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Trang 1/6')).toBeTruthy());
     expect(await screen.findByRole('link', { name: 'Chi tiết: Giải pháp 0' })).toBeTruthy();
   });
 
@@ -179,8 +188,8 @@ describe('LibraryScreen', () => {
     const fetchMock = stubPaged(60);
     openAt('page=0');
     renderScreen();
-    expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 })).toHaveLength(24);
-    expect(fetchMock.mock.calls.some(([path]) => String(path).includes('page=1&pageSize=24'))).toBe(true);
+    expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 })).toHaveLength(10);
+    expect(fetchMock.mock.calls.some(([path]) => /page=1&pageSize=10(&|$)/.test(String(path)))).toBe(true);
     expect(window.location.search).toBe('');
   });
 
@@ -188,34 +197,34 @@ describe('LibraryScreen', () => {
     stubPaged(60);
     openAt('page=999');
     renderScreen();
-    expect(await screen.findByText('Trang 3/3', {}, { timeout: 3000 })).toBeTruthy();
-    expect(window.location.search).toBe('?page=3');
-    expect(await screen.findByRole('link', { name: 'Chi tiết: Giải pháp 48' })).toBeTruthy();
+    expect(await screen.findByText('Trang 6/6', {}, { timeout: 3000 })).toBeTruthy();
+    expect(window.location.search).toBe('?page=6');
+    expect(await screen.findByRole('link', { name: 'Chi tiết: Giải pháp 50' })).toBeTruthy();
   });
 
   it('đổi filter khi đang ở trang 2 → về trang 1', async () => {
     stubPaged(60);
     renderScreen();
-    expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 })).toHaveLength(24);
+    expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 })).toHaveLength(10);
     fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
-    await waitFor(() => expect(screen.getByText('Trang 2/3')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Trang 2/6')).toBeTruthy());
     expect(window.location.search).toBe('?page=2');
 
     await selectFilter('Trạng thái', 'Mới');
     expect(window.location.search).toBe('?status=new');
-    await waitFor(() => expect(screen.getByText('Trang 1/3')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Trang 1/6')).toBeTruthy());
   });
 
   it('khoảng ngày gửi đúng query API và ghi URL', async () => {
     const fetchMock = stubPaged(60);
     renderScreen();
-    expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 })).toHaveLength(24);
+    expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 })).toHaveLength(10);
     fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-01-01' } });
     fireEvent.change(screen.getByLabelText('Đến ngày'), { target: { value: '2026-01-31' } });
     expect(window.location.search).toBe('?updatedFrom=2026-01-01&updatedTo=2026-01-31');
     await waitFor(() =>
       expect(fetchMock.mock.calls.map(([path]) => path)).toContain(
-        '/api/solutions?updatedFrom=2026-01-01&updatedTo=2026-01-31&page=1&pageSize=24',
+        '/api/solutions?updatedFrom=2026-01-01&updatedTo=2026-01-31&page=1&pageSize=10',
       ),
     );
   });
@@ -237,6 +246,81 @@ describe('LibraryScreen', () => {
     const href = link.getAttribute('href')!;
     expect(href).toContain('status=new');
     expect(href).not.toContain('page');
+  });
+
+  it('link Chi tiết không mang page/pageSize dù URL đang có pageSize; Trước/Sau giữ bộ lọc + pageSize', async () => {
+    stubPaged(60);
+    openAt('status=new&page=2&pageSize=7');
+    renderScreen();
+    const [link] = await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 });
+    const href = link.getAttribute('href')!;
+    expect(href).toContain('status=new');
+    expect(href).not.toContain('page');
+    expect(await screen.findByText('Trang 2/9', {}, { timeout: 3000 })).toBeTruthy(); // ceil(60/7)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trang trước' }));
+    expect(window.location.search).toBe('?status=new&pageSize=7');
+    await waitFor(() => expect(screen.getByText('Trang 1/9')).toBeTruthy());
+  });
+
+  it('chọn Số bài/trang 5 → URL pageSize=5, localStorage nhớ, tải pageSize=5 và về trang 1', async () => {
+    const fetchMock = stubPaged(60);
+    renderScreen();
+    expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 })).toHaveLength(10);
+    fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+    await waitFor(() => expect(screen.getByText('Trang 2/6')).toBeTruthy());
+
+    fireEvent.change(screen.getByLabelText('Số bài/trang'), { target: { value: '5' } });
+    expect(window.location.search).toBe('?pageSize=5');
+    expect(window.localStorage.getItem('aih.libraryPageSize')).toBe('5');
+    await waitFor(() => expect(screen.getByText('Trang 1/12')).toBeTruthy()); // 60/5
+    await waitFor(() => expect(fetchMock.mock.calls.some(([path]) => /pageSize=5(&|$)/.test(String(path)))).toBe(true));
+  });
+
+  it('chọn Số bài/trang 10 → URL bỏ pageSize, localStorage nhớ 10; URL thắng giá trị đã nhớ', async () => {
+    stubPaged(60);
+    window.localStorage.setItem('aih.libraryPageSize', '7');
+    openAt('pageSize=9');
+    renderScreen();
+    expect(await screen.findByText('Trang 1/7', {}, { timeout: 3000 })).toBeTruthy(); // ceil(60/9)
+
+    fireEvent.change(screen.getByLabelText('Số bài/trang'), { target: { value: '10' } });
+    expect(window.localStorage.getItem('aih.libraryPageSize')).toBe('10');
+    expect(window.location.search).toBe('');
+    await waitFor(() => expect(screen.getByText('Trang 1/6')).toBeTruthy());
+  });
+
+  it('URL pageSize=10 thắng localStorage, không bị thay bằng giá trị đã nhớ', async () => {
+    const fetchMock = stubPaged(60);
+    window.localStorage.setItem('aih.libraryPageSize', '5');
+    openAt('pageSize=10');
+    renderScreen();
+    expect(await screen.findByText('Trang 1/6', {}, { timeout: 3000 })).toBeTruthy();
+    await waitFor(() => expect(fetchMock.mock.calls.some(([path]) => /pageSize=10(&|$)/.test(String(path)))).toBe(true));
+    expect(fetchMock.mock.calls.some(([path]) => /pageSize=5(&|$)/.test(String(path)))).toBe(false);
+  });
+
+  it('mở lại Library không có URL pageSize → dùng giá trị đã nhớ trong localStorage', async () => {
+    const fetchMock = stubPaged(60);
+    window.localStorage.setItem('aih.libraryPageSize', '7');
+    renderScreen();
+    expect(await screen.findByText('Trang 1/9', {}, { timeout: 3000 })).toBeTruthy(); // ceil(60/7)
+    expect(window.location.search).toBe('?pageSize=7');
+    await waitFor(() => expect(fetchMock.mock.calls.some(([path]) => /pageSize=7(&|$)/.test(String(path)))).toBe(true));
+  });
+
+  it('pageSize URL ngoài 5–10 → dùng localStorage hợp lệ, không có thì 10', async () => {
+    const fetchMock = stubPaged(60);
+    window.localStorage.setItem('aih.libraryPageSize', '6');
+    openAt('pageSize=24');
+    renderScreen();
+    await waitFor(() => expect(fetchMock.mock.calls.some(([path]) => /pageSize=6(&|$)/.test(String(path)))).toBe(true));
+
+    cleanup();
+    window.localStorage.clear();
+    openAt('pageSize=abc');
+    renderScreen();
+    await waitFor(() => expect(fetchMock.mock.calls.some(([path]) => /pageSize=10(&|$)/.test(String(path)))).toBe(true));
   });
 
   it('đổi view lưu localStorage', async () => {
@@ -400,7 +484,7 @@ describe('LibraryScreen', () => {
     expect(selectedTags()).toBe('shared');
     expect(fetchList.mock.calls.some(([path]) => {
       const params = new URL(path, window.location.origin).searchParams;
-      return params.get('pageSize') === '24' && params.get('tags') === 'shared' &&
+      return params.get('pageSize') === '10' && params.get('tags') === 'shared' &&
         Object.entries(base).every(([key, value]) => params.get(key) === value);
     })).toBe(true);
 
@@ -517,13 +601,13 @@ describe('LibraryScreen', () => {
       return json({ data: mockSolutions, pagination: { total: 8 } });
     }));
     renderScreen();
-    expect(await screen.findByText('Không tải được shortlist.')).toBeTruthy();
+    expect(await screen.findByText('Không tải được danh sách rút gọn.')).toBeTruthy();
     expect(screen.getByText('Danh sách rút gọn').nextElementSibling?.textContent).toBe('—');
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     const bookmark = await screen.findByRole('button', { name: `Danh sách rút gọn: ${mockSolutions[0].title}`, pressed: true });
     expect((bookmark as HTMLButtonElement).disabled).toBe(false);
-    expect(screen.queryByText('Không tải được shortlist.')).toBeNull();
+    expect(screen.queryByText('Không tải được danh sách rút gọn.')).toBeNull();
   });
 
   const tree = () => (

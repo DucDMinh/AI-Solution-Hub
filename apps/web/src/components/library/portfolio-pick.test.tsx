@@ -44,7 +44,7 @@ function renderCards(solutions: SolutionDTO[], view: 'grid' | 'list' = 'grid') {
       <PicksProvider>
         <Probe />
         {solutions.map((solution) => (
-          <SolutionCard key={solution.id} solution={solution} onSaved={() => undefined} view={view} query={{ search: '', sort: 'newest', page: 1 }} domains={[]} tagLabels={[]} onToggleTag={() => undefined} />
+          <SolutionCard key={solution.id} solution={solution} onSaved={() => undefined} view={view} query={{ search: '', sort: 'newest', page: 1, pageSize: 10 }} domains={[]} tagLabels={[]} onToggleTag={() => undefined} />
         ))}
       </PicksProvider>
     </ToastProvider>,
@@ -196,7 +196,7 @@ describe('CR-015 · thẻ trong hàng giữ chiều cao bằng nhau', () => {
     return render(
       <ToastProvider>
         <PicksProvider>
-          <SolutionGrid solutions={solutions} view={view} query={{ search: '', sort: 'newest', page: 1 }} domains={[]} tagLabels={[]} onToggleTag={() => undefined} />
+          <SolutionGrid solutions={solutions} view={view} query={{ search: '', sort: 'newest', page: 1, pageSize: 10 }} domains={[]} tagLabels={[]} onToggleTag={() => undefined} />
         </PicksProvider>
       </ToastProvider>,
     );

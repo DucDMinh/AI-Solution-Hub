@@ -130,7 +130,7 @@ describe('SyncScreen', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Đồng bộ thất bại: Sheet lỗi. Tin tức: 5 dòng.');
   });
 
-  it('cả hai nguồn lỗi: dấu chấm không bị nhân đôi, lỗi lượt gần nhất có hai dòng "Solutions:" và "Tin tức:"', async () => {
+  it('cả hai nguồn lỗi: dấu chấm không bị nhân đôi, lỗi lượt gần nhất có hai dòng "Giải pháp:" và "Tin tức:"', async () => {
     const news = { status: 'failed', totalRows: 0, importedRows: 0, errorMessage: 'Thiếu cột Tiêu đề' };
     const both = { ...log, errorMessage: 'Sheet lỗi.', news };
     vi.stubGlobal('fetch', vi.fn(async (_path: string, init?: RequestInit) => {
@@ -138,7 +138,7 @@ describe('SyncScreen', () => {
       return json({ data: { status: 'failed', lastSyncAt: log.startedAt, newAdded: 2, logs: [both] } });
     }));
     render(<SyncScreen />);
-    expect(await screen.findByText('Solutions: Sheet lỗi.')).toBeTruthy();
+    expect(await screen.findByText('Giải pháp: Sheet lỗi.')).toBeTruthy();
     expect(screen.getByText('Tin tức: Thiếu cột Tiêu đề')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Đồng bộ ngay' }));
     expect((await screen.findByRole('alert')).textContent).toBe('Đồng bộ thất bại: Sheet lỗi. Tin tức thất bại: Thiếu cột Tiêu đề');

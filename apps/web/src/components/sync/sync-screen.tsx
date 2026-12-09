@@ -24,7 +24,7 @@ function latestErrorLines(data: SyncStatusData): string[] {
   const latest = data.logs?.[0];
   const solutions = latest?.errorMessage ?? null;
   const news = latest?.news?.errorMessage ?? null;
-  if (solutions && news) return [`Solutions: ${solutions}`, `Tin tức: ${news}`];
+  if (solutions && news) return [`Giải pháp: ${solutions}`, `Tin tức: ${news}`];
   if (solutions) return [solutions];
   if (news) return [`Tin tức: ${news}`];
   return [];

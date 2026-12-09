@@ -53,7 +53,7 @@ async function send(path: string, init: RequestInit = {}): Promise<Record<string
     throw toApiError(json, response.status);
   }
   if (!isRecord(json) || !('data' in json)) {
-    throw new ApiError('INVALID_RESPONSE', 'Response không đúng envelope {data}.', response.status);
+    throw new ApiError('INVALID_RESPONSE', 'Phản hồi không đúng định dạng {data}.', response.status);
   }
   return json;
 }

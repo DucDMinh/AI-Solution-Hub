@@ -12,14 +12,18 @@ export type FilterKey = (typeof FILTER_KEYS)[number];
 /** Các nhóm đa giá trị dùng dấu phẩy. Nhóm tags khớp tất cả, các nhóm đa giá trị khác dùng OR. */
 export type LibraryFilters = Partial<Record<FilterKey, string>>;
 
-/** Số bài mỗi trang của Library — cố định 24, không có selector và không đưa `pageSize` lên URL (CR-021). */
-export const LIBRARY_PAGE_SIZE = 24;
+/** Số bài mỗi trang mặc định của Library (CR-029). */
+export const DEFAULT_PAGE_SIZE = 10;
+/** Các giá trị người dùng được chọn cho số bài mỗi trang (CR-029). */
+export const PAGE_SIZE_OPTIONS: readonly number[] = [5, 6, 7, 8, 9, 10];
 
 export interface LibraryQuery extends LibraryFilters {
   search: string;
   sort: Sort;
   /** Trang đang xem, ≥ 1 (sai giá trị → 1; vượt tổng trang → màn hình tự clamp). */
   page: number;
+  /** Số bài mỗi trang (5–10); URL thắng giá trị đã nhớ trong localStorage. */
+  pageSize: number;
   /** Khoảng ngày cập nhật `YYYY-MM-DD` (ngày lịch giờ VN); giá trị rác bị bỏ trước khi gửi API. */
   updatedFrom?: string;
   updatedTo?: string;
@@ -73,12 +77,45 @@ function pageNumber(raw: string | string[] | undefined): number {
   return Number.isSafeInteger(page) && page >= 1 ? page : 1;
 }
 
+const PAGE_SIZE_KEY = 'aih.libraryPageSize';
+
+/** Số bài/trang đã nhớ; giá trị ngoài 5–10 (hoặc storage bị chặn) → mặc định. */
+export function readStoredPageSize(): number {
+  try {
+    const raw = window.localStorage.getItem(PAGE_SIZE_KEY);
+    const stored = raw !== null && /^\d+$/.test(raw) ? Number(raw) : NaN;
+    return PAGE_SIZE_OPTIONS.includes(stored) ? stored : DEFAULT_PAGE_SIZE;
+  } catch {
+    return DEFAULT_PAGE_SIZE; // storage bị chặn: dùng mặc định
+  }
+}
+
+/** Ghi lựa chọn số bài/trang; chỉ lưu giá trị hợp lệ (CR-029). */
+export function writePageSize(pageSize: number): void {
+  if (!PAGE_SIZE_OPTIONS.includes(pageSize)) return;
+  try {
+    window.localStorage.setItem(PAGE_SIZE_KEY, String(pageSize));
+  } catch {
+    // storage bị chặn: preference chỉ sống trong phiên trang
+  }
+}
+
+/** `pageSize` URL hợp lệ (5–10) thắng; URL sai/rỗng → mặc định. Hàm thuần, không đọc storage (SSR-safe). */
+function pageSizeNumber(raw: string | string[] | undefined): number {
+  if (typeof raw === 'string' && /^\d+$/.test(raw)) {
+    const size = Number(raw);
+    if (PAGE_SIZE_OPTIONS.includes(size)) return size;
+  }
+  return DEFAULT_PAGE_SIZE;
+}
+
 export function parseLibraryQuery(params: Record<string, string | string[] | undefined>): LibraryQuery {
   const sort = SORT_OPTIONS.find((option) => option.value === params.sort)?.value ?? 'newest';
   const query: LibraryQuery = {
     search: typeof params.search === 'string' ? params.search : '',
     sort,
     page: pageNumber(params.page),
+    pageSize: pageSizeNumber(params.pageSize),
   };
   for (const key of FILTER_KEYS) {
     const raw = params[key];
@@ -110,28 +147,33 @@ function filterParams(query: LibraryQuery): URLSearchParams {
 }
 
 /**
- * Query string (có `?`) giữ ngữ cảnh search + sort + filter + khoảng ngày; rỗng khi là mặc định.
- * `includePage: false` cho link Chi tiết/bài trước/bài tiếp: quay lại Thư viện luôn về trang 1 (CR-021).
+ * Query string (có `?`) giữ ngữ cảnh search + sort + filter + khoảng ngày + số bài/trang;
+ * rỗng khi là mặc định (`page=1`, `pageSize=10`).
+ * `includePage: false` cho link Chi tiết/bài trước/bài tiếp: bỏ cả `page` lẫn `pageSize`,
+ * quay lại Thư viện luôn về trang 1 (CR-021/CR-029).
  */
 export function libraryQueryString(query: LibraryQuery, options: { includePage?: boolean } = {}): string {
   const params = filterParams(query);
-  if (options.includePage !== false && query.page > 1) params.set('page', String(query.page));
+  if (options.includePage !== false) {
+    if (query.page > 1) params.set('page', String(query.page));
+    if (query.pageSize !== DEFAULT_PAGE_SIZE) params.set('pageSize', String(query.pageSize));
+  }
   const text = params.toString();
   return text ? `?${text}` : '';
 }
 
-/** Query cho `GET /api/solutions` (không có `?`); luôn mang trang hiện tại + `pageSize` cố định. */
+/** Query cho `GET /api/solutions` (không có `?`); luôn mang trang hiện tại + `pageSize` của query. */
 export function solutionsApiQueryString(query: LibraryQuery): string {
   const params = filterParams(query);
   params.set('page', String(query.page));
-  params.set('pageSize', String(LIBRARY_PAGE_SIZE));
+  params.set('pageSize', String(query.pageSize));
   if (params.has('shortlisted')) params.set('shortlisted', 'true');
   return params.toString();
 }
 
-/** Bỏ mọi điều kiện lọc, tìm kiếm và khoảng ngày, giữ cách sắp xếp; về trang 1. */
-export function clearedQuery({ sort }: LibraryQuery): LibraryQuery {
-  return { search: '', sort, page: 1 };
+/** Bỏ mọi điều kiện lọc, tìm kiếm và khoảng ngày, giữ cách sắp xếp và số bài/trang; về trang 1. */
+export function clearedQuery({ sort, pageSize }: LibraryQuery): LibraryQuery {
+  return { search: '', sort, page: 1, pageSize };
 }
 
 const VIEW_KEY = 'aih.libraryView';

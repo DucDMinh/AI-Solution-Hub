@@ -50,7 +50,7 @@ describe('PickButtons sau CR-017', () => {
         solution={solution}
         onSaved={() => undefined}
         view="grid"
-        query={{ search: '', sort: 'newest', page: 1 }}
+        query={{ search: '', sort: 'newest', page: 1, pageSize: 10 }}
         domains={[]}
         tagLabels={[]}
         onToggleTag={() => undefined}
