@@ -17,6 +17,18 @@ export interface LibraryQuery extends LibraryFilters {
   sort: Sort;
 }
 
+export type CardFilterKey = 'domain' | 'techType' | 'status' | 'feasibility';
+
+export function selectedFilterValues(query: LibraryQuery, key: FilterKey): string[] {
+  return query[key]?.split(',').filter(Boolean) ?? [];
+}
+
+export function toggleCardFilter(query: LibraryQuery, key: CardFilterKey, value: string): LibraryQuery {
+  const selected = new Set(selectedFilterValues(query, key));
+  if (!selected.delete(value)) selected.add(value);
+  return { ...query, [key]: [...selected].join(',') || undefined };
+}
+
 /**
  * Giá trị hợp lệ của filter enum; giá trị lạ trên URL bị bỏ (từng phần tử) để API không trả 400.
  * `shortlisted` nhận `1` (URL canonical, spec 1.0.3) và `true` (link cũ) — luôn chuẩn hoá về `1`.

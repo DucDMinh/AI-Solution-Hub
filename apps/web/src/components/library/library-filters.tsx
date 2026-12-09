@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { usePicks } from '@/components/layout/picks-provider';
 import { Button } from '@/components/ui/button';
 import { useFilterCounts, type FilterCounts } from '@/lib/filter-counts';
-import { clearedQuery, FILTER_KEYS, FILTER_VALUES, type FilterKey, type LibraryQuery } from '@/lib/library-query';
+import { clearedQuery, FILTER_KEYS, FILTER_VALUES, selectedFilterValues, type FilterKey, type LibraryQuery } from '@/lib/library-query';
 import { FEASIBILITY, SCALE_LABEL, STATUS, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, tagOptions, type TagGroup, type TagOption } from '@/lib/use-tags';
 import { LibrarySelect } from './library-select';
@@ -42,8 +42,6 @@ function optionsFor(key: FilterKey, groups: TagGroup[]): TagOption[] {
   return (FILTER_VALUES[key] ?? []).map((value) => ({ slug: value, displayLabel: ENUM_LABEL[key]?.[value] ?? value }));
 }
 
-const values = (query: LibraryQuery, key: FilterKey) => query[key]?.split(',').filter(Boolean) ?? [];
-
 interface LibraryFiltersProps {
   query: LibraryQuery;
   groups: TagGroup[];
@@ -60,7 +58,7 @@ function triggerLabel(field: FilterKey, selected: string[], options: TagOption[]
 type FilterSelectProps = LibraryFiltersProps & { field: FilterKey; counts: FilterCounts };
 
 function FilterSelect({ field, query, groups, counts, onChange }: FilterSelectProps) {
-  const selected = values(query, field);
+  const selected = selectedFilterValues(query, field);
   const choices = optionsFor(field, groups);
   const options = [
     { value: '', label: `${FIELD_LABEL[field]}: tất cả` },
@@ -87,12 +85,12 @@ function FilterSelect({ field, query, groups, counts, onChange }: FilterSelectPr
 
 function ActiveFilters({ query, groups, onChange }: LibraryFiltersProps) {
   const chips = FILTER_KEYS.flatMap((key) =>
-    values(query, key).map((value) => ({ key, value, text: `${FIELD_LABEL[key]}: ${labelFor(optionsFor(key, groups), value)}` })),
+    selectedFilterValues(query, key).map((value) => ({ key, value, text: `${FIELD_LABEL[key]}: ${labelFor(optionsFor(key, groups), value)}` })),
   );
   const search = query.search.trim();
   if (chips.length === 0 && !search) return null;
   const remove = (key: FilterKey, value: string) => {
-    const rest = values(query, key).filter((item) => item !== value).join(',');
+    const rest = selectedFilterValues(query, key).filter((item) => item !== value).join(',');
     onChange({ ...query, [key]: rest || undefined });
   };
   const items = [

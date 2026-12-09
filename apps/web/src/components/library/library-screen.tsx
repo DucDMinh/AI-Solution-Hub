@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { fetchAllSolutions } from '@/lib/fetch-all-solutions';
 import {
   clearedQuery, FILTER_KEYS, libraryQueryString, parseLibraryQuery, readView, solutionsApiQueryString, writeView,
-  type LibraryQuery, type LibraryView,
+  toggleCardFilter, type CardFilterKey, type LibraryQuery, type LibraryView,
 } from '@/lib/library-query';
 import { STATUS } from '@/lib/solution-view';
 import { useResource } from '@/lib/use-resource';
@@ -56,6 +56,7 @@ interface ResultsProps {
   view: LibraryView;
   domains: TagOption[];
   onClear: () => void;
+  onToggleFilter: (key: CardFilterKey, value: string) => void;
 }
 
 function EmptyResults({ query, onClear }: { query: LibraryQuery; onClear: () => void }) {
@@ -77,7 +78,7 @@ function EmptyResults({ query, onClear }: { query: LibraryQuery; onClear: () => 
 const STATUS_GROUPS = ['new', 'archive'] as const;
 
 // Tải đủ mọi trang (API giới hạn 100 mục/trang) để không cắt im lặng danh sách >100.
-function Results({ query, view, domains, onClear }: ResultsProps) {
+function Results({ query, view, domains, onClear, onToggleFilter }: ResultsProps) {
   const queryString = libraryQueryString(query);
   const page = useResource(`solutions${queryString}`, async (): Promise<Page> => {
     const solutions = await fetchAllSolutions(solutionsApiQueryString(query));
@@ -100,7 +101,7 @@ function Results({ query, view, domains, onClear }: ResultsProps) {
         return (
           <section key={status} aria-labelledby={`group-${status}`} className="mb-6">
             <h2 id={`group-${status}`} className="mb-3 text-lg font-bold">{STATUS[status].label}</h2>
-            <SolutionGrid solutions={group} view={view} query={queryString} domains={domains} />
+            <SolutionGrid solutions={group} view={view} query={query} domains={domains} onToggleFilter={onToggleFilter} />
           </section>
         );
       })}
@@ -124,7 +125,13 @@ export function LibraryScreen() {
         onView={changeView}
       />
       <LibraryFilters query={query} groups={groups} onChange={setQuery} />
-      <Results query={query} view={view} domains={tagOptions(groups, 'domain')} onClear={() => setQuery(clearedQuery)} />
+      <Results
+        query={query}
+        view={view}
+        domains={tagOptions(groups, 'domain')}
+        onClear={() => setQuery(clearedQuery)}
+        onToggleFilter={(key, value) => setQuery((current) => toggleCardFilter(current, key, value))}
+      />
       <CompareBar />
     </>
   );

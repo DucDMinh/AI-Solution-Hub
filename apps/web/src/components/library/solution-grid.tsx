@@ -1,7 +1,7 @@
 import * as React from 'react';
 import type { SolutionDTO } from '@aih/contracts';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { LibraryView } from '@/lib/library-query';
+import type { CardFilterKey, LibraryQuery, LibraryView } from '@/lib/library-query';
 import type { TagOption } from '@/lib/use-tags';
 import { cn } from '@/lib/utils';
 import { SolutionCard } from './solution-card';
@@ -28,16 +28,17 @@ export function SolutionGridSkeleton() {
 interface SolutionGridProps {
   solutions: SolutionDTO[];
   view: LibraryView;
-  query: string;
+  query: LibraryQuery;
   domains: TagOption[];
+  onToggleFilter: (key: CardFilterKey, value: string) => void;
 }
 
-export function SolutionGrid({ solutions, view, query, domains }: SolutionGridProps) {
+export function SolutionGrid({ solutions, view, query, domains, onToggleFilter }: SolutionGridProps) {
   return (
     <ul className={gridClass(view)}>
       {solutions.map((solution) => (
         <li key={solution.id} className="flex min-w-0 flex-col">
-          <SolutionCard solution={solution} view={view} query={query} domains={domains} />
+          <SolutionCard solution={solution} view={view} query={query} domains={domains} onToggleFilter={onToggleFilter} />
         </li>
       ))}
     </ul>
