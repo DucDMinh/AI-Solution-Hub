@@ -39,6 +39,13 @@ describe('AppShell', () => {
     expect(screen.getByRole('main').id).toBe('main');
   });
 
+  it('nav không còn mục Sao lưu & khôi phục (CR-019)', () => {
+    render(<AppShell>x</AppShell>);
+    expect(screen.queryByText('Sao lưu & khôi phục')).toBeNull();
+    expect(screen.queryAllByText('So sánh').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Nhật ký đồng bộ' }).getAttribute('href')).toBe('/sync');
+  });
+
   it('?shortlisted=true tô Shortlist, không tô Thư viện', () => {
     url.search = 'shortlisted=true';
     render(<AppShell>x</AppShell>);
@@ -160,7 +167,6 @@ function Listing() {
   return <p>Danh sách lần {list.status === 'ready' ? list.data : 0}</p>;
 }
 
-const trigger = () => screen.getByRole('button', { name: /xem lịch sử đồng bộ/ });
 const updateButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Cập nhật ngay' });
 
 describe('AppShell: thông tin đồng bộ trên Header', () => {
@@ -202,25 +208,16 @@ describe('AppShell: thông tin đồng bộ trên Header', () => {
     expect(await screen.findByText('Không đọc được trạng thái đồng bộ')).toBeTruthy();
   });
 
-  it('popup 10 lượt gần nhất, Escape đóng và trả focus', async () => {
+  it('tóm tắt là nội dung tĩnh: không còn dialog lịch sử, không bảng log', async () => {
     const logs = Array.from({ length: 10 }, (_, index) => run(10 - index, index === 1 ? { status: 'failed', errorMessage: 'Dòng 4 thiếu tiêu đề' } : {}));
     stubSync(statusOf(...logs));
     render(<AppShell>x</AppShell>);
     await screen.findByText('Đã đồng bộ');
+    expect(screen.getByText('08/12/2026 01:05')).toBeTruthy();
+    expect(screen.getByText('2 mới')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
-
-    trigger().focus();
-    fireEvent.click(trigger());
-    const dialog = screen.getByRole('dialog', { name: 'Lịch sử đồng bộ' });
-    expect(within(dialog).getAllByRole('row')).toHaveLength(11);
-    for (const column of ['Thời điểm', 'Mới', 'Cập nhật', 'Khôi phục', 'Trạng thái', 'Lỗi']) {
-      expect(within(dialog).getByRole('columnheader', { name: column })).toBeTruthy();
-    }
-    expect(within(dialog).getByText('Dòng 4 thiếu tiêu đề')).toBeTruthy();
-
-    fireEvent(dialog, new Event('cancel', { cancelable: true }));
-    expect(dialog.hasAttribute('open')).toBe(false);
-    expect(document.activeElement).toBe(trigger());
+    expect(screen.queryByRole('dialog', { name: 'Lịch sử đồng bộ' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /lịch sử đồng bộ/ })).toBeNull();
   });
 
   it('Cập nhật ngay: khoá khi đang chạy, báo kết quả, làm mới Header và danh sách đang xem', async () => {

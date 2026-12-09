@@ -2,9 +2,8 @@
 
 import * as React from 'react';
 import { RefreshCw, X } from 'lucide-react';
-import { LogTable, loadSyncStatus, useRunSync, type SyncStatusData } from '@/components/sync/sync-run';
+import { loadSyncStatus, useRunSync, type SyncStatusData } from '@/components/sync/sync-run';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { refreshResources, useResource, type Resource } from '@/lib/use-resource';
 import { SyncSummary, type SyncSummaryProps, type SyncState } from './topbar';
@@ -58,35 +57,6 @@ function summaryOf(status: Resource<SyncStatusData>, runningHere: boolean): Sync
   return latest.news?.status === 'failed' ? { ...summary, newsFailed: true } : summary;
 }
 
-type StatusResource = ReturnType<typeof useSyncStatus>;
-
-function SyncHistory({ status, summary }: { status: StatusResource; summary: SyncSummaryProps }) {
-  const [open, setOpen] = React.useState(false);
-  const change = (next: boolean) => {
-    setOpen(next);
-    if (next) status.refresh();
-  };
-  return (
-    <Dialog open={open} onOpenChange={change}>
-      <DialogTrigger aria-haspopup="dialog" className="min-w-0 rounded-[var(--radius-md)] px-2 py-1 text-left hover:bg-muted">
-        <SyncSummary {...summary} />
-        <span className="sr-only">, xem lịch sử đồng bộ</span>
-      </DialogTrigger>
-      <DialogContent className="bg-black/50 [&>div]:flex [&>div]:max-h-full [&>div]:min-w-0 [&>div]:max-w-3xl [&>div]:flex-col [&>div]:gap-3 [&>div]:p-4">
-        <DialogTitle>Lịch sử đồng bộ</DialogTitle>
-        {open ? (
-          <div className="min-h-0 overflow-auto text-sm">
-            <LogTable status={status} onRetry={status.reload} />
-          </div>
-        ) : null}
-        <DialogFooter>
-          <DialogClose className="rounded-[var(--radius-md)] border border-line px-4 text-sm font-semibold">Đóng</DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 function RunNotice({ ok, text, onDismiss }: { ok: boolean; text: string; onDismiss: () => void }) {
   return (
     <div className="flex w-full min-w-0 items-start gap-2">
@@ -106,7 +76,7 @@ function RunNotice({ ok, text, onDismiss }: { ok: boolean; text: string; onDismi
   );
 }
 
-/** Khu đồng bộ trên Header: tóm tắt (bấm xem lịch sử), nút "Cập nhật ngay" và kết quả. */
+/** Khu đồng bộ trên Header: tóm tắt trạng thái tĩnh (không bấm mở popup), nút "Cập nhật ngay" và kết quả. */
 export function SyncStatus({ pathname }: { pathname: string }) {
   const status = useSyncStatus(pathname);
   const sync = useRunSync();
@@ -115,7 +85,7 @@ export function SyncStatus({ pathname }: { pathname: string }) {
     <>
       {/* Dưới `md` chiếm một hàng riêng để không đẩy Header tràn ngang hay bóp tiêu đề màn. */}
       <div className="flex w-full min-w-0 items-center justify-between gap-2 md:w-auto md:justify-end">
-        <SyncHistory status={status} summary={summaryOf(status, sync.running)} />
+        <SyncSummary {...summaryOf(status, sync.running)} />
         <Button size="sm" variant="outline" className="shrink-0" disabled={busy} onClick={() => void sync.run()}>
           <RefreshCw aria-hidden="true" className="size-4" />
           {busy ? 'Đang đồng bộ…' : 'Cập nhật ngay'}

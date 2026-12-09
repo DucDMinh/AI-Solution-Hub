@@ -26,7 +26,7 @@ export interface SyncSummaryProps {
   newsFailed?: boolean;
 }
 
-/** Luôn có text: không truyền đạt trạng thái chỉ bằng màu. Dùng `span` vì nằm trong nút bấm. */
+/** Luôn có text: không truyền đạt trạng thái chỉ bằng màu. Dùng `span` để nhúng được trong nút hoặc đứng tĩnh. */
 export function SyncSummary({ state, at, newAdded, newsFailed }: SyncSummaryProps) {
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-ink-muted">

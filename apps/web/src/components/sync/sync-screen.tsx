@@ -11,7 +11,6 @@ import { useResource } from '@/lib/use-resource';
 import {
   formatVnDateTime,
   loadSyncStatus,
-  LogTable,
   NOT_CONFIGURED,
   STATUS_VIEW,
   useRunSync,
@@ -19,6 +18,29 @@ import {
 } from './sync-run';
 
 export { formatVnDateTime };
+
+/** Lỗi của lượt gần nhất đọc từ `logs[0]`; nguyên văn Solutions/Tin tức, lượt cũ hơn không hiện. */
+function latestErrorLines(data: SyncStatusData): string[] {
+  const latest = data.logs?.[0];
+  const solutions = latest?.errorMessage ?? null;
+  const news = latest?.news?.errorMessage ?? null;
+  if (solutions && news) return [`Solutions: ${solutions}`, `Tin tức: ${news}`];
+  if (solutions) return [solutions];
+  if (news) return [`Tin tức: ${news}`];
+  return [];
+}
+
+function LatestError({ data }: { data: SyncStatusData }) {
+  const lines = latestErrorLines(data);
+  if (lines.length === 0) return null;
+  return (
+    <div className="mb-4 rounded-[var(--radius-md)] bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger-ink)]">
+      {lines.map((line) => (
+        <p key={line} className="whitespace-pre-line break-words">{line}</p>
+      ))}
+    </div>
+  );
+}
 
 function LastRun({ data }: { data: SyncStatusData }) {
   const view = STATUS_VIEW[data.status];
@@ -61,7 +83,7 @@ export function SyncScreen() {
       ) : (
         <>
           {status.status === 'ready' ? <LastRun data={status.data} /> : null}
-          <LogTable status={status} />
+          {status.status === 'ready' ? <LatestError data={status.data} /> : null}
         </>
       )}
     </>
