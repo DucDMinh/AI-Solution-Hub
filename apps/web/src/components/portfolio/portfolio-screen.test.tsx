@@ -1,48 +1,234 @@
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { SolutionDTO } from '@aih/contracts';
+import { ToastProvider } from '@/components/common/toast-provider';
+import { PicksProvider } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { PortfolioScreen } from './portfolio-screen';
 
+const KEY = 'aih.portfolioPicks';
+const NOTE = 'BÍ MẬT NỘI BỘ';
+
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
+  window.localStorage.clear();
 });
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
-const base = { ...mockSolutions[0], feasibility: 'feasible', status: 'new', internalNote: 'BÍ MẬT NỘI BỘ' };
+const solution = (id: string, over: Partial<SolutionDTO> = {}): SolutionDTO => ({
+  ...mockSolutions[0],
+  id,
+  title: `Bài ${id}`,
+  domain: 'tourism',
+  feasibility: 'feasible',
+  status: 'new',
+  isArchived: false,
+  internalNote: NOTE,
+  ...over,
+});
+const alpha = solution('alpha');
+const beta = solution('beta', { domain: 'fnb' });
+const gamma = solution('gamma', { domain: 'fnb' });
 
-function stubList(data: unknown[]) {
+function stubList(data: SolutionDTO[]) {
   vi.stubGlobal('fetch', vi.fn(async (path: string) =>
     path.startsWith('/api/tags') ? json({ data: [] }) : json({ data, pagination: { totalPages: 1 } }),
   ));
 }
 
-describe('PortfolioScreen', () => {
-  it('chọn tất cả, bỏ archive, in không kèm ghi chú nội bộ', async () => {
-    const print = vi.fn();
-    vi.stubGlobal('print', print);
-    stubList([base, { ...base, id: 'old', title: 'Đã lưu trữ', status: 'archive' }]);
-    render(<PortfolioScreen />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Chọn tất cả' }));
-    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
-    expect(screen.getByRole('heading', { level: 3, name: base.title })).toBeTruthy();
-    expect(screen.queryByText('BÍ MẬT NỘI BỘ')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'In / Lưu PDF' }));
-    expect(print).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole('button', { name: 'Bỏ chọn tất cả' }));
-    expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
+function stubPrint() {
+  const print = vi.fn();
+  vi.stubGlobal('print', print);
+  return print;
+}
+
+const renderScreen = () =>
+  render(
+    <ToastProvider>
+      <PicksProvider>
+        <PortfolioScreen />
+      </PicksProvider>
+    </ToastProvider>,
+  );
+
+const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
+const checkbox = (item: SolutionDTO) => screen.queryByRole('checkbox', { name: new RegExp(item.title) }) as HTMLInputElement | null;
+const stored = () => JSON.parse(window.localStorage.getItem(KEY) ?? 'null') as unknown;
+const preview = () => screen.getByRole('region', { name: 'Xem trước bản in' });
+const printedTitles = () => within(preview()).queryAllByRole('article').map((article) => within(article).getByRole('heading', { level: 3 }).textContent);
+const ready = () => screen.findByRole('button', { name: 'Chọn tất cả' });
+
+describe('PortfolioScreen: điều kiện chọn', () => {
+  it('nhận bài status=archive, loại bài is_archived và bài chưa Khả thi', async () => {
+    const old = solution('old', { status: 'archive' });
+    const gone = solution('gone', { isArchived: true });
+    const pending = solution('pending', { feasibility: 'pending' });
+    stubList([alpha, old, gone, pending]);
+    renderScreen();
+    await ready();
+    expect(checkbox(old)).toBeTruthy();
+    expect(checkbox(alpha)).toBeTruthy();
+    expect(checkbox(gone)).toBeNull();
+    expect(checkbox(pending)).toBeNull();
+  });
+});
+
+describe('PortfolioScreen: lựa chọn nhớ trên trình duyệt', () => {
+  it('hiện lại lựa chọn đã lưu đúng thứ tự và bỏ id không còn đủ điều kiện', async () => {
+    window.localStorage.setItem(KEY, JSON.stringify(['beta', 'stale', 'alpha']));
+    stubList([alpha, beta, solution('stale', { isArchived: true })]);
+    renderScreen();
+    await ready();
+    expect(checkbox(alpha)?.checked).toBe(true);
+    expect(checkbox(beta)?.checked).toBe(true);
+    expect(printedTitles()).toEqual([beta.title, alpha.title]);
+    await waitFor(() => expect(stored()).toEqual(['beta', 'alpha']));
   });
 
-  it('empty khi không có giải pháp khả thi', async () => {
+  it('tải thành công mà không còn bài đủ điều kiện thì bỏ hết lựa chọn', async () => {
+    window.localStorage.setItem(KEY, JSON.stringify(['stale']));
     stubList([]);
-    render(<PortfolioScreen />);
+    renderScreen();
     expect(await screen.findByRole('heading', { name: 'Chưa có giải pháp khả thi' })).toBeTruthy();
+    await waitFor(() => expect(stored()).toEqual([]));
   });
 
-  it('lỗi tải có Thử lại', async () => {
+  it('tải lỗi thì có Thử lại và không xoá lựa chọn', async () => {
+    window.localStorage.setItem(KEY, JSON.stringify(['alpha']));
     vi.stubGlobal('fetch', vi.fn(async () => json({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, 500)));
-    render(<PortfolioScreen />);
+    renderScreen();
     expect(await screen.findByRole('button', { name: 'Thử lại' })).toBeTruthy();
+    expect(stored()).toEqual(['alpha']);
+  });
+
+  it('đang tải danh sách thì chưa đụng tới lựa chọn', () => {
+    window.localStorage.setItem(KEY, JSON.stringify(['alpha']));
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    renderScreen();
+    expect(screen.getByTestId('portfolio-skeleton')).toBeTruthy();
+    expect(stored()).toEqual(['alpha']);
+  });
+});
+
+describe('PortfolioScreen: in', () => {
+  it('chưa chọn thì không có tài liệu và không in được', async () => {
+    stubList([alpha]);
+    renderScreen();
+    await ready();
+    expect(button('In / Lưu PDF').disabled).toBe(true);
+    expect(within(preview()).queryByRole('heading', { name: alpha.title })).toBeNull();
+    expect(screen.getByText('Chọn giải pháp để xem trước.')).toBeTruthy();
+    fireEvent.click(button('Chọn tất cả'));
+    expect(printedTitles()).toEqual([alpha.title]);
+    fireEvent.click(button('Bỏ chọn tất cả'));
+    expect(printedTitles()).toEqual([]);
+    expect(button('In / Lưu PDF').disabled).toBe(true);
+  });
+
+  it('chọn preset, đổi thứ tự rồi in đúng thứ tự đó', async () => {
+    const print = stubPrint();
+    stubList([alpha, beta, gamma]);
+    renderScreen();
+    await ready();
+    for (const name of ['Tất cả lĩnh vực', 'Tourism & Hospitality', 'F&B', 'Museums / Heritage / Temples', 'Theo quy mô', 'Tùy chỉnh']) {
+      expect(button(name)).toBeTruthy();
+    }
+    fireEvent.click(button('F&B'));
+    fireEvent.click(button(`Chuyển "${gamma.title}" lên`));
+    expect(printedTitles()).toEqual([gamma.title, beta.title]);
+    fireEvent.click(button('In / Lưu PDF'));
+    await waitFor(() => expect(print).toHaveBeenCalledOnce());
+    expect(stored()).toEqual(['gamma', 'beta']);
+  });
+
+  it('ghi chú nội bộ tắt mỗi lần mở màn, không vào DOM khi tắt và không lưu cấu hình', async () => {
+    window.localStorage.setItem(KEY, JSON.stringify(['alpha']));
+    stubList([alpha]);
+    const first = renderScreen();
+    await ready();
+    const notes = () => screen.getByRole('switch', { name: 'Ghi chú nội bộ' }) as HTMLInputElement;
+    expect(notes().checked).toBe(false);
+    expect(document.body.innerHTML).not.toContain(NOTE);
+    fireEvent.click(notes());
+    expect(within(preview()).getByText(NOTE)).toBeTruthy();
+    fireEvent.click(notes());
+    expect(document.body.innerHTML).not.toContain(NOTE);
+    fireEvent.click(notes());
+    first.unmount();
+    renderScreen();
+    await ready();
+    expect(notes().checked).toBe(false);
+    expect(document.body.innerHTML).not.toContain(NOTE);
+    expect(Object.keys(window.localStorage)).toEqual([KEY]);
+  });
+
+  it('form cấu hình đổ vào tài liệu; tên để trống thì dùng tên mặc định', async () => {
+    window.localStorage.setItem(KEY, JSON.stringify(['alpha']));
+    stubList([alpha]);
+    renderScreen();
+    await ready();
+    const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    type('Tên Portfolio', 'Hồ sơ quý 4');
+    type('Đơn vị / người lập', 'Phòng R&D');
+    type('Lời mở đầu', 'Kính gửi ban giám đốc.');
+    expect(within(preview()).getByRole('heading', { level: 2, name: 'Hồ sơ quý 4' })).toBeTruthy();
+    expect(within(preview()).getByText('Đơn vị / người lập: Phòng R&D')).toBeTruthy();
+    expect(within(preview()).getByText('Kính gửi ban giám đốc.')).toBeTruthy();
+    type('Tên Portfolio', '   ');
+    type('Đơn vị / người lập', '   ');
+    expect(within(preview()).getByRole('heading', { level: 2, name: 'Portfolio giải pháp AI' })).toBeTruthy();
+    expect(within(preview()).queryByText(/Đơn vị \/ người lập:/)).toBeNull();
+    fireEvent.click(screen.getByRole('switch', { name: 'Bảng tổng hợp' }));
+    expect(within(preview()).queryByRole('table')).toBeNull();
+  });
+
+  it('ngày xuất là ngày bấm in, không phải ngày mở màn', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T03:00:00Z'));
+    window.localStorage.setItem(KEY, JSON.stringify(['alpha']));
+    stubList([alpha]);
+    renderScreen();
+    await ready();
+    expect(within(preview()).getByText('Ngày xuất: 01/12/2026')).toBeTruthy();
+    vi.setSystemTime(new Date('2026-12-09T03:00:00Z'));
+    act(() => void window.dispatchEvent(new Event('beforeprint')));
+    expect(within(preview()).getByText('Ngày xuất: 09/12/2026')).toBeTruthy();
+  });
+
+  it('bật ảnh thì chờ ảnh tải xong hoặc lỗi rồi mới in', async () => {
+    const print = stubPrint();
+    window.localStorage.setItem(KEY, JSON.stringify(['alpha']));
+    stubList([{ ...alpha, imageUrl: 'https://img.test/a.png|https://img.test/b.png' }]);
+    renderScreen();
+    await ready();
+    const [loaded, broken] = within(preview()).getAllByRole('img');
+    fireEvent.click(button('In / Lưu PDF'));
+    expect(button('Đang chuẩn bị ảnh…').disabled).toBe(true);
+    await act(async () => void fireEvent.load(loaded));
+    expect(print).not.toHaveBeenCalled();
+    await act(async () => void fireEvent.error(broken));
+    await waitFor(() => expect(print).toHaveBeenCalledOnce());
+    expect(button('In / Lưu PDF').disabled).toBe(false);
+  });
+
+  it('ảnh treo thì vẫn in sau thời gian chờ tối đa; rời màn thì không in', async () => {
+    const print = stubPrint();
+    window.localStorage.setItem(KEY, JSON.stringify(['alpha']));
+    stubList([{ ...alpha, imageUrl: 'https://img.test/a.png' }]);
+    const view = renderScreen();
+    await ready();
+    vi.useFakeTimers();
+    fireEvent.click(button('In / Lưu PDF'));
+    await act(() => vi.advanceTimersByTimeAsync(7_000));
+    expect(print).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect(print).toHaveBeenCalledOnce();
+    fireEvent.click(button('In / Lưu PDF'));
+    view.unmount();
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(print).toHaveBeenCalledOnce();
   });
 });
