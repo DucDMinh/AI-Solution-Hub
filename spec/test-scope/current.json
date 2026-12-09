@@ -11,7 +11,7 @@
     "lint": "PASS",
     "typecheck": "PASS",
     "build": "PASS (worktree)",
-    "notVerified": ["bản in thật trên trình duyệt (A4 dọc/ngang)", "responsive 360-1280 trên trình duyệt", "spec-validator phase 2-3 đang chạy"]
+    "notVerified": ["bản in thật trên trình duyệt (A4 dọc/ngang)", "responsive 360-1280 trên trình duyệt"]
   },
   "specRefs": [
     "R-10",

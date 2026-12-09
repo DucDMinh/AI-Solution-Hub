@@ -3,7 +3,7 @@
 - **Spec version** 3.2.0 → 3.3.0 (MINOR)
 - **Trigger** feature-update
 - **Change** CR-012 (MODIFY), `spec/changes/2026-12-09-ui-gap-closeout.md`
-- **Trạng thái** đã implement tại `f38aed3` (test scope 12 `implemented`); chưa kiểm bản in thật trên trình duyệt, chưa push/deploy
+- **Trạng thái** đã implement tại `f38aed3` (test scope 12 `implemented`); chưa kiểm bản in thật trên trình duyệt
 
 ## Requirement mới hoặc bổ sung
 
