@@ -11,10 +11,7 @@ export type ErrorCode =
   | 'CONFLICT'
   | 'NOTE_REQUIRED'
   | 'SYNC_RUNNING'
-  | 'SYNC_NOT_CONFIGURED'
-  | 'SYNC_SCHEDULE_NOT_CONFIGURED'
-  | 'SYNC_SCHEDULE_UNAVAILABLE'
-  | 'SYNC_SCHEDULE_UNCONFIRMED';
+  | 'SYNC_NOT_CONFIGURED';
 
 export class ApiError extends Error {
   readonly statusCode: number;

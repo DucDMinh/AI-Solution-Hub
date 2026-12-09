@@ -1,6 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { ApiError, ok } from '../../plugins/errors.ts';
-import { readSyncSchedule, updateSyncSchedule } from './schedule.ts';
 import { runSync } from './service.ts';
 import { sheetsClientFromEnv } from './sheets-client.ts';
 import { readSyncStatus } from './status.ts';
@@ -19,15 +18,6 @@ const routes: FastifyPluginAsync = async (app) => {
 
   app.get('/api/sync/status', async () => {
     return ok(await readSyncStatus(app.pool));
-  });
-
-  app.get('/api/sync/schedule', async (_request, reply) => {
-    reply.header('Cache-Control', 'no-store');
-    return ok(await readSyncSchedule());
-  });
-
-  app.patch('/api/sync/schedule', async (request) => {
-    return ok(await updateSyncSchedule(request.body));
   });
 };
 

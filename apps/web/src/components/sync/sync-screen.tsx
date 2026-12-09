@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api, ApiError } from '@/lib/api-client';
 import { useResource, type Resource } from '@/lib/use-resource';
-import { SyncSchedule } from './sync-schedule';
 
 type RunStatus = 'idle' | 'running' | 'success' | 'failed';
 
@@ -162,7 +161,6 @@ export function SyncScreen() {
           {sync.notice.ok ? <p role="status">{sync.notice.text}</p> : <ErrorCallout message={sync.notice.text} />}
         </div>
       ) : null}
-      <SyncSchedule />
       {status.status === 'error' ? (
         <ErrorCallout message={notConfigured ? NOT_CONFIGURED : 'Không tải được nhật ký đồng bộ.'} onRetry={status.reload} />
       ) : (

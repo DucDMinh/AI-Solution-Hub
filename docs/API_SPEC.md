@@ -164,7 +164,7 @@ Rules:
 
 ## 6. Sync Endpoints
 
-Đồng bộ một chiều Sheet → DB. Từ CR-010, Render Cron Job chạy cùng luồng đồng bộ với request thủ công và ghi `triggerType: "cron"` trong nhật ký. Request `POST /api/sync` ghi `triggerType: "manual"`.
+Bản rút gọn CR-002: đồng bộ một chiều Sheet → DB, chạy ngay trong request, không có worker/cron/outbox/ghi ngược.
 
 ### POST `/api/sync`
 
@@ -185,12 +185,6 @@ Không xác thực. `200`:
 `{data:{status:"idle"|"running"|"success"|"failed", lastSyncAt|null, newAdded, logs:[{id,triggerType,startedAt,finishedAt,status,totalRows,newAdded,updatedRows,restoredRows,errorMessage}]}}`
 
 `status`/`newAdded` lấy từ đợt gần nhất; `lastSyncAt` là `finishedAt` gần nhất; `logs` tối đa 10, mới nhất trước. Bản ghi `running` quá 5 phút hiển thị `failed`.
-
-### GET / PATCH `/api/sync/schedule`
-
-- `GET` đọc lịch hiện hành của Cron Job đã định cấu hình trên Render. Phản hồi `200` trả `{data:{times:["08:15","14:15","20:15"]}}`, sắp xếp theo giờ Việt Nam và dùng `Cache-Control: no-store`.
-- `PATCH` nhận `{times:string[]}` gồm đúng ba mốc định dạng `HH:mm`, khác giờ và cùng phút, theo giờ Việt Nam. Backend chuyển sang cron UTC, gửi duy nhất `serviceDetails.schedule` cho đúng job, rồi đọc lại. Phản hồi thành công có cùng định dạng với `GET`.
-- Lỗi `400 VALIDATION_ERROR` khi sai dữ liệu. `PATCH` dùng kiểm tra Origin hiện có và có thể trả `403 ORIGIN_DENIED`. Thiếu cấu hình trả `503 SYNC_SCHEDULE_NOT_CONFIGURED`. Không đọc được lịch hoặc Render không xác nhận cập nhật trả `502` với `SYNC_SCHEDULE_UNAVAILABLE` hoặc `SYNC_SCHEDULE_UNCONFIRMED`.
 
 ## 7. Tag Endpoints
 

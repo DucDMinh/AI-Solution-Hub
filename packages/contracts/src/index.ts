@@ -4,4 +4,3 @@ export * from './solution.ts';
 export * from './filters.ts';
 export * from './evaluation.ts';
 export * from './tags.ts';
-export * from './sync.ts';

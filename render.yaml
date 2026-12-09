@@ -27,26 +27,3 @@ services:
         sync: false
       - key: GOOGLE_SHEET_ID
         sync: false
-
-  - type: cron
-    name: ai-solutions-hub-demo-sheet-sync
-    runtime: node
-    plan: 0.5c-512mb
-    region: singapore
-    branch: staging
-    autoDeployTrigger: checksPass
-    # Render dùng UTC. Giờ Việt Nam: 08:15, 14:15, 20:15.
-    schedule: '15 1,7,13 * * *'
-    buildCommand: npx --yes pnpm@10.28.0 install --frozen-lockfile --prod=false --filter "@aih/api..."
-    startCommand: cd apps/api && node --import tsx src/sync-once.ts
-    envVars:
-      - key: NODE_VERSION
-        value: 22.22.0
-      - key: NODE_ENV
-        value: production
-      - key: DATABASE_URL
-        sync: false
-      - key: GOOGLE_SERVICE_ACCOUNT_JSON
-        sync: false
-      - key: GOOGLE_SHEET_ID
-        sync: false
