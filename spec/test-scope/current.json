@@ -1,72 +1,64 @@
 {
   "specVersion": "4.0.0",
-  "scopeVersion": 14,
-  "generatedAt": "2026-12-09T15:10:00+07:00",
+  "scopeVersion": 15,
+  "generatedAt": "2026-12-09T16:00:00+07:00",
   "trigger": "bug-fix",
-  "workItem": "bug/sync-single-digit-hour",
+  "workItem": "bug/library-card-alignment",
   "implementationStatus": "implemented",
   "verification": {
-    "commit": "311df7c",
-    "test": "403/403 (scoped 50/50)",
+    "commit": "pending",
+    "test": "406/406 (scoped 38/38)",
     "lint": "PASS",
     "typecheck": "PASS",
     "build": "PASS",
     "notVerified": [
-      "redeploy demo API và sync lại Sheet thật (13 dòng 27-31/44-51)",
-      "single-digit hour kèm giây/offset/fractional runtime"
+      "đo browser thật tại 375/768 (responsive gate dùng CSS math + đo 2 cột/ép 3 cột)"
     ]
   },
   "specRefs": [
-    "R-09",
-    "R-08"
+    "R-21"
   ],
   "changed": {
     "files": [
-      "packages/core/src/sheet/parse.ts",
-      "packages/core/src/time/tz.ts",
-      "packages/core/src/__tests__/sheet.test.ts",
-      "packages/core/src/__tests__/core.test.ts",
-      "apps/api/src/__tests__/api-sync.test.ts",
+      "apps/web/src/components/library/solution-card.tsx",
+      "apps/web/src/components/library/portfolio-pick.test.tsx",
       "spec/test-scope/current.json"
     ],
     "modules": [
-      "sheet-parser",
-      "time"
+      "library-card"
     ]
   },
   "impact": {
     "direct": [
-      "updatedAt dạng 2026-12-08 8:28 và 2026-12-09 8:15 được chấp nhận",
-      "Giờ/phút/giây 1-2 chữ số vẫn giữ validate range 0-23/0-59",
-      "API sync với updatedAt 8:28 trả success, không row error"
+      "Card root kéo giãn hết chiều cao ô grid (flex-1)",
+      "Các thẻ cùng hàng cao bằng nhau, đáy thẻ thẳng hàng",
+      "Footer bookmark/compare + Chi tiết bám đáy, thẳng hàng dù số metrics khác nhau"
     ],
     "dependents": [
-      "POST /api/sync và mọi luồng parse Sheet dùng parseSheetRows",
-      "parseVietnamTimestamp dùng chung cho timestamp không offset"
+      "Library grid 2/3 cột",
+      "Library list view (một cột) không đổi",
+      "Grid 1 cột mobile không đổi"
     ],
     "regression": [
-      "Header 21 cột A-U, range Solutions!A:U",
-      "updatedAt 08:28, có giây, offset/Z/fractional vẫn parse như cũ",
-      "24:00, 12:60, ngày 2026-02-30 vẫn bị từ chối",
-      "Full suite 403/403, lint/typecheck/build"
+      "Portfolio pick/bookmark trên thẻ",
+      "Library screen tải/skeleton/filter",
+      "Không tràn ngang, không chồng nội dung"
     ]
   },
   "acceptance": [
-    "(1) 2026-12-08 8:28 và 2026-12-09 8:15 parse/đồng bộ thành công.",
-    "(2) 2026-12-08 08:28 và các định dạng hiện có (có giây/offset) vẫn PASS.",
-    "(3) Giờ/phút sai range (24:00, 12:60) và ngày không hợp lệ (2026-02-30) vẫn bị từ chối.",
-    "(4) Test hồi quy + full suite/lint/typecheck/build PASS.",
-    "(5) Không đổi DB/migration, contract, UI."
+    "(1) Grid 3 cột: các thẻ cùng hàng cao bằng nhau (<=1px) và đáy thẳng hàng.",
+    "(2) Footer bookmark/compare + Chi tiết thẳng hàng ở đáy thẻ dù số metrics khác nhau.",
+    "(3) Không tràn/chồng nội dung; list view và grid 1 cột mobile không đổi.",
+    "(4) Có bằng chứng trước/sau + test/verify PASS.",
+    "(5) Không đổi API/DB/contract."
   ],
   "outOfScope": [
-    "Bump spec version (bug fix thuần, R-09 không đổi)",
-    "DB schema/migration",
-    "Contract API và giao diện"
+    "Bump spec version (bug fix thuần, requirement không đổi)",
+    "API/DB/contract"
   ],
   "residualRisk": [
-    "Chưa redeploy demo API / sync lại Sheet thật để xác nhận 13 dòng hết lỗi.",
-    "Chưa có test single-digit hour kèm giây/offset/fractional.",
-    "Nhánh hh:mmZ/offset với giờ 1 chữ số đi qua new Date(); nếu V8 từ chối có thể throw ngoài RowError (cùng lớp hành vi cũ)."
+    "Chưa đo browser thật tại 375/768; đã đo 2 cột và ép 3 cột, CSS math cho list/1 cột.",
+    "Test hồi quy assert class-contract flex-1 + mt-auto, không đo pixel trong jsdom."
   ],
   "risk": "low"
 }

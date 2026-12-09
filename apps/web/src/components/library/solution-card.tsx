@@ -29,8 +29,9 @@ export function SolutionCard({ solution, view, query, domains }: SolutionCardPro
   const src = imageUrls(solution)[0];
   const href = `/solutions/${encodeURIComponent(solution.id)}${query}`;
 
+  // flex-1: Card là flex child của <li> grid — kéo giãn hết chiều cao hàng để mt-auto đẩy footer bám đáy.
   return (
-    <Card className="flex min-w-0 flex-col overflow-hidden">
+    <Card className="flex min-w-0 flex-1 flex-col overflow-hidden">
       {!isList ? <CoverImage key={src} src={src} alt={solution.title} /> : null}
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
         <div className={cn(isList && 'flex items-start gap-3 sm:gap-4')}>

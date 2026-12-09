@@ -8,6 +8,7 @@ import { PicksProvider, usePicks } from '@/components/layout/picks-provider';
 import { isPortfolioEligible } from '@/lib/portfolio-eligibility';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { SolutionCard } from './solution-card';
+import { SolutionGrid } from './solution-grid';
 
 const KEY = 'aih.portfolioPicks';
 const eligible: SolutionDTO = { ...mockSolutions[2], feasibility: 'feasible', isArchived: false, status: 'new' };
@@ -184,5 +185,51 @@ describe('chọn vào Portfolio trên thẻ', () => {
     expect(pressed(shortlist)).toBe('true');
     expect(pressed(portfolioButton(eligible))).toBe('false');
     expect(picked()).toBe('[]');
+  });
+});
+
+/**
+ * CR-015 — chống lệch chiều cao thẻ cùng hàng.
+ * `li` grid kéo cao bằng hàng; root Card phải có `flex-1` để kéo giãn theo,
+ * nếu không `mt-auto` của khối địa điểm không có khoảng trống đẩy footer bám đáy
+ * → đáy 2 thẻ trong cùng hàng lệch nhau (thấy được ở measured repro 16px).
+ */
+describe('CR-015 · thẻ trong hàng giữ chiều cao bằng nhau', () => {
+  function renderGrid(solutions: SolutionDTO[], view: 'grid' | 'list' = 'grid') {
+    return render(
+      <ToastProvider>
+        <PicksProvider>
+          <SolutionGrid solutions={solutions} view={view} query="" domains={[]} />
+        </PicksProvider>
+      </ToastProvider>,
+    );
+  }
+
+  const rootCards = (container: HTMLElement) =>
+    [...container.querySelectorAll(':scope > ul > li')].map((item) => {
+      const card = item.firstElementChild;
+      if (!card) throw new Error('li không có Card con');
+      return card;
+    });
+
+  it.each(['grid', 'list'] as const)(
+    'view %s: root Card có flex-1 (kéo giãn hết chiều cao li) và giữ flex-col',
+    (view) => {
+      const { container } = renderGrid([eligible, second], view);
+      const cards = rootCards(container);
+
+      expect(cards).toHaveLength(2);
+      for (const card of cards) {
+        expect(card.className.split(' ')).toEqual(expect.arrayContaining(['flex', 'flex-1', 'flex-col', 'overflow-hidden']));
+        expect(card.querySelector('[class~="mt-auto"]')).not.toBeNull();
+      }
+    },
+  );
+
+  it('khối địa điểm giữ mt-auto để footer bám đáy Card', () => {
+    const { container } = renderGrid([eligible]);
+    const [card] = rootCards(container);
+    expect(card.querySelector('div.mt-auto')).not.toBeNull();
+    expect(card.className).toContain('flex-1');
   });
 });
