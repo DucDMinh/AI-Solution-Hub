@@ -1,13 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import { DataTable } from '@/components/common/data-table';
-import { Badge } from '@/components/ui/badge';
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api, ApiError } from '@/lib/api-client';
-import { refreshResources, type Resource } from '@/lib/use-resource';
+import { refreshResources } from '@/lib/use-resource';
 
-/** Phần dùng chung giữa Header và màn Đồng bộ: chạy một lượt, bảng nhật ký, định dạng giờ. */
+/** Phần dùng chung giữa Header và màn Đồng bộ: chạy một lượt và định dạng giờ. */
 
 type RunStatus = 'idle' | 'running' | 'success' | 'failed';
 
@@ -50,12 +47,6 @@ export const STATUS_VIEW = {
 } as const;
 
 export const NOT_CONFIGURED = 'Chưa cấu hình Google Sheet';
-const COLUMNS = ['Thời điểm', 'Mới', 'Cập nhật', 'Khôi phục', 'Trạng thái', 'Tin tức', 'Lỗi'];
-const NEWS_VIEW = {
-  success: { label: 'Thành công', variant: 'success' },
-  failed: { label: 'Thất bại', variant: 'danger' },
-  skipped: { label: 'Bỏ qua', variant: 'outline' },
-} as const;
 
 export const loadSyncStatus = () => api.get<SyncStatusData>('/api/sync/status');
 
@@ -151,53 +142,4 @@ export function useRunSync() {
 
   const dismiss = () => setNotice(undefined);
   return { running, notice, run, dismiss };
-}
-
-/** Lỗi hai nguồn; chỉ gắn nhãn nguồn khi Tin tức có lỗi, còn lỗi Solutions đứng một mình giữ nguyên văn. */
-function logErrorText(log: SyncLog): string {
-  const newsError = log.news?.errorMessage ?? null;
-  if (!newsError) return log.errorMessage ?? '—';
-  return log.errorMessage ? `Solutions: ${log.errorMessage}\nTin tức: ${newsError}` : `Tin tức: ${newsError}`;
-}
-
-function NewsCell({ news }: { news: NewsCounts | null | undefined }) {
-  if (!news) return <>—</>;
-  const view = NEWS_VIEW[news.status];
-  return (
-    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <Badge variant={view.variant}>{view.label}</Badge>
-      <span className="tabular-nums">{news.importedRows} dòng</span>
-    </span>
-  );
-}
-
-export function LogTable({ status, onRetry }: { status: Resource<SyncStatusData>; onRetry?: () => void }) {
-  const logs = status.status === 'ready' ? (status.data.logs ?? []).slice(0, 10) : [];
-  const state = status.status !== 'ready' ? status.status : logs.length === 0 ? 'empty' : 'ready';
-  return (
-    <DataTable label="nhật ký đồng bộ" state={state} emptyMessage="Chưa có lượt đồng bộ nào." onRetry={onRetry}>
-      <TableHeader>
-        <TableRow>
-          {COLUMNS.map((column) => <TableHead key={column}>{column}</TableHead>)}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {logs.map((log) => (
-          <TableRow key={log.id}>
-            <TableCell className="whitespace-nowrap">{formatVnDateTime(log.startedAt)}</TableCell>
-            <TableCell className="tabular-nums">{log.newAdded}</TableCell>
-            <TableCell className="tabular-nums">{log.updatedRows}</TableCell>
-            <TableCell className="tabular-nums">{log.restoredRows}</TableCell>
-            <TableCell>
-              <Badge variant={STATUS_VIEW[log.status].variant}>{STATUS_VIEW[log.status].label}</Badge>
-            </TableCell>
-            <TableCell className="whitespace-nowrap">
-              <NewsCell news={log.news} />
-            </TableCell>
-            <TableCell className="min-w-48 break-words whitespace-pre-line">{logErrorText(log)}</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </DataTable>
-  );
 }
