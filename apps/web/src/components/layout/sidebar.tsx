@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
-  Bell, Bookmark, ChartColumn, Columns2, Database, Folder, LayoutGrid, RefreshCw, Sparkles, Tag,
+  Bell, Bookmark, ChartColumn, Columns2, Database, Folder, LayoutGrid, Newspaper, RefreshCw, Sparkles, Tag,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -30,6 +30,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { label: 'Shortlist', icon: Bookmark, count: 'shortlist', href: '/?shortlisted=1' },
       { label: 'So sánh', icon: Columns2, count: 'compare', href: '/compare' },
       { label: 'Portfolio', icon: Folder, count: 'portfolio', href: '/portfolio' },
+      { label: 'Tin tức', icon: Newspaper, href: '/news' },
     ],
   },
   {

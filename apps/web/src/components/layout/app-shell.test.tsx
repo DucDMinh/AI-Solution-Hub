@@ -47,6 +47,20 @@ describe('AppShell', () => {
     expect(screen.getByRole('link', { name: 'Nhật ký đồng bộ' }).getAttribute('href')).toBe('/sync');
   });
 
+  it('mục Tin tức trỏ /news, đánh dấu khi ở /news, drawer cũng có', () => {
+    render(<AppShell>x</AppShell>);
+    expect(screen.getByRole('link', { name: 'Tin tức' }).getAttribute('href')).toBe('/news');
+    expect(screen.getByRole('link', { name: 'Tin tức' }).getAttribute('aria-current')).toBeNull();
+    cleanup();
+    url.path = '/news';
+    render(<AppShell>x</AppShell>);
+    expect(screen.getByRole('link', { name: 'Tin tức' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Thư viện giải pháp' }).getAttribute('aria-current')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mở điều hướng' }));
+    const drawer = screen.getByRole('dialog', { name: 'Điều hướng' });
+    expect(within(drawer).getByRole('link', { name: 'Tin tức' }).getAttribute('href')).toBe('/news');
+  });
+
   it('không còn link tài khoản / đăng nhập', () => {
     render(<AppShell>x</AppShell>);
     const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
