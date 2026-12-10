@@ -8,6 +8,7 @@ import { SidebarContent, type NavCounts } from './sidebar';
 import { SkipLink } from './skip-link';
 import { SyncStatus } from './sync-status';
 import { Topbar } from './topbar';
+import { cn } from '@/lib/utils';
 
 const SCREEN_TITLES: Record<string, string> = {
   '/portfolio': 'Hồ sơ giải pháp',
@@ -130,7 +131,13 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
         // `border-r-0` khi đóng: viền 1px của `border-r` vẫn vẽ dù track lưới = 0 → đóng phải là 0px thật.
         // Visibility: mở thì flip ngay (focus nút đóng phải ăn liền — Chrome giữ `hidden` suốt transition);
         // đóng thì trễ 200ms cho nội dung không biến mất trước khi cột trượt hết. Lưới vẫn animate riêng.
-        className={`sticky top-0 hidden h-dvh overflow-hidden ${navOpen ? 'border-r' : 'border-r-0'} border-line bg-surface lg:block${navOpen ? '' : ' invisible transition-[visibility] delay-200 motion-reduce:transition-none motion-reduce:delay-0'}`}
+        className={cn(
+          // `lg:block` phải là literal ĐỨNG RIÊNG: dính `${` (vd `lg:block${...}`) làm Tailwind bỏ sót class trong build production.
+          'sticky top-0 hidden h-dvh overflow-hidden border-line bg-surface lg:block',
+          navOpen
+            ? 'border-r'
+            : 'border-r-0 invisible transition-[visibility] delay-200 motion-reduce:transition-none motion-reduce:delay-0',
+        )}
       >
         {/* Wrapper cuộn có chiều rộng cố định: cột lưới co về 0 thì nav không xuống dòng. */}
         <div className="h-dvh w-[232px] min-[1440px]:w-[244px] overflow-y-auto">{desktopSidebar}</div>
