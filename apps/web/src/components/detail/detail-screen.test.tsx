@@ -58,6 +58,105 @@ function metaValue(label: string): string | null {
 }
 
 describe('DetailScreen', () => {
+  it.each([
+    {
+      text: 'Quy trình:\r\n  Bước 1: Chuẩn bị\r\n  - bật camera\r\n\r\n3)Ghi nhận\n5. Đối chiếu',
+      markers: ['Bước 1:', '3)', '5.'],
+      body: 'Chuẩn bị\r\n  - bật camera\r\n\r\n',
+    },
+    {
+      text: '1. Cài bản 2.5.1 và dùng ngưỡng 1.5; 2. Kiểm tra; 4. Lưu kết quả',
+      markers: ['1.', '2.', '4.'],
+      body: 'Cài bản 2.5.1 và dùng ngưỡng 1.5; ',
+    },
+    {
+      text: 'Quy trình gồm Bước 1:Nhập dữ liệu BƯỚC 3 : Ghi nhận kết quả',
+      markers: ['Bước 1:', 'BƯỚC 3 :'],
+      body: 'Nhập dữ liệu ',
+    },
+    {
+      text: 'Quy trình gồm Bước 1: Chuẩn bị; 3) Thực hiện',
+      markers: ['Bước 1:', '3)'],
+      body: 'Chuẩn bị; ',
+    },
+    {
+      text: 'Quy trình gồm Bước 1: Chuẩn bị Bước 3: Thực hiện; 5) Kiểm tra',
+      markers: ['Bước 1:', 'Bước 3:', '5)'],
+      body: 'Chuẩn bị ',
+    },
+    {
+      text: 'Dùng bản 2. Quy trình gồm Bước 1: Chuẩn bị; 3) Thực hiện',
+      markers: ['Bước 1:', '3)'],
+      body: 'Chuẩn bị; ',
+    },
+    {
+      text: '1) Chuẩn bị 3)Lưu kết quả',
+      markers: ['1)', '3)'],
+      body: 'Chuẩn bị ',
+    },
+    {
+      text: '1) Chuẩn bị; 2. Thực hiện; 3) Kiểm tra',
+      markers: ['1)', '2.', '3)'],
+      body: 'Chuẩn bị; ',
+    },
+    {
+      text: 'Quy trình: 1) Chuẩn bị; 2. Thực hiện',
+      markers: ['1)', '2.'],
+      body: 'Chuẩn bị; ',
+    },
+    {
+      text: 'Quy trình: Bước 1: Chuẩn bị; 2) Thực hiện; 3) Kiểm tra',
+      markers: ['Bước 1:', '2)', '3)'],
+      body: 'Chuẩn bị; ',
+    },
+    {
+      text: '1) Chuẩn bị;2) Thực hiện',
+      markers: ['1)', '2)'],
+      body: 'Chuẩn bị;',
+    },
+    {
+      text: '5. Chuẩn bị; 3. Thực hiện',
+      markers: ['5.', '3.'],
+      body: 'Chuẩn bị; ',
+    },
+    {
+      text: '1) Đo giá trị;2.5 lít (chú thích 2.) không thành bước;3) Lưu',
+      markers: ['1)', '3)'],
+      body: 'Đo giá trị;2.5 lít (chú thích 2.) không thành bước;',
+    },
+    {
+      text: 'Steps: 1. Prepare. 2. 配置を確認。',
+      markers: ['1.', '2.'],
+      body: 'Prepare. ',
+    },
+    {
+      text: '1. Dùng API phiên bản 2. Xác nhận kết quả.',
+      markers: ['1.'],
+      body: 'Dùng API phiên bản 2. Xác nhận kết quả.',
+    },
+  ])('hiển thị từng bước theo nhãn gốc: $text', async ({ text, markers, body }) => {
+    const solution = { ...mockSolutions[0], operationDetails: text };
+    renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
+    const section = (await screen.findByRole('heading', { name: /^Giải pháp$/ })).closest('section')!;
+    const rows = within(section).getAllByRole('listitem');
+
+    expect(rows.map((row) => row.firstElementChild?.textContent?.trim())).toEqual(markers);
+    expect(rows[0].lastElementChild?.textContent).toBe(body);
+    expect(section.lastElementChild?.textContent).toBe(text);
+  });
+
+  it.each([
+    '2.5 lít cho bản v1.3.2\n\nDùng phiên bản 2. Thêm thông số 3. Giữ cấu hình.',
+    'Tài liệu nhắc tới Bước 1: Chuẩn bị dữ liệu.',
+  ])('giữ đoạn văn khi các số không tạo thành bước: %s', async (operationDetails) => {
+    const solution = { ...mockSolutions[0], operationDetails };
+    renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
+    const section = (await screen.findByRole('heading', { name: /^Giải pháp$/ })).closest('section')!;
+
+    expect(within(section).queryByRole('list')).toBeNull();
+    expect(section.querySelector('p')?.textContent).toBe(operationDetails);
+  });
+
   it('prev/next giữ ngữ cảnh query, hết danh sách thì disable', async () => {
     renderDetail(() => json({ data: mockSolutions[0], previousId: null, nextId: 's2' }), '?sort=oldest');
     expect((await screen.findByRole('link', { name: 'Giải pháp sau' })).getAttribute('href')).toBe('/solutions/s2?sort=oldest');

@@ -42,10 +42,10 @@ export function DetailHeader({ solution, backHref }: { solution: SolutionDTO; ba
         {solution.isArchived ? <Badge variant="danger">Thiếu khỏi Sheet</Badge> : null}
       </div>
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-        <h1 className="min-w-0 break-words text-[clamp(1.75rem,1.5rem+1vw,2.5rem)] leading-tight font-bold">{solution.title}</h1>
+        <h1 className="min-w-0 max-w-full text-[clamp(1.75rem,1.5rem+1vw,2.5rem)] leading-tight font-bold">{solution.title}</h1>
         <PickButtons id={solution.id} title={solution.title} only="shortlist" showLabel />
       </div>
-      <p className="mt-2 max-w-[68ch] text-[1.0625rem] text-ink-muted">{solution.summary}</p>
+      <p className="mt-2 max-w-[68ch] text-[1.0625rem] leading-relaxed whitespace-pre-wrap text-ink-muted">{solution.summary}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {tagGroups.some(({ slugs }) => slugs.length > 0) ? (
           <ul aria-label="Thẻ" className="flex min-w-0 flex-wrap gap-2">
@@ -71,7 +71,7 @@ export function DetailHeader({ solution, backHref }: { solution: SolutionDTO; ba
         {meta.map(([label, value]) => (
           <div key={label} className="min-w-0 rounded-[var(--radius-lg)] border border-line bg-surface p-3">
             <dt className="text-xs text-ink-muted">{label}</dt>
-            <dd className="mt-1 whitespace-pre-wrap text-sm font-semibold break-words">{value}</dd>
+            <dd className="mt-1 text-sm leading-normal font-semibold whitespace-pre-wrap">{value}</dd>
           </div>
         ))}
       </dl>

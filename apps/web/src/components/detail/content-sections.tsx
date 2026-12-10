@@ -2,20 +2,22 @@ import * as React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
 import { parseSources, safeHttpUrl, splitPipe, videoEmbed, type VideoEmbed } from '@/lib/solution-view';
+import { SolutionSteps } from './solution-steps';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="max-w-[68ch]">
+    <section className="min-w-0 max-w-[68ch]">
       <h2 className="mb-2 text-xl font-bold">{title}</h2>
-      <div className="flex flex-col gap-2 break-words text-ink-soft">{children}</div>
+      <div className="flex flex-col gap-2 leading-relaxed text-ink-soft [overflow-wrap:anywhere]">{children}</div>
     </section>
   );
 }
 
 function ExternalLink({ href, label }: { href: string; label: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 self-start font-semibold text-brand">
-      {label} <ArrowUpRight aria-hidden="true" className="size-4" />
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 max-w-full items-center gap-1 self-start font-semibold text-brand">
+      <span className="min-w-0">{label}</span>
+      <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
     </a>
   );
 }
@@ -37,7 +39,7 @@ export function ContentSections({ solution }: { solution: SolutionDTO }) {
   return (
     <div className="flex flex-col gap-6">
       <Section title="Vấn đề"><p>{solution.reason}</p></Section>
-      <Section title="Giải pháp"><p>{solution.operationDetails}</p></Section>
+      <Section title="Giải pháp"><SolutionSteps text={solution.operationDetails} /></Section>
       <Section title="Kết quả & hiệu quả">
         <p>{solution.impact}</p>
         {metrics.length > 0 ? <ul className="list-disc pl-5 tabular-nums">{metrics.map((metric) => <li key={metric}>{metric}</li>)}</ul> : null}

@@ -103,7 +103,7 @@ export function DetailScreen({ id, query }: { id: string; query: string }) {
   const { previousId, nextId } = detail.data;
   const solution = withSaved(detail.data, saved);
   return (
-    <article>
+    <article className="text-left [overflow-wrap:anywhere]">
       <DetailHeader solution={solution} backHref={`/${query}`} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.68fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">

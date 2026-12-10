@@ -1,0 +1,44 @@
+{
+  "specVersion": "9.2.0",
+  "scopeVersion": 45,
+  "generatedAt": "2026-12-10T16:14:27+07:00",
+  "trigger": "feature-update",
+  "workItem": "feature/detail-solution-steps",
+  "implementationStatus": "planned",
+  "specRefs": ["R-25"],
+  "changeRequests": ["CR-038"],
+  "supersedes": {
+    "specVersion": "9.1.0",
+    "scopeVersion": 44,
+    "workItem": "feature/library-card-detail"
+  },
+  "changed": {
+    "files": [
+      "apps/web/src/components/detail/content-sections.tsx",
+      "apps/web/src/components/detail/detail-header.tsx",
+      "apps/web/src/components/detail/detail-screen.tsx",
+      "apps/web/src/components/detail/evaluation-panel.tsx"
+    ],
+    "modules": ["Chi tiết giải pháp"]
+  },
+  "impact": {
+    "direct": [
+      "Cách trình bày từng bước trong mục Giải pháp",
+      "Căn lề khi xuống dòng và giãn dòng trong tiêu đề, tóm tắt, thông tin đầu trang, các mục nội dung, nhãn và ghi chú đánh giá"
+    ],
+    "dependents": [
+      "Trang Chi tiết giải pháp ở 375, 768 và 1280 px với chuỗi dài và nội dung nhiều dòng",
+      "Căn dòng tiếp theo theo nội dung của từng mục danh sách và giữ cách trình bày số liệu"
+    ],
+    "regression": [
+      "Hiển thị đoạn văn, số phiên bản, số thập phân và ngắt dòng gốc",
+      "Mở ảnh, liên kết nguồn, lưu đánh giá và Bài trước/Bài tiếp"
+    ]
+  },
+  "acceptance": [
+    "Mục Giải pháp hiển thị mỗi bước nhận diện được từ nhãn Bước 1:, 1) hoặc 1. trên dòng riêng, kể cả chuỗi rõ ràng cùng dòng. Nhãn, số và thứ tự từ nguồn được giữ nguyên.",
+    "Các bước có khoảng cách đều và dòng tiếp theo thẳng với nội dung bước. Văn xuôi, dấu câu, số thường và ngắt dòng gốc được giữ đầy đủ.",
+    "Văn bản trên toàn trang căn đầu dòng theo từng khối, xuống hàng tự nhiên và giãn dòng nhất quán theo vai trò. Phân cấp tiêu đề, biểu mẫu, số liệu và danh sách vẫn rõ ràng, kể cả ở màn hình hẹp."
+  ],
+  "risk": "medium"
+}

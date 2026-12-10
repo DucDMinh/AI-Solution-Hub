@@ -25,25 +25,26 @@ export function EvaluationPanel(props: EvaluationPanelProps) {
         <fieldset disabled={form.saving} className="flex flex-col">
           <legend className="mb-1 font-bold">Đánh giá</legend>
           {EVALUATION_LEVELS.map((level) => (
-            <label key={level} className="flex min-h-11 items-center gap-3 text-sm">
+            <label key={level} className="flex min-h-11 items-center gap-3 text-sm leading-normal">
               <input
                 type="radio"
                 name="feasibility"
                 value={level}
                 checked={form.feasibility === level}
                 onChange={() => form.setFeasibility(level)}
-                className="size-5"
+                className="size-5 shrink-0"
               />
-              {FEASIBILITY[level].label}
+              <span className="min-w-0">{FEASIBILITY[level].label}</span>
             </label>
           ))}
         </fieldset>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="internal-note">
+          <Label htmlFor="internal-note" className="leading-normal">
             Ghi chú nội bộ{form.feasibility === 'not_feasible' ? ' (bắt buộc: nêu lý do không khả thi)' : ''}
           </Label>
           <Textarea
             id="internal-note"
+            className="min-w-0 leading-relaxed"
             value={form.note}
             maxLength={NOTE_MAX_LENGTH}
             disabled={form.saving}

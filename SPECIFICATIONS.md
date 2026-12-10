@@ -1,5 +1,5 @@
 ---
-spec_version: 9.1.0
+spec_version: 9.2.0
 updated_at: 2026-12-10
 ---
 
@@ -262,6 +262,11 @@ Trang chi tiết có URL riêng `/solutions/:id`, không chỉ là modal, hỗ t
 
 ### R-25 — Nội dung, nguồn và previous/next
 Hiển thị summary, hardware, software/AI, lý do áp dụng, hiệu quả/metrics, `operationDetails` và nguồn chính thức. Mỗi nguồn có tên + URL mở tab mới. Bài trước/Bài tiếp đi theo thứ tự danh sách với filter và sort hiện tại.  
+
+**CR-038 — Trình bày văn bản ở Chi tiết giải pháp:** Trong mục **Giải pháp**, mỗi bước nhận diện được trong `operationDetails` bắt đầu trên một dòng riêng với khoảng cách đều. Giữ nguyên nhãn và số bước từ nguồn, kể cả khi số không liên tiếp. Nhận diện `Bước 1:`, `1)` và `1.` ở đầu dòng hoặc khi các dấu bước tạo thành chuỗi rõ ràng trong cùng một dòng. Dòng xuống hàng của một bước thẳng với đầu phần nội dung của bước. Giữ đoạn văn, ngắt dòng gốc và các chuỗi số không đủ rõ để coi là dấu bước. Chỉ định dạng khi hiển thị Chi tiết. Dữ liệu từ Sheet tiếp tục tuân theo R-15.
+
+Trên toàn trang **Chi tiết giải pháp**, văn bản căn đầu dòng và xuống hàng theo cột nội dung của từng khối, với giãn dòng và khoảng cách nhất quán cho nội dung cùng vai trò. Áp dụng cho tiêu đề dài, tóm tắt, thông tin đầu trang, các mục nội dung, nhãn và ghi chú đánh giá. Dòng tiếp theo của mục danh sách thẳng với nội dung mục. Giữ cấp bậc tiêu đề, kiểu trình bày có chủ đích của biểu mẫu và số liệu, cùng bố cục hiện có. Trên màn hình hẹp, văn bản dài ngắt dòng tự nhiên và không làm tràn ngang.
+
 **Nguồn:** `docs/BRD.md:782-795`.
 
 ### R-26 — Đổi status từ chi tiết

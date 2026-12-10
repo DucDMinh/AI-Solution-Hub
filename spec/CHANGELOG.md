@@ -4,6 +4,7 @@
 
 | Version | Ngày | Loại | Thay đổi | Scope sinh |
 |---|---|---|---|---|
+| 9.2.0 | 2026-12-10 | MINOR | CR-038: trình bày từng bước trên một dòng ở mục Giải pháp và căn lề, giãn dòng văn bản trên toàn trang Chi tiết giải pháp (R-25) | 46 |
 | 9.1.0 | 2026-12-10 | MINOR | CR-037: mở Chi tiết từ ảnh, tiêu đề, mô tả và khoảng trống của thẻ giải pháp trên lưới và danh sách Library. Các nút chức năng và thẻ lọc giữ thao tác riêng (R-20) | 44 |
 | 7.4.0 | 2026-12-10 | MINOR | CR-032: thiết kế lại đầu trang Library + khu vực tìm kiếm/lọc — bỏ PageHead/4 thẻ thống kê, tổng số thành pill theo bộ lọc, filter pill + popover (badge số đã chọn, khoảng ngày, chip + Xóa lọc), heading nhóm kèm số đếm, topbar bỏ "Không gian làm việc"; không đổi API/DB/contract (R-20, R-21, §13 mục 25) | 32 |
 | 7.5.0 | 2026-12-10 | MINOR | CR-033: Library chặn khoảng ngày không hợp lệ — `min`/`max` theo hôm nay (giờ VN), Đến ≥ Từ; áp dụng khoảng sai không ghi URL, deep link sai bị chuẩn hoá; API/DB không đổi (R-21, §13 mục 26) | 34 |

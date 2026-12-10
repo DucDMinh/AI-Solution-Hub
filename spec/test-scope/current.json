@@ -1,51 +1,59 @@
 {
-  "specVersion": "9.1.0",
-  "scopeVersion": 44,
+  "specVersion": "9.2.0",
+  "scopeVersion": 46,
+  "generatedAt": "2026-12-10T16:33:03.2871860+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/library-card-detail",
+  "workItem": "feature/detail-solution-steps",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-20"
+    "R-25"
   ],
   "changeRequests": [
-    "CR-037"
+    "CR-038"
   ],
   "supersedes": {
-    "specVersion": "9.1.0",
-    "scopeVersion": 43,
-    "workItem": "feature/library-card-detail"
+    "specVersion": "9.2.0",
+    "scopeVersion": 45,
+    "workItem": "feature/detail-solution-steps"
   },
   "changed": {
     "files": [
-      "apps/web/src/components/library/solution-card.tsx"
+      "apps/web/src/components/detail/content-sections.tsx",
+      "apps/web/src/components/detail/detail-header.tsx",
+      "apps/web/src/components/detail/detail-screen.tsx",
+      "apps/web/src/components/detail/evaluation-panel.tsx",
+      "apps/web/src/components/detail/solution-steps.tsx",
+      "apps/web/src/components/detail/detail-screen.test.tsx"
     ],
     "modules": [
-      "Library"
+      "Chi tiết giải pháp"
     ]
   },
   "impact": {
     "direct": [
-      "Vùng bấm trên thẻ giải pháp ở dạng lưới và danh sách"
+      "Cách trình bày từng bước trong mục Giải pháp",
+      "Căn lề khi xuống dòng và giãn dòng trong tiêu đề, tóm tắt, thông tin đầu trang, các mục nội dung, nhãn và ghi chú đánh giá"
     ],
     "dependents": [
-      "Trang Chi tiết và ngữ cảnh bộ lọc Library"
+      "Trang Chi tiết giải pháp ở 375, 768 và 1280 px với chuỗi dài và nội dung nhiều dòng",
+      "Căn dòng tiếp theo theo nội dung của từng mục danh sách và giữ cách trình bày số liệu"
     ],
     "regression": [
-      "Bàn phím, Danh sách rút gọn, Hồ sơ giải pháp, Đánh giá và thẻ lọc"
+      "Hiển thị đoạn văn, số phiên bản, số thập phân và ngắt dòng gốc",
+      "Mở ảnh, liên kết nguồn, lưu đánh giá và Bài trước/Bài tiếp"
     ]
   },
   "acceptance": [
-    "Bấm ảnh hoặc ảnh thay thế, tiêu đề, mô tả và khoảng trống mở đúng giải pháp ở cả hai chế độ.",
-    "Đích và ngữ cảnh bộ lọc trùng liên kết Chi tiết, liên kết hoạt động với Enter.",
-    "Các nút chức năng và thẻ lọc vẫn thực hiện thao tác riêng trên Library."
+    "Mục Giải pháp hiển thị mỗi bước nhận diện được từ nhãn Bước 1:, 1) hoặc 1. trên dòng riêng, kể cả chuỗi rõ ràng cùng dòng. Nhãn, số và thứ tự từ nguồn được giữ nguyên.",
+    "Các bước có khoảng cách đều và dòng tiếp theo thẳng với nội dung bước. Văn xuôi, dấu câu, số thường và ngắt dòng gốc được giữ đầy đủ.",
+    "Văn bản trên toàn trang căn đầu dòng theo từng khối, xuống hàng tự nhiên và giãn dòng nhất quán theo vai trò. Phân cấp tiêu đề, biểu mẫu, số liệu và danh sách vẫn rõ ràng, kể cả ở màn hình hẹp."
   ],
   "risk": "medium",
-  "generatedAt": "2026-12-10T16:03:26.6998174+07:00",
   "verification": {
-    "test": "867/867 PASS",
+    "test": "884/884 PASS",
     "lint": "PASS",
     "typecheck": "PASS",
     "build": "PASS with local Google Fonts mock",
-    "browser": "72/72 PASS with mocked API, Grid/List at 375/768/1280 px"
+    "browser": "PASS at 375/768/1280 px with mocked API and six source fixtures"
   }
 }
