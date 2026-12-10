@@ -270,14 +270,14 @@
 #### Layout
 - Page head "Portfolio" + mô tả + CTA primary "Tạo Portfolio mới".
 - Tabs: "Trình dựng" / "Lịch sử bản xuất (N)".
-- Builder 2 cột từ `lg`: trái là form cấu hình (sticky không bắt buộc), phải là preview paper A4 thu nhỏ.
+- Builder 1 cột: form cấu hình + chọn giải pháp phía trên, bên dưới là preview canvas giả lập tờ A4 (CR-031).
 - Mobile: form trước, preview sau; có nút "Xem trước" mở full-screen dialog.
 
 #### Components
 - **Bước 1 - Chọn giải pháp:** list checkbox solution feasible, mỗi item có cover nhỏ, title, domain + địa điểm; đếm "Đã chọn 4/8".
 - **Bước 2 - Cấu hình:** input Tiêu đề Portfolio (bắt buộc, max 80), textarea Mô tả (max 280), select Bố cục (`grid-2`, `list`, `cover`), color swatch accent giới hạn trong token (brand/lime/orange/blue), toggle "Hiện trang bìa", toggle "Hiện thông tin liên hệ".
 - **Bước 3 - Sắp thứ tự:** danh sách item đã chọn, nút lên/xuống (`ChevronUp/Down`) và kéo-thả có keyboard fallback; số thứ tự 1,2,3.
-- **Preview:** paper `#fbfcf7`, radius 14px, shadow sm, padding 24px; hiển thị bìa + danh sách item + footer ngày xuất.
+- **Preview (CR-031):** canvas nền `#e1e9f1`, mỗi tờ giấy trắng `210×297 mm` (padding `14mm 15mm 13mm`) có bóng `0 10px 30px rgba(16,40,63,.18)`, xếp dọc cách 22px; wrapper cuộn ngang trên màn hẹp, không tràn ngang cả trang. Bản in: `@page { size: A4; margin: 0 }`, mỗi tờ `break-after: page`, `print-color-adjust: exact`; bìa hero xanh đậm full-bleed, mục lục STT 2 chữ số + bảng 7 cột, mỗi giải pháp một tờ có masthead/footer; palette in `#10283f` / `#174f9a` / `#edf4fa` / `#dcf58d`, font Be Vietnam Pro.
 - **Action bar:** "Lưu nháp" (ghost), "Xuất Portfolio" (primary). Xuất mở dialog chọn định dạng.
 
 #### States
