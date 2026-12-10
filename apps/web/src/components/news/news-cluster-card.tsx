@@ -36,7 +36,7 @@ export function NewsClusterCard({ cluster, filter, defaultOpen }: NewsClusterCar
       <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 p-4 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 break-words text-xs font-semibold text-brand">{cluster.code}</span>
         <span className="text-sm text-ink-muted">{formatNewsDate(cluster.updatedOn)}</span>
-        <span className="min-w-0 grow basis-full break-words font-semibold sm:basis-0">{cluster.title}</span>
+        <span className="order-last min-w-0 grow basis-full break-words font-semibold sm:order-none sm:basis-0">{cluster.title}</span>
         <span className="text-sm text-ink-muted">{cluster.deals.length} deal</span>
         <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-ink-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>

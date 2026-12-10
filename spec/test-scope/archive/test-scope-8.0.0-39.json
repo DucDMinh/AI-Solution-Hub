@@ -1,0 +1,83 @@
+{
+  "specVersion": "8.0.0",
+  "scopeVersion": 39,
+  "generatedAt": "2026-12-10T05:08:16.000Z",
+  "trigger": "feature-update",
+  "workItem": "feature/news-digest-clusters",
+  "implementationStatus": "pending",
+  "specRefs": [
+    "R-43",
+    "R-08",
+    "R-37",
+    "R-47",
+    "R-48",
+    "R-49"
+  ],
+  "changeRequests": [
+    "CR-035"
+  ],
+  "supersedes": {
+    "scopeVersion": 38,
+    "specVersion": "7.6.0",
+    "workItem": "feature/tag-manager",
+    "note": "Scope 38 được lưu tại spec/test-scope/archive/test-scope-7.6.0-38.json. Scope 39 là bản dự thảo CR-035 (chưa implement)."
+  },
+  "changed": {
+    "files": [
+      "SPECIFICATIONS.md",
+      "spec/CHANGELOG.md",
+      "spec/updates/2026-12-10-news-digest-clusters.md",
+      "spec/test-scope/archive/test-scope-7.6.0-38.json"
+    ],
+    "modules": [
+      "Tin tức - đồng bộ Google Sheets (cụm tin, deal, bảng giá)",
+      "Tin tức - API /api/news và /api/news/clusters",
+      "Tin tức - DB (migration additive: bảng cụm tin, deal; cột source_url)",
+      "Tin tức - màn /news",
+      "Header và thông báo kết quả đồng bộ"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Migration additive có version: bảng cụm tin, bảng deal nối theo mã cụm, cột source_url nullable cho bảng giá.",
+      "Tab Cụm tin đứng đầu và mở mặc định ở /news: cụm mới nhất trước, phân trang, lọc theo nhóm Tất cả / Ảnh (API) / Chat & Sub.",
+      "Đồng bộ cụm tin và deal nối theo mã cụm; bỏ và báo deal mồ côi; trùng mã cụm giữ dòng đầu.",
+      "Link ngoài an toàn ở Link Deal, Nguon và URL viết thẳng trong bài tổng hợp: chỉ http/https, mở tab mới, rel noopener noreferrer, nội dung hiển thị dạng chữ.",
+      "Cột Nguồn ở hai tab bảng giá bấm được; API GET /api/news thêm sourceUrl; GET /api/news/clusters mới (công khai, mặc định 5, tối đa 100)."
+    ],
+    "dependents": [
+      "Header và thông báo kết quả đồng bộ phản ánh trạng thái riêng của từng phần Tin tức.",
+      "Lượt đồng bộ chung (cron và thủ công, R-10) chạy hai phần Tin tức độc lập."
+    ],
+    "regression": [
+      "Solutions đồng bộ bình thường khi Tin tức lỗi; không archive hoặc rollback Solutions.",
+      "Thiếu GOOGLE_NEWS_SHEET_ID thì bỏ qua Tin tức như trước.",
+      "Guard 30% và khóa đồng bộ của Solutions (R-14, R-10) không đổi.",
+      "Hai tab bảng giá Model Ảnh và Chat & Sub giữ hành vi hiện tại ngoài phần Nguồn và Link."
+    ]
+  },
+  "acceptance": [
+    "TC-01 - Đồng bộ sheet hợp lệ: đủ cụm và deal, đúng số deal theo cụm; không có dòng Tổng cộng hoặc trống.",
+    "TC-02 - Mở /news: tab Cụm tin được chọn; cụm mới nhất ở đầu, mở sẵn.",
+    "TC-03 - Bài tổng hợp nhiều dòng có URL: giữ xuống dòng; URL bấm được, mở tab mới.",
+    "TC-04 - Link deal là HYPERLINK hiển thị dạng chữ thường trên Sheet: web vẫn có link đúng URL.",
+    "TC-05 - Nguon ở hai tab giá: nhãn bấm được; bảng giá còn lại không đổi.",
+    "TC-06 - Lọc Ảnh (API), Chat & Sub, Tất cả: chỉ hiện deal đúng nhóm.",
+    "TC-07 - Nhiều hơn 5 cụm: xem được cụm cũ ở trang sau.",
+    "TC-08 - Link javascript: hoặc chữ chứa HTML: hiện dạng chữ, không thành link, không chạy mã.",
+    "TC-09 - Header tab deal sai: phần cụm tin giữ dữ liệu cũ; bảng giá cập nhật; Header báo Tin tức lỗi.",
+    "TC-10 - Header tab giá sai: bảng giá giữ dữ liệu cũ; cụm tin cập nhật.",
+    "TC-11 - Deal có mã cụm không tồn tại: không hiển thị; kết quả đồng bộ nêu dòng đó.",
+    "TC-12 - Lỗi Tin tức: Solutions đồng bộ bình thường, không archive/rollback.",
+    "TC-13 - Không cấu hình GOOGLE_NEWS_SHEET_ID: bỏ qua Tin tức như trước.",
+    "TC-14 - Chưa từng đồng bộ được dữ liệu cụm (hoặc chưa cấu hình): tab Cụm tin hiện trạng thái rỗng, hai tab giá bình thường; sheet chỉ còn header sau khi đã có dữ liệu thì phần cụm tin failed, giữ dữ liệu cũ.",
+    "TC-15 - Viewport 375, 768, 1280 px: không tràn ngang."
+  ],
+  "outOfScope": [
+    "Sắp xếp, tìm kiếm, lọc ở hai tab bảng giá.",
+    "Ghi ngược Sheet từ web (sửa dữ liệu nguồn).",
+    "Thông báo Telegram/Email cho deal mới.",
+    "Thu thập deal và gửi thông báo: bot Gemini chạy ngoài repo."
+  ],
+  "risk": "high"
+}

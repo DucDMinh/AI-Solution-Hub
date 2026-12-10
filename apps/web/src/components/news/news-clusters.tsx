@@ -59,7 +59,7 @@ function ClustersBody({ resource, page, filter, onFilter, onPage }: ClustersBody
   );
 }
 
-/** Lỗi ở trang 2 trở đi có thêm đường về trang đầu, không chỉ Thử lại (m-6). */
+/** Lỗi ở trang 2 trở đi có thêm đường về trang đầu, không chỉ Thử lại. */
 function ClustersError({ page, onRetry, onFirstPage }: { page: number; onRetry: () => void; onFirstPage: () => void }) {
   return (
     <div className="flex flex-col gap-3">

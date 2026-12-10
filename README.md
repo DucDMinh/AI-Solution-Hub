@@ -73,6 +73,7 @@ SPECIFICATIONS.md
 
 - Không đăng nhập, tài khoản hay phiên; không register, multi-user hoặc RBAC.
 - Đồng bộ Google Sheets A:U (21 cột A–U) bằng Service Account; chỉ ghi columns E/V/W (thiết kế hoãn R-13). UPSERT không ghi `status_updated_at`/`status_updated_by`: bản ghi mới để `NULL`, bản ghi đã có giữ nguyên.
+- Mục Tin tức (`/news`, CR-023/CR-035): tab Cụm tin (cụm, bài tổng hợp, deal) mở mặc định, cạnh hai tab bảng giá Model Ảnh và Chat & Sub; đọc từ spreadsheet riêng `GOOGLE_NEWS_SHEET_ID`. Áp migration `0005` và `0006` lên DB trước khi push `staging` (push tự deploy web và API). Chi tiết: `docs/API_SPEC.md` §6, `docs/DESIGN.md`.
 - UPSERT theo `id`, bảo toàn dữ liệu đánh giá nội bộ.
 - Đồng bộ `status` hai chiều bằng Transactional Outbox + LWW + status history.
 - List/Grid, filter AND/OR, full-text + tag search và trang chi tiết `/solutions/:id`.

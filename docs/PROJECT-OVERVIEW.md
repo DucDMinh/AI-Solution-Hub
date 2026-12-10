@@ -89,14 +89,13 @@ Monorepo dùng **pnpm workspace**. Lệnh kiểm chứng tại root:
 - **Guard fail-closed**: nếu tỷ lệ dòng lỗi > 30% thì hủy cả đợt, không ghi/archive gì.
 - Dòng lỗi không chặn dòng hợp lệ; lỗi được báo trong `errorMessage`.
 
-### 4.2. Nguồn Tin tức (CR-023)
+### 4.2. Nguồn Tin tức (CR-023, CR-035)
 
 - Spreadsheet riêng, ID qua `GOOGLE_NEWS_SHEET_ID`, dùng chung service account.
-- Hai tab: `Model Anh (API)` (cột A–I) và `Model Chat & Sub` (cột A–J).
-- Thay thế toàn bộ mỗi lần sync, không UPSERT, giữ thứ tự Sheet.
-- Header kiểm theo từ khóa neo, bỏ dòng trống và dòng `Tổng cộng`.
-- Guard: header sai, 0 dòng hợp lệ, hoặc > 30% dòng lỗi → cả phần Tin tức `failed`, giữ dữ liệu cũ.
-- Độc lập với Solutions: một bên lỗi không rollback bên kia.
+- Bảng giá đọc `Model Anh (API)` (A–I) và `Model Chat & Sub` (A–J). Phần Cụm tin đọc `Cum Tin Tong Hop` (A–G) và `Deal Giam Gia Chi Tiet` (A–K), có thể đổi tên qua `GOOGLE_NEWS_CLUSTER_TAB` và `GOOGLE_NEWS_DEAL_TAB`.
+- API đọc dữ liệu lưới qua `spreadsheets.get` để lấy giá trị và URL trong ô, gồm link deal và cột Nguồn.
+- Mỗi phần kiểm header, bỏ dòng trống và dòng `Tổng cộng`, rồi thay thế dữ liệu của phần đó trong một giao dịch. Header sai, 0 dòng hợp lệ hoặc trên 30% dòng lỗi theo tab khiến phần tương ứng giữ dữ liệu cũ.
+- Cụm tin, Bảng giá và Solutions ghi độc lập. Khi một phần Tin tức thất bại, trạng thái Tin tức chung là `failed` và số dòng nhập vẫn tính phần đã ghi thành công.
 
 ### 4.3. Cơ chế đồng bộ hiện tại
 
@@ -166,6 +165,7 @@ Monorepo dùng **pnpm workspace**. Lệnh kiểm chứng tại root:
 - Định dạng ngày `DD/MM/YYYY`, giá USD.
 - Hiển thị thời điểm đồng bộ gần nhất.
 - Trạng thái loading / empty / error / retry.
+- **Tab Cụm tin (CR-035, mặc định):** tab đầu của `/news`, mở mặc định. 5 cụm mỗi trang, cụm đầu mở sẵn, thẻ cụm hiển thị tóm tắt Ảnh / Chat & Sub, bài tổng hợp (URL `http(s)` bấm được, an toàn), danh sách deal. Một bộ lọc nhóm chung (Ảnh (API) / Chat & Sub).
 
 ### 5.4. Hồ sơ giải pháp / Portfolio (`/portfolio`)
 
@@ -239,6 +239,7 @@ Monorepo dùng **pnpm workspace**. Lệnh kiểm chứng tại root:
 | `POST /api/sync` | Có (Solutions + Tin tức) |
 | `GET /api/sync/status` | Có |
 | `GET /api/news` | Có |
+| `GET /api/news/clusters` | Có (CR-035, phân trang) |
 | `POST/PATCH /api/tags`, `/api/tags/merge` | **Chưa implement** (mới trong API_SPEC) |
 | `/api/portfolio/*` | **Chưa implement** (thiết kế) |
 | `/api/compare*` | Đã bỏ (CR-017) |
@@ -258,11 +259,12 @@ pagination `page=1`, `pageSize=20`, tối đa 100.
 | `sync_logs` | Lịch sử lượt đồng bộ |
 | `news_pricing_rows` | Dữ liệu bảng giá Tin tức, thay thế mỗi lần sync |
 | `news_sync_results` | Kết quả đồng bộ Tin tức theo lượt |
+| `news_clusters`, `news_deals` | Cụm tin và deal chi tiết của Tin tức, thay thế mỗi lần sync (CR-035) |
 | `app_users`, `auth_sessions` | Còn trong DB nhưng **không dùng** (CR-004) |
 | `status_outbox`, `status_history`, `portfolio_exports`, `notification_deliveries` | Có trong thiết kế ERD, **chưa triển khai** |
 
 Migration thực tế: `0001_auth`, `0002_solutions`, `0003_sync_logs`,
-`0004_descriptive_sheet_text`, `0005_news_pricing`.
+`0004_descriptive_sheet_text`, `0005_news_pricing`, `0006_news_clusters_deals`.
 
 ---
 

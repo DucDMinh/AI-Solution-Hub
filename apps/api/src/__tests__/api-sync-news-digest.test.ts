@@ -290,8 +290,9 @@ describe('POST /api/sync — phần cụm tin và deal (CR-035)', () => {
   });
 
   it('hai phần đều nhiều dòng lỗi (thông điệp > 1000 ký tự) → tổng đúng 1000, giữ cả hai tiền tố', async () => {
-    // Lỗi do guard của chính module sync tạo. SheetsError ném từ test qua buildApp không khớp instanceof:
-    // @fastify/autoload nạp routes bằng loader native (ngoài đồ thị module của vitest), nên không dùng ở đây.
+    // Lỗi do guard của chính module sync tạo. Theo hiểu biết hiện tại, SheetsError ném từ test qua buildApp
+    // không khớp instanceof (@fastify/autoload nạp routes bằng loader native, ngoài đồ thị module của vitest),
+    // nên test này không dùng SheetsError.
     const digest = digestTables(
       [...Array.from({ length: 100 }, (_, index) => clusterRow(`Cum tin #${index + 1}`)),
         ...Array.from({ length: 25 }, (_, index) => ({ values: [cell(`Loi cum ${index}`), dateCell(), cell('')] }))],
@@ -397,7 +398,7 @@ async function syncWith(fetcher: typeof fetch) {
   return { outcome, onError, sql: calls.map((call) => call.sql), calls, locks };
 }
 
-describe('syncNews — lỗi đọc Sheet ở từng phần (review M-1)', () => {
+describe('syncNews — lỗi đọc Sheet ở từng phần', () => {
   it('cụm tin đọc lỗi HTTP 403 → "Cụm tin: ...", không DELETE cụm nào, bảng giá vẫn commit, onError không gọi', async () => {
     const { outcome, onError, sql, calls } = await syncWith(fakeSheets({ status: { [TAB_NAMES.cluster]: 403 } }));
     expect(outcome.status).toBe('failed');

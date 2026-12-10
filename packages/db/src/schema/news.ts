@@ -58,7 +58,7 @@ export const newsSyncResults = pgTable('news_sync_results', {
   errorMessage: text('error_message'),
 });
 
-// Cụm tin từ tab "Cụm tin" trên Sheet. Đồng bộ thay thế toàn bộ (web phản ánh đúng Sheet, không giữ kho cũ),
+// Cụm tin từ tab "Cum Tin Tong Hop" trên Sheet. Đồng bộ thay thế toàn bộ (web phản ánh đúng Sheet, không giữ kho cũ),
 // nên `position` (số dòng thật trên tab) UNIQUE để giữ thứ tự hiển thị.
 export const newsClusters = pgTable(
   'news_clusters',
@@ -80,7 +80,7 @@ export const newsClusters = pgTable(
   }),
 );
 
-// Deal chi tiết từ tab "Deal" trên Sheet, mỗi deal thuộc một cụm. Xóa cụm thì xóa luôn deal (CASCADE).
+// Deal chi tiết từ tab "Deal Giam Gia Chi Tiet" trên Sheet, mỗi deal thuộc một cụm. Xóa cụm thì xóa luôn deal (CASCADE).
 // `position` là số dòng thật trên tab, UNIQUE toàn bảng vì mọi deal cùng nằm trong một tab.
 export const newsDeals = pgTable(
   'news_deals',

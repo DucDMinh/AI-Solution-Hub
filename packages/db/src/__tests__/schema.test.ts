@@ -94,6 +94,9 @@ describe('@aih/db schema', () => {
     expect(newsClusters.id.primary).toBe(true);
     expect(newsClusters.updatedOn.getSQLType()).toBe('date');
     expect(newsClusters.syncedAt.getSQLType()).toBe('timestamp with time zone');
+    for (const column of [newsClusters.clusterKey, newsClusters.code, newsClusters.position, newsClusters.updatedOn, newsClusters.title]) {
+      expect(column.notNull).toBe(true);
+    }
     for (const column of [newsClusters.imageSummary, newsClusters.chatSummary, newsClusters.digest]) {
       expect(column.notNull).toBe(true);
       expect(column.default).toBe('');
@@ -110,7 +113,9 @@ describe('@aih/db schema', () => {
       'id', 'cluster_id', 'position', 'updated_on', 'group_key', 'provider', 'name',
       'original_price', 'deal_price', 'saving', 'how_to', 'conditions', 'link_label', 'link_url', 'synced_at',
     ]);
-    expect(newsDeals.clusterId.notNull).toBe(true);
+    for (const column of [newsDeals.clusterId, newsDeals.position, newsDeals.updatedOn, newsDeals.groupKey]) {
+      expect(column.notNull).toBe(true);
+    }
     expect(config.foreignKeys).toHaveLength(1);
     expect(config.foreignKeys[0]?.reference().foreignTable).toBe(newsClusters);
     expect(config.foreignKeys[0]?.onDelete).toBe('cascade');

@@ -13,7 +13,7 @@ const CLOSER_TO_OPENER: Record<string, string> = { ')': '(', ']': '[' };
 /**
  * Bỏ dấu câu dính cuối URL; `)` hoặc `]` thừa (không có cặp mở) cũng bỏ, lặp cho tới khi ổn định.
  * Giữ đồng bộ với trimTrailingPunctuation/hasUnmatchedCloser ở packages/core/src/sheet/grid.ts.
- * Khác biệt có chủ đích: web cắt thêm dấu `'` ở cuối URL; grid.ts thì không (bảng Sheet không linkify chữ).
+ * Khác biệt có chủ đích: web cắt thêm dấu `'` ở cuối URL; grid.ts thì không.
  */
 function trimTrailingPunctuation(url: string): string {
   let trimmed = url.replace(TRAILING_PUNCTUATION, '');

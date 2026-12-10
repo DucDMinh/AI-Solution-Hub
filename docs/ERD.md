@@ -19,6 +19,8 @@
 | `sync_logs` | Lịch sử từng lần sync | Độc lập; row details ở Phase 4 |
 | `news_pricing_rows` | Bảng giá/deal của mục Tin tức (CR-023) | Độc lập; thay thế toàn bộ mỗi lần sync |
 | `news_sync_results` | Kết quả đồng bộ Tin tức theo từng lượt (CR-023) | 1 — 1 `sync_logs` (cascade) |
+| `news_clusters` | Cụm tin của Tin tức, tab `Cum Tin Tong Hop` (CR-035) | Độc lập; thay thế toàn bộ mỗi lần sync |
+| `news_deals` | Deal chi tiết của Tin tức, tab `Deal Giam Gia Chi Tiet` (CR-035) | N — 1 `news_clusters` (cascade) |
 | `status_outbox` | App-originated status changes | N — 1 `ai_solutions` |
 | `status_history` | Lịch sử status từ App/Sheet | N — 1 `ai_solutions` |
 | `export_jobs` | Background export jobs | Có thể tạo `portfolio_exports` |
@@ -171,6 +173,7 @@ Dữ liệu mục Tin tức lấy từ spreadsheet riêng. Sheet không có ID �
 | `offer` | TEXT default `''` | Ưu đãi / Giảm giá |
 | `note` | TEXT default `''` | Điều kiện, lưu ý, rủi ro |
 | `source` | TEXT default `''` | Nguồn |
+| `source_url` | TEXT nullable | URL `http(s)` của ô Nguồn (migration `0006_news_clusters_deals`, CR-035); `null` khi không có link. Dòng cũ trước 0006 là `null` |
 | `synced_at` | TIMESTAMPTZ default `now()` | Mốc ghi |
 
 `UNIQUE(group_key, position)` (`news_pricing_rows_group_position_unique`). Giá lưu text để giữ `N/A` và không sai số; web định dạng khi hiển thị.
@@ -186,6 +189,47 @@ Dữ liệu mục Tin tức lấy từ spreadsheet riêng. Sheet không có ID �
 | `error_message` | TEXT nullable | Tóm tắt dòng lỗi hoặc lý do `failed` (lý do `failed` được cắt tối đa 1000 ký tự) |
 
 **Không thêm cột vào `sync_logs`** và `finishRun` không ghi gì về Tin tức. Lý do: Render không tự chạy migration; code chạy trước migration 0005 thì Solutions vẫn đồng bộ, chỉ phần Tin tức báo lỗi, và `readSyncStatus` bắt `42P01` (bảng chưa có) để coi như chưa có kết quả Tin tức. Áp migration `0005` lên DB trước khi deploy để `GET /api/news` không trả `500`.
+
+## 6.3 `news_clusters` (CR-035, R-47)
+
+Cụm tin từ tab `Cum Tin Tong Hop` (`A:G`). Migration `0006_news_clusters_deals` chỉ `CREATE TABLE` (không `DROP`/`ALTER` bảng cũ, không backfill), `HIGH_RISK_MIGRATION: không`. Thay thế toàn bộ mỗi lần sync: `DELETE` rồi `INSERT` cùng transaction với `news_deals`. Schema Drizzle: `packages/db/src/schema/news.ts`.
+
+| Field | Type | Rules |
+|---|---|---|
+| `id` | SERIAL PK | Cấp khi ghi; deal trỏ tới bằng `cluster_id` |
+| `cluster_key` | TEXT | Khóa khớp: mã đã bỏ dấu, chữ thường, gộp khoảng trắng (`clusterKeyOf`). UNIQUE (`news_clusters_cluster_key_unique`) |
+| `code` | TEXT | Mã cụm nguyên văn, ví dụ `Cum tin #1` |
+| `position` | INTEGER | Số dòng thật trên tab (dòng 1 là header). UNIQUE (`news_clusters_position_unique`) |
+| `updated_on` | DATE | Ngày cập nhật (đọc ra bằng `to_char` trong SQL) |
+| `title` | TEXT | Tiêu đề cụm |
+| `image_summary` | TEXT default `''` | Tổng quan Anh API |
+| `chat_summary` | TEXT default `''` | Tổng quan Chat & Sub |
+| `digest` | TEXT default `''` | Bài tổng hợp chi tiết; URL `http(s)` trong chữ được web linkify |
+| `synced_at` | TIMESTAMPTZ default `now()` | Mốc ghi; `GET /api/news/clusters` lấy `max(synced_at)` làm `lastSyncedAt` |
+
+Không có cột đếm deal: số deal hiển thị là số deal thực có trong `news_deals`.
+
+## 6.4 `news_deals` (CR-035, R-47)
+
+Deal chi tiết từ tab `Deal Giam Gia Chi Tiet` (`A:K`), mỗi deal thuộc một cụm. Xóa cụm kéo theo deal (`ON DELETE CASCADE`). Deal có mã cụm không khớp cụm nào thì không ghi (báo trong `errorMessage`).
+
+| Field | Type | Rules |
+|---|---|---|
+| `id` | SERIAL PK | |
+| `cluster_id` | INTEGER NOT NULL | FK → `news_clusters.id`, `ON DELETE CASCADE`; index `news_deals_cluster_id_idx` |
+| `position` | INTEGER | Số dòng thật trên tab. UNIQUE toàn bảng (`news_deals_position_unique`) vì mọi deal cùng một tab |
+| `updated_on` | DATE | Ngày cập nhật của dòng |
+| `group_key` | VARCHAR(16) | `image|chat` (CHECK `news_deals_group_key_check`); cột `Nhom` `Anh (API)` → `image`, `Chat & Sub` → `chat` |
+| `provider` | TEXT | Nhà cung cấp |
+| `name` | TEXT | Tên deal / chương trình |
+| `original_price` | TEXT default `''` | Giá gốc, chữ hiển thị nguyên văn (`formattedValue`) |
+| `deal_price` | TEXT default `''` | Giá sau giảm / ưu đãi, chữ hiển thị |
+| `saving` | TEXT default `''` | % tiết kiệm, chữ hiển thị (ví dụ `50.0%`) |
+| `how_to` | TEXT default `''` | Chi tiết giảm giá và cách nhận |
+| `conditions` | TEXT default `''` | Điều kiện và hạn dùng |
+| `link_label` | TEXT default `''` | Nhãn của `Link Deal` |
+| `link_url` | TEXT nullable | URL `http(s)` của `Link Deal`; `null` khi không có link hợp lệ |
+| `synced_at` | TIMESTAMPTZ default `now()` | |
 
 ## 7. `status_outbox`
 

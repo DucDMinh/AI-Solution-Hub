@@ -3,6 +3,7 @@ import { makePaginatedEnvelope, makeSuccessEnvelope, PaginationQuerySchema } fro
 
 /**
  * Contract mục "Tin tức" (CR-023, R-43): `GET /api/news` và kết quả đồng bộ Tin tức.
+ * CR-035 thêm `sourceUrl` cho dòng giá và contract Cụm tin cho `GET /api/news/clusters` (cụm, deal, `linkUrl`).
  * Chỉ dùng ở tầng type/compile-time như `tags.ts` — API không parse runtime nên wire không đổi.
  * Nhóm khớp `NEWS_GROUPS` của `@aih/core` (contracts không phụ thuộc core).
  */
