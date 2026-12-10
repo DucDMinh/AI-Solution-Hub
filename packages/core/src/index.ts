@@ -4,4 +4,6 @@ export * from './slug.ts';
 export * from './status/transition.ts';
 export * from './sheet/parse.ts';
 export * from './sheet/news.ts';
+export * from './sheet/grid.ts';
+export * from './sheet/news-digest.ts';
 export * from './sync/schedule.ts';
