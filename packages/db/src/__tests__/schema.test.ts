@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { appUsers, authSessions } from '../schema/auth';
-import { newsPricingRows, newsSyncResults } from '../schema/news';
+import { newsClusters, newsDeals, newsPricingRows, newsSyncResults } from '../schema/news';
 import { syncLogs } from '../schema/sync';
 import { aiSolutions } from '../schema/solutions';
 import { tagDefinitions } from '../schema/tags';
@@ -54,12 +54,14 @@ describe('@aih/db schema', () => {
     expect(config.name).toBe('news_pricing_rows');
     expect(config.columns.map((column) => column.name)).toEqual([
       'id', 'group_key', 'position', 'updated_on', 'provider', 'model', 'kind',
-      'price_main', 'price_secondary', 'cost_estimate', 'offer', 'note', 'source', 'synced_at',
+      'price_main', 'price_secondary', 'cost_estimate', 'offer', 'note', 'source', 'source_url', 'synced_at',
     ]);
     expect(newsPricingRows.groupKey.getSQLType()).toBe('varchar(16)');
     expect(newsPricingRows.updatedOn.getSQLType()).toBe('date');
     expect(newsPricingRows.priceSecondary.notNull).toBe(false);
     expect(newsPricingRows.costEstimate.notNull).toBe(false);
+    expect(newsPricingRows.sourceUrl.getSQLType()).toBe('text');
+    expect(newsPricingRows.sourceUrl.notNull).toBe(false);
     for (const column of [newsPricingRows.offer, newsPricingRows.note, newsPricingRows.source]) {
       expect(column.notNull).toBe(true);
       expect(column.default).toBe('');
@@ -80,6 +82,53 @@ describe('@aih/db schema', () => {
     expect(newsSyncResults.errorMessage.notNull).toBe(false);
     expect(newsSyncResults.totalRows.default).toBe(0);
     expect(newsSyncResults.importedRows.default).toBe(0);
+  });
+
+  it('news_clusters có đủ cột, UNIQUE cluster_key và position, text mô tả mặc định rỗng', () => {
+    const config = getTableConfig(newsClusters);
+    expect(config.name).toBe('news_clusters');
+    expect(config.columns.map((column) => column.name)).toEqual([
+      'id', 'cluster_key', 'code', 'position', 'updated_on', 'title',
+      'image_summary', 'chat_summary', 'digest', 'synced_at',
+    ]);
+    expect(newsClusters.id.primary).toBe(true);
+    expect(newsClusters.updatedOn.getSQLType()).toBe('date');
+    expect(newsClusters.syncedAt.getSQLType()).toBe('timestamp with time zone');
+    for (const column of [newsClusters.imageSummary, newsClusters.chatSummary, newsClusters.digest]) {
+      expect(column.notNull).toBe(true);
+      expect(column.default).toBe('');
+    }
+    const uniqueColumns = config.uniqueConstraints.map((unique) => unique.columns.map((column) => column.name));
+    expect(uniqueColumns).toEqual(expect.arrayContaining([['cluster_key'], ['position']]));
+    expect(uniqueColumns).toHaveLength(2);
+  });
+
+  it('news_deals có đủ cột, FK cluster_id cascade, index cluster_id, UNIQUE position và CHECK nhóm', () => {
+    const config = getTableConfig(newsDeals);
+    expect(config.name).toBe('news_deals');
+    expect(config.columns.map((column) => column.name)).toEqual([
+      'id', 'cluster_id', 'position', 'updated_on', 'group_key', 'provider', 'name',
+      'original_price', 'deal_price', 'saving', 'how_to', 'conditions', 'link_label', 'link_url', 'synced_at',
+    ]);
+    expect(newsDeals.clusterId.notNull).toBe(true);
+    expect(config.foreignKeys).toHaveLength(1);
+    expect(config.foreignKeys[0]?.reference().foreignTable).toBe(newsClusters);
+    expect(config.foreignKeys[0]?.onDelete).toBe('cascade');
+    expect(config.indexes.map((item) => item.config.name)).toContain('news_deals_cluster_id_idx');
+    expect(config.uniqueConstraints.map((unique) => unique.columns.map((column) => column.name))).toEqual([['position']]);
+    expect(newsDeals.groupKey.getSQLType()).toBe('varchar(16)');
+    expect(config.checks.map((check) => check.name)).toEqual(['news_deals_group_key_check']);
+    for (const column of [newsDeals.provider, newsDeals.name]) {
+      expect(column.notNull).toBe(true);
+    }
+    for (const column of [
+      newsDeals.originalPrice, newsDeals.dealPrice, newsDeals.saving,
+      newsDeals.howTo, newsDeals.conditions, newsDeals.linkLabel,
+    ]) {
+      expect(column.notNull).toBe(true);
+      expect(column.default).toBe('');
+    }
+    expect(newsDeals.linkUrl.notNull).toBe(false);
   });
 
   it('tag_definitions có cột R-18', () => {
