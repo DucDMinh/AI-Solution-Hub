@@ -25,6 +25,7 @@
 
 | File/folder | Ghi chú |
 |---|---|
+| `PROJECT-OVERVIEW.md` | Tổng hợp trạng thái as-built và danh sách tính năng; tra cứu nhanh, không phải canonical |
 | `generated/` | Generated inventory, không phải intent; không sửa tay |
 | `diagrams/` | Architecture/design diagrams; phải verify với design/code trước khi tin |
 | `smoke-tests/` | Template process smoke tests, không phải app test evidence |
