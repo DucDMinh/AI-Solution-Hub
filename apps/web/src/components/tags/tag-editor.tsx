@@ -15,6 +15,55 @@ type TagEditorProps = {
   onSaved?: () => void;
 };
 
+const TAG_COLORS = [
+  '#ef4444', '#f97316', '#f59e0b', '#22c55e', '#14b8a6',
+  '#06b6d4', '#3b82f6', '#6366f1', '#a855f7', '#ec4899', '#64748b',
+];
+
+function TagColorField({ initial }: { initial: string }) {
+  const [color, setColor] = React.useState(initial);
+  const current = color.trim().toLowerCase();
+  return (
+    <fieldset className="grid min-w-0 gap-2 text-sm font-medium">
+      <legend className="mb-1">Màu</legend>
+      <div className="flex flex-wrap gap-2">
+        {TAG_COLORS.map((preset) => (
+          <button
+            key={preset}
+            type="button"
+            aria-label={`Chọn màu ${preset}`}
+            aria-pressed={current === preset}
+            onClick={() => setColor(preset)}
+            className="size-8 rounded-full border border-line aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:ring-offset-2"
+            style={{ backgroundColor: preset }}
+          />
+        ))}
+      </div>
+      <div className="flex items-center gap-2">
+        {/* Không đặt `name`: input màu luôn có giá trị nên chỉ ô mã màu được gửi đi. */}
+        <input
+          type="color"
+          aria-label="Mở bảng chọn màu"
+          value={/^#[\da-f]{6}$/.test(current) ? current : '#000000'}
+          onChange={(event) => setColor(event.target.value)}
+          className="size-11 shrink-0 cursor-pointer rounded-[var(--radius-md)] border border-input bg-surface p-1"
+        />
+        <Input
+          name="color"
+          aria-label="Mã màu"
+          placeholder="#336699"
+          pattern="#[0-9A-Fa-f]{6}"
+          maxLength={7}
+          value={color}
+          onChange={(event) => setColor(event.target.value)}
+          className="min-w-0 flex-1"
+        />
+        <Button variant="outline" disabled={!color} onClick={() => setColor('')}>Không màu</Button>
+      </div>
+    </fieldset>
+  );
+}
+
 async function saveTag(form: FormData, { tag, solutionId }: TagEditorProps): Promise<void> {
   const metadata = {
     display_label: String(form.get('label') ?? ''),
@@ -54,16 +103,11 @@ function TagEditorFields({ tag, solutionId }: TagEditorProps) {
           </select>
         </label>
       ) : null}
-      <div className="grid grid-cols-2 gap-3">
-        <label className="grid min-w-0 gap-1 text-sm font-medium">
-          Màu
-          <Input name="color" placeholder="#336699" pattern="#[0-9A-Fa-f]{6}" maxLength={7} defaultValue={tag?.colorHex ?? ''} />
-        </label>
-        <label className="grid min-w-0 gap-1 text-sm font-medium">
-          Thứ tự
-          <Input name="order" type="number" min={0} max={999} defaultValue={tag?.sortOrder ?? 0} required />
-        </label>
-      </div>
+      <TagColorField initial={tag?.colorHex ?? ''} />
+      <label className="grid min-w-0 gap-1 text-sm font-medium">
+        Thứ tự
+        <Input name="order" type="number" min={0} max={999} defaultValue={tag?.sortOrder ?? 0} required />
+      </label>
       <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
         <input name="visible" type="checkbox" className="size-4 accent-primary" defaultChecked={tag?.isActive ?? true} />
         Hiện trong bộ lọc
@@ -109,7 +153,7 @@ export function TagEditor(props: TagEditorProps) {
       <DialogContent>
         <DialogTitle>{title}</DialogTitle>
         {open ? (
-          <form className="mt-4 grid max-h-[calc(100dvh-9rem)] gap-3 overflow-y-auto" onSubmit={handleSubmit}>
+          <form className="-mx-1.5 mt-4 grid max-h-[calc(100dvh-9rem)] gap-3 overflow-y-auto p-1.5 scroll-p-1.5" onSubmit={handleSubmit}>
             <TagEditorFields {...props} />
             {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
             <DialogFooter>

@@ -61,4 +61,23 @@ describe('Quản lý thẻ', () => {
       }),
     }));
   });
+
+  it('gửi màu chọn từ bảng màu hoặc mã màu tự nhập', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => json({ id: 42, slug: 'the-moi' }));
+    vi.stubGlobal('fetch', fetch);
+    render(<TagEditor />);
+
+    for (const color of ['#3b82f6', '#123abc']) {
+      fireEvent.click(screen.getByRole('button', { name: 'Tạo thẻ' }));
+      const dialog = screen.getByRole('dialog', { name: 'Tạo thẻ' });
+      fireEvent.change(within(dialog).getByLabelText('Tên hiển thị'), { target: { value: 'Thẻ mới' } });
+      const code = within(dialog).getByLabelText('Mã màu');
+      if (color === '#3b82f6') fireEvent.click(within(dialog).getByRole('button', { name: `Chọn màu ${color}` }));
+      else fireEvent.change(code, { target: { value: color } });
+      expect((code as HTMLInputElement).value).toBe(color);
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu thẻ' }));
+      await screen.findByRole('button', { name: 'Tạo thẻ' });
+      expect(JSON.parse(String(fetch.mock.lastCall?.[1]?.body)).color_hex).toBe(color);
+    }
+  });
 });
