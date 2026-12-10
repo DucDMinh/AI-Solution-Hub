@@ -1,59 +1,49 @@
 {
   "specVersion": "9.2.0",
-  "scopeVersion": 46,
-  "generatedAt": "2026-12-10T16:33:03.2871860+07:00",
-  "trigger": "feature-update",
-  "workItem": "feature/detail-solution-steps",
+  "scopeVersion": 47,
+  "trigger": "bug-fix",
+  "workItem": "bug/tag-editor-focus-outline",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-25"
+    "R-35"
   ],
   "changeRequests": [
-    "CR-038"
+    "CR-039"
   ],
   "supersedes": {
     "specVersion": "9.2.0",
-    "scopeVersion": 45,
+    "scopeVersion": 46,
     "workItem": "feature/detail-solution-steps"
   },
   "changed": {
     "files": [
-      "apps/web/src/components/detail/content-sections.tsx",
-      "apps/web/src/components/detail/detail-header.tsx",
-      "apps/web/src/components/detail/detail-screen.tsx",
-      "apps/web/src/components/detail/evaluation-panel.tsx",
-      "apps/web/src/components/detail/solution-steps.tsx",
-      "apps/web/src/components/detail/detail-screen.test.tsx"
+      "apps/web/src/components/tags/tag-editor.tsx"
     ],
     "modules": [
+      "Quản lý thẻ",
       "Chi tiết giải pháp"
     ]
   },
   "impact": {
     "direct": [
-      "Cách trình bày từng bước trong mục Giải pháp",
-      "Căn lề khi xuống dòng và giãn dòng trong tiêu đề, tóm tắt, thông tin đầu trang, các mục nội dung, nhãn và ghi chú đánh giá"
+      "Viền focus trong vùng cuộn của TagEditor"
     ],
     "dependents": [
-      "Trang Chi tiết giải pháp ở 375, 768 và 1280 px với chuỗi dài và nội dung nhiều dòng",
-      "Căn dòng tiếp theo theo nội dung của từng mục danh sách và giữ cách trình bày số liệu"
+      "Tạo thẻ, sửa thẻ và tạo rồi gắn thẻ"
     ],
     "regression": [
-      "Hiển thị đoạn văn, số phiên bản, số thập phân và ngắt dòng gốc",
-      "Mở ảnh, liên kết nguồn, lưu đánh giá và Bài trước/Bài tiếp"
+      "Cuộn dialog, điều hướng bàn phím và lưu thông tin thẻ"
     ]
   },
   "acceptance": [
-    "Mục Giải pháp hiển thị mỗi bước nhận diện được từ nhãn Bước 1:, 1) hoặc 1. trên dòng riêng, kể cả chuỗi rõ ràng cùng dòng. Nhãn, số và thứ tự từ nguồn được giữ nguyên.",
-    "Các bước có khoảng cách đều và dòng tiếp theo thẳng với nội dung bước. Văn xuôi, dấu câu, số thường và ngắt dòng gốc được giữ đầy đủ.",
-    "Văn bản trên toàn trang căn đầu dòng theo từng khối, xuống hàng tự nhiên và giãn dòng nhất quán theo vai trò. Phân cấp tiêu đề, biểu mẫu, số liệu và danh sách vẫn rõ ràng, kể cả ở màn hình hẹp."
+    "Viền focus của các ô Tên hiển thị, Màu và Thứ tự còn đầy đủ khi bấm chuột hoặc dùng bàn phím.",
+    "Dialog tiếp tục cuộn ở chiều cao hẹp và Esc trả focus cho nút mở form."
   ],
   "risk": "medium",
   "verification": {
-    "test": "884/884 PASS",
-    "lint": "PASS",
-    "typecheck": "PASS",
-    "build": "PASS with local Google Fonts mock",
-    "browser": "PASS at 375/768/1280 px with mocked API and six source fixtures"
-  }
+    "browser": "Chrome 375×520 và 1280×800, API giả lập, PASS",
+    "test": "33/33 Tag Manager và DetailScreen PASS",
+    "build": "PASS với font cục bộ thay thế Google Fonts"
+  },
+  "generatedAt": "2026-12-10T17:36:23.9136650+07:00"
 }
