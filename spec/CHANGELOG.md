@@ -9,6 +9,7 @@
 | 7.5.0 | 2026-12-10 | BUG | CR-025: ổn định kiểm thử ngày xuất Portfolio khi nhận beforeprint (R-33) | 36 |
 | 7.6.0 | 2026-12-10 | MINOR | CR-034: đưa Quản lý thẻ vào phạm vi bàn giao. Thêm tạo, chỉnh sửa, ẩn/hiện, gộp cùng nhóm và tạo/gắn thẻ tùy chỉnh từ chi tiết (R-35, R-18, §13 mục 27) | 38 |
 | 7.5.0 | 2026-12-10 | BUG | Lọc mã lỗi công thức Google Sheets khỏi danh sách chỉ số và các trường danh sách liên quan (R-15, R-17) | 37 |
+| 8.0.0 | 2026-12-10 | MAJOR | CR-035: Tin tức thêm tab Cụm tin đứng đầu (mặc định) gồm bài tổng hợp và deal nối theo mã cụm; hai phần đồng bộ độc lập (cụm tin + deal; bảng giá); link ngoài an toàn (http/https); `GET /api/news` thêm `sourceUrl`, thêm `GET /api/news/clusters`; migration additive (bảng cụm tin, deal; cột `source_url`). MAJOR vì đổi quy tắc lỗi của R-43 (tất cả-hoặc-không → từng phần). SỬA R-43, R-08, R-37, §13 mục 15; THÊM R-47, R-48, R-49, §13 mục 28 | 39 |
 | 1.0.0 | 2026-12-07 | initial | Spec khởi tạo từ `docs/BRD.md` v1.1 (R-01..R-42) trong chuỗi `/start` | 1 |
 | 1.0.1 | 2026-12-07 | PATCH | Reconcile design baseline: session/Drizzle/Outbox `cancelled`/notification two-channel/sort/search/archived; đóng W-01..W-04 | 2 |
 | 1.0.2 | 2026-12-08 | PATCH | CR-001: domain lưu slug; `GET /api/tags` gồm tag chỉ có trong dữ liệu (§13 mục 10-11; làm rõ R-17, R-21, R-37) | 3 |

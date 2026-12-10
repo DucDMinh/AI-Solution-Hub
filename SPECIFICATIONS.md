@@ -1,5 +1,5 @@
 ---
-spec_version: 7.6.0
+spec_version: 8.0.0
 updated_at: 2026-12-10
 ---
 
@@ -59,7 +59,7 @@ Supabase Auth chỉ là hướng xem xét khi cần nhiều tài khoản/phân q
 
 ### R-08 — Kết nối Sheet và giới hạn quyền ghi
 Nguồn là spreadsheet `AI Solutions Hub - Database`, tab `Solutions`, range `A:U` (21 cột). Kết nối bằng Google Sheets API + Service Account có quyền Editor; không dùng CSV công khai làm phương thức chính. App/Worker chỉ được ghi cột E (`status`), V (`statusUpdatedAt`), W (`statusUpdatedBy`). Apps Script `onEdit` phải cập nhật V và ghi W=`sheet` khi E bị sửa trực tiếp. Cột V và W nằm ngoài range nên không được đọc, không được validate và không ảnh hưởng khi Sheet còn dữ liệu cũ ở hai cột này.  
-CR-023 thêm nguồn thứ hai cho mục Tin tức (R-43): spreadsheet riêng, cùng service account, scope chỉ đọc `spreadsheets.readonly`. Nguồn Solutions không đổi.  
+CR-023 thêm nguồn thứ hai cho mục Tin tức (R-43): spreadsheet riêng, cùng service account, scope chỉ đọc `spreadsheets.readonly`. Nguồn Solutions không đổi. CR-035: nguồn Tin tức gồm bốn tab (R-43); vẫn chỉ đọc.  
 **Nguồn:** `docs/BRD.md:291-305`; range `A:U` theo CR-013; nguồn Tin tức theo `spec/changes/2026-12-09-news-tab.md` (CR-023).
 
 ### R-09 — Schema nguồn 21 trường A–U
@@ -113,21 +113,21 @@ Header hiển thị thời điểm sync gần nhất `DD/MM/YYYY HH:mm`, số `n
 **Nguồn:** `docs/BRD.md:461-481,677-684`.  
 **Điều chỉnh CR-012:** `spec/changes/2026-12-09-ui-gap-closeout.md`.
 
-### R-43 — Tin tức: deal và bảng giá API (CR-023)
-Sidebar nhóm "Khám phá" có mục **Tin tức** (`/news`). Trang có hai nhóm chuyển bằng tab: **Model Ảnh** và **Chat & Sub**; mỗi nhóm là một bảng đúng cột nguồn, nhãn tiếng Việt có dấu. Nội dung là deal và bảng giá API, không phải bài viết; tên mục vẫn là "Tin tức" theo yêu cầu user.
+### R-43 — Tin tức: cụm tin, deal và bảng giá API (CR-023, sửa bởi CR-035)
+Sidebar nhóm "Khám phá" có mục **Tin tức** (`/news`). Trang có ba tab theo thứ tự **Cụm tin** (mặc định), **Model Ảnh**, **Chat & Sub**. Cụm tin gồm bài tổng hợp và danh sách deal (R-47, R-48); hai tab còn lại là bảng đúng cột nguồn, nhãn tiếng Việt có dấu. Tên mục vẫn là "Tin tức" theo yêu cầu user.
 
-- **Nguồn:** spreadsheet riêng, ID đọc từ `GOOGLE_NEWS_SHEET_ID`, dùng chung `GOOGLE_SERVICE_ACCOUNT_JSON` (scope `spreadsheets.readonly`; service account phải được share vào spreadsheet này). Hai tab mặc định `Model Anh (API)` (cột A–I) và `Model Chat & Sub` (cột A–J); tên tab đổi được bằng `GOOGLE_NEWS_IMAGE_TAB` / `GOOGLE_NEWS_CHAT_TAB`.
+- **Nguồn:** spreadsheet riêng, ID đọc từ `GOOGLE_NEWS_SHEET_ID`, dùng chung `GOOGLE_SERVICE_ACCOUNT_JSON` (scope `spreadsheets.readonly`; service account phải được share vào spreadsheet này). Hai tab mặc định `Model Anh (API)` (cột A–I) và `Model Chat & Sub` (cột A–J); tên tab đổi được bằng `GOOGLE_NEWS_IMAGE_TAB` / `GOOGLE_NEWS_CHAT_TAB`. CR-035 thêm hai tab `Cum Tin Tong Hop` (A–G) và `Deal Giam Gia Chi Tiet` (A–K); tên đổi được bằng `GOOGLE_NEWS_CLUSTER_TAB` / `GOOGLE_NEWS_DEAL_TAB`.
 - **Cột Model Ảnh:** Ngày cập nhật · Nhà cung cấp / Nền tảng · Model · Loại · Đơn giá (USD/ảnh) · Chi phí dự tính 100 ảnh (USD) · Ưu đãi / Giảm giá · Điều kiện & Lưu ý · Nguồn.
 - **Cột Chat & Sub:** Ngày cập nhật · Nhà cung cấp / Gói · Model / Phạm vi · Loại · Giá Input (/1M) hoặc Tháng (USD) · Giá Output (/1M, USD) · Chi phí dự tính (1M In + 1M Out hoặc /Tháng) · Ưu đãi / Giảm giá · Lưu ý & Rủi ro · Nguồn.
-- **Quy tắc đọc:** dòng 1 là header; vị trí cột cố định; header kiểm không phân biệt hoa thường và dấu, theo từ khóa neo của từng cột. Dòng trống và dòng `Tổng cộng` (cột A, bất kể vị trí) bị bỏ qua, không tính vào tổng dòng. Bắt buộc: ngày cập nhật, nhà cung cấp, model, loại, giá chính. Ngày là số serial hoặc chuỗi `YYYY-MM-DD` / `D/M/YYYY`. Giá và ô chữ lưu nguyên văn; `N/A` giữ nguyên. Dòng sai bị bỏ và báo trong thông báo kết quả đồng bộ (tối đa 20 dòng, kèm tên nhóm), đồng thời nằm trong lỗi của lần chạy gần nhất trên màn Đồng bộ.
-- **Hiển thị:** ngày `DD/MM/YYYY`; giá dạng số hiển thị USD (tối đa 6 chữ số thập phân, vd `$0.0011`, `$1,000.00`); giá không phải số (`N/A`) giữ nguyên chuỗi. Nhãn cột tiếng Việt có dấu như trên.
-- **Nhật ký và Header:** thông báo kết quả và Header đều phản ánh kết quả Tin tức; Header báo riêng khi lượt gần nhất có Tin tức lỗi. Bảng nhật ký đồng bộ đã bỏ theo CR-019.
-- **Không có ID:** mỗi lần đồng bộ thay thế toàn bộ dòng của cả hai nhóm trong một transaction, giữ thứ tự Sheet. Không archive, không UPSERT.
-- **Guard fail-closed (như R-14):** header sai, một nhóm có 0 dòng hợp lệ, hoặc hơn 30% dòng lỗi ở một nhóm → cả phần Tin tức `failed`, giữ nguyên dữ liệu Tin tức cũ của cả hai nhóm.
+- **Quy tắc đọc:** dòng 1 là header; vị trí cột cố định; header kiểm không phân biệt hoa thường và dấu, theo từ khóa neo của từng cột. Dòng trống và dòng `Tổng cộng` (cột A, bất kể vị trí) bị bỏ qua, không tính vào tổng dòng. Bắt buộc: ngày cập nhật, nhà cung cấp, model, loại, giá chính. Ngày là số serial hoặc chuỗi `YYYY-MM-DD` / `D/M/YYYY`. Giá và ô chữ lưu nguyên văn; `N/A` giữ nguyên. Dòng sai bị bỏ và báo trong thông báo kết quả đồng bộ (tối đa 20 dòng mỗi phần, kèm tên nhóm; áp dụng cả cho cụm tin và deal), đồng thời nằm trong lỗi của lần chạy gần nhất trên màn Đồng bộ. Thông báo lỗi Tin tức lưu tối đa 1.000 ký tự.
+- **Hiển thị:** ngày `DD/MM/YYYY`; giá dạng số hiển thị USD (tối đa 6 chữ số thập phân, vd `$0.0011`, `$1,000.00`); giá không phải số (`N/A`) giữ nguyên chuỗi. Nhãn cột tiếng Việt có dấu như trên. Cột `Nguồn` bấm được theo R-49.
+- **Nhật ký và Header:** thông báo kết quả và Header đều phản ánh kết quả Tin tức; Header báo riêng khi lượt gần nhất có Tin tức lỗi. Bảng nhật ký đồng bộ đã bỏ theo CR-019. Kết quả Tin tức là `failed` nếu bất kỳ phần nào lỗi; thông báo lỗi ghi rõ phần nào.
+- **Không có ID:** mỗi phần thay thế toàn bộ dữ liệu của mình trong một transaction, giữ thứ tự Sheet. Không archive, không UPSERT.
+- **Guard fail-closed (như R-14):** Tin tức có **hai phần độc lập**, (a) cụm tin + deal và (b) hai tab bảng giá. Header sai, một tab bắt buộc không có dòng hợp lệ (kể cả tab chỉ còn header), hoặc hơn 30% dòng lỗi ở một tab → chỉ phần đó `failed` và giữ dữ liệu cũ; phần kia vẫn cập nhật.
 - **Cô lập với Solutions:** thiếu `GOOGLE_NEWS_SHEET_ID` → bỏ qua Tin tức, Solutions đồng bộ bình thường. Lỗi Tin tức không rollback hay archive Solutions và ngược lại; hai phần có transaction riêng, chung một lượt đồng bộ. `POST /api/sync` vẫn trả `503 SYNC_NOT_CONFIGURED` chỉ khi thiếu cấu hình Solutions.
-- **API:** `GET /api/news` (công khai như các API đọc khác, §13 mục 14) trả cả hai nhóm và thời điểm đồng bộ gần nhất.
+- **API:** `GET /api/news` (công khai như các API đọc khác, §13 mục 14) trả cả hai nhóm và thời điểm đồng bộ gần nhất; CR-035 thêm `sourceUrl` cho mỗi dòng. CR-035 thêm `GET /api/news/clusters?page&pageSize` (công khai, mặc định 5, tối đa 100, mới nhất trước).
 
-**Nguồn:** `spec/changes/2026-12-09-news-tab.md` (CR-023).
+**Nguồn:** `spec/changes/2026-12-09-news-tab.md` (CR-023); `spec/changes/2026-12-10-news-digest-clusters.md` (CR-035).
 
 ### R-44 — Tự động đồng bộ bằng Supabase pg_cron (CR-027)
 Lịch tự động chạy **trong database Supabase** bằng `pg_cron` + `pg_net` (không phát sinh chi phí), không dùng Render Cron Job, worker trả phí hay dịch vụ lập lịch khác. Một cron job duy nhất (`15 1,7,13 * * *` UTC = 08:15 / 14:15 / 20:15 giờ Việt Nam; Việt Nam không DST) gọi `POST /api/sync/cron` bằng `net.http_post` kèm header `x-sync-token`.
@@ -166,6 +166,36 @@ Từ 1024px trở lên, người dùng **ẩn hoàn toàn** hoặc hiện lại 
 - **In (Ctrl+P) không đổi:** sidebar vẫn **ẩn** như hiện tại (`globals.css` `@media print` → `[data-app-shell] > aside { display: none }`), chỉ in vùng nội dung; trạng thái đóng/mở không làm đổi bản in.
 
 **Nguồn:** `spec/changes/2026-12-09-sidebar-toggle.md` (CR-026); sửa vị trí nút bởi `spec/changes/2026-12-09-sidebar-toggle-inside.md` (CR-030).
+
+### R-47 — Đồng bộ cụm tin và deal (CR-035)
+- Một dòng tab cụm là một cụm (mã, ngày, tiêu đề, tóm tắt Ảnh, tóm tắt Chat & Sub, bài tổng hợp). Một dòng tab deal là một deal, nối theo `Ma Cum Tin` (không phân biệt hoa thường, dấu, khoảng trắng thừa).
+- Bắt buộc — cụm: mã, ngày, tiêu đề. Deal: mã cụm, ngày, nhóm (`Anh (API)` hoặc `Chat & Sub`), nhà cung cấp, tên deal.
+- Dòng trống và dòng `Tổng cộng` bị bỏ.
+- Deal có mã cụm không tồn tại: bỏ dòng và báo trong kết quả đồng bộ; không tính vào ngưỡng 30%.
+- Trùng mã cụm: giữ dòng đầu, báo dòng sau; dòng trùng tính là dòng lỗi.
+- Ngưỡng 30% tính theo từng tab; mẫu số là số dòng dữ liệu (không trống, không `Tổng cộng`, không tính deal mồ côi).
+- Giá và % tiết kiệm lưu đúng chữ hiển thị trên Sheet.
+
+**Nguồn:** `spec/changes/2026-12-10-news-digest-clusters.md` (CR-035).
+
+### R-48 — Giao diện Cụm tin (CR-035)
+- Cụm mới nhất ở đầu: ngày giảm dần; cùng ngày thì cụm ở dòng dưới trên Sheet là mới hơn. Xem được cụm cũ qua phân trang.
+- Deal trong cụm hiển thị theo thứ tự dòng trên Sheet.
+- Trạng thái rỗng chỉ khi chưa từng đồng bộ được dữ liệu cụm (hoặc chưa cấu hình); lượt đồng bộ lỗi giữ nguyên dữ liệu cũ.
+- Mỗi cụm: mã, ngày `DD/MM/YYYY`, tiêu đề, số deal đã nhập (đếm deal thực nhập vào cụm), tóm tắt Ảnh, tóm tắt Chat & Sub, bài tổng hợp giữ xuống dòng.
+- Mỗi deal: nhà cung cấp, tên deal, giá gốc, giá sau giảm, % tiết kiệm, cách nhận, điều kiện & hạn dùng, link.
+- Lọc theo nhóm: Tất cả / Ảnh (API) / Chat & Sub.
+
+**Nguồn:** `spec/changes/2026-12-10-news-digest-clusters.md` (CR-035).
+
+### R-49 — Link ngoài an toàn (CR-035)
+- Áp dụng cho `Link Deal`, `Nguon` và URL trong bài tổng hợp.
+- `Link Deal` và `Nguon`: URL được lấy từ công thức `HYPERLINK`, link của ô (kể cả rich-text) hoặc URL viết thẳng.
+- Bài tổng hợp: chỉ URL `http`/`https` viết thẳng trong chữ thành link.
+- Chỉ `http`/`https` thành link, mở tab mới với `rel="noopener noreferrer"`. Nội dung từ Sheet hiển thị dạng chữ, không diễn giải HTML.
+- URL không hợp lệ: vẫn hiển thị dòng, không có link.
+
+**Nguồn:** `spec/changes/2026-12-10-news-digest-clusters.md` (CR-035).
 
 ## 4. Mô hình dữ liệu nghiệp vụ
 
@@ -300,7 +330,7 @@ Chỉ sau Cron 08:15 giờ Việt Nam, gửi Telegram + Email khi có giải ph�
 ## 10. API nghiệp vụ dự kiến
 
 ### R-37 — Nhóm API dự kiến
-BRD định hướng: `GET /api/solutions`; `GET /api/solutions/:id`; `PATCH /api/solutions/:id/evaluation`; `GET /api/tags` (danh sách tag động và số lượng theo nhóm); `POST /api/tags`; `PATCH /api/tags` hoặc endpoint theo ID; `POST /api/sync`; `GET /api/sync/status`; `POST /api/portfolio/export`. `POST /api/compare` và `POST /api/compare/export` đã bỏ theo CR-017. Không có API auth: `/api/auth/*` đã bỏ (CR-004) và mọi endpoint nghiệp vụ gọi được không cần xác thực (R-02). Portfolio history/download/delete đã được đặc tả tại `docs/API_SPEC.md`; response envelope `{data}` / `{error:{code,message,details?}}`, pagination `page=1`/`pageSize=20`/max 100 và PATCH tag theo ID là contract canonical của design baseline. Không lấy endpoint register/users/RBAC từ template. `GET /api/tags` gồm cả tag chỉ xuất hiện trong dữ liệu (§13 mục 11). CR-023 thêm `GET /api/news` (R-43); `POST /api/sync` và `GET /api/sync/status` thêm trường `news` tùy chọn. CR-016 thêm tham số `updatedFrom`/`updatedTo` (`YYYY-MM-DD`, bao gồm hai đầu, lọc `sheet_updated_at`, sai định dạng → 400) vào `GET /api/solutions`; CR-021 chỉ dùng `page`/`pageSize` sẵn có, không đổi contract. CR-027 thêm `POST /api/sync/cron` (yêu cầu `x-sync-token`); CR-028 thêm `GET /api/sync/schedule` (chỉ đọc) và `POST /api/sync/schedule` (đổi lịch) — **cả hai công khai, không token**.  
+BRD định hướng: `GET /api/solutions`; `GET /api/solutions/:id`; `PATCH /api/solutions/:id/evaluation`; `GET /api/tags` (danh sách tag động và số lượng theo nhóm); `POST /api/tags`; `PATCH /api/tags` hoặc endpoint theo ID; `POST /api/sync`; `GET /api/sync/status`; `POST /api/portfolio/export`. `POST /api/compare` và `POST /api/compare/export` đã bỏ theo CR-017. Không có API auth: `/api/auth/*` đã bỏ (CR-004) và mọi endpoint nghiệp vụ gọi được không cần xác thực (R-02). Portfolio history/download/delete đã được đặc tả tại `docs/API_SPEC.md`; response envelope `{data}` / `{error:{code,message,details?}}`, pagination `page=1`/`pageSize=20`/max 100 và PATCH tag theo ID là contract canonical của design baseline. Không lấy endpoint register/users/RBAC từ template. `GET /api/tags` gồm cả tag chỉ xuất hiện trong dữ liệu (§13 mục 11). CR-023 thêm `GET /api/news` (R-43); `POST /api/sync` và `GET /api/sync/status` thêm trường `news` tùy chọn. CR-035 thêm `GET /api/news/clusters` (R-43). CR-016 thêm tham số `updatedFrom`/`updatedTo` (`YYYY-MM-DD`, bao gồm hai đầu, lọc `sheet_updated_at`, sai định dạng → 400) vào `GET /api/solutions`; CR-021 chỉ dùng `page`/`pageSize` sẵn có, không đổi contract. CR-027 thêm `POST /api/sync/cron` (yêu cầu `x-sync-token`); CR-028 thêm `GET /api/sync/schedule` (chỉ đọc) và `POST /api/sync/schedule` (đổi lịch) — **cả hai công khai, không token**.  
 **Nguồn:** `docs/BRD.md:1074-1114`.
 
 ## 11. Roadmap
@@ -355,7 +385,7 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
     - Kiểm tra Origin **không phải** kiểm soát truy cập: request không có header `Origin` (curl, script) vẫn được chấp nhận.
     - Repo không khai báo `robots.txt`/`noindex`, nên công cụ tìm kiếm có thể tìm thấy trang web.
 
-15. **CR-023 (2026-12-09, user duyệt):** mục Tin tức lấy từ spreadsheet riêng, chung nút Đồng bộ (R-43). Lưu bằng thay thế toàn bộ, tất cả-hoặc-không giữa hai nhóm. Kết quả Tin tức lưu ở bảng riêng `news_sync_results`, không thêm cột vào `sync_logs`. **Ngoài phạm vi:** sửa/ghi ngược Sheet, lọc/sắp xếp/tìm kiếm trong Tin tức, thông báo Telegram/Email cho deal mới. Chi tiết: `spec/updates/2026-12-09-news-tab.md`.
+15. **CR-023 (2026-12-09, user duyệt):** mục Tin tức lấy từ spreadsheet riêng, chung nút Đồng bộ (R-43). Lưu bằng thay thế toàn bộ, tất cả-hoặc-không trong từng phần (xem mục CR-035). Kết quả Tin tức lưu ở bảng riêng `news_sync_results`, không thêm cột vào `sync_logs`. **Ngoài phạm vi:** sắp xếp, tìm kiếm, lọc ở hai tab bảng giá; sửa/ghi ngược Sheet; thông báo Telegram/Email cho deal mới. Lọc theo nhóm ở tab Cụm tin thuộc phạm vi (CR-035). Chi tiết: `spec/updates/2026-12-09-news-tab.md`.
 16. **CR-016 + CR-021 (2026-12-09, user duyệt):** Library lọc theo khoảng ngày cập nhật và phân trang phía server; mặc định 10 bài/trang, người dùng chỉnh 5–10 (CR-029). Không đổi DB schema; API thêm `updatedFrom`/`updatedTo`, dùng `page`/`pageSize` sẵn có. Chi tiết: `spec/updates/2026-12-09-library-date-filter-pagination.md`, `spec/updates/2026-12-09-library-page-size.md`.
 17. **CR-020 (2026-12-09, user duyệt):** đánh giá nhanh (feasibility + ghi chú) ngay trên thẻ Library bằng dialog, dùng lại API và quy tắc R-28; badge đổi ngay sau khi lưu, giữ vị trí trang. Không đổi DB/contract. Chi tiết: `spec/updates/2026-12-09-quick-evaluation.md`.
 18. **CR-017 (2026-12-09, user duyệt):** bỏ hoàn toàn Compare (UI, route `/compare`, thanh so sánh, lựa chọn so sánh, API `POST /api/compare`, `POST /api/compare/export`, tài liệu liên quan). Giữ Shortlist và Portfolio. Chi tiết: `spec/updates/2026-12-09-remove-compare.md`.
@@ -371,6 +401,8 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 26. **CR-033 (2026-12-10, user duyệt):** popover khoảng ngày của Library chặn ngày không hợp lệ bằng `min`/`max`: `Từ ngày` ≤ hôm nay; `Đến ngày` ≥ `Từ ngày` và ≤ hôm nay (hôm nay = ngày lịch `Asia/Ho_Chi_Minh`). Áp dụng khoảng sai không ghi URL; không thêm message lỗi, không disable nút. Deep link/URL có ngày tương lai hoặc khoảng ngược được chuẩn hoá (bỏ đầu ngày tương lai; bỏ `updatedTo` khi `updatedFrom` sau `updatedTo`). API/DB/contract không đổi: khoảng ngược vẫn rỗng (200). Chi tiết: `spec/updates/2026-12-10-library-date-range-validation.md`.
 
 27. **CR-034 (2026-12-10, user duyệt):** đưa Quản lý thẻ (R-35) vào phạm vi bàn giao sau CR-002, từ mục tương ứng trên sidebar. Cho phép tạo thẻ tại màn quản lý và tạo rồi gắn thẻ tùy chỉnh ngay ở chi tiết giải pháp. Sửa nhãn hiển thị, màu, thứ tự và ẩn/hiện. Đổi nhãn giữ nguyên slug; ẩn thẻ khỏi bộ chọn giữ nguyên dữ liệu đã gắn. Chỉ gộp trong cùng nhóm, cập nhật tham chiếu sang thẻ đích và giữ alias để đồng bộ Google Sheets nhận diện tên cũ. Áp dụng quy tắc lưu trữ và lọc ở R-18. Chi tiết: `spec/updates/2026-12-10-tag-manager.md`.
+
+28. **CR-035 (2026-12-10, user duyệt):** tab Cụm tin đứng đầu và mở mặc định ở `/news`; hai phần Tin tức (cụm tin + deal; bảng giá Model Ảnh và Chat & Sub) đồng bộ độc lập, phần lỗi giữ dữ liệu cũ; deal có mã cụm không tồn tại bị bỏ và báo trong kết quả đồng bộ; thu thập deal và gửi thông báo thuộc bot ngoài repo. Chưa implement tại thời điểm phát hành (scope 39). Chi tiết: `spec/updates/2026-12-10-news-digest-clusters.md`.
 
 ### Còn mở — gate
 

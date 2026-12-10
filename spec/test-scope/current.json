@@ -1,89 +1,83 @@
 {
-  "specVersion": "7.6.0",
-  "scopeVersion": 38,
-  "generatedAt": "2026-12-10T04:57:25.456Z",
+  "specVersion": "8.0.0",
+  "scopeVersion": 39,
+  "generatedAt": "2026-12-10T05:08:16.000Z",
   "trigger": "feature-update",
-  "workItem": "feature/tag-manager",
-  "implementationStatus": "implemented",
+  "workItem": "feature/news-digest-clusters",
+  "implementationStatus": "pending",
   "specRefs": [
-    "R-35",
-    "R-18"
+    "R-43",
+    "R-08",
+    "R-37",
+    "R-47",
+    "R-48",
+    "R-49"
   ],
   "changeRequests": [
-    "CR-034"
+    "CR-035"
   ],
   "supersedes": {
-    "scopeVersion": 37,
-    "specVersion": "7.5.0",
-    "workItem": "bug/metrics-sheet-error-value",
-    "note": "Scope 37 được lưu tại spec/test-scope/archive/test-scope-7.5.0-37.json. Bản dự thảo CR-034 scope 35 vẫn nằm trong archive."
+    "scopeVersion": 38,
+    "specVersion": "7.6.0",
+    "workItem": "feature/tag-manager",
+    "note": "Scope 38 được lưu tại spec/test-scope/archive/test-scope-7.6.0-38.json. Scope 39 là bản dự thảo CR-035 (chưa implement)."
   },
   "changed": {
     "files": [
       "SPECIFICATIONS.md",
-      "apps/api/src/__tests__/api-multi-filter.test.ts",
-      "apps/api/src/__tests__/tag-manager.test.ts",
-      "apps/api/src/modules/solutions/list-query.ts",
-      "apps/api/src/modules/solutions/routes.ts",
-      "apps/api/src/modules/sync/service.ts",
-      "apps/api/src/modules/sync/sync-shared.ts",
-      "apps/api/src/modules/tags/read.ts",
-      "apps/api/src/modules/tags/routes.ts",
-      "apps/api/src/modules/tags/write.ts",
-      "apps/api/src/plugins/errors.ts",
-      "apps/web/src/app/(app)/tags/page.tsx",
-      "apps/web/src/components/detail/detail-header.tsx",
-      "apps/web/src/components/detail/detail-screen.test.tsx",
-      "apps/web/src/components/layout/sidebar.tsx",
-      "apps/web/src/components/library/library-filters.tsx",
-      "apps/web/src/components/tags/tag-editor.tsx",
-      "apps/web/src/components/tags/tag-fields.ts",
-      "apps/web/src/components/tags/tag-manager-screen.test.tsx",
-      "apps/web/src/components/tags/tag-manager-screen.tsx",
-      "apps/web/src/components/tags/tag-merge-dialog.tsx",
-      "apps/web/src/lib/use-tags.ts",
-      "docs/API_SPEC.md",
-      "docs/DESIGN.md",
-      "docs/PROJECT-OVERVIEW.md",
-      "packages/contracts/src/tags.ts",
-      "packages/core/src/sheet/parse.ts",
-      "spec/updates/2026-12-10-tag-manager.md"
+      "spec/CHANGELOG.md",
+      "spec/updates/2026-12-10-news-digest-clusters.md",
+      "spec/test-scope/archive/test-scope-7.6.0-38.json"
     ],
     "modules": [
-      "tag contracts",
-      "tag API",
-      "solution tags",
-      "Google Sheets sync",
-      "sheet ingest",
-      "Quản lý thẻ",
-      "chi tiết giải pháp",
-      "Library",
-      "sidebar"
+      "Tin tức - đồng bộ Google Sheets (cụm tin, deal, bảng giá)",
+      "Tin tức - API /api/news và /api/news/clusters",
+      "Tin tức - DB (migration additive: bảng cụm tin, deal; cột source_url)",
+      "Tin tức - màn /news",
+      "Header và thông báo kết quả đồng bộ"
     ]
   },
   "impact": {
     "direct": [
-      "Mở màn Quản lý thẻ từ sidebar và tạo thẻ.",
-      "Sửa nhãn, màu, thứ tự và trạng thái hiển thị.",
-      "Tạo và gắn thẻ tùy chỉnh từ trang chi tiết.",
-      "Gộp hai thẻ cùng nhóm trong một giao dịch, loại trùng tham chiếu và giữ alias."
+      "Migration additive có version: bảng cụm tin, bảng deal nối theo mã cụm, cột source_url nullable cho bảng giá.",
+      "Tab Cụm tin đứng đầu và mở mặc định ở /news: cụm mới nhất trước, phân trang, lọc theo nhóm Tất cả / Ảnh (API) / Chat & Sub.",
+      "Đồng bộ cụm tin và deal nối theo mã cụm; bỏ và báo deal mồ côi; trùng mã cụm giữ dòng đầu.",
+      "Link ngoài an toàn ở Link Deal, Nguon và URL viết thẳng trong bài tổng hợp: chỉ http/https, mở tab mới, rel noopener noreferrer, nội dung hiển thị dạng chữ.",
+      "Cột Nguồn ở hai tab bảng giá bấm được; API GET /api/news thêm sourceUrl; GET /api/news/clusters mới (công khai, mặc định 5, tối đa 100)."
     ],
     "dependents": [
-      "Bộ chọn Library cập nhật danh sách thẻ khả dụng.",
-      "Chi tiết hiển thị thẻ đã gắn sau thao tác.",
-      "Google Sheets ánh xạ tên cũ sang slug đích sau gộp."
+      "Header và thông báo kết quả đồng bộ phản ánh trạng thái riêng của từng phần Tin tức.",
+      "Lượt đồng bộ chung (cron và thủ công, R-10) chạy hai phần Tin tức độc lập."
     ],
     "regression": [
-      "Giữ dữ liệu đang dùng thẻ ẩn và thẻ chưa có định nghĩa.",
-      "Kiểm tra các nhóm có slug giống nhau, alias trùng và đồng bộ đồng thời khi gộp.",
-      "Giữ hành vi đọc thẻ, lọc và tìm kiếm hiện hành."
+      "Solutions đồng bộ bình thường khi Tin tức lỗi; không archive hoặc rollback Solutions.",
+      "Thiếu GOOGLE_NEWS_SHEET_ID thì bỏ qua Tin tức như trước.",
+      "Guard 30% và khóa đồng bộ của Solutions (R-14, R-10) không đổi.",
+      "Hai tab bảng giá Model Ảnh và Chat & Sub giữ hành vi hiện tại ngoài phần Nguồn và Link."
     ]
   },
   "acceptance": [
-    "Mở được màn Quản lý thẻ từ sidebar, tạo được thẻ từ đó và tạo kèm gắn thẻ tùy chỉnh từ chi tiết.",
-    "Đổi nhãn giữ nguyên slug. Sửa màu và thứ tự. Ẩn thẻ khỏi bộ chọn vẫn giữ dữ liệu đã gắn.",
-    "Gộp khác nhóm bị từ chối. Gộp cùng nhóm chuyển liên kết, loại trùng và giữ alias để lần đồng bộ tiếp theo dùng thẻ đích.",
-    "672 kiểm thử PASS. Lint, typecheck, build, review STRICT vòng 2 và kiểm định spec sau triển khai PASS."
+    "TC-01 - Đồng bộ sheet hợp lệ: đủ cụm và deal, đúng số deal theo cụm; không có dòng Tổng cộng hoặc trống.",
+    "TC-02 - Mở /news: tab Cụm tin được chọn; cụm mới nhất ở đầu, mở sẵn.",
+    "TC-03 - Bài tổng hợp nhiều dòng có URL: giữ xuống dòng; URL bấm được, mở tab mới.",
+    "TC-04 - Link deal là HYPERLINK hiển thị dạng chữ thường trên Sheet: web vẫn có link đúng URL.",
+    "TC-05 - Nguon ở hai tab giá: nhãn bấm được; bảng giá còn lại không đổi.",
+    "TC-06 - Lọc Ảnh (API), Chat & Sub, Tất cả: chỉ hiện deal đúng nhóm.",
+    "TC-07 - Nhiều hơn 5 cụm: xem được cụm cũ ở trang sau.",
+    "TC-08 - Link javascript: hoặc chữ chứa HTML: hiện dạng chữ, không thành link, không chạy mã.",
+    "TC-09 - Header tab deal sai: phần cụm tin giữ dữ liệu cũ; bảng giá cập nhật; Header báo Tin tức lỗi.",
+    "TC-10 - Header tab giá sai: bảng giá giữ dữ liệu cũ; cụm tin cập nhật.",
+    "TC-11 - Deal có mã cụm không tồn tại: không hiển thị; kết quả đồng bộ nêu dòng đó.",
+    "TC-12 - Lỗi Tin tức: Solutions đồng bộ bình thường, không archive/rollback.",
+    "TC-13 - Không cấu hình GOOGLE_NEWS_SHEET_ID: bỏ qua Tin tức như trước.",
+    "TC-14 - Chưa từng đồng bộ được dữ liệu cụm (hoặc chưa cấu hình): tab Cụm tin hiện trạng thái rỗng, hai tab giá bình thường; sheet chỉ còn header sau khi đã có dữ liệu thì phần cụm tin failed, giữ dữ liệu cũ.",
+    "TC-15 - Viewport 375, 768, 1280 px: không tràn ngang."
+  ],
+  "outOfScope": [
+    "Sắp xếp, tìm kiếm, lọc ở hai tab bảng giá.",
+    "Ghi ngược Sheet từ web (sửa dữ liệu nguồn).",
+    "Thông báo Telegram/Email cho deal mới.",
+    "Thu thập deal và gửi thông báo: bot Gemini chạy ngoài repo."
   ],
   "risk": "high"
 }
