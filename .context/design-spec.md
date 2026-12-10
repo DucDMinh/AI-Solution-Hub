@@ -67,7 +67,7 @@
 | Nav item | cao 44px, radius 9px, icon 20px + label 14px; active: bg `--brand-soft`, ink `--brand`, weight 600, `aria-current="page"`; hover: bg `--surface-sage` |
 | Nav count | pill nhỏ bên phải cho Shortlist / So sánh / Portfolio khi > 0; `aria-label` đầy đủ ở link |
 | Sidefoot | Đã bỏ (CR-006): sidebar kết thúc sau nav, không có khối chân |
-| Topbar crumb | "Không gian làm việc" (muted) › tên screen hiện tại (600) |
+| Topbar crumb | Chỉ tên screen hiện tại (600); bỏ tiền tố "Không gian làm việc" (CR-032) |
 | Topbar actions | sync summary (dot trạng thái + text + "mới" + giờ); nút mở sidebar chỉ hiện `≥lg` **khi sidebar đóng** (CR-030): icon `PanelLeftOpen`, `aria-label="Thanh điều hướng"`, `aria-expanded="false"`, `aria-controls` trỏ sidebar desktop, `title="Hiện thanh điều hướng"`; khi sidebar mở topbar **không render** nút này (nút đóng nằm trong sidebar, xem hàng Brand). Mobile: nút menu "Mở điều hướng" (`<lg`) giữ nguyên, đặt cùng vị trí thị giác |
 
 ### States
@@ -146,39 +146,34 @@
 ### Screen: Thư viện giải pháp
 
 #### Layout
-- Page head: h1 `clamp(30px, 23px+1.7vw, 50px)` "Thư viện giải pháp", mô tả 1 câu, action phụ "Đồng bộ ngay" (ghost, `RefreshCw`).
-- Hero chỉ ở screen này: panel nền `--brand-deep`, radius 16px, padding `clamp(24px, 4vw, 44px)`, 2 cột từ `md`: trái kicker + h1 display + body + CTA lime "Xem shortlist" + ghost "Cách hoạt động"; phải là 1 ảnh cover lớn hoặc collage cover của solution mới nhất (không carousel tự chạy).
-- Stat row 4 ô: Tổng giải pháp, Khả thi, Shortlist, Thẻ. Mobile 2×2, `sm` 4 cột.
-- Toolbar (sticky dưới topbar khi cuộn, nền `--canvas` + blur nhẹ): search input (icon trái, placeholder "Tìm theo tên, địa điểm, phần cứng..."), nút "Bộ lọc" kèm count, select sắp xếp, view toggle grid/list (segmented, `aria-pressed`).
-- Chip row preset: Tất cả lĩnh vực, Tourism & Hospitality, F&B, Museums/Heritage, Theo quy mô, Tùy chỉnh. Chip pill 32px, active = `--brand` nền đậm, chữ trắng.
-- Filter panel (collapsible, mặc định đóng): grid 2 cột mobile / 3 cột `lg` gồm Lĩnh vực, Công nghệ, Khả thi, Trạng thái, Nguồn; footer panel có "Xoá bộ lọc" và "Áp dụng".
-- Active filter summary: hàng chip removable + "Xoá tất cả"; hiện khi có filter hoặc search.
-- Menu bộ lọc và sắp xếp trong Library dùng màu nền, viền và trạng thái chọn của giao diện. Danh sách mở lên hoặc xuống theo khoảng trống và cuộn bên trong khi nhiều lựa chọn. Hỗ trợ chọn bằng bàn phím và đóng bằng Escape.
-- Result meta: "42 giải pháp · 8 đang chọn" căn trái, view toggle căn phải (trên mobile toggle xuống dưới meta).
-- Grid: `minmax(256px, 1fr)`, gap 16px; `xl` 3 cột. List: 1 cột. Thumbnail 16:9 bo góc, viền nhẹ, nằm bên phải tiêu đề và mô tả, rộng 96 px trên điện thoại, 144 px từ `sm` và 192 px từ `xl`. Chỉ số, địa điểm và thao tác dùng toàn chiều ngang dưới phần giới thiệu. Placeholder dùng cùng khung ảnh.
-- Kết quả mặc định (chỉ `is_archived=false`) chia hai nhóm theo `status`: "Mới cập nhật" (`new`) và "Cũ hơn / Lưu trữ" (`archive`), áp dụng cả grid và list (R-20, FR-LIST-001). Cách kết hợp với phân trang và prev/next: `OPEN-D9`.
+- Không có page head riêng: vào thẳng vùng điều khiển; `<h1>` "Thư viện giải pháp" là sr-only để giữ cấu trúc heading.
+- Panel điều khiển (card surface, radius 16px, padding 12–14px, border + `shadow-xs`) gồm 2 hàng:
+  - Hàng 1: search (flex 1, icon trái, phím `/`), pill tổng số "N giải pháp" (lấy `pagination.total` theo bộ lọc, `aria-live="polite"`), nút sắp xếp dạng pill, view toggle grid/list.
+  - Hàng 2: nhãn "Lọc" + pill filter (Lĩnh vực, Công nghệ, Quy mô, Trạng thái, Khả thi, Thẻ) có badge số mục đã chọn; toggle shortlist "Đã chọn N"; pill "Khoảng ngày" mở popover 2 input date + "Xóa"/"Áp dụng".
+- Chip điều kiện đang lọc (search, khoảng ngày, từng giá trị filter) + "Xóa lọc" hiện dưới panel khi có điều kiện.
+- Heading nhóm "Mới" / "Lưu trữ" kèm số đếm trong trang hiện tại và chấm màu; grid/list giữ như cũ; meta phân trang dưới danh sách.
+- Mobile: panel wrap, popover filter/ngày thành bottom-sheet; grid 1 cột, list ảnh thu nhỏ.
 
 #### Components
-- **Solution card:** cover 16:9 `loading="lazy"` + `width/height`; overlay top-left = domain chip, top-right = feasibility badge; body gồm tech badge + status badge, title 17px (2 dòng clamp), summary 2 dòng clamp, tối đa 3 chỉ số nổi bật (`metrics`, ẩn khối khi không có; R-20), meta hàng cuối (địa điểm `MapPin`, phần cứng `Cpu` nếu có), footer actions: bookmark toggle, compare toggle, "Chi tiết" (`ArrowRight`); icon button portfolio pick chỉ hiện khi feasible + chưa archive.
-- Empty cover: khối `--surface-sage` với icon `Image`, giữ đúng tỉ lệ.
-- Bookmark/compare toggle: `aria-pressed`, active dùng bg `--brand-soft` + ink `--brand`; tooltip text trạng thái kế tiếp.
-- Shortlist counter ở card thay đổi → cập nhật nav count ngay (optimistic, rollback nếu API lỗi).
-- Compare dock: xuất hiện khi ≥1 item được chọn so sánh; sticky bottom 11px; nội dung "Đã chọn 2/3" + thumbnail nhỏ + "So sánh" (disabled khi <2) + "Bỏ chọn".
-- Pagination hoặc "Tải thêm": ưu tiên "Tải thêm" nếu dataset < 200; nếu server paging thì dùng pagination chuẩn shadcn. Chốt ở Phase 1 theo R-20.
+- **Solution card:** cover 16:9 `loading="lazy"` + `width/height`; body gồm badge domain/tech/status/feasibility, title 17px (2 dòng clamp), summary 2 dòng clamp, tối đa 3 chỉ số nổi bật (`metrics`, ẩn khối khi không có; R-20), meta hàng cuối (địa điểm, năm, hiệu quả), footer actions: "Đánh giá", bookmark shortlist, portfolio pick (chỉ hiện khi feasible + chưa archive). Dạng list đặt ảnh bên phải.
+- **Filter pill:** button `role="combobox"` với `aria-expanded`/`aria-controls`, mở listbox chọn nhiều; mỗi lựa chọn có số đếm và checkbox, "Tất cả" reset nhóm; badge trên pill = số mục đã chọn; Escape/click ngoài đóng và trả focus.
+- **Date popover:** pill "Khoảng ngày"; nháp 2 input date, "Áp dụng" mới ghi URL, "Xóa" bỏ cả khoảng; Escape/click ngoài đóng và trả focus (kể cả khi focus còn ở nút mở); tự canh phải khi sát mép viewport.
+- **Topbar:** chỉ hiển thị tên màn hiện tại (không còn tiền tố "Không gian làm việc").
 
 #### States
-- **Loading:** skeleton 6 card (cover block + 3 dòng text), stat row skeleton; không spinner toàn trang.
-- **Empty (chưa sync):** empty state dashed, icon `Sheet`, h2 "Chưa có dữ liệu từ Google Sheets", mô tả, CTA "Đồng bộ ngay".
-- **Empty (filter không khớp):** icon `Search`, "Không tìm thấy giải pháp phù hợp", hiện chip filter đang bật, CTA "Xoá bộ lọc".
-- **Error:** panel lỗi trong vùng kết quả, giữ nguyên toolbar + filter; nút "Thử lại".
-- **Partial data:** badge "Thiếu khỏi Sheet" trên card của record archive; card vẫn mở được detail nhưng action sync bị khoá.
+- **Loading:** skeleton 6 card; pill tổng số hiện "—" thay vì số.
+- **Empty (chưa sync):** empty state dashed, icon `Sheet`, "Chưa có dữ liệu giải pháp".
+- **Empty (filter không khớp):** icon `Search`, "Không tìm thấy giải pháp phù hợp", CTA "Xóa bộ lọc" hoặc "Xóa tìm kiếm".
+- **Error:** error callout trong vùng kết quả, giữ toolbar/filter; nút "Thử lại".
+- **Partial data:** badge "Thiếu khỏi Sheet" trên card archive; card vẫn mở detail và đánh giá được.
 
 #### Interactions
-- Search debounce 300ms; Enter tìm ngay; `/` focus vào search (không khi đang gõ trong input khác).
-- Filter là AND giữa nhóm, OR trong cùng nhóm (R-21); count trên nút Bộ lọc = số điều kiện đang bật.
-- Đổi view giữ nguyên filter/search/sort; lưu preference vào localStorage (không phải server).
-- Chọn compare quá 3 → chặn item thứ 4, toast "Chỉ so sánh tối đa 3 giải pháp".
-- Ảnh lỗi → fallback khối sage, không hiện icon broken.
+- Search debounce 300ms; Enter tìm ngay; `/` focus search (không khi đang gõ trong control khác).
+- Filter AND giữa nhóm, OR trong nhóm trừ Thẻ (Thẻ yêu cầu đủ mọi giá trị — CR-024); đổi filter/search/sort/pageSize đưa về trang 1.
+- Đổi view giữ filter/search/sort; lưu preference vào localStorage.
+- Shortlist toggle dùng `PATCH /api/solutions/:id/evaluation`; lỗi thì hoàn lỗi + báo.
+- Đánh giá nhanh trên card bằng dialog (CR-020); badge cập nhật ngay, không reload danh sách.
+- Phân trang server-side, `page`/`pageSize` giữ trên URL; `page` vượt tổng → trang cuối.
 
 ---
 
@@ -575,7 +570,7 @@
 | Screen | 375px | 768px | 1280px |
 |---|---|---|---|
 | Shell | Drawer + topbar 2 hàng | Drawer | Sidebar pin 232/244px + nút đóng trong sidebar hàng logo khi mở / nút mở ở topbar khi đóng (CR-026, CR-030) |
-| Library | 1 cột card, hero gọn, stat 2×2, filter panel 1 cột | 2 cột card, stat 4, filter 2 cột | 3 cột card, filter 3 cột |
+| Library | 1 cột card, panel điều khiển wrap, popover filter/ngày thành bottom-sheet | 2 cột card, filter wrap, toolbar 1 hàng | 3 cột card, toolbar 1 hàng |
 | Detail | 1 cột, rail cuối trang | 1 cột rộng | 2 cột 1.68/1, rail sticky |
 | Compare | Matrix cuộn ngang, label sticky 120px | 2 cột + label | 3 cột + label |
 | Portfolio | Form → preview, preview mở dialog | 1 cột | 2 cột form/preview |

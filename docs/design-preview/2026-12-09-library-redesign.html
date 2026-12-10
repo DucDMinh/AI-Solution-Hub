@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Xem trước — Thư viện giải pháp (đề xuất)</title>
+<style>
+  :root {
+    --canvas: #f7f8f3;
+    --surface: #ffffff;
+    --surface-raised: #fcfdf9;
+    --surface-sunken: #f1f4ee;
+    --surface-sage: #e8efe4;
+    --ink: #1c2922;
+    --ink-soft: #46584c;
+    --ink-muted: #57675e;
+    --ink-faint: #647468;
+    --line: #dfe6dc;
+    --line-strong: #cdd8cc;
+    --line-soft: #edf0e9;
+    --brand: #234e39;
+    --brand-hover: #173c2c;
+    --brand-deep: #142d25;
+    --brand-soft: #e8f0e0;
+    --lime: #d9ed9b;
+    --lime-hover: #e7f7b5;
+    --lime-ink: #263f24;
+    --focus: #49885e;
+    --success-ink: #265840;
+    --success-bg: #e1f0e3;
+    --info-ink: #2f5267;
+    --info-bg: #e4edf1;
+    --warn-ink: #805216;
+    --warn-bg: #f8eed9;
+    --neutral-ink: #3f5547;
+    --neutral-bg: #edf1e9;
+    --radius-md: 9px;
+    --radius-lg: 12px;
+    --radius-xl: 14px;
+    --radius-2xl: 16px;
+    --radius-pill: 999px;
+    --shadow-xs: 0 1px 2px rgba(34, 59, 36, 0.06);
+    --shadow-sm: 0 2px 6px rgba(34, 59, 36, 0.06);
+    --shadow-md: 0 5px 18px rgba(31, 61, 38, 0.1);
+    --shadow-lg: 0 10px 30px rgba(24, 45, 32, 0.14);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 0; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; flex: none; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+
+  /* ── Preview banner (not part of the app) ─────────────────────────── */
+  .preview-bar {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--brand-deep); color: #e7f0e4;
+    padding: 9px 20px; font-size: 13px;
+  }
+  .preview-badge {
+    background: var(--lime); color: var(--lime-ink);
+    border-radius: var(--radius-pill); padding: 3px 10px;
+    font-size: 10.5px; font-weight: 800; letter-spacing: .08em; white-space: nowrap;
+  }
+  .preview-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .preview-toggle {
+    margin-left: auto; border: 1px solid rgba(217, 237, 155, .45); color: var(--lime);
+    border-radius: var(--radius-pill); padding: 6px 12px; font-size: 12px; font-weight: 600;
+    white-space: nowrap;
+  }
+  .preview-toggle:hover { background: rgba(217, 237, 155, .12); }
+  .preview-toggle[aria-pressed="true"] { background: var(--lime); color: var(--lime-ink); border-color: var(--lime); }
+
+  /* ── App shell ────────────────────────────────────────────────────── */
+  .app { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    position: sticky; top: 0; align-self: flex-start;
+    height: 100vh; width: 250px; flex: none; overflow: auto;
+    background: var(--surface); border-right: 1px solid var(--line);
+    padding: 14px 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 6px 10px 16px; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: var(--brand); color: var(--lime);
+    display: grid; place-items: center; font-size: 12px; font-weight: 800; letter-spacing: .04em;
+  }
+  .brand-name { font-size: 14px; font-weight: 700; line-height: 1.2; }
+  .brand-sub { font-size: 11px; color: var(--ink-faint); }
+  .nav-group { margin-top: 14px; }
+  .nav-title {
+    padding: 0 10px 6px; font-size: 10.5px; font-weight: 700;
+    letter-spacing: .09em; text-transform: uppercase; color: var(--ink-faint);
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    min-height: 42px; padding: 0 10px; border-radius: var(--radius-md);
+    color: var(--ink-soft); font-size: 14px;
+  }
+  .nav-item:hover { background: var(--surface-sage); }
+  .nav-item.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+  .nav-count {
+    margin-left: auto; min-width: 22px; height: 20px; padding: 0 7px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: var(--radius-pill); background: var(--surface-sage);
+    color: var(--brand); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .nav-soon {
+    margin-left: auto; border: 1px dashed var(--line-strong); border-radius: var(--radius-pill);
+    padding: 1px 7px; font-size: 10px; color: var(--ink-faint);
+  }
+
+  .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    height: 60px; flex: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 0 28px;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+  }
+  .crumbs { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink-muted); }
+  .crumbs .sep { color: var(--line-strong); }
+  .crumbs strong { color: var(--ink); font-weight: 600; }
+  .sync-state { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-muted); white-space: nowrap; }
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #3f8a5a; box-shadow: 0 0 0 3px #e1f0e3; }
+
+  .main { width: 100%; max-width: 1480px; margin: 0 auto; padding: 20px 28px 44px; }
+
+  /* ── Controls card ────────────────────────────────────────────────── */
+  .controls {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius-2xl); box-shadow: var(--shadow-xs);
+    padding: 14px; margin-bottom: 18px;
+  }
+  .controls-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .search { position: relative; flex: 1 1 340px; min-width: 240px; }
+  .search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--ink-muted); pointer-events: none; }
+  .search input {
+    width: 100%; height: 44px; padding: 0 44px 0 40px;
+    background: var(--surface); border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md); font-size: 14.5px;
+  }
+  .search input::placeholder { color: var(--ink-faint); }
+  .search input:hover { border-color: #b9c9b8; }
+  .search kbd {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    width: 22px; height: 22px; display: grid; place-items: center;
+    border: 1px solid var(--line); border-radius: 6px;
+    background: var(--surface-muted); color: var(--ink-faint); font-size: 12px;
+  }
+
+  .count-pill {
+    display: inline-flex; align-items: baseline; gap: 6px;
+    height: 44px; padding: 0 14px; border-radius: var(--radius-md);
+    background: var(--surface-sage); color: var(--brand);
+    font-size: 13px; font-weight: 500; white-space: nowrap;
+  }
+  .count-pill b { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+
+  .sort-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 44px; padding: 0 13px; border-radius: var(--radius-md);
+    border: 1px solid var(--line-strong); background: var(--surface);
+    font-size: 14px; font-weight: 500; white-space: nowrap;
+  }
+  .sort-btn:hover { background: var(--surface-sage); }
+
+  .view-toggle {
+    display: inline-flex; gap: 2px; padding: 3px;
+    border: 1px solid var(--line-strong); border-radius: var(--radius-md);
+    background: var(--surface); height: 44px;
+  }
+  .view-toggle button {
+    width: 36px; height: 36px; display: grid; place-items: center;
+    border-radius: 7px; color: var(--ink-muted);
+  }
+  .view-toggle button:hover { background: var(--surface-sage); }
+  .view-toggle button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand); }
+
+  .filters-row {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line-soft);
+  }
+  .filters-label {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding-right: 4px; font-size: 12px; font-weight: 700;
+    letter-spacing: .06em; text-transform: uppercase; color: var(--ink-faint);
+  }
+
+  .filter-wrap { position: relative; }
+  .filter-wrap.align-right .popover { left: auto; right: 0; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 38px; padding: 0 13px; border-radius: var(--radius-pill);
+    border: 1px solid var(--line-strong); background: var(--surface);
+    color: var(--ink-soft); font-size: 13.5px; font-weight: 500; white-space: nowrap;
+  }
+  .pill:hover { background: var(--surface-sage); color: var(--ink); }
+  .pill .chev { color: var(--ink-faint); transition: transform .16s ease; }
+  .filter-wrap.open .pill { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+  .filter-wrap.open .pill .chev { transform: rotate(180deg); }
+  .pill.is-active { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+  .pill-badge {
+    min-width: 18px; height: 18px; padding: 0 5px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: var(--radius-pill); background: var(--brand); color: #fff;
+    font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .pill-badge[hidden] { display: none; }
+
+  .shortlist-pill .star { color: #9a7a25; }
+  .shortlist-pill b { font-variant-numeric: tabular-nums; }
+
+  .popover {
+    position: absolute; top: calc(100% + 7px); left: 0; z-index: 40;
+    width: 280px; padding: 7px;
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+    display: none;
+  }
+  .filter-wrap.open .popover { display: block; }
+  .pop-title {
+    margin: 4px 8px 6px; font-size: 11px; font-weight: 700;
+    letter-spacing: .07em; text-transform: uppercase; color: var(--ink-faint);
+  }
+  .opt {
+    position: relative; display: flex; align-items: center; gap: 9px;
+    min-height: 38px; padding: 0 8px; border-radius: 7px;
+    font-size: 13.5px; color: var(--ink-soft); cursor: pointer;
+  }
+  .opt:hover { background: var(--surface-sunken); color: var(--ink); }
+  .opt input {
+    position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;
+  }
+  .checkbox {
+    width: 18px; height: 18px; flex: none; display: grid; place-items: center;
+    border: 1.5px solid var(--line-strong); border-radius: 5px; background: var(--surface);
+    color: transparent;
+  }
+  .opt input:checked + .checkbox { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .opt input:focus-visible + .checkbox { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .opt-label { flex: 1; min-width: 0; }
+  .opt-count { color: var(--ink-faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .opt input:checked ~ .opt-label { color: var(--brand); font-weight: 600; }
+
+  .date-pop { width: 300px; padding: 12px; }
+  .date-pop .date-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+  .date-pop label { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+  .date-pop input {
+    height: 40px; padding: 0 10px; border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md); background: var(--surface); font-size: 13.5px;
+  }
+  .pop-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .btn-ghost { height: 34px; padding: 0 12px; border-radius: var(--radius-md); color: var(--ink-soft); font-size: 13px; font-weight: 600; }
+  .btn-ghost:hover { background: var(--surface-sunken); }
+  .btn-primary {
+    height: 34px; padding: 0 14px; border-radius: var(--radius-md);
+    background: var(--brand); color: #fff; font-size: 13px; font-weight: 600;
+  }
+  .btn-primary:hover { background: var(--brand-hover); }
+
+  .active-filters {
+    display: none; flex-wrap: wrap; align-items: center; gap: 8px;
+    margin-top: 11px;
+  }
+  body.show-filtered .active-filters { display: flex; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 32px; padding: 0 10px; border-radius: var(--radius-pill);
+    border: 1px solid #cfe0c8; background: var(--brand-soft); color: var(--brand);
+    font-size: 12.5px; font-weight: 600;
+  }
+  .chip:hover { background: #dfeadb; }
+  .chip-x { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: rgba(35, 78, 57, .12); }
+  .clear-link { height: 32px; padding: 0 10px; border-radius: var(--radius-pill); color: var(--ink-muted); font-size: 12.5px; font-weight: 600; }
+  .clear-link:hover { background: var(--surface-sunken); color: var(--ink); }
+
+  /* ── Results ──────────────────────────────────────────────────────── */
+  .group-head { display: flex; align-items: center; gap: 9px; margin: 20px 0 10px; }
+  .group-head:first-child { margin-top: 0; }
+  .group-head h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+  .group-count {
+    min-width: 28px; height: 22px; padding: 0 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: var(--radius-pill); background: var(--surface-sunken);
+    color: var(--ink-muted); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .group-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--info-ink); }
+  .group-head.archive .group-dot { background: var(--ink-faint); }
+
+  .cards { display: flex; flex-direction: column; gap: 10px; }
+
+  .card {
+    display: flex; gap: 18px; align-items: stretch;
+    padding: 16px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-xs);
+  }
+  .card:hover { border-color: #c9d8c7; box-shadow: var(--shadow-sm); }
+  .card-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .badge {
+    display: inline-flex; align-items: center; height: 23px; padding: 0 8px;
+    border-radius: 6px; font-size: 11.5px; font-weight: 650; white-space: nowrap;
+  }
+  .b-domain { background: var(--surface-sage); color: #2f5a41; }
+  .b-warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .b-success { background: var(--success-bg); color: var(--success-ink); }
+  .b-info { background: var(--info-bg); color: var(--info-ink); }
+  .b-neutral { background: var(--neutral-bg); color: var(--neutral-ink); }
+  .b-outline { background: var(--surface); border: 1px solid var(--line-strong); color: var(--ink-soft); }
+
+  .card-title {
+    margin: 8px 0 0; font-size: 17.5px; font-weight: 750;
+    line-height: 1.35; letter-spacing: -.012em; color: var(--ink);
+  }
+  .card-summary {
+    margin: 6px 0 0; font-size: 13.5px; color: var(--ink-muted);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .card-foot {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    margin-top: auto; padding-top: 12px;
+  }
+  .card-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-faint); }
+  .card-meta span { display: inline-flex; align-items: center; gap: 5px; }
+  .card-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .btn-eval {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 32px; padding: 0 10px; border-radius: 8px;
+    border: 1px solid var(--line-strong); background: var(--surface);
+    font-size: 12.5px; font-weight: 600; color: var(--ink-soft);
+  }
+  .btn-eval:hover { background: var(--surface-sage); color: var(--brand); border-color: #c9d8c7; }
+  .icon-btn {
+    width: 32px; height: 32px; display: grid; place-items: center;
+    border-radius: 8px; border: 1px solid transparent; color: var(--ink-muted);
+  }
+  .icon-btn:hover { background: var(--surface-sage); color: var(--brand); }
+
+  .thumb {
+    width: 216px; min-height: 122px; flex: none; border-radius: 10px;
+    display: grid; place-items: center; overflow: hidden; position: relative;
+    border: 1px solid rgba(28, 41, 34, .06);
+  }
+  .thumb svg { width: 42px; height: 42px; opacity: .38; }
+  .thumb::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255, 255, 255, .55), transparent 55%);
+    pointer-events: none;
+  }
+  .thumb-store { background: linear-gradient(135deg, #dcead2, #a9c6a0); color: #2c5138; }
+  .thumb-hotel { background: linear-gradient(135deg, #f4e8cf, #dcc49a); color: #6a532a; }
+  .thumb-fnb { background: linear-gradient(135deg, #dfeaf0, #b3cad6); color: #2f5267; }
+  .thumb-heritage { background: linear-gradient(135deg, #eae3f1, #cdbede); color: #594477; }
+
+  body.view-grid .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  body.view-grid .card { flex-direction: column-reverse; gap: 12px; }
+  body.view-grid .thumb { width: 100%; height: 168px; }
+  body.view-grid .card-foot { margin-top: 10px; }
+
+  .pager {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-soft);
+    font-size: 13px; color: var(--ink-muted);
+  }
+  .pager-right { display: flex; align-items: center; gap: 8px; }
+  .page-size {
+    height: 34px; padding: 0 9px; border-radius: 8px;
+    border: 1px solid var(--line-strong); background: var(--surface); font-size: 12.5px;
+  }
+  .page-btn {
+    height: 34px; min-width: 34px; padding: 0 9px; border-radius: 8px;
+    border: 1px solid var(--line-strong); background: var(--surface);
+    display: inline-flex; align-items: center; justify-content: center; color: var(--ink-soft);
+  }
+  .page-btn:hover:not(:disabled) { background: var(--surface-sage); }
+  .page-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .page-num { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; padding: 0 4px; }
+
+  /* Filtered-state counters */
+  .only-filtered { display: none; }
+  body.show-filtered .only-default { display: none; }
+  body.show-filtered .only-filtered { display: inline; }
+
+  /* ── Notes (outside the app mockup) ───────────────────────────────── */
+  .notes { max-width: 1480px; margin: 0 auto; padding: 0 28px 48px; }
+  .notes-inner {
+    max-width: 980px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius-xl); padding: 20px 22px;
+  }
+  .notes h2 { margin: 0 0 10px; font-size: 16px; font-weight: 750; }
+  .notes ol { margin: 0; padding-left: 20px; color: var(--ink-soft); font-size: 13.5px; }
+  .notes li + li { margin-top: 7px; }
+  .notes code { background: var(--surface-sunken); border-radius: 4px; padding: 1px 5px; font-size: 12.5px; color: var(--branch, var(--brand)); }
+
+  @media (max-width: 1320px) {
+    .pill { padding: 0 11px; }
+    .filters-row { gap: 7px; }
+  }
+  @media (max-width: 1080px) {
+    .sidebar { width: 224px; }
+    .main { padding: 18px 20px 36px; }
+    .topbar { padding: 0 20px; }
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .search { flex-basis: 100%; }
+    body.view-grid .cards { grid-template-columns: 1fr; }
+    .thumb { width: 172px; min-height: 100px; }
+  }
+  @media (max-width: 720px) {
+    .topbar { height: 54px; }
+    .sync-state span { display: none; }
+    .main { padding: 14px 14px 32px; }
+    .controls { padding: 11px; border-radius: 14px; }
+    .count-pill { order: 3; }
+    .card { flex-direction: column-reverse; gap: 10px; padding: 13px; }
+    .thumb { width: 100%; height: 150px; }
+    .filters-row { gap: 6px; }
+    .pill, .shortlist-pill { height: 36px; font-size: 13px; }
+    .popover { position: fixed; left: 14px; right: 14px; top: auto; bottom: 14px; width: auto; }
+    .preview-text { display: none; }
+    .preview-toggle { margin-left: auto; }
+    .notes { padding: 0 14px 32px; }
+  }
+</style>
+</head>
+<body class="view-list">
+
+  <div class="preview-bar">
+    <span class="preview-badge">BẢN XEM TRƯỚC</span>
+    <span class="preview-text">Đề xuất giao diện Thư viện — chưa áp dụng vào app</span>
+    <button type="button" class="preview-toggle" id="toggleFiltered" aria-pressed="false">Xem trạng thái đang lọc</button>
+  </div>
+
+  <div class="app">
+    <aside class="sidebar" aria-label="Điều hướng chính">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">AS</span>
+        <span>
+          <span class="brand-name">AI Solutions Hub</span><br />
+          <span class="brand-sub">Không gian làm việc</span>
+        </span>
+      </div>
+
+      <nav>
+        <div class="nav-group">
+          <p class="nav-title">Khám phá</p>
+          <a class="nav-item active" href="#" aria-current="page">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+            Thư viện giải pháp
+          </a>
+          <a class="nav-item" href="#">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+            Danh sách rút gọn <span class="nav-count">2</span>
+          </a>
+          <a class="nav-item" href="#">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+            Hồ sơ giải pháp
+          </a>
+          <a class="nav-item" href="#">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6Z"/></svg>
+            Tin tức
+          </a>
+        </div>
+
+        <div class="nav-group">
+          <p class="nav-title">Vận hành</p>
+          <a class="nav-item" href="#">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="4" width="3" height="14"/></svg>
+            Phân tích
+          </a>
+          <a class="nav-item" href="#">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+            Nhật ký đồng bộ
+          </a>
+          <span class="nav-item">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
+            Quản lý thẻ <span class="nav-soon">Sắp có</span>
+          </span>
+          <span class="nav-item">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            Thông báo <span class="nav-soon">Sắp có</span>
+          </span>
+        </div>
+      </nav>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="crumbs">
+          <strong>Thư viện giải pháp</strong>
+        </div>
+        <div class="sync-state">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span>Đã đồng bộ</span> 09/12/2026 22:10 <span>· 0 mới</span>
+        </div>
+      </header>
+
+      <main class="main">
+        <h1 class="sr-only">Thư viện giải pháp</h1>
+
+        <section class="controls" aria-label="Tìm kiếm và lọc giải pháp">
+          <div class="controls-top">
+            <form class="search" role="search" onsubmit="return false">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="searchInput" type="search" aria-label="Tìm giải pháp" placeholder="Tìm theo tên, địa điểm, phần cứng..." />
+              <kbd aria-hidden="true">/</kbd>
+            </form>
+
+            <span class="count-pill" aria-live="polite">
+              <b><span class="only-default">65</span><span class="only-filtered">28</span></b> giải pháp
+            </span>
+
+            <div class="filter-wrap">
+              <button type="button" class="sort-btn" aria-expanded="false" aria-controls="sortPopover">
+                <span id="sortLabel">Mới nhất</span>
+                <svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="popover" id="sortPopover" role="dialog" aria-label="Sắp xếp danh sách">
+                <p class="pop-title">Sắp xếp</p>
+                <label class="opt"><input type="radio" name="sort" checked data-label="Mới nhất" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Mới nhất</span></label>
+                <label class="opt"><input type="radio" name="sort" data-label="Cũ nhất" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Cũ nhất</span></label>
+                <label class="opt"><input type="radio" name="sort" data-label="Khả thi trước" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Khả thi trước</span></label>
+              </div>
+            </div>
+
+            <div class="view-toggle" role="group" aria-label="Kiểu hiển thị">
+              <button type="button" data-view="grid" aria-label="Xem dạng lưới" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+              </button>
+              <button type="button" data-view="list" aria-label="Xem dạng danh sách" aria-pressed="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="filters-row">
+            <span class="filters-label">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
+              Lọc
+            </span>
+
+            <div class="filter-wrap">
+              <button type="button" class="pill" aria-expanded="false" aria-controls="pop-domain">
+                Lĩnh vực <span class="pill-badge" hidden></span>
+                <svg class="chev" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="popover" id="pop-domain" role="dialog" aria-label="Lọc theo lĩnh vực">
+                <p class="pop-title">Lĩnh vực</p>
+                <label class="opt"><input type="checkbox" data-all /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Tất cả</span><span class="opt-count">65</span></label>
+                <label class="opt"><input type="checkbox" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Du lịch &amp; Khách sạn</span><span class="opt-count">24</span></label>
+                <label class="opt"><input type="checkbox" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">F&amp;B</span><span class="opt-count">21</span></label>
+                <label class="opt"><input type="checkbox" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Bảo tàng / Di sản / Đền chùa</span><span class="opt-count">20</span></label>
+              </div>
+            </div>
+
+            <div class="filter-wrap">
+              <button type="button" class="pill" aria-expanded="false" aria-controls="pop-tech">
+                Công nghệ <span class="pill-badge" hidden></span>
+                <svg class="chev" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="popover" id="pop-tech" role="dialog" aria-label="Lọc theo công nghệ">
+                <p class="pop-title">Công nghệ</p>
+                <label class="opt"><input type="checkbox" data-all /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Tất cả</span><span class="opt-count">65</span></label>
+                <label class="opt"><input type="checkbox" id="opt-tech-hybrid" data-chip="Công nghệ: Kết hợp" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Kết hợp</span><span class="opt-count">41</span></label>
+                <label class="opt"><input type="checkbox" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Phần mềm</span><span class="opt-count">24</span></label>
+              </div>
+            </div>
+
+            <div class="filter-wrap">
+              <button type="button" class="pill" aria-expanded="false" aria-controls="pop-scale">
+                Quy mô <span class="pill-badge" hidden></span>
+                <svg class="chev" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="popover" id="pop-scale" role="dialog" aria-label="Lọc theo quy mô">
+                <p class="pop-title">Quy mô</p>
+                <label class="opt"><input type="checkbox" data-all /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Tất cả</span><span class="opt-count">65</span></label>
+                <label class="opt"><input type="checkbox" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Nhỏ</span><span class="opt-count">28</span></label>
+                <label class="opt"><input type="checkbox" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Vừa</span><span class="opt-count">27</span></label>
+                <label class="opt"><input type="checkbox" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Lớn</span><span class="opt-count">10</span></label>
+              </div>
+            </div>
+
+            <div class="filter-wrap">
+              <button type="button" class="pill" aria-expanded="false" aria-controls="pop-status">
+                Trạng thái <span class="pill-badge" hidden></span>
+                <svg class="chev" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="popover" id="pop-status" role="dialog" aria-label="Lọc theo trạng thái">
+                <p class="pop-title">Trạng thái</p>
+                <label class="opt"><input type="checkbox" data-all /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Tất cả</span><span class="opt-count">65</span></label>
+                <label class="opt"><input type="checkbox" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Mới</span><span class="opt-count">52</span></label>
+                <label class="opt"><input type="checkbox" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Lưu trữ</span><span class="opt-count">13</span></label>
+              </div>
+            </div>
+
+            <div class="filter-wrap">
+              <button type="button" class="pill" aria-expanded="false" aria-controls="pop-feasibility">
+                Khả thi <span class="pill-badge" hidden></span>
+                <svg class="chev" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="popover" id="pop-feasibility" role="dialog" aria-label="Lọc theo khả thi">
+                <p class="pop-title">Khả thi</p>
+                <label class="opt"><input type="checkbox" data-all /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Tất cả</span><span class="opt-count">65</span></label>
+                <label class="opt"><input type="checkbox" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Khả thi</span><span class="opt-count">1</span></label>
+                <label class="opt"><input type="checkbox" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Cần xem xét</span><span class="opt-count">60</span></label>
+                <label class="opt"><input type="checkbox" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Không khả thi</span><span class="opt-count">4</span></label>
+              </div>
+            </div>
+
+            <div class="filter-wrap">
+              <button type="button" class="pill" aria-expanded="false" aria-controls="pop-tags">
+                Thẻ <span class="pill-badge" hidden></span>
+                <svg class="chev" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="popover" id="pop-tags" role="dialog" aria-label="Lọc theo thẻ">
+                <p class="pop-title">Thẻ</p>
+                <label class="opt"><input type="checkbox" data-all /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">Tất cả</span><span class="opt-count">65</span></label>
+                <label class="opt"><input type="checkbox" id="opt-tag-marketing" data-chip="Thẻ: marketing_sales" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">marketing_sales</span><span class="opt-count">12</span></label>
+                <label class="opt"><input type="checkbox" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">hotel-priority</span><span class="opt-count">8</span></label>
+                <label class="opt"><input type="checkbox" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">ai-priority</span><span class="opt-count">6</span></label>
+                <label class="opt"><input type="checkbox" /><span class="checkbox"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="opt-label">fnb_ops</span><span class="opt-count">5</span></label>
+              </div>
+            </div>
+
+            <button type="button" class="pill shortlist-pill">
+              <svg class="star" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+              Đã chọn <b>2</b>
+            </button>
+
+            <div class="filter-wrap date-wrap">
+              <button type="button" class="pill" aria-expanded="false" aria-controls="pop-date">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                Khoảng ngày
+                <svg class="chev" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="popover date-pop" id="pop-date" role="dialog" aria-label="Lọc theo khoảng ngày cập nhật">
+                <p class="pop-title">Ngày cập nhật</p>
+                <div class="date-field"><label for="dateFrom">Từ ngày</label><input id="dateFrom" type="date" /></div>
+                <div class="date-field"><label for="dateTo">Đến ngày</label><input id="dateTo" type="date" /></div>
+                <div class="pop-actions">
+                  <button type="button" class="btn-ghost" data-clear-dates>Xóa</button>
+                  <button type="button" class="btn-primary" data-apply-dates>Áp dụng</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="active-filters" id="activeFilters">
+            <button type="button" class="chip" data-chip-key="tech">Công nghệ: Kết hợp <span class="chip-x" aria-hidden="true">×</span></button>
+            <button type="button" class="chip" data-chip-key="tag">Thẻ: marketing_sales <span class="chip-x" aria-hidden="true">×</span></button>
+            <button type="button" class="clear-link" data-clear-filters>Xóa lọc</button>
+          </div>
+        </section>
+
+        <section class="results" aria-label="Danh sách giải pháp">
+          <div class="group-head">
+            <span class="group-dot" aria-hidden="true"></span>
+            <h2>Mới</h2>
+            <span class="group-count"><span class="only-default">52</span><span class="only-filtered">22</span></span>
+          </div>
+
+          <div class="cards">
+            <article class="card">
+              <div class="card-body">
+                <div class="badges">
+                  <span class="badge b-domain">marketing_sales</span>
+                  <span class="badge b-warn">Cần xem xét</span>
+                  <span class="badge b-neutral">Kết hợp</span>
+                  <span class="badge b-info">Mới</span>
+                </div>
+                <h3 class="card-title">Siêu thị không quầy thu ngân bằng Thị giác máy tính AI ALDI Shop &amp; Go — ALDI Nord &amp; Trigo</h3>
+                <p class="card-summary">Mô hình siêu thị giá rẻ không quầy thu ngân đầu tiên của ALDI Nord tại châu Âu, kết hợp hệ thống camera trần và cảm biến kệ của Trigo cho phép khách quẹt QR vào cửa, lấy hàng và đi thẳng ra ngoài không cần xếp hàng thanh toán.</p>
+                <div class="card-foot">
+                  <div class="card-meta">
+                    <span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> TP. Hồ Chí Minh</span>
+                    <span>2024</span>
+                    <span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg> Giảm 35% thời gian thanh toán</span>
+                  </div>
+                  <div class="card-actions">
+                    <button type="button" class="btn-eval"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8L4 10.6l6.1 1.9L12 18l1.9-5.5L20 10.6l-6.1-1.8L12 3z"/></svg> Đánh giá</button>
+                    <button type="button" class="icon-btn" aria-label="Thêm vào danh sách rút gọn"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button>
+                    <button type="button" class="icon-btn" aria-label="Thêm vào hồ sơ giải pháp"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6M9 13h6"/></svg></button>
+                  </div>
+                </div>
+              </div>
+              <div class="thumb thumb-store" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-body">
+                <div class="badges">
+                  <span class="badge b-domain">hotel-priority</span>
+                  <span class="badge b-success">Khả thi</span>
+                  <span class="badge b-neutral">Phần mềm</span>
+                  <span class="badge b-info">Mới</span>
+                </div>
+                <h3 class="card-title">Chatbot đặt phòng khách sạn 4 sao</h3>
+                <p class="card-summary">Trợ lý ảo trả lời đa ngôn ngữ, kiểm tra phòng trống và chốt đặt phòng 24/7, đồng bộ với hệ thống quản lý khách sạn (PMS) và chuyển khách sang lễ tân khi cần.</p>
+                <div class="card-foot">
+                  <div class="card-meta">
+                    <span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> Hà Nội</span>
+                    <span>2025</span>
+                    <span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg> +18% đặt phòng trực tiếp</span>
+                  </div>
+                  <div class="card-actions">
+                    <button type="button" class="btn-eval"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8L4 10.6l6.1 1.9L12 18l1.9-5.5L20 10.6l-6.1-1.8L12 3z"/></svg> Đánh giá</button>
+                    <button type="button" class="icon-btn" aria-label="Thêm vào danh sách rút gọn"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button>
+                    <button type="button" class="icon-btn" aria-label="Thêm vào hồ sơ giải pháp"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6M9 13h6"/></svg></button>
+                  </div>
+                </div>
+              </div>
+              <div class="thumb thumb-hotel" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/></svg>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-body">
+                <div class="badges">
+                  <span class="badge b-domain">fnb_ops</span>
+                  <span class="badge b-warn">Cần xem xét</span>
+                  <span class="badge b-neutral">Phần mềm</span>
+                  <span class="badge b-info">Mới</span>
+                </div>
+                <h3 class="card-title">Hệ thống đặt bàn nhà hàng trực tuyến</h3>
+                <p class="card-summary">Đặt bàn theo thời gian thực, gợi ý bàn trống theo số khách và khung giờ, tự động nhắc lịch qua Zalo/SMS và giảm tải cuộc gọi cho bộ phận lễ tân.</p>
+                <div class="card-foot">
+                  <div class="card-meta">
+                    <span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> Đà Nẵng</span>
+                    <span>2023</span>
+                    <span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg> Giảm 40% cuộc gọi đặt bàn</span>
+                  </div>
+                  <div class="card-actions">
+                    <button type="button" class="btn-eval"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8L4 10.6l6.1 1.9L12 18l1.9-5.5L20 10.6l-6.1-1.8L12 3z"/></svg> Đánh giá</button>
+                    <button type="button" class="icon-btn" aria-label="Thêm vào danh sách rút gọn"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button>
+                    <button type="button" class="icon-btn" aria-label="Thêm vào hồ sơ giải pháp"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6M9 13h6"/></svg></button>
+                  </div>
+                </div>
+              </div>
+              <div class="thumb thumb-fnb" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2a2 2 0 0 0 2-2V2"/><path d="M5 2v20"/><path d="M15 2v20"/><path d="M15 9h4a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-4"/></svg>
+              </div>
+            </article>
+          </div>
+
+          <div class="group-head archive">
+            <span class="group-dot" aria-hidden="true"></span>
+            <h2>Lưu trữ</h2>
+            <span class="group-count"><span class="only-default">13</span><span class="only-filtered">6</span></span>
+          </div>
+
+          <div class="cards">
+            <article class="card">
+              <div class="card-body">
+                <div class="badges">
+                  <span class="badge b-domain">heritage</span>
+                  <span class="badge b-success">Khả thi</span>
+                  <span class="badge b-neutral">Kết hợp</span>
+                  <span class="badge b-outline">Lưu trữ</span>
+                </div>
+                <h3 class="card-title">Tư vấn viên tích lũy dành cho di tích</h3>
+                <p class="card-summary">Nhân vật ảo kể chuyện di sản và trả lời câu hỏi của khách tham quan bằng giọng nói tiếng Việt, tiếng Anh; nội dung bám theo hồ sơ từng điểm di tích.</p>
+                <div class="card-foot">
+                  <div class="card-meta">
+                    <span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> Huế</span>
+                    <span>2022</span>
+                    <span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg> 12.000 lượt tương tác/tháng</span>
+                  </div>
+                  <div class="card-actions">
+                    <button type="button" class="btn-eval"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8L4 10.6l6.1 1.9L12 18l1.9-5.5L20 10.6l-6.1-1.8L12 3z"/></svg> Đánh giá</button>
+                    <button type="button" class="icon-btn" aria-label="Thêm vào danh sách rút gọn"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button>
+                    <button type="button" class="icon-btn" aria-label="Thêm vào hồ sơ giải pháp"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6M9 13h6"/></svg></button>
+                  </div>
+                </div>
+              </div>
+              <div class="thumb thumb-heritage" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>
+              </div>
+            </article>
+          </div>
+
+          <footer class="pager">
+            <span>Hiển thị 1–10 trong <span class="only-default">65</span><span class="only-filtered">28</span> giải pháp</span>
+            <div class="pager-right">
+              <select class="page-size" aria-label="Số bài mỗi trang">
+                <option>10 / trang</option>
+                <option>9 / trang</option>
+                <option>8 / trang</option>
+                <option>7 / trang</option>
+                <option>6 / trang</option>
+                <option>5 / trang</option>
+              </select>
+              <button type="button" class="page-btn" disabled aria-label="Trang trước">‹</button>
+              <span class="page-num">Trang 1 / <span class="only-default">7</span><span class="only-filtered">3</span></span>
+              <button type="button" class="page-btn" aria-label="Trang sau">›</button>
+            </div>
+          </footer>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <section class="notes" aria-label="Ghi chú thiết kế">
+    <div class="notes-inner">
+      <h2>Ghi chú cho bản duyệt</h2>
+      <ol>
+        <li><b>Bỏ tiêu đề + mô tả:</b> vào thẳng công cụ; vẫn giữ <code>h1</code> ẩn cho trình đọc màn hình.</li>
+        <li><b>Bỏ 4 thẻ thống kê:</b> tổng số chuyển thành pill “65 giải pháp” trong thanh công cụ; số theo nhóm hiện cạnh “Mới” / “Lưu trữ”.</li>
+        <li><b>Tìm kiếm &amp; lọc còn 2 hàng:</b> hàng 1 gồm search, tổng số, sắp xếp, kiểu xem; hàng 2 là các pill lọc, shortlist và khoảng ngày (popover). Không còn nhãn ngày lệch hàng.</li>
+        <li><b>Điều kiện đang lọc:</b> chip bỏ được + “Xóa lọc”. Bấm nút <b>“Xem trạng thái đang lọc”</b> ở trên để xem trạng thái này.</li>
+        <li><b>Giữ nguyên:</b> URL sync, phân trang, nhóm Mới/Lưu trữ, số đếm trong menu lọc, responsive và bàn phím.</li>
+      </ol>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      var body = document.body;
+      var wraps = Array.prototype.slice.call(document.querySelectorAll('.filter-wrap'));
+
+      function closeAll(except) {
+        wraps.forEach(function (wrap) {
+          if (wrap === except) return;
+          wrap.classList.remove('open');
+          var trigger = wrap.querySelector('button[aria-expanded]');
+          if (trigger) trigger.setAttribute('aria-expanded', 'false');
+        });
+      }
+
+      wraps.forEach(function (wrap) {
+        var trigger = wrap.querySelector('button[aria-expanded]');
+        if (!trigger) return;
+        trigger.addEventListener('click', function (event) {
+          event.stopPropagation();
+          var willOpen = !wrap.classList.contains('open');
+          closeAll(wrap);
+          wrap.classList.toggle('open', willOpen);
+          trigger.setAttribute('aria-expanded', String(willOpen));
+          if (willOpen) {
+            var rect = trigger.getBoundingClientRect();
+            wrap.classList.toggle('align-right', rect.left + 320 > window.innerWidth);
+          }
+        });
+      });
+
+      document.addEventListener('click', function (event) {
+        if (!event.target.closest('.filter-wrap')) closeAll();
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeAll();
+      });
+
+      /* Checkbox → badge trên pill */
+      wraps.forEach(function (wrap) {
+        var panel = wrap.querySelector('.popover');
+        var pill = wrap.querySelector('.pill');
+        if (!panel || !pill) return;
+        var all = panel.querySelector('input[data-all]');
+        var boxes = Array.prototype.slice.call(panel.querySelectorAll('input[type="checkbox"]'));
+
+        boxes.forEach(function (box) {
+          box.addEventListener('change', function () {
+            if (box === all) {
+              if (box.checked) {
+                boxes.forEach(function (other) { if (other !== all) other.checked = false; });
+              }
+            } else if (box.checked && all) {
+              all.checked = false;
+            }
+            var chosen = boxes.filter(function (item) { return item.checked && item !== all; });
+            var badge = pill.querySelector('.pill-badge');
+            if (badge) {
+              badge.hidden = chosen.length === 0;
+              badge.textContent = chosen.length;
+            }
+            pill.classList.toggle('is-active', chosen.length > 0);
+          });
+        });
+      });
+
+      /* Sort menu */
+      var sortLabel = document.getElementById('sortLabel');
+      document.querySelectorAll('input[name="sort"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+          if (sortLabel) sortLabel.textContent = radio.getAttribute('data-label');
+          closeAll();
+        });
+      });
+
+      /* Grid / list */
+      document.querySelectorAll('.view-toggle button').forEach(function (button) {
+        button.addEventListener('click', function () {
+          document.querySelectorAll('.view-toggle button').forEach(function (other) {
+            other.setAttribute('aria-pressed', String(other === button));
+          });
+          body.classList.toggle('view-grid', button.getAttribute('data-view') === 'grid');
+          body.classList.toggle('view-list', button.getAttribute('data-view') === 'list');
+        });
+      });
+
+      /* Preview: filtered state */
+      var toggle = document.getElementById('toggleFiltered');
+      function setFiltered(on) {
+        body.classList.toggle('show-filtered', on);
+        if (toggle) {
+          toggle.setAttribute('aria-pressed', String(on));
+          toggle.textContent = on ? 'Xem trạng thái mặc định' : 'Xem trạng thái đang lọc';
+        }
+        var hybrid = document.getElementById('opt-tech-hybrid');
+        var tag = document.getElementById('opt-tag-marketing');
+        [hybrid, tag].forEach(function (box) {
+          if (box) {
+            box.checked = on;
+            box.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        });
+        document.querySelectorAll('.chip').forEach(function (chip) { chip.hidden = false; });
+      }
+      if (toggle) {
+        toggle.addEventListener('click', function () {
+          setFiltered(!body.classList.contains('show-filtered'));
+        });
+      }
+
+      function resetFilters() {
+        document.querySelectorAll('.popover input[type="checkbox"]').forEach(function (box) { box.checked = false; });
+        document.querySelectorAll('.pill .pill-badge').forEach(function (badge) { badge.hidden = true; badge.textContent = ''; });
+        document.querySelectorAll('.pill').forEach(function (pill) { pill.classList.remove('is-active'); });
+        var from = document.getElementById('dateFrom');
+        var to = document.getElementById('dateTo');
+        if (from) from.value = '';
+        if (to) to.value = '';
+        var datePill = document.querySelector('.date-wrap .pill');
+        if (datePill) datePill.classList.remove('is-active');
+        body.classList.remove('show-filtered');
+        document.querySelectorAll('.chip').forEach(function (chip) { chip.hidden = false; });
+        if (toggle) {
+          toggle.setAttribute('aria-pressed', 'false');
+          toggle.textContent = 'Xem trạng thái đang lọc';
+        }
+      }
+
+      document.querySelectorAll('[data-clear-filters]').forEach(function (button) {
+        button.addEventListener('click', resetFilters);
+      });
+
+      document.querySelectorAll('.chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          chip.hidden = true;
+          var visible = Array.prototype.some.call(document.querySelectorAll('.chip'), function (item) { return !item.hidden; });
+          if (!visible) setFiltered(false);
+        });
+      });
+
+      /* Date popover (visual only) */
+      var dateWrap = document.querySelector('.date-wrap');
+      var datePill = dateWrap ? dateWrap.querySelector('.pill') : null;
+      var applyDates = document.querySelector('[data-apply-dates]');
+      if (applyDates && dateWrap) {
+        applyDates.addEventListener('click', function () {
+          var from = document.getElementById('dateFrom').value;
+          var to = document.getElementById('dateTo').value;
+          dateWrap.classList.remove('open');
+          if (from || to) {
+            datePill.classList.add('is-active');
+            var badge = datePill.querySelector('.pill-badge');
+            if (!badge) {
+              badge = document.createElement('span');
+              badge.className = 'pill-badge';
+              datePill.insertBefore(badge, datePill.querySelector('.chev'));
+            }
+            badge.hidden = false;
+            badge.textContent = '1';
+          }
+        });
+      }
+      var clearDates = document.querySelector('[data-clear-dates]');
+      if (clearDates && dateWrap) {
+        clearDates.addEventListener('click', function () {
+          document.getElementById('dateFrom').value = '';
+          document.getElementById('dateTo').value = '';
+          dateWrap.classList.remove('open');
+          if (datePill) {
+            datePill.classList.remove('is-active');
+            var badge = datePill.querySelector('.pill-badge');
+            if (badge) { badge.hidden = true; badge.textContent = ''; }
+          }
+        });
+      }
+
+      /* Phím / focus ô tìm kiếm */
+      document.addEventListener('keydown', function (event) {
+        var target = event.target;
+        if (event.key !== '/' || (target && target.closest && target.closest('input, textarea, select, [contenteditable]'))) return;
+        event.preventDefault();
+        var input = document.getElementById('searchInput');
+        if (input) input.focus();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+{
+  "specVersion": "7.3.0",
+  "scopeVersion": 31,
+  "generatedAt": "2026-12-10T01:35:22.916+00:00",
+  "trigger": "bug-fix",
+  "workItem": "bug/sidebar-css-lg-block",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-46"
+  ],
+  "changeRequests": [],
+  "supersedes": {
+    "scopeVersion": 30,
+    "specVersion": "7.3.0",
+    "workItem": "feature/portfolio-print-redesign",
+    "note": "Scope 30 (CR-031 spec 7.3.0, pending) da archive o spec/test-scope/archive/test-scope-7.3.0-30.json. Scope 31 la bug-fix production: build thieu .lg:block lam sidebar desktop bien mat; CR-031 se publish scope moi khi implement xong."
+  },
+  "changed": {
+    "files": [
+      "apps/web/src/components/layout/app-shell.tsx"
+    ],
+    "modules": [
+      "app-shell",
+      "navigation"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Desktop >=1024px: sidebar hien lai (232/244px), noi dung chiem phan con lai (1440 -> 1196px, 1280 -> 1048px, 1024 -> 792px)."
+    ],
+    "dependents": [
+      "Moi route trong (app) tren production build; cac breakpoint <1024 khong doi (drawer)."
+    ],
+    "regression": [
+      "Mo/dong sidebar (nut trong sidebar / nut mo o topbar), focus hai chieu, in an sidebar, khong luu trang thai."
+    ]
+  },
+  "acceptance": [
+    "Production build CSS co rule .lg:block trong @media (min-width:64rem).",
+    "Desktop 1440/1280/1024: aside display block, rong 244/232px; header/main rong phan con lai, khong con cot hep 232px.",
+    "Mobile 375/768: drawer + nut menu nhu cu, khong tran ngang.",
+    "Test layout 34/34 PASS; typecheck/lint exit 0."
+  ],
+  "outOfScope": [
+    "Khong doi requirement/API/DB; khong doi hanh vi dong/mo (CR-030 giu nguyen)."
+  ],
+  "risk": "high",
+  "bug": "bug-sidebar-css-lg-block"
+}

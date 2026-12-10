@@ -39,7 +39,7 @@ function SearchBox({ value, onSearch }: { value: string; onSearch: (value: strin
   return (
     <form
       role="search"
-      className="relative min-w-0 flex-1 basis-60"
+      className="relative min-w-0 flex-1 basis-full sm:basis-60"
       onSubmit={(event) => {
         event.preventDefault();
         onSearch(text);
@@ -53,8 +53,11 @@ function SearchBox({ value, onSearch }: { value: string; onSearch: (value: strin
         placeholder="Tìm theo tên, địa điểm, phần cứng..."
         value={text}
         onChange={(event) => setText(event.target.value)}
-        className="pl-9"
+        className="pr-10 pl-9"
       />
+      <kbd aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 grid size-5 -translate-y-1/2 place-items-center rounded-[6px] border border-line bg-surface-muted text-xs text-ink-faint">
+        /
+      </kbd>
     </form>
   );
 }
@@ -63,6 +66,8 @@ interface LibraryToolbarProps {
   search: string;
   sort: Sort;
   view: LibraryView;
+  /** Tổng số giải pháp theo bộ lọc hiện tại (`pagination.total`); `undefined` khi đang tải/lỗi. */
+  total?: number;
   onSearch: (value: string) => void;
   onSort: (value: Sort) => void;
   onView: (value: LibraryView) => void;
@@ -73,11 +78,16 @@ const VIEWS = [
   { value: 'list', label: 'Xem dạng danh sách', icon: List },
 ] as const;
 
-export function LibraryToolbar({ search, sort, view, onSearch, onSort, onView }: LibraryToolbarProps) {
+export function LibraryToolbar({ search, sort, view, total, onSearch, onSort, onView }: LibraryToolbarProps) {
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
       <SearchBox value={search} onSearch={onSearch} />
+      <span aria-live="polite" className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] bg-surface-sage px-3.5 text-sm whitespace-nowrap text-brand">
+        <b data-testid="library-total" className="text-base font-extrabold tabular-nums sm:text-lg">{total === undefined ? '—' : total}</b>
+        giải pháp
+      </span>
       <LibrarySelect
+        pill
         label="Sắp xếp"
         displayValue={SORT_OPTIONS.find((option) => option.value === sort)?.label ?? SORT_OPTIONS[0].label}
         options={SORT_OPTIONS}
@@ -85,7 +95,7 @@ export function LibraryToolbar({ search, sort, view, onSearch, onSort, onView }:
         onSelect={onSort}
         className="max-w-full"
       />
-      <div role="group" aria-label="Kiểu hiển thị" className="flex gap-1">
+      <div role="group" aria-label="Kiểu hiển thị" className="ml-auto flex gap-1 sm:ml-0">
         {VIEWS.map(({ value, label, icon: Icon }) => (
           <button
             key={value}

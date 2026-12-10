@@ -13,10 +13,16 @@ interface LibrarySelectProps<Value extends string> {
   onSelect: (value: Value) => void;
   multiple?: boolean;
   className?: string;
+  /** Pill (CR-032): nút tròn bo góc + badge số đã chọn; panel rộng cố định, mobile thành bottom-sheet. */
+  pill?: boolean;
+  /** Số giá trị đang chọn của nhóm — chỉ dùng cho pill (`0`/không truyền = ẩn badge). */
+  badgeCount?: number;
 }
 
 const TYPEAHEAD_TIMEOUT = 500;
 const PANEL_GAP = 4;
+
+const PILL_PANEL_WIDTH = 288;
 
 function panelPlacement(trigger: HTMLButtonElement) {
   const bounds = trigger.getBoundingClientRect();
@@ -29,18 +35,20 @@ function panelPlacement(trigger: HTMLButtonElement) {
   return {
     above,
     maxHeight: Math.max(0, Math.min(preferredHeight, above ? topSpace : bottomSpace)),
+    // Panel pill (288px) mở sang trái khi nút nằm sát mép phải, tránh tràn viewport.
+    alignRight: bounds.left + PILL_PANEL_WIDTH > window.innerWidth,
   };
 }
 
 export function LibrarySelect<Value extends string>({
-  label, displayValue, options, selected, onSelect, multiple = false, className,
+  label, displayValue, options, selected, onSelect, multiple = false, className, pill = false, badgeCount = 0,
 }: LibrarySelectProps<Value>) {
   const id = React.useId();
   const root = React.useRef<HTMLDivElement>(null);
   const trigger = React.useRef<HTMLButtonElement>(null);
   const typeahead = React.useRef({ text: '', at: 0 });
   const [open, setOpen] = React.useState(false);
-  const [placement, setPlacement] = React.useState({ above: false, maxHeight: 0 });
+  const [placement, setPlacement] = React.useState({ above: false, maxHeight: 0, alignRight: false });
   const [activeIndex, setActiveIndex] = React.useState(0);
   const active = Math.min(activeIndex, options.length - 1);
   const activeId = active >= 0 ? `${id}-option-${active}` : undefined;
@@ -74,9 +82,13 @@ export function LibrarySelect<Value extends string>({
   }
 
   function choose(value: Value) {
-    setOpen(false);
     onSelect(value);
-    trigger.current?.focus();
+    // Chọn đơn: đóng + trả focus. Chọn nhiều (pill): giữ panel mở để tích tiếp,
+    // focus vẫn ở nút; đóng bằng Escape/click ngoài/click nút.
+    if (!multiple) {
+      setOpen(false);
+      trigger.current?.focus();
+    }
   }
 
   function typeAhead(key: string) {
@@ -120,6 +132,7 @@ export function LibrarySelect<Value extends string>({
           event.preventDefault();
           event.stopPropagation();
           setOpen(false);
+          trigger.current?.focus();
         }
         return;
       case 'Enter':
@@ -134,23 +147,37 @@ export function LibrarySelect<Value extends string>({
     }
   }
 
+  const pillActive = pill && (open || badgeCount > 0);
   return (
-    <div ref={root} className={cn('relative min-w-0', className)}>
+    <div ref={root} className={cn('relative min-w-0', pill && 'shrink-0', className)}>
       <button
         ref={trigger}
         type="button"
         role="combobox"
-        aria-label={label}
+        aria-label={badgeCount > 0 ? `${label}, ${badgeCount} đã chọn` : label}
         aria-expanded={open}
         aria-controls={open ? `${id}-options` : undefined}
         aria-activedescendant={open ? activeId : undefined}
         onClick={() => open ? setOpen(false) : show()}
         onKeyDown={onKeyDown}
         onBlur={() => setOpen(false)}
-        className="flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-[var(--radius-md)] border border-input bg-surface px-3 text-left text-base text-ink hover:bg-surface-sage sm:text-sm"
+        className={cn(
+          'flex min-h-11 w-full min-w-0 items-center justify-between gap-2 text-left text-base text-ink sm:text-sm',
+          pill
+            ? cn(
+                'rounded-[var(--radius-pill)] border px-3.5 whitespace-nowrap',
+                pillActive ? 'border-brand bg-brand-soft font-semibold text-brand' : 'border-input bg-surface hover:bg-surface-sage',
+              )
+            : 'rounded-[var(--radius-md)] border border-input bg-surface px-3 hover:bg-surface-sage',
+        )}
       >
         <span className="truncate">{displayValue}</span>
-        <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-ink-muted', open && 'rotate-180')} />
+        {pill && badgeCount > 0 ? (
+          <span aria-hidden="true" className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[var(--radius-pill)] bg-brand px-1 text-xs font-bold text-white tabular-nums">
+            {badgeCount}
+          </span>
+        ) : null}
+        <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0', pillActive ? 'text-brand' : 'text-ink-muted', open && 'rotate-180')} />
       </button>
       {open ? (
         <div
@@ -164,8 +191,15 @@ export function LibrarySelect<Value extends string>({
             marginTop: placement.above ? undefined : PANEL_GAP,
           }}
           className={cn(
-            'absolute inset-x-0 z-30 overflow-y-auto overscroll-contain rounded-[var(--radius-md)] border border-line bg-surface p-1 shadow-lg',
-            placement.above ? 'bottom-full' : 'top-full',
+            'absolute z-30 overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border border-line bg-surface p-1 shadow-lg',
+            pill
+              ? cn(
+                  // Mobile: bottom-sheet cố định; từ `sm` mới neo theo nút.
+                  'w-72 max-w-[calc(100vw-2rem)] max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:top-auto max-sm:w-auto',
+                  placement.alignRight ? 'right-0' : 'left-0',
+                  placement.above ? 'sm:bottom-full' : 'sm:top-full',
+                )
+              : cn('inset-x-0 rounded-[var(--radius-md)]', placement.above ? 'bottom-full' : 'top-full'),
           )}
         >
           {options.map((option, index) => {
@@ -187,13 +221,18 @@ export function LibrarySelect<Value extends string>({
                   !checked && 'hover:bg-surface-sage',
                 )}
               >
+                {pill && multiple ? (
+                  <span aria-hidden="true" className={cn('grid size-[18px] shrink-0 place-items-center rounded-[5px] border', checked ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-transparent')}>
+                    <Check aria-hidden="true" className="size-3" />
+                  </span>
+                ) : null}
                 <span className="min-w-0 flex-1">{option.label}</span>
                 {countId ? (
                   <span id={countId} aria-hidden="true" className={cn('shrink-0 tabular-nums', !checked && 'text-ink-muted')}>
                     {option.count}
                   </span>
                 ) : null}
-                {checked ? <Check aria-hidden="true" className="size-4 shrink-0" /> : null}
+                {checked && !(pill && multiple) ? <Check aria-hidden="true" className="size-4 shrink-0" /> : null}
               </div>
             );
           })}

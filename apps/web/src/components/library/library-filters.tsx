@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { X } from 'lucide-react';
+import { CalendarDays, ListFilter, Star, X } from 'lucide-react';
 import { usePicks } from '@/components/layout/picks-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,37 +49,35 @@ interface LibraryFiltersProps {
   onChange: (next: LibraryQuery) => void;
 }
 
-/** Nhãn trên nút: chưa chọn là "tất cả", một giá trị là tên của nó, từ hai trở lên là số đã chọn. */
-function triggerLabel(field: FilterKey, selected: string[], options: TagOption[]): string {
-  const [first] = selected;
-  if (!first) return `${FIELD_LABEL[field]}: tất cả`;
-  return selected.length === 1 ? labelFor(options, first) : `${FIELD_LABEL[field]}: ${selected.length} đã chọn`;
-}
-
 type FilterSelectProps = LibraryFiltersProps & { field: FilterKey; counts: FilterCounts };
 
 function FilterSelect({ field, query, groups, counts, onChange }: FilterSelectProps) {
   const selected = selectedFilterValues(query, field);
   const choices = optionsFor(field, groups);
   const options = [
-    { value: '', label: `${FIELD_LABEL[field]}: tất cả` },
+    { value: '', label: 'Tất cả' },
     // `domain`/`tags` mang sẵn số từ `/api/tags`; filter enum lấy số đếm phía trình duyệt.
     ...choices.map(({ slug, displayLabel, count }) => ({ value: slug, label: displayLabel, count: counts[field]?.[slug] ?? count })),
   ];
 
   return (
     <LibrarySelect
+      pill
       label={`Lọc theo ${FIELD_LABEL[field]}`}
-      displayValue={triggerLabel(field, selected, choices)}
+      displayValue={FIELD_LABEL[field]}
       options={options}
       selected={selected.length ? selected : ['']}
+      badgeCount={selected.length}
       multiple
       onSelect={(value) => {
-        const next = value ? [...new Set([...selected, value])].join(',') : '';
-        onChange({ ...query, [field]: next || undefined });
+        // "Tất cả" reset cả nhóm; tích lại giá trị đã chọn thì bỏ nó (checkbox trong popover).
+        const next = !value
+          ? []
+          : selected.includes(value)
+            ? selected.filter((item) => item !== value)
+            : [...selected, value];
+        onChange({ ...query, [field]: next.join(',') || undefined });
       }}
-      // `sm:min-w-44`: menu rộng bằng nút, nên nút ghi một giá trị ngắn vẫn phải đủ chỗ cho nhãn và số.
-      className="w-full max-w-full sm:w-auto sm:min-w-44"
     />
   );
 }
@@ -91,30 +89,113 @@ const DATE_FIELDS: readonly { key: DateKey; label: string }[] = [
   { key: 'updatedTo', label: 'Đến ngày' },
 ];
 
-/** Rỗng = bỏ điều kiện ngày; giá trị `YYYY-MM-DD` do `<input type="date">` đảm bảo đúng định dạng. */
-function withDate(query: LibraryQuery, key: DateKey, value: string): LibraryQuery {
-  const updated = value || undefined;
-  return key === 'updatedFrom' ? { ...query, updatedFrom: updated } : { ...query, updatedTo: updated };
-}
+/**
+ * Pill "Khoảng ngày" mở popover 2 ô ngày (CR-032): sửa nháp trong popover, bấm "Áp dụng"
+ * mới ghi URL; "Xóa" bỏ cả khoảng ngay. Escape/click ngoài đóng và trả focus về nút.
+ */
+function DateRangeFilter({ query, onChange }: LibraryFiltersProps) {
+  const [open, setOpen] = React.useState(false);
+  const [alignRight, setAlignRight] = React.useState(false);
+  const [draft, setDraft] = React.useState<Record<DateKey, string>>({ updatedFrom: '', updatedTo: '' });
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const panelId = React.useId();
+  const hasDates = Boolean(query.updatedFrom || query.updatedTo);
 
-function DateRangeInputs({ query, onChange }: LibraryFiltersProps) {
+  React.useEffect(() => {
+    if (open) setDraft({ updatedFrom: query.updatedFrom ?? '', updatedTo: query.updatedTo ?? '' });
+  }, [open, query.updatedFrom, query.updatedTo]);
+
+  React.useEffect(() => {
+    if (!open) return;
+    function dismiss(event: PointerEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    // Escape phải đóng được cả khi focus còn ở trigger (mở bằng bàn phím), không chỉ khi đã vào panel.
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setOpen(false);
+      triggerRef.current?.focus();
+    }
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  function closeAndRefocus() {
+    setOpen(false);
+    triggerRef.current?.focus();
+  }
+
+  function apply(from: string, to: string) {
+    onChange({ ...query, updatedFrom: from || undefined, updatedTo: to || undefined });
+    closeAndRefocus();
+  }
+
   return (
-    <>
-      {DATE_FIELDS.map(({ key, label }) => (
-        <label
-          key={key}
-          className="flex w-full min-w-0 flex-col gap-1 text-xs font-semibold text-ink-soft sm:w-auto sm:min-w-44"
+    <div ref={rootRef} className="relative shrink-0">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={hasDates ? 'Khoảng ngày cập nhật, đang áp dụng khoảng ngày' : 'Khoảng ngày cập nhật'}
+        onClick={() => {
+          if (!open && triggerRef.current) {
+            setAlignRight(triggerRef.current.getBoundingClientRect().left + 320 > window.innerWidth);
+          }
+          setOpen((value) => !value);
+        }}
+        className={
+          hasDates || open
+            ? 'flex min-h-11 items-center gap-1.5 rounded-[var(--radius-pill)] border border-brand bg-brand-soft px-3.5 text-sm font-semibold whitespace-nowrap text-brand'
+            : 'flex min-h-11 items-center gap-1.5 rounded-[var(--radius-pill)] border border-input bg-surface px-3.5 text-sm whitespace-nowrap text-ink hover:bg-surface-sage'
+        }
+      >
+        <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
+        Khoảng ngày
+        {hasDates ? (
+          <span aria-hidden="true" className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[var(--radius-pill)] bg-brand px-1 text-xs font-bold text-white tabular-nums">
+            1
+          </span>
+        ) : null}
+      </button>
+      {open ? (
+        <div
+          id={panelId}
+          role="dialog"
+          aria-label="Lọc theo khoảng ngày cập nhật"
+          className={`absolute top-full z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-[var(--radius-lg)] border border-line bg-surface p-3 shadow-lg max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:top-auto max-sm:w-auto ${alignRight ? 'right-0' : 'left-0'}`}
         >
-          {label}
-          <Input
-            type="date"
-            aria-label={label}
-            value={query[key] ?? ''}
-            onChange={(event) => onChange(withDate(query, key, event.target.value))}
-          />
-        </label>
-      ))}
-    </>
+          {DATE_FIELDS.map(({ key, label }) => (
+            <div key={key} className="mb-2.5 flex flex-col gap-1">
+              <label htmlFor={`${panelId}-${key}`} className="text-xs font-semibold text-ink-soft">
+                {label}
+              </label>
+              <Input
+                id={`${panelId}-${key}`}
+                type="date"
+                aria-label={label}
+                value={draft[key]}
+                onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))}
+              />
+            </div>
+          ))}
+          <div className="flex justify-end gap-2 pt-1">
+            <Button variant="ghost" size="sm" onClick={() => apply('', '')}>
+              Xóa
+            </Button>
+            <Button size="sm" onClick={() => apply(draft.updatedFrom, draft.updatedTo)}>
+              Áp dụng
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -157,7 +238,7 @@ function ActiveFilters({ query, groups, onChange }: LibraryFiltersProps) {
         </li>
       ))}
       <li>
-        <Button variant="outline" onClick={() => onChange(clearedQuery(query))}>Xoá hết</Button>
+        <Button variant="outline" onClick={() => onChange(clearedQuery(query))}>Xóa lọc</Button>
       </li>
     </ul>
   );
@@ -166,22 +247,22 @@ function ActiveFilters({ query, groups, onChange }: LibraryFiltersProps) {
 function ShortlistToggle({ query, onChange }: LibraryFiltersProps) {
   const active = query.shortlisted === '1';
   const picks = usePicks();
-  const countId = React.useId();
   return (
     <button
       type="button"
       aria-pressed={active}
-      aria-describedby={picks.ready ? countId : undefined}
+      aria-label={picks.ready ? `Chỉ mục đã chọn, ${picks.shortlist.size} giải pháp` : 'Chỉ mục đã chọn'}
       onClick={() => onChange({ ...query, shortlisted: active ? undefined : '1' })}
       className={
         active
-          ? 'min-h-11 rounded-[var(--radius-pill)] border border-brand bg-brand-soft px-4 text-sm font-semibold text-brand'
-          : 'min-h-11 rounded-[var(--radius-pill)] border border-input bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-sage'
+          ? 'flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-brand bg-brand-soft px-3.5 text-sm font-semibold whitespace-nowrap text-brand'
+          : 'flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-input bg-surface px-3.5 text-sm font-semibold whitespace-nowrap text-ink hover:bg-surface-sage'
       }
     >
-      {ENUM_LABEL[SHORTLIST_KEY]?.['1']}
+      <Star aria-hidden="true" className="size-4 shrink-0 text-[var(--warn-ink)]" />
+      Đã chọn
       {picks.ready ? (
-        <span id={countId} aria-hidden="true" className="ml-2 tabular-nums">{picks.shortlist.size}</span>
+        <span aria-hidden="true" className="tabular-nums">{picks.shortlist.size}</span>
       ) : null}
     </button>
   );
@@ -190,12 +271,15 @@ function ShortlistToggle({ query, onChange }: LibraryFiltersProps) {
 export function LibraryFilters(props: LibraryFiltersProps) {
   const counts = useFilterCounts();
   return (
-    <div className="mb-4 flex flex-col gap-3">
-      {/* `sm:items-end`: ô ngày có nhãn phía trên nên cao hơn select — canh đáy để hàng vẫn thẳng. */}
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
+    <div className="flex flex-col gap-3">
+      <div role="group" aria-label="Bộ lọc" className="mt-3 flex flex-wrap items-center gap-2 border-t border-dashed border-line-soft pt-3">
+        <span aria-hidden="true" className="inline-flex items-center gap-1.5 pr-1 text-xs font-bold tracking-wider text-ink-faint uppercase">
+          <ListFilter aria-hidden="true" className="size-4" />
+          Lọc
+        </span>
         {SELECT_KEYS.map((key) => <FilterSelect key={key} field={key} counts={counts} {...props} />)}
         <ShortlistToggle {...props} />
-        <DateRangeInputs {...props} />
+        <DateRangeFilter {...props} />
       </div>
       <ActiveFilters {...props} />
     </div>

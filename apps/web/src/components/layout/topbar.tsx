@@ -85,10 +85,7 @@ export function Topbar({ title, menuOpen, onMenu, menuRef, navOpen, onToggleNav,
           <PanelLeftOpen aria-hidden="true" className="size-5" />
         </Button>
       ) : null}
-      <p className="min-w-0 flex-1 truncate text-sm">
-        <span className="hidden text-ink-muted sm:inline">Không gian làm việc › </span>
-        <span className="font-semibold">{title}</span>
-      </p>
+      <p className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</p>
       {children}
     </header>
   );

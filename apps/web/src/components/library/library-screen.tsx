@@ -6,7 +6,6 @@ import { useSearchParams } from 'next/navigation';
 import type { SolutionDTO } from '@aih/contracts';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorCallout } from '@/components/common/error-callout';
-import { PageHead } from '@/components/common/page-head';
 import { Button } from '@/components/ui/button';
 import { apiEnvelope } from '@/lib/api-client';
 import {
@@ -18,7 +17,6 @@ import { useResource } from '@/lib/use-resource';
 import { tagOptions, useTagGroups, type TagOption } from '@/lib/use-tags';
 import { LibraryFilters } from './library-filters';
 import { LibraryPagination } from './library-pagination';
-import { LibraryStats } from './library-stats';
 import { LibraryToolbar } from './library-toolbar';
 import { SolutionGrid, SolutionGridSkeleton } from './solution-grid';
 
@@ -90,6 +88,8 @@ interface ResultsProps {
   view: LibraryView;
   domains: TagOption[];
   tagLabels: TagOption[];
+  resource: ReturnType<typeof useResource<Page>>;
+  data: Page | undefined;
   onClear: () => void;
   onToggleTag: (slug: string) => void;
   onPageChange: (page: number) => void;
@@ -115,22 +115,11 @@ function EmptyResults({ query, onClear }: { query: LibraryQuery; onClear: () => 
 
 const STATUS_GROUPS = ['new', 'archive'] as const;
 
-/** Tải đúng một trang theo `pageSize` của query (mặc định 10, CR-029) — không tải toàn bộ danh sách (CR-021). */
-function Results({ onClear, onPageChange, onPageSizeChange, ...gridProps }: ResultsProps) {
+/** Hiển thị một trang đã tải ở `LibraryScreen` (trang đó cũng cấp tổng số cho pill toolbar, CR-032). */
+function Results({ onClear, onPageChange, onPageSizeChange, resource, data, ...gridProps }: ResultsProps) {
   const { query } = gridProps;
-  const apiQuery = solutionsApiQueryString(query);
-  const resource = useResource(`solutions?${apiQuery}`, () => apiEnvelope<Page>(`/api/solutions?${apiQuery}`));
-  const data = resource.status === 'ready' ? resource.data : undefined;
   const total = data?.pagination.total ?? 0;
   const totalPages = data ? Math.max(data.pagination.totalPages, 1) : 0;
-
-  // Trang vượt tổng (`?page=999`, filter rút ngắn danh sách) → về trang cuối; effect chạy lại
-  // với trang đã hợp lệ nên không lặp vô hạn.
-  React.useEffect(() => {
-    if (!data) return;
-    const { total, totalPages } = data.pagination;
-    if (total > 0 && totalPages > 0 && query.page > totalPages) onPageChange(totalPages);
-  }, [data, query.page, onPageChange]);
 
   if (resource.status === 'loading') return <SolutionGridSkeleton />;
   if (resource.status === 'error') return <ErrorCallout message="Không tải được danh sách giải pháp." onRetry={resource.reload} />;
@@ -142,13 +131,18 @@ function Results({ onClear, onPageChange, onPageSizeChange, ...gridProps }: Resu
 
   return (
     <>
-      <p className="mb-3 text-sm text-ink-muted tabular-nums">{total} giải pháp</p>
       {STATUS_GROUPS.map((status) => {
         const group = solutions.filter((solution) => solution.status === status);
         if (group.length === 0) return null;
         return (
           <section key={status} aria-labelledby={`group-${status}`} className="mb-6">
-            <h2 id={`group-${status}`} className="mb-3 text-lg font-bold">{STATUS[status].label}</h2>
+            <h2 id={`group-${status}`} className="mb-3 flex items-center gap-2 text-lg font-bold">
+              <span aria-hidden="true" className={status === 'new' ? 'size-2 rounded-[var(--radius-pill)] bg-[var(--info-ink)]' : 'size-2 rounded-[var(--radius-pill)] bg-ink-faint'} />
+              {STATUS[status].label}{' '}
+              <span className="inline-flex h-[22px] min-w-7 items-center justify-center rounded-[var(--radius-pill)] bg-surface-sunken px-2 text-xs font-bold text-ink-muted tabular-nums">
+                ({group.length})
+              </span>
+            </h2>
             <SolutionGrid solutions={group} {...gridProps} />
           </section>
         );
@@ -168,22 +162,40 @@ function Results({ onClear, onPageChange, onPageSizeChange, ...gridProps }: Resu
 export function LibraryScreen() {
   const { query, setQuery, setPage, changePageSize, view, changeView } = useLibraryState();
   const groups = useTagGroups();
+  // Tải đúng một trang theo `pageSize` của query (mặc định 10, CR-029) — không tải toàn bộ danh sách (CR-021).
+  // Đặt fetch ở màn hình để pill tổng số trong toolbar dùng cùng `pagination.total` (CR-032).
+  const apiQuery = solutionsApiQueryString(query);
+  const resource = useResource(`solutions?${apiQuery}`, () => apiEnvelope<Page>(`/api/solutions?${apiQuery}`));
+  const data = resource.status === 'ready' ? resource.data : undefined;
+
+  // Trang vượt tổng (`?page=999`, filter rút ngắn danh sách) → về trang cuối; effect chạy lại
+  // với trang đã hợp lệ nên không lặp vô hạn.
+  React.useEffect(() => {
+    if (!data) return;
+    const { total, totalPages } = data.pagination;
+    if (total > 0 && totalPages > 0 && query.page > totalPages) setPage(totalPages);
+  }, [data, query.page, setPage]);
+
   return (
     <>
-      <PageHead title="Thư viện giải pháp" description="Tra cứu và đánh giá các giải pháp AI đã triển khai thực tế." />
-      <LibraryStats />
-      <LibraryToolbar
-        search={query.search}
-        sort={query.sort}
-        view={view}
-        onSearch={(search) => setQuery((current) => ({ ...current, search }))}
-        onSort={(sort) => setQuery((current) => ({ ...current, sort }))}
-        onView={changeView}
-      />
-      <LibraryFilters query={query} groups={groups} onChange={setQuery} />
+      <section aria-label="Tìm kiếm và lọc giải pháp" className="mb-5 rounded-[var(--radius-2xl)] border border-line bg-surface p-3 shadow-xs sm:p-3.5">
+        <h1 className="sr-only">Thư viện giải pháp</h1>
+        <LibraryToolbar
+          search={query.search}
+          sort={query.sort}
+          view={view}
+          total={data?.pagination.total}
+          onSearch={(search) => setQuery((current) => ({ ...current, search }))}
+          onSort={(sort) => setQuery((current) => ({ ...current, sort }))}
+          onView={changeView}
+        />
+        <LibraryFilters query={query} groups={groups} onChange={setQuery} />
+      </section>
       <Results
         query={query}
         view={view}
+        resource={resource}
+        data={data}
         domains={tagOptions(groups, 'domain')}
         tagLabels={tagOptions(groups, 'device_tag', 'custom_tag')}
         onClear={() => setQuery(clearedQuery)}

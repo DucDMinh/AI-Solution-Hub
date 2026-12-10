@@ -145,7 +145,7 @@ describe('LibraryScreen', () => {
     const fetchMock = stubPaged(60);
     renderScreen();
     expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 })).toHaveLength(10);
-    expect(screen.getByText('60 giải pháp')).toBeTruthy();
+    expect(screen.getByTestId('library-total').textContent).toBe('60');
     expect(fetchMock.mock.calls.some(([path]) => /page=1&pageSize=10(&|$)/.test(String(path)))).toBe(true);
     expect(fetchMock.mock.calls.some(([path]) => String(path).includes('page=2&pageSize=10'))).toBe(false);
   });
@@ -219,8 +219,10 @@ describe('LibraryScreen', () => {
     const fetchMock = stubPaged(60);
     renderScreen();
     expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 })).toHaveLength(10);
+    fireEvent.click(screen.getByRole('button', { name: /Khoảng ngày cập nhật/ }));
     fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-01-01' } });
     fireEvent.change(screen.getByLabelText('Đến ngày'), { target: { value: '2026-01-31' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Áp dụng' }));
     expect(window.location.search).toBe('?updatedFrom=2026-01-01&updatedTo=2026-01-31');
     await waitFor(() =>
       expect(fetchMock.mock.calls.map(([path]) => path)).toContain(
@@ -378,7 +380,7 @@ describe('LibraryScreen', () => {
     stubEvaluation(solution, { feasibility: 'feasible' });
     renderScreen();
 
-    expect(await screen.findByRole('heading', { name: 'Lưu trữ' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /^Lưu trữ/ })).toBeTruthy();
     expect((await cardOf(solution.title)).getByRole('button', { name: `Đánh giá: ${solution.title}` })).toBeTruthy();
     evaluateOnCard(solution.title);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -602,7 +604,6 @@ describe('LibraryScreen', () => {
     }));
     renderScreen();
     expect(await screen.findByText('Không tải được danh sách rút gọn.')).toBeTruthy();
-    expect(screen.getByText('Danh sách rút gọn').nextElementSibling?.textContent).toBe('—');
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     const bookmark = await screen.findByRole('button', { name: `Danh sách rút gọn: ${mockSolutions[0].title}`, pressed: true });
