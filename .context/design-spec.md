@@ -150,7 +150,7 @@
 - Panel điều khiển (card surface, radius 16px, padding 12–14px, border + `shadow-xs`) gồm 2 hàng:
   - Hàng 1: search (flex 1, icon trái, phím `/`), pill tổng số "N giải pháp" (lấy `pagination.total` theo bộ lọc, `aria-live="polite"`), nút sắp xếp dạng pill, view toggle grid/list.
   - Hàng 2: nhãn "Lọc" + pill filter (Lĩnh vực, Công nghệ, Quy mô, Trạng thái, Khả thi, Thẻ) có badge số mục đã chọn; toggle shortlist "Đã chọn N"; pill "Khoảng ngày" mở popover 2 input date + "Xóa"/"Áp dụng".
-- Chip điều kiện đang lọc (search, khoảng ngày, từng giá trị filter) + "Xóa lọc" hiện dưới panel khi có điều kiện.
+- Chip điều kiện đang lọc (search, khoảng ngày, từng giá trị filter) + "Xóa lọc" hiện dưới panel khi có điều kiện; chip khoảng ngày hiển thị `DD/MM/YYYY` khớp định dạng ô chọn ngày (URL/API vẫn `YYYY-MM-DD`).
 - Heading nhóm "Mới" / "Lưu trữ" kèm số đếm trong trang hiện tại và chấm màu; grid/list giữ như cũ; meta phân trang dưới danh sách.
 - Mobile: panel wrap, popover filter/ngày thành bottom-sheet; grid 1 cột, list ảnh thu nhỏ.
 

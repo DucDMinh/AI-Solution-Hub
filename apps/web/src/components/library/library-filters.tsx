@@ -199,11 +199,21 @@ function DateRangeFilter({ query, onChange }: LibraryFiltersProps) {
   );
 }
 
+/**
+ * `YYYY-MM-DD` → `DD/MM/YYYY` để chip khớp định dạng ô `<input type="date">` và chi tiết (vi-VN).
+ * Tách chuỗi thay vì `new Date()` để không lệch timezone; chuỗi không đúng 3 phần thì giữ nguyên.
+ */
+function formatChipDate(value: string): string {
+  const [year, month, day] = value.split('-');
+  if (!year || !month || !day || year.length !== 4 || month.length !== 2 || day.length !== 2) return value;
+  return `${day}/${month}/${year}`;
+}
+
 /** Nhãn chip khoảng ngày: một đầu vẫn hiển thị được đầu còn lại. */
 function dateRangeLabel(from: string | undefined, to: string | undefined): string | null {
-  if (from && to) return `Cập nhật: từ ${from} đến ${to}`;
-  if (from) return `Cập nhật: từ ${from}`;
-  if (to) return `Cập nhật: đến ${to}`;
+  if (from && to) return `Cập nhật: từ ${formatChipDate(from)} đến ${formatChipDate(to)}`;
+  if (from) return `Cập nhật: từ ${formatChipDate(from)}`;
+  if (to) return `Cập nhật: đến ${formatChipDate(to)}`;
   return null;
 }
 

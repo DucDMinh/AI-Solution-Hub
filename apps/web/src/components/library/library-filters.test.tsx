@@ -314,7 +314,7 @@ describe('Khoảng ngày cập nhật', () => {
     await waitFor(() =>
       expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/solutions?updatedFrom=2026-01-01&page=1&pageSize=10'),
     );
-    expect(screen.getByRole('button', { name: 'Bỏ điều kiện Cập nhật: từ 2026-01-01' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Bỏ điều kiện Cập nhật: từ 01/01/2026' })).toBeTruthy();
 
     applyDates('', '2026-01-31');
     // Nháp mở lại từ query hiện tại nên đầu "từ" vẫn còn khi chỉ sửa đầu "đến".
@@ -324,11 +324,29 @@ describe('Khoảng ngày cập nhật', () => {
         '/api/solutions?updatedFrom=2026-01-01&updatedTo=2026-01-31&page=1&pageSize=10',
       ),
     );
-    expect(screen.getByRole('button', { name: 'Bỏ điều kiện Cập nhật: từ 2026-01-01 đến 2026-01-31' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Bỏ điều kiện Cập nhật: từ 01/01/2026 đến 31/01/2026' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Xóa lọc' }));
     expect(window.location.search).toBe('');
     await waitFor(() => expect(fetchMock.mock.calls.map(([path]) => path).at(-1)).toBe('/api/solutions?page=1&pageSize=10'));
+  });
+
+  it('chip hiển thị DD/MM/YYYY trong khi URL/API vẫn giữ YYYY-MM-DD', async () => {
+    const fetchMock = renderLibrary();
+    applyDates('2026-12-10', '2026-12-01');
+    expect(window.location.search).toBe('?updatedFrom=2026-12-10&updatedTo=2026-12-01');
+    expect(screen.getByRole('button', { name: 'Bỏ điều kiện Cập nhật: từ 10/12/2026 đến 01/12/2026' })).toBeTruthy();
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.map(([path]) => path)).toContain(
+        '/api/solutions?updatedFrom=2026-12-10&updatedTo=2026-12-01&page=1&pageSize=10',
+      ),
+    );
+  });
+
+  it('chỉ có đầu "đến ngày" vẫn hiển thị DD/MM/YYYY trên chip', () => {
+    openAt('updatedTo=2026-01-31');
+    renderLibrary();
+    expect(screen.getByRole('button', { name: 'Bỏ điều kiện Cập nhật: đến 31/01/2026' })).toBeTruthy();
   });
 
   it('khôi phục khoảng ngày từ URL vào hai ô ngày trong popover', () => {
@@ -359,7 +377,7 @@ describe('Khoảng ngày cập nhật', () => {
   it('bỏ khoảng ngày bằng chip thì cả hai đầu mất, bộ lọc vẫn hiển thị số', async () => {
     openAt('updatedFrom=2026-01-01&updatedTo=2026-01-31');
     const fetchMock = renderLibrary();
-    fireEvent.click(screen.getByRole('button', { name: 'Bỏ điều kiện Cập nhật: từ 2026-01-01 đến 2026-01-31' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ điều kiện Cập nhật: từ 01/01/2026 đến 31/01/2026' }));
     expect(window.location.search).toBe('');
     openDates();
     expect((screen.getByLabelText('Từ ngày') as HTMLInputElement).value).toBe('');

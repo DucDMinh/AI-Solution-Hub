@@ -1,0 +1,79 @@
+{
+  "specVersion": "7.4.0",
+  "scopeVersion": 32,
+  "generatedAt": "2026-12-10T03:20:00.000Z",
+  "trigger": "feature-update",
+  "workItem": "feature/library-header-filters",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-20",
+    "R-21"
+  ],
+  "changeRequests": [
+    "CR-032"
+  ],
+  "supersedes": {
+    "scopeVersion": 31,
+    "specVersion": "7.3.0",
+    "workItem": "bug/sidebar-css-lg-block",
+    "note": "Scope 31 (bug-fix sidebar CSS) đã archive ở spec/test-scope/archive/test-scope-7.3.0-31.json. Scope 32 là CR-032: thiết kế lại đầu trang Library + khu vực tìm kiếm/lọc; không đổi contract/DB."
+  },
+  "changed": {
+    "files": [
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/components/library/library-toolbar.tsx",
+      "apps/web/src/components/library/library-filters.tsx",
+      "apps/web/src/components/library/library-select.tsx",
+      "apps/web/src/components/library/library-stats.tsx",
+      "apps/web/src/components/library/library-screen.test.tsx",
+      "apps/web/src/components/library/library-filters.test.tsx",
+      "apps/web/src/components/layout/topbar.tsx",
+      ".context/design-spec.md",
+      "SPECIFICATIONS.md",
+      "spec/updates/2026-12-10-library-header-filters.md"
+    ],
+    "modules": [
+      "library",
+      "layout"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Library bỏ PageHead title/description và 4 thẻ thống kê; vào thẳng panel điều khiển, vẫn có h1 sr-only.",
+      "Tổng số giải pháp thành pill trong toolbar, lấy pagination.total theo bộ lọc; loading hiển thị —.",
+      "Toolbar 2 hàng: search + tổng + sắp xếp + kiểu xem; filter pill (Lĩnh vực, Công nghệ, Quy mô, Trạng thái, Khả thi, Thẻ) + shortlist + khoảng ngày.",
+      "Filter pill mở popover chọn nhiều, số đếm, badge số đã chọn, Tất cả reset nhóm; khoảng ngày trong popover có Áp dụng/Xóa; Escape/click ngoài đóng và trả focus.",
+      "Điều kiện đang lọc hiện thành chip bỏ được + Xóa lọc; heading Mới/Lưu trữ kèm số đếm trong trang.",
+      "Topbar chỉ còn tên màn hiện tại; bỏ tiền tố Không gian làm việc."
+    ],
+    "dependents": [
+      "Mọi route dùng topbar chỉ đổi phần text tiền tố, không đổi layout/nút sidebar CR-026/CR-030.",
+      "URL sync, phân trang server-side, pageSize 5–10 + localStorage, tag AND, date range, shortlist giữ nguyên.",
+      "Số đếm cạnh lựa chọn lọc và nav count không đổi nguồn dữ liệu."
+    ],
+    "regression": [
+      "Search debounce 300ms, phím /, Enter áp dụng ngay.",
+      "Filter AND giữa nhóm, OR trong nhóm trừ Thẻ (Thẻ yêu cầu đủ mọi giá trị).",
+      "Đổi search/sort/filter/pageSize về trang 1; page vượt tổng về trang cuối.",
+      "Trạng thái loading/empty/error/retry; shortlist lỗi có thông báo + thử lại.",
+      "A11y: aria-expanded/controls/pressed, Escape + trả focus, thao tác bàn phím, h1 sr-only.",
+      "Responsive 375/768/1280; popover mobile bottom-sheet, không tràn ngang."
+    ]
+  },
+  "acceptance": [
+    "Không còn PageHead title/description và 4 StatCard ở Library.",
+    "Tổng số giải pháp hiển thị trong pill toolbar và đúng theo bộ lọc hiện tại.",
+    "Hai hàng control đúng preview: search + tổng + sort + view; filter pill + shortlist + khoảng ngày.",
+    "Filter pill có badge số đã chọn, popover chọn nhiều với số đếm và Tất cả reset; date popover áp dụng/xóa đúng.",
+    "Chip điều kiện bỏ được + Xóa lọc; heading nhóm Mới/Lưu trữ kèm số đếm.",
+    "Topbar không còn Không gian làm việc; chỉ hiển thị tên màn.",
+    "Giữ URL sync, phân trang, tag AND, shortlist, trạng thái loading/empty/error/retry.",
+    "A11y và responsive đạt; test 134/134 PASS, typecheck/lint PASS, reviewer STRICT PASS round 2."
+  ],
+  "outOfScope": [
+    "Không đổi API, DB, migration hoặc contract.",
+    "Không sửa lib/filter-counts.ts fan-out (đề xuất task riêng).",
+    "Không chạy browser visual regression trong scope này (residual risk)."
+  ],
+  "risk": "medium"
+}

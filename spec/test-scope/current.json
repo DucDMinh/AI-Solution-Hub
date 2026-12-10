@@ -1,79 +1,58 @@
 {
   "specVersion": "7.4.0",
-  "scopeVersion": 32,
-  "generatedAt": "2026-12-10T03:20:00.000Z",
-  "trigger": "feature-update",
-  "workItem": "feature/library-header-filters",
+  "scopeVersion": 33,
+  "generatedAt": "2026-12-10T03:45:00.000Z",
+  "trigger": "bug-fix",
+  "workItem": "bug/library-date-chip-format",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-20",
-    "R-21"
+    "R-21",
+    "R-22"
   ],
-  "changeRequests": [
-    "CR-032"
-  ],
+  "changeRequests": [],
   "supersedes": {
-    "scopeVersion": 31,
-    "specVersion": "7.3.0",
-    "workItem": "bug/sidebar-css-lg-block",
-    "note": "Scope 31 (bug-fix sidebar CSS) đã archive ở spec/test-scope/archive/test-scope-7.3.0-31.json. Scope 32 là CR-032: thiết kế lại đầu trang Library + khu vực tìm kiếm/lọc; không đổi contract/DB."
+    "scopeVersion": 32,
+    "specVersion": "7.4.0",
+    "workItem": "feature/library-header-filters",
+    "note": "Scope 32 (CR-032 Library header/filters) đã archive ở spec/test-scope/archive/test-scope-7.4.0-32.json. Scope 33 là bug-fix hiển thị: chip khoảng ngày Library dùng DD/MM/YYYY khớp ô chọn ngày; URL/API vẫn YYYY-MM-DD."
   },
   "changed": {
     "files": [
-      "apps/web/src/components/library/library-screen.tsx",
-      "apps/web/src/components/library/library-toolbar.tsx",
       "apps/web/src/components/library/library-filters.tsx",
-      "apps/web/src/components/library/library-select.tsx",
-      "apps/web/src/components/library/library-stats.tsx",
-      "apps/web/src/components/library/library-screen.test.tsx",
       "apps/web/src/components/library/library-filters.test.tsx",
-      "apps/web/src/components/layout/topbar.tsx",
-      ".context/design-spec.md",
-      "SPECIFICATIONS.md",
-      "spec/updates/2026-12-10-library-header-filters.md"
+      ".context/design-spec.md"
     ],
     "modules": [
-      "library",
-      "layout"
+      "library-filters",
+      "library"
     ]
   },
   "impact": {
     "direct": [
-      "Library bỏ PageHead title/description và 4 thẻ thống kê; vào thẳng panel điều khiển, vẫn có h1 sr-only.",
-      "Tổng số giải pháp thành pill trong toolbar, lấy pagination.total theo bộ lọc; loading hiển thị —.",
-      "Toolbar 2 hàng: search + tổng + sắp xếp + kiểu xem; filter pill (Lĩnh vực, Công nghệ, Quy mô, Trạng thái, Khả thi, Thẻ) + shortlist + khoảng ngày.",
-      "Filter pill mở popover chọn nhiều, số đếm, badge số đã chọn, Tất cả reset nhóm; khoảng ngày trong popover có Áp dụng/Xóa; Escape/click ngoài đóng và trả focus.",
-      "Điều kiện đang lọc hiện thành chip bỏ được + Xóa lọc; heading Mới/Lưu trữ kèm số đếm trong trang.",
-      "Topbar chỉ còn tên màn hiện tại; bỏ tiền tố Không gian làm việc."
+      "Chip điều kiện khoảng ngày ở Library hiển thị DD/MM/YYYY: 'Cập nhật: từ 10/12/2026 đến 01/12/2026', khớp định dạng ô <input type=\"date\"> và màn Chi tiết (vi-VN).",
+      "Áp dụng cho cả 3 dạng chip: đủ khoảng, chỉ 'từ ngày', chỉ 'đến ngày'."
     ],
     "dependents": [
-      "Mọi route dùng topbar chỉ đổi phần text tiền tố, không đổi layout/nút sidebar CR-026/CR-030.",
-      "URL sync, phân trang server-side, pageSize 5–10 + localStorage, tag AND, date range, shortlist giữ nguyên.",
-      "Số đếm cạnh lựa chọn lọc và nav count không đổi nguồn dữ liệu."
+      "URL và request API không đổi: updatedFrom/updatedTo vẫn YYYY-MM-DD; không đổi filter/pagination/reset trang 1.",
+      "aria-label chip 'Bỏ điều kiện Cập nhật: …' đổi theo định dạng mới (screen reader đọc ngày theo vi-VN)."
     ],
     "regression": [
-      "Search debounce 300ms, phím /, Enter áp dụng ngay.",
-      "Filter AND giữa nhóm, OR trong nhóm trừ Thẻ (Thẻ yêu cầu đủ mọi giá trị).",
-      "Đổi search/sort/filter/pageSize về trang 1; page vượt tổng về trang cuối.",
-      "Trạng thái loading/empty/error/retry; shortlist lỗi có thông báo + thử lại.",
-      "A11y: aria-expanded/controls/pressed, Escape + trả focus, thao tác bàn phím, h1 sr-only.",
-      "Responsive 375/768/1280; popover mobile bottom-sheet, không tràn ngang."
+      "Chọn/xóa khoảng ngày trong popover, chip bỏ được, 'Xóa lọc' bỏ cả khoảng.",
+      "Khôi phục khoảng ngày từ URL vào 2 ô date vẫn đúng ISO.",
+      "Các chip filter khác và ngày ở màn Chi tiết không đổi."
     ]
   },
   "acceptance": [
-    "Không còn PageHead title/description và 4 StatCard ở Library.",
-    "Tổng số giải pháp hiển thị trong pill toolbar và đúng theo bộ lọc hiện tại.",
-    "Hai hàng control đúng preview: search + tổng + sort + view; filter pill + shortlist + khoảng ngày.",
-    "Filter pill có badge số đã chọn, popover chọn nhiều với số đếm và Tất cả reset; date popover áp dụng/xóa đúng.",
-    "Chip điều kiện bỏ được + Xóa lọc; heading nhóm Mới/Lưu trữ kèm số đếm.",
-    "Topbar không còn Không gian làm việc; chỉ hiển thị tên màn.",
-    "Giữ URL sync, phân trang, tag AND, shortlist, trạng thái loading/empty/error/retry.",
-    "A11y và responsive đạt; test 134/134 PASS, typecheck/lint PASS, reviewer STRICT PASS round 2."
+    "Chip khoảng ngày hiển thị DD/MM/YYYY, khớp giá trị hiển thị của ô chọn ngày.",
+    "URL và API vẫn nhận updatedFrom/updatedTo dạng YYYY-MM-DD (không đổi contract).",
+    "Test library-filters 26/26 PASS (gồm repro 10/12/2026 → 01/12/2026 và nhánh chỉ 'đến ngày'); typecheck/lint PASS.",
+    "Reviewer NORMAL PASS round 2."
   ],
   "outOfScope": [
-    "Không đổi API, DB, migration hoặc contract.",
-    "Không sửa lib/filter-counts.ts fan-out (đề xuất task riêng).",
-    "Không chạy browser visual regression trong scope này (residual risk)."
+    "Không đổi API/DB/contract; không bump spec version (bug fix thuần hiển thị).",
+    "Không thêm validate 'từ ngày ≤ đến ngày' (không phải bug user báo).",
+    "Fallback format cho chuỗi lạ không có test trực tiếp (nguồn dữ liệu đã gate regex ở lib/library-query.ts)."
   ],
-  "risk": "medium"
+  "risk": "low",
+  "bug": "bug-library-date-chip-format"
 }
