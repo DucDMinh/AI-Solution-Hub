@@ -58,6 +58,8 @@ const button = (name: string) => screen.getByRole('button', { name }) as HTMLBut
 const checkbox = (item: SolutionDTO) => screen.queryByRole('checkbox', { name: new RegExp(item.title) }) as HTMLInputElement | null;
 const stored = () => JSON.parse(window.localStorage.getItem(KEY) ?? 'null') as unknown;
 const preview = () => screen.getByRole('region', { name: 'Xem trước bản in' });
+/** Giá trị một ô facts của bìa trong preview: dt label → dd kế bên. */
+const fact = (label: string) => within(preview()).getByText(label, { selector: 'dt' }).nextElementSibling?.textContent;
 const printedTitles = () => within(preview()).queryAllByRole('article').map((article) => within(article).getByRole('heading', { level: 3 }).textContent);
 const ready = () => screen.findByRole('button', { name: 'Chọn tất cả' });
 
@@ -175,7 +177,7 @@ describe('PortfolioScreen: in', () => {
     type('Đơn vị / người lập', 'Phòng R&D');
     type('Lời mở đầu', 'Kính gửi ban giám đốc.');
     expect(within(preview()).getByRole('heading', { level: 2, name: 'Hồ sơ quý 4' })).toBeTruthy();
-    expect(within(preview()).getByText('Đơn vị / người lập: Phòng R&D')).toBeTruthy();
+    expect(fact('Đơn vị / người lập')).toBe('Phòng R&D');
     expect(within(preview()).getByText('Kính gửi ban giám đốc.')).toBeTruthy();
     type('Tên hồ sơ', '   ');
     type('Đơn vị / người lập', '   ');
@@ -192,10 +194,21 @@ describe('PortfolioScreen: in', () => {
     stubList([alpha]);
     renderScreen();
     await ready();
-    expect(within(preview()).getByText('Ngày xuất: 01/12/2026')).toBeTruthy();
+    expect(fact('Ngày xuất')).toBe('01/12/2026');
     vi.setSystemTime(new Date('2026-12-09T03:00:00Z'));
     act(() => void window.dispatchEvent(new Event('beforeprint')));
-    expect(within(preview()).getByText('Ngày xuất: 09/12/2026')).toBeTruthy();
+    expect(fact('Ngày xuất')).toBe('09/12/2026');
+  });
+
+  it('preview bọc canvas A4: wrapper + bìa + mục lục + mỗi giải pháp một tờ', async () => {
+    window.localStorage.setItem(KEY, JSON.stringify(['alpha', 'beta']));
+    stubList([alpha, beta]);
+    renderScreen();
+    await ready();
+    expect(preview().className).toContain('portfolio-preview');
+    const sheets = preview().querySelectorAll('.portfolio-sheet');
+    expect(sheets).toHaveLength(4); // bìa + mục lục + 2 giải pháp
+    expect(preview().querySelectorAll('article.portfolio-sheet')).toHaveLength(2);
   });
 
   it('bật ảnh thì chờ ảnh tải xong hoặc lỗi rồi mới in', async () => {

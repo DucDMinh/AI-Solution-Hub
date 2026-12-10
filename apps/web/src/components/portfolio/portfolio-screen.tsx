@@ -92,8 +92,8 @@ function PortfolioBuilder({ eligible }: { eligible: SolutionDTO[] }) {
           <Printer aria-hidden="true" className="size-4" /> {preparing ? 'Đang chuẩn bị ảnh…' : 'In / Lưu PDF'}
         </Button>
       </div>
-      {/* Không dùng flex ở khối bao: trình duyệt bỏ qua ngắt trang khi in. */}
-      <section ref={documentRef} aria-label="Xem trước bản in">
+      {/* Canvas preview tờ A4 (CR-031): mỗi tờ .portfolio-sheet trong .portfolio-preview. */}
+      <section ref={documentRef} aria-label="Xem trước bản in" className="portfolio-preview">
         {chosen.length === 0 ? (
           <p className="text-ink-muted print:hidden">Chọn giải pháp để xem trước.</p>
         ) : (

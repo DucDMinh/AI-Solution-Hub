@@ -5,7 +5,9 @@ import type { SolutionDTO } from '@aih/contracts';
 import { imageUrls, parseSources, safeHttpUrl, SCALE_LABEL, splitPipe, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, type TagOption } from '@/lib/use-tags';
 
-// Bản in Portfolio (R-33). Không dùng flex cho khối bao nội dung: trình duyệt bỏ qua break-inside khi in.
+// Bản in Portfolio A4 (R-33 / CR-031): mỗi tờ `.portfolio-sheet` theo mẫu
+// docs/design-preview/codex-portfolio-print.html. Cỡ chữ/nền do CSS class quyết định;
+// heading giữ semantic (bìa h2, tiêu đề giải pháp h3, nhãn field h4) cho test/a11y.
 
 export interface PortfolioSettings {
   title: string;
@@ -32,99 +34,159 @@ const EXPORT_DATE = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
 });
 
-const SECTION_TITLE = 'mb-2 break-after-avoid text-xl font-bold';
+const pad2 = (value: number) => String(value).padStart(2, '0');
 
-interface ListProps {
-  solutions: SolutionDTO[];
-  domains: TagOption[];
-}
-
-function Cover({ solutions, domains, settings, exportedAt }: ListProps & { settings: PortfolioSettings; exportedAt: Date }) {
-  const perDomain = new Map<string, number>();
-  for (const { domain } of solutions) perDomain.set(domain, (perDomain.get(domain) ?? 0) + 1);
+function Masthead({ section }: { section: string }) {
   return (
-    <header className="break-after-page space-y-3 break-words">
-      <h2 className="text-[clamp(1.75rem,1.5rem+1vw,2.5rem)] leading-tight font-bold">{settings.title}</h2>
-      {settings.creator ? <p className="font-semibold">Đơn vị / người lập: {settings.creator}</p> : null}
-      {settings.introduction ? <p className="whitespace-pre-line">{settings.introduction}</p> : null}
-      <p>Ngày xuất: {EXPORT_DATE.format(exportedAt)}</p>
-      <p>Tổng số giải pháp: {solutions.length}</p>
-      <div className="break-inside-avoid">
-        <h3 className="font-semibold">Phân bổ theo lĩnh vực</h3>
-        <ul className="list-disc pl-5">
-          {Array.from(perDomain, ([slug, count]) => (
-            <li key={slug}>{labelFor(domains, slug)}: {count}</li>
-          ))}
-        </ul>
-      </div>
+    <header className="pf-mast">
+      <strong className="pf-brand">AI Solutions Hub</strong>
+      <span>{section}</span>
     </header>
   );
 }
 
-function TableOfContents({ solutions }: { solutions: SolutionDTO[] }) {
+function SheetFooter({ title, date }: { title: string; date: string }) {
   return (
-    <section aria-label="Mục lục">
-      <h2 className={SECTION_TITLE}>Mục lục</h2>
-      <ol className="list-decimal pl-8 break-words">
-        {solutions.map((solution) => <li key={solution.id}>{solution.title}</li>)}
+    <footer className="pf-foot">
+      <span>{title}</span>
+      <span>{date}</span>
+    </footer>
+  );
+}
+
+function Cover({ solutions, domains, settings, exportedAt }: {
+  solutions: SolutionDTO[];
+  domains: TagOption[];
+  settings: PortfolioSettings;
+  exportedAt: Date;
+}) {
+  const perDomain = new Map<string, number>();
+  for (const { domain } of solutions) perDomain.set(domain, (perDomain.get(domain) ?? 0) + 1);
+  const rows = Array.from(perDomain, ([slug, count]) => ({ label: labelFor(domains, slug), count }));
+  const max = Math.max(1, ...rows.map((row) => row.count));
+  const date = EXPORT_DATE.format(exportedAt);
+  return (
+    <section className="portfolio-sheet portfolio-cover">
+      <header className="pf-hero">
+        <p className="pf-brand">AI Solutions Hub</p>
+        <h2>{settings.title}</h2>
+        {settings.introduction ? <p className="pf-hero-intro">{settings.introduction}</p> : null}
+      </header>
+      <div className="pf-cover-main">
+        <dl className="pf-facts pf-cover-facts">
+          <div>
+            <dt>Đơn vị / người lập</dt>
+            <dd>{settings.creator || '—'}</dd>
+          </div>
+          <div>
+            <dt>Ngày xuất</dt>
+            <dd>{date}</dd>
+          </div>
+          <div>
+            <dt>Tổng số giải pháp</dt>
+            <dd>{pad2(solutions.length)}</dd>
+          </div>
+        </dl>
+        <section className="pf-distribution">
+          <h3>Phân bổ theo lĩnh vực</h3>
+          <ul className="pf-domains">
+            {rows.map((row) => (
+              <li key={row.label} className="pf-domain">
+                <span className="pf-domain-name">{row.label}</span>
+                <span className="pf-domain-track">
+                  <span className="pf-bar" style={{ width: `${(row.count / max) * 100}%` }} />
+                </span>
+                <strong className="pf-domain-count">{row.count}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <SheetFooter title={settings.title} date={date} />
+      </div>
+    </section>
+  );
+}
+
+function TocSheet({ solutions, domains, settings, exportedAt }: {
+  solutions: SolutionDTO[];
+  domains: TagOption[];
+  settings: PortfolioSettings;
+  exportedAt: Date;
+}) {
+  const date = EXPORT_DATE.format(exportedAt);
+  return (
+    <section className="portfolio-sheet" aria-label="Mục lục">
+      <Masthead section="Danh mục giải pháp" />
+      <h2 className="pf-heading">Mục lục</h2>
+      <ol className="pf-contents">
+        {solutions.map((solution, index) => (
+          <li key={solution.id} className="pf-toc-row">
+            <b className="pf-toc-stt">{pad2(index + 1)}</b>
+            <strong>{solution.title}</strong>
+            <span className="pf-toc-domain">{labelFor(domains, solution.domain)}</span>
+          </li>
+        ))}
       </ol>
+      {settings.includeSummaryTable ? <SummaryTable solutions={solutions} domains={domains} /> : null}
+      <SheetFooter title={settings.title} date={date} />
     </section>
   );
 }
 
 const COLUMNS = [
-  ['STT', 'w-[7%]'],
-  ['Tên giải pháp', 'w-[19%]'],
-  ['Lĩnh vực', 'w-[13%]'],
-  ['Địa điểm', 'w-[13%]'],
-  ['Công nghệ', 'w-[12%]'],
-  ['Quy mô', 'w-[9%]'],
-  ['Hiệu quả', 'w-[27%]'],
+  ['STT', '7%'],
+  ['Tên giải pháp', '22%'],
+  ['Lĩnh vực', '11%'],
+  ['Địa điểm', '12%'],
+  ['Công nghệ', '12%'],
+  ['Quy mô', '8%'],
+  ['Hiệu quả', '28%'],
 ] as const;
 
 /** Không dùng `ui/table`: khung cuộn ngang của nó có thể cắt cột trên giấy. */
-function SummaryTable({ solutions, domains }: ListProps) {
+function SummaryTable({ solutions, domains }: { solutions: SolutionDTO[]; domains: TagOption[] }) {
   return (
     <section>
-      <h2 className={SECTION_TITLE}>Bảng tổng hợp</h2>
-      <div role="region" aria-label="Bảng tổng hợp" tabIndex={0} className="overflow-x-auto print:overflow-visible">
-        <table className="w-full min-w-[42rem] table-fixed border-collapse text-sm print:min-w-0 print:text-xs">
-          <thead>
-            <tr>
-              {COLUMNS.map(([label, width]) => (
-                <th key={label} scope="col" className={`${width} border border-line p-1.5 text-left align-top break-words`}>{label}</th>
+      <h2 className="pf-heading">Bảng tổng hợp</h2>
+      <table className="pf-table">
+        <colgroup>
+          {COLUMNS.map(([label, width]) => <col key={label} style={{ width }} />)}
+        </colgroup>
+        <thead>
+          <tr>
+            {COLUMNS.map(([label]) => (
+              <th key={label} scope="col">{label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {solutions.map((solution, index) => (
+            <tr key={solution.id}>
+              {[
+                pad2(index + 1),
+                solution.title,
+                labelFor(domains, solution.domain),
+                solution.location,
+                TECH_LABEL[solution.techType],
+                solution.scaleTier ? SCALE_LABEL[solution.scaleTier] : '—',
+                solution.impact,
+              ].map((value, column) => (
+                <td key={COLUMNS[column][0]}>{value}</td>
               ))}
             </tr>
-          </thead>
-          <tbody>
-            {solutions.map((solution, index) => (
-              <tr key={solution.id} className="break-inside-avoid">
-                {[
-                  index + 1,
-                  solution.title,
-                  labelFor(domains, solution.domain),
-                  solution.location,
-                  TECH_LABEL[solution.techType],
-                  solution.scaleTier ? SCALE_LABEL[solution.scaleTier] : '—',
-                  solution.impact,
-                ].map((value, column) => (
-                  <td key={COLUMNS[column][0]} className="border border-line p-1.5 align-top break-words">{value}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }
 
 function Field({ label, children, splittable = false }: { label: string; children: React.ReactNode; splittable?: boolean }) {
   return (
-    <div className={splittable ? undefined : 'break-inside-avoid'}>
-      <h4 className="break-after-avoid font-semibold">{label}</h4>
+    <section className={splittable ? 'pf-field pf-field-splittable' : 'pf-field'}>
+      <h4>{label}</h4>
       {children}
-    </div>
+    </section>
   );
 }
 
@@ -143,7 +205,7 @@ function PrintImage({ src, alt }: { src: string; alt: string }) {
   if (failed) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- URL ảnh tuỳ ý từ Sheet, không khai remotePatterns được.
-    <img src={src} alt={alt} onError={() => setFailed(true)} className="block max-h-80 w-full break-inside-avoid object-contain" />
+    <img src={src} alt={alt} onError={() => setFailed(true)} className="pf-image" />
   );
 }
 
@@ -171,7 +233,18 @@ function Sources({ value }: { value: string | undefined }) {
   );
 }
 
-function ArticleHeader({ solution, domains, position }: { solution: SolutionDTO; domains: TagOption[]; position: number }) {
+interface SolutionArticleProps {
+  solution: SolutionDTO;
+  domains: TagOption[];
+  settings: PortfolioSettings;
+  position: number;
+  exportedAt: Date;
+}
+
+function SolutionArticle({ solution, domains, settings, position, exportedAt }: SolutionArticleProps) {
+  const date = EXPORT_DATE.format(exportedAt);
+  const metrics = splitPipe(solution.metrics);
+  const images = settings.includeImages ? imageUrls(solution) : [];
   const facts = [
     ['Lĩnh vực', labelFor(domains, solution.domain)],
     ['Công nghệ', TECH_LABEL[solution.techType]],
@@ -179,59 +252,74 @@ function ArticleHeader({ solution, domains, position }: { solution: SolutionDTO;
     ['Địa điểm', solution.location],
     ['Năm triển khai', solution.deployYear],
   ] as const;
+  const hasResult = Boolean(solution.impact) || metrics.length > 0;
   return (
-    <header className="break-inside-avoid break-after-avoid break-words">
-      <p className="text-sm text-ink-muted">Giải pháp {position}</p>
-      <h3 className="text-lg font-bold">{solution.title}</h3>
-      <dl className="text-sm">
+    <article className="portfolio-sheet portfolio-case">
+      <Masthead section="Chi tiết giải pháp" />
+      <div className="pf-case-title">
+        <b className="pf-num">{pad2(position)}</b>
+        <h3>{solution.title}</h3>
+      </div>
+      {solution.summary ? (
+        <div className="pf-lead">
+          <h4>Tóm tắt</h4>
+          <span>{solution.summary}</span>
+        </div>
+      ) : null}
+      <dl className="pf-facts">
         {facts.map(([label, value]) =>
           value ? (
             <div key={label}>
-              <dt className="inline text-ink-muted">{label}: </dt>
-              <dd className="inline">{value}</dd>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
             </div>
           ) : null,
         )}
       </dl>
-    </header>
-  );
-}
-
-interface SolutionArticleProps {
-  solution: SolutionDTO;
-  domains: TagOption[];
-  settings: PortfolioSettings;
-  position: number;
-}
-
-function SolutionArticle({ solution, domains, settings, position }: SolutionArticleProps) {
-  const metrics = splitPipe(solution.metrics);
-  const images = settings.includeImages ? imageUrls(solution) : [];
-  return (
-    <article className="space-y-3 border-t border-line pt-4">
-      <ArticleHeader solution={solution} domains={domains} position={position} />
-      <TextField label="Tóm tắt" value={solution.summary} />
-      {images.map((src, index) => (
-        <PrintImage key={`${index}-${src}`} src={src} alt={`Ảnh ${index + 1}: ${solution.title}`} />
-      ))}
-      <TextField label="Phần cứng" value={solution.hardware || 'Không yêu cầu'} />
-      <TextField label="Phần mềm" value={solution.software} />
+      {hasResult ? (
+        <section className="pf-result">
+          {solution.impact ? (
+            <>
+              <h4>Hiệu quả</h4>
+              <p>{solution.impact}</p>
+            </>
+          ) : null}
+          {metrics.length > 0 ? (
+            <>
+              <h4>Chỉ số</h4>
+              <ul className="pf-metrics">
+                {metrics.map((metric, index) => <li key={index}>{metric}</li>)}
+              </ul>
+            </>
+          ) : null}
+        </section>
+      ) : null}
+      {images.length > 0 ? (
+        <div className="pf-images">
+          {images.map((src, index) => (
+            <PrintImage key={`${index}-${src}`} src={src} alt={`Ảnh ${index + 1}: ${solution.title}`} />
+          ))}
+        </div>
+      ) : null}
+      <div className="pf-pair">
+        <TextField label="Phần cứng" value={solution.hardware || 'Không yêu cầu'} />
+        <TextField label="Phần mềm" value={solution.software} />
+      </div>
       <TextField label="Lý do" value={solution.reason} />
-      <Field label="Quy trình vận hành" splittable>
-        {/* Nguồn không có dấu phân bước thống nhất: giữ nguyên văn, không tự tách hay đánh số lại. */}
-        <p className="whitespace-pre-wrap break-words">{solution.operationDetails}</p>
-      </Field>
-      <TextField label="Hiệu quả" value={solution.impact} />
-      {metrics.length > 0 ? (
-        <Field label="Chỉ số">
-          <ul className="list-disc pl-5 break-words tabular-nums">
-            {metrics.map((metric, index) => <li key={index}>{metric}</li>)}
-          </ul>
+      {solution.operationDetails?.trim() ? (
+        <Field label="Quy trình vận hành" splittable>
+          {/* Nguồn không có dấu phân bước thống nhất: giữ nguyên văn, không tự tách hay đánh số lại. */}
+          <p className="pf-operation whitespace-pre-wrap break-words">{solution.operationDetails}</p>
         </Field>
       ) : null}
-      {/* DTO luôn mang internalNote: tắt tùy chọn thì không được đưa vào DOM dưới bất kỳ dạng nào. */}
-      {settings.includeNotes ? <TextField label="Ghi chú nội bộ" value={solution.internalNote} /> : null}
+      {/* DTO luôn mang internalNote: tắt tùy chọn thì không đưa vào DOM; note toàn khoảng trắng thì không tạo khối nền rỗng. */}
+      {settings.includeNotes && solution.internalNote?.trim() ? (
+        <div className="pf-note">
+          <TextField label="Ghi chú nội bộ" value={solution.internalNote} />
+        </div>
+      ) : null}
       <Sources value={solution.sources} />
+      <SheetFooter title={settings.title} date={date} />
     </article>
   );
 }
@@ -243,16 +331,19 @@ export function PortfolioDocument({ solutions, domains, settings, exportedAt }: 
   exportedAt: Date;
 }): React.JSX.Element {
   return (
-    <div className="space-y-8">
+    <div className="portfolio-doc">
       <Cover solutions={solutions} domains={domains} settings={settings} exportedAt={exportedAt} />
-      <TableOfContents solutions={solutions} />
-      {settings.includeSummaryTable ? <SummaryTable solutions={solutions} domains={domains} /> : null}
-      <section className="space-y-6">
-        <h2 className={SECTION_TITLE}>Chi tiết giải pháp</h2>
-        {solutions.map((solution, index) => (
-          <SolutionArticle key={solution.id} solution={solution} domains={domains} settings={settings} position={index + 1} />
-        ))}
-      </section>
+      <TocSheet solutions={solutions} domains={domains} settings={settings} exportedAt={exportedAt} />
+      {solutions.map((solution, index) => (
+        <SolutionArticle
+          key={solution.id}
+          solution={solution}
+          domains={domains}
+          settings={settings}
+          position={index + 1}
+          exportedAt={exportedAt}
+        />
+      ))}
     </div>
   );
 }

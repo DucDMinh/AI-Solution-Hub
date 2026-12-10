@@ -238,3 +238,455 @@ dialog::backdrop {
     padding: 0 !important;
   }
 }
+
+/* ── Bản in Portfolio A4 (CR-031) — scoped, theo docs/design-preview/codex-portfolio-print.html ──
+   Font: var(--font-sans) (Be Vietnam Pro) kế thừa từ body — không dùng Segoe UI của mock.
+   Không position:fixed cho masthead/footer: mỗi tờ có masthead + footer riêng. */
+
+/* Preview trên màn: canvas giả lập, tờ 210mm có bóng, xếp dọc; wrapper cuộn ngang trên hẹp. */
+.portfolio-preview {
+  background: #e1e9f1;
+  overflow-x: auto;
+  padding: 16px 12px 32px;
+}
+
+.portfolio-doc {
+  --pf-ink: #122844;
+  --pf-deep: #10283f;
+  --pf-blue: #174f9a;
+  --pf-wash: #edf4fa;
+  --pf-line: #cbd9e7;
+  --pf-muted: #465c73;
+  --pf-lime: #dcf58d;
+
+  color: var(--pf-ink);
+  font-size: 10pt;
+  line-height: 1.47;
+}
+
+.portfolio-doc h2,
+.portfolio-doc h3,
+.portfolio-doc h4 {
+  line-height: 1.13;
+  font-weight: 700;
+}
+
+.portfolio-doc a {
+  color: var(--pf-blue);
+  overflow-wrap: anywhere;
+}
+
+.portfolio-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto 22px;
+  padding: 14mm 15mm 13mm;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 10px 30px rgba(16, 40, 63, 0.18);
+}
+
+/* Bìa full-bleed: hero tràn viền, nội dung bên dưới tự padding. */
+.portfolio-cover {
+  padding: 0;
+}
+
+/* Đầu/chân trang của từng tờ. */
+.pf-mast {
+  display: flex;
+  justify-content: space-between;
+  gap: 5mm;
+  color: var(--pf-muted);
+  font-size: 8.5pt;
+  border-bottom: 1px solid var(--pf-line);
+  padding-bottom: 2.5mm;
+}
+
+.pf-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 5mm;
+  color: var(--pf-muted);
+  font-size: 8.5pt;
+  border-top: 1px solid var(--pf-line);
+  padding-top: 2.5mm;
+}
+
+.pf-brand {
+  font-weight: 750;
+  letter-spacing: 0.045em;
+}
+
+/* Bìa: hero xanh đậm full-bleed. */
+.pf-hero {
+  padding: 16mm 16mm 15mm;
+  background: var(--pf-deep);
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+
+.pf-hero::after {
+  content: '';
+  position: absolute;
+  width: 83mm;
+  height: 83mm;
+  right: -22mm;
+  top: 14mm;
+  border: 1px solid rgba(139, 174, 232, 0.4);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 9mm rgba(107, 154, 236, 0.13),
+    0 0 0 18mm rgba(107, 154, 236, 0.09),
+    0 0 0 27mm rgba(107, 154, 236, 0.05);
+}
+
+.pf-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.pf-hero .pf-brand {
+  color: var(--pf-lime);
+  font-size: 10pt;
+}
+
+.pf-hero h2 {
+  font-size: 46pt;
+  letter-spacing: -0.055em;
+  margin: 20mm 0 6mm;
+  max-width: 145mm;
+}
+
+.pf-hero-intro {
+  font-size: 13pt;
+  max-width: 123mm;
+  color: #dbe9fa;
+  white-space: pre-wrap;
+}
+
+.pf-cover-main {
+  padding: 10mm 16mm 12mm;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* Facts: số liệu kiểu dl, viền trên xanh. */
+.pf-facts {
+  display: grid;
+  gap: 3mm;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.pf-cover-facts {
+  grid-template-columns: 1.6fr 1fr 1fr;
+  margin-bottom: 9mm;
+}
+
+.pf-facts > div {
+  border-top: 2px solid var(--pf-blue);
+  padding: 2mm 1mm 0;
+  min-width: 0;
+}
+
+.pf-facts dt {
+  font-size: 8.5pt;
+  color: var(--pf-muted);
+  font-weight: 650;
+}
+
+.pf-facts dd {
+  font-weight: 700;
+  margin-top: 1mm;
+  overflow-wrap: anywhere;
+}
+
+.pf-cover-facts div:last-child dd {
+  font-size: 23pt;
+  line-height: 1;
+}
+
+/* Phân bổ theo lĩnh vực: thanh tỉ lệ count/max. */
+.pf-distribution {
+  background: var(--pf-wash);
+  padding: 6mm;
+}
+
+.pf-distribution h3 {
+  font-size: 17pt;
+  margin-bottom: 4mm;
+}
+
+.pf-domains {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pf-domain {
+  display: grid;
+  grid-template-columns: 45mm 1fr 7mm;
+  align-items: center;
+  gap: 3mm;
+  margin-top: 3mm;
+}
+
+.pf-domain-track {
+  display: block;
+  min-width: 0;
+}
+
+.pf-bar {
+  display: block;
+  height: 2.5mm;
+  background: var(--pf-blue);
+}
+
+.pf-domain-count {
+  text-align: right;
+}
+
+/* Tiêu đề mục trong tờ. */
+.pf-heading {
+  font-size: 28pt;
+  letter-spacing: -0.035em;
+  margin: 9mm 0 5mm;
+  break-after: avoid;
+}
+
+/* Mục lục: STT 2 chữ số + tên + lĩnh vực, đúng thứ tự chọn. */
+.pf-contents {
+  list-style: none;
+  margin: 0 0 8mm;
+  padding: 0;
+}
+
+.pf-toc-row {
+  display: grid;
+  grid-template-columns: 10mm 1fr 36mm;
+  gap: 3mm;
+  align-items: baseline;
+  padding: 3mm 1mm;
+  border-bottom: 1px solid var(--pf-line);
+  overflow-wrap: anywhere;
+  break-inside: avoid;
+}
+
+.pf-toc-stt {
+  color: var(--pf-blue);
+}
+
+.pf-toc-domain {
+  color: var(--pf-muted);
+  font-size: 9pt;
+  text-align: right;
+}
+
+/* Bảng tổng hợp 7 cột: header đậm, kẻ ngang, thead lặp, STT theo colgroup mock. */
+.pf-table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  font-size: 9pt;
+  margin-bottom: 4mm;
+}
+
+.pf-table th,
+.pf-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 2.5mm 1.5mm;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--pf-line);
+}
+
+.pf-table th {
+  background: var(--pf-deep);
+  color: #fff;
+  font-weight: 650;
+}
+
+.pf-table tbody tr:nth-child(even) {
+  background: var(--pf-wash);
+}
+
+.pf-table tr {
+  break-inside: avoid;
+}
+
+.pf-table thead {
+  display: table-header-group;
+}
+
+/* Tờ chi tiết: số thứ tự nền lime + tiêu đề. */
+.pf-case-title {
+  display: grid;
+  grid-template-columns: 17mm 1fr;
+  gap: 4mm;
+  align-items: start;
+  margin: 9mm 0 5mm;
+  break-after: avoid;
+}
+
+.pf-num {
+  font-size: 22pt;
+  background: var(--pf-lime);
+  padding: 2mm;
+  text-align: center;
+  line-height: 1.13;
+}
+
+.pf-case-title h3 {
+  font-size: 28pt;
+  letter-spacing: -0.035em;
+}
+
+.pf-lead {
+  font-size: 11pt;
+  color: var(--pf-muted);
+  margin: 4mm 0;
+  overflow-wrap: anywhere;
+}
+
+.pf-lead h4 {
+  display: inline;
+  font-size: inherit;
+  color: var(--pf-ink);
+}
+
+.pf-lead h4::after {
+  content: ' · ';
+}
+
+.portfolio-case .pf-facts {
+  margin-bottom: 4mm;
+}
+
+/* Khối Hiệu quả + Chỉ số trên nền xanh đậm. */
+.pf-result {
+  background: var(--pf-deep);
+  color: #fff;
+  padding: 4mm 5mm;
+  margin-bottom: 5mm;
+  break-inside: avoid;
+}
+
+.pf-result h4 {
+  color: var(--pf-lime);
+  font-size: 11pt;
+  margin-bottom: 1mm;
+}
+
+.pf-result p {
+  margin: 1.5mm 0 3mm;
+  overflow-wrap: anywhere;
+}
+
+.pf-metrics {
+  display: flex;
+  gap: 4mm;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  flex-wrap: wrap;
+}
+
+.pf-metrics li {
+  border-top: 1px solid rgba(255, 255, 255, 0.4);
+  padding-top: 1.5mm;
+  flex: 1;
+  min-width: 35mm;
+}
+
+/* Dải ảnh: grid, object-cover, không cắt giữa chừng khi in. */
+.pf-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60mm, 1fr));
+  gap: 3mm;
+  margin-bottom: 4mm;
+}
+
+.pf-image {
+  display: block;
+  width: 100%;
+  height: 52mm;
+  object-fit: cover;
+  border: 1px solid var(--pf-line);
+  break-inside: avoid;
+}
+
+/* Các field: nhãn h4 xanh, kẻ trên mảnh. */
+.pf-field {
+  border-top: 1px solid var(--pf-line);
+  padding-top: 2mm;
+  margin-bottom: 3mm;
+  break-inside: avoid;
+}
+
+.pf-field-splittable {
+  break-inside: auto;
+}
+
+.pf-field h4 {
+  font-size: 11pt;
+  color: var(--pf-blue);
+  margin-bottom: 1mm;
+  break-after: avoid;
+}
+
+.pf-field p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.pf-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5mm;
+  margin-bottom: 4mm;
+}
+
+.pf-operation {
+  white-space: pre-wrap;
+}
+
+/* Ghi chú nội bộ: chỉ vào DOM khi bật toggle. */
+.pf-note {
+  background: #f5f0df;
+  padding: 3mm;
+  margin-bottom: 3mm;
+  break-inside: avoid;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  /* Canvas preview là giả lập màn: bỏ nền/padding/overflow khi in. */
+  .portfolio-preview {
+    background: none;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .portfolio-doc {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .portfolio-sheet {
+    margin: 0;
+    box-shadow: none;
+    min-height: 296.8mm;
+    break-after: page;
+  }
+
+  .portfolio-sheet:last-child {
+    break-after: auto;
+  }
+}

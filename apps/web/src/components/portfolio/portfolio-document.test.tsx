@@ -60,6 +60,9 @@ function renderDocument(overrides: Partial<PortfolioSettings> = {}, solutions: S
 const article = (title: string) => screen.getByRole('heading', { level: 3, name: title }).closest('article')!;
 const fieldLabels = (title: string) =>
   within(article(title)).getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent);
+/** Giá trị của một ô facts: dt label → dd kế bên. */
+const factValue = (root: HTMLElement, label: string) =>
+  within(root).getByText(label, { selector: 'dt' }).nextElementSibling?.textContent;
 
 describe('PortfolioDocument', () => {
   it('mặc định: tên chuẩn, bật ảnh và bảng, tắt ghi chú', () => {
@@ -79,23 +82,46 @@ describe('PortfolioDocument', () => {
       bare,
       { ...full, id: 'third', title: 'Thứ ba' },
     ]);
-    const cover = screen.getByRole('heading', { level: 2, name: 'Hồ sơ 2026' }).closest('header')!;
-    expect(cover.className).toContain('break-after-page');
-    expect(cover.textContent).toContain('Phòng Công nghệ');
+    const cover = screen.getByRole('heading', { level: 2, name: 'Hồ sơ 2026' }).closest('section')!;
+    expect(cover.className).toContain('portfolio-sheet');
+    expect(cover.className).toContain('portfolio-cover');
+    expect(cover.textContent).toContain('AI Solutions Hub');
+    expect(factValue(cover, 'Đơn vị / người lập')).toBe('Phòng Công nghệ');
     expect(cover.textContent).toContain('Lời mở đầu');
-    expect(cover.textContent).toContain('Ngày xuất: 09/12/2026');
-    expect(cover.textContent).toContain('Tổng số giải pháp: 3');
-    expect(within(cover).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Du lịch: 2', 'fnb: 1']);
+    expect(factValue(cover, 'Ngày xuất')).toBe('09/12/2026');
+    expect(factValue(cover, 'Tổng số giải pháp')).toBe('03');
+    const domainItems = within(cover).getAllByRole('listitem');
+    expect(domainItems.map((item) => item.textContent)).toEqual(['Du lịch2', 'fnb1']);
+    // Thanh tỉ lệ = count/max (max = 2): Du lịch 100%, fnb 50%.
+    expect(domainItems.map((item) => item.querySelector('.pf-bar')?.getAttribute('style'))).toEqual([
+      'width: 100%;',
+      'width: 50%;',
+    ]);
   });
 
   it('mục lục và phần chi tiết theo đúng thứ tự mảng đầu vào', () => {
     renderDocument({ includeSummaryTable: false });
     const toc = screen.getByRole('region', { name: 'Mục lục' });
     expect(within(toc).getByRole('list').tagName).toBe('OL');
-    expect(within(toc).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Zeta kiosk', 'Alpha chatbot']);
+    expect(within(toc).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      '01Zeta kioskDu lịch',
+      '02Alpha chatbotfnb',
+    ]);
     expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent).filter((text) =>
       text === full.title || text === bare.title,
     )).toEqual(['Zeta kiosk', 'Alpha chatbot']);
+  });
+
+  it('cấu trúc tờ A4: bìa + mục lục + mỗi giải pháp một article sheet, đủ masthead/footer', () => {
+    const { container } = renderDocument();
+    const sheets = container.querySelectorAll('.portfolio-sheet');
+    expect(sheets).toHaveLength(4); // bìa + mục lục + 2 giải pháp
+    expect(container.querySelectorAll('article.portfolio-sheet')).toHaveLength(2);
+    expect(container.querySelector('.portfolio-cover .pf-hero')).toBeTruthy();
+    sheets.forEach((sheet) => {
+      if (!sheet.classList.contains('portfolio-cover')) expect(sheet.querySelector('.pf-mast')).toBeTruthy();
+      expect(sheet.querySelector('.pf-foot')).toBeTruthy();
+    });
   });
 
   it('bảng tổng hợp: đủ cột khi bật, không có khi tắt', () => {
@@ -104,8 +130,8 @@ describe('PortfolioDocument', () => {
     const cells = rows.map((row) => Array.from(row.children, (cell) => cell.textContent));
     expect(cells).toEqual([
       ['STT', 'Tên giải pháp', 'Lĩnh vực', 'Địa điểm', 'Công nghệ', 'Quy mô', 'Hiệu quả'],
-      ['1', 'Zeta kiosk', 'Du lịch', 'Huế', 'Kết hợp', 'Vừa', 'Phục vụ nhanh hơn'],
-      ['2', 'Alpha chatbot', 'fnb', bare.location, 'Phần mềm', '—', bare.impact],
+      ['01', 'Zeta kiosk', 'Du lịch', 'Huế', 'Kết hợp', 'Vừa', 'Phục vụ nhanh hơn'],
+      ['02', 'Alpha chatbot', 'fnb', bare.location, 'Phần mềm', '—', bare.impact],
     ]);
     cleanup();
     renderDocument({ includeSummaryTable: false });
@@ -115,14 +141,15 @@ describe('PortfolioDocument', () => {
 
   it('chi tiết: đủ trường R-33 theo thứ tự, trường trống thì bỏ', () => {
     renderDocument({ includeNotes: true });
+    // Thứ tự khối theo CR-031: Tóm tắt → Hiệu quả/Chỉ số → Phần cứng/Phần mềm → Lý do → Vận hành → Ghi chú → Nguồn.
     expect(fieldLabels(full.title)).toEqual([
-      'Tóm tắt', 'Phần cứng', 'Phần mềm', 'Lý do', 'Quy trình vận hành', 'Hiệu quả', 'Chỉ số', 'Ghi chú nội bộ', 'Nguồn',
+      'Tóm tắt', 'Hiệu quả', 'Chỉ số', 'Phần cứng', 'Phần mềm', 'Lý do', 'Quy trình vận hành', 'Ghi chú nội bộ', 'Nguồn',
     ]);
     const text = article(full.title).textContent;
     for (const value of ['Du lịch', 'Kết hợp', 'Vừa', 'Huế', '2025', 'Tóm tắt zeta', 'Kiosk cảm ứng', 'Nhận diện giọng nói', 'Giảm xếp hàng', 'Phục vụ nhanh hơn', '30% nhanh hơn', '2 quầy tiết kiệm']) {
       expect(text).toContain(value);
     }
-    expect(fieldLabels(bare.title)).toEqual(['Tóm tắt', 'Phần cứng', 'Phần mềm', 'Lý do', 'Quy trình vận hành', 'Hiệu quả']);
+    expect(fieldLabels(bare.title)).toEqual(['Tóm tắt', 'Hiệu quả', 'Phần cứng', 'Phần mềm', 'Lý do', 'Quy trình vận hành']);
     expect(article(bare.title).textContent).toContain('Không yêu cầu');
   });
 
@@ -173,5 +200,12 @@ describe('PortfolioDocument', () => {
     expect(container.innerHTML.split(NOTE)).toHaveLength(2);
     expect(fieldLabels(bare.title)).not.toContain('Ghi chú nội bộ');
     expect(fieldLabels('Trắng')).not.toContain('Ghi chú nội bộ');
+  });
+
+  it('note toàn khoảng trắng thì không tạo khối .pf-note rỗng', () => {
+    const { container } = renderDocument({ includeNotes: true }, [{ ...bare, id: 'blank', title: 'Trắng', internalNote: '   \n  ' }]);
+    expect(container.querySelector('.pf-note')).toBeNull();
+    expect(screen.queryByRole('heading', { level: 4, name: 'Ghi chú nội bộ' })).toBeNull();
+    expect(container.innerHTML).not.toContain('Ghi chú nội bộ');
   });
 });
