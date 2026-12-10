@@ -6,6 +6,9 @@ import { useResource } from './use-resource';
 export interface TagOption {
   slug: string;
   displayLabel: string;
+  colorHex?: string | null;
+  isActive?: boolean;
+  aliases?: string[];
   /** Số solution chưa archive mang giá trị này (`GET /api/tags`). */
   count?: number;
 }
@@ -26,5 +29,12 @@ export function tagOptions(groups: TagGroup[], ...groupKeys: string[]): TagOptio
 }
 
 export function labelFor(options: TagOption[], slug: string): string {
-  return options.find((option) => option.slug === slug)?.displayLabel ?? slug;
+  return findTag(options, slug)?.displayLabel ?? slug;
+}
+
+export function findTag(options: TagOption[], value: string): TagOption | undefined {
+  const key = value.toLowerCase();
+  return options.find((option) => option.slug.toLowerCase() === key) ??
+    options.find((option) => option.displayLabel.toLowerCase() === key ||
+      option.aliases?.some((alias) => alias.toLowerCase() === key));
 }

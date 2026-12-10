@@ -1,9 +1,9 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { Pool } from 'pg';
-import { EvaluationPatchSchema } from '@aih/contracts';
+import { EvaluationPatchSchema, type TagDefinitionDTO } from '@aih/contracts';
 import { ApiError, ok } from '../../plugins/errors.ts';
 import { updateEvaluation } from './evaluation.ts';
-import { filterAndSortSolutions, paginate, parseListQuery, stringList, type RawSolutionRow } from './list-query.ts';
+import { filterAndSortSolutions, paginate, parseListQuery, solutionTagLabels, type RawSolutionRow } from './list-query.ts';
 import { serializeSolution, type SolutionRowForSerialize } from './serialize.ts';
 import { navigation } from './detail.ts';
 
@@ -15,21 +15,10 @@ async function allSolutionRows(pool: Pool): Promise<SolutionRow[]> {
 }
 
 async function tagLabels(pool: Pool): Promise<Map<string, string[]>> {
-  const result = await pool.query<{ slug: string; display_label: string; aliases: unknown }>(
-    'SELECT slug, display_label, aliases FROM tag_definitions WHERE is_active = TRUE',
+  const result = await pool.query<Pick<TagDefinitionDTO, 'group_key' | 'slug' | 'display_label' | 'aliases'>>(
+    'SELECT group_key, slug, display_label, aliases FROM tag_definitions ORDER BY id',
   );
-  const labels = new Map<string, string[]>();
-  for (const tag of result.rows) {
-    const aliases = stringList(tag.aliases);
-    // Slug, display label và mọi alias đều ánh xạ về cùng giá trị canonical, để
-    // filter/solution count và previous/next stays nhất quán với `/api/tags` count.
-    const accepted = [tag.slug, tag.display_label, ...aliases];
-    const value = [tag.slug, tag.display_label, ...aliases];
-    for (const name of accepted) {
-      labels.set(name.toLowerCase(), value);
-    }
-  }
-  return labels;
+  return solutionTagLabels(result.rows);
 }
 
 const routes: FastifyPluginAsync = async (app) => {

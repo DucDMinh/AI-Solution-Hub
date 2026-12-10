@@ -1,0 +1,58 @@
+{
+  "specVersion": "7.6.0",
+  "scopeVersion": 35,
+  "generatedAt": "2026-12-10T04:34:10.597Z",
+  "trigger": "feature-update",
+  "workItem": "feature/tag-manager",
+  "implementationStatus": "pending",
+  "specRefs": [
+    "R-35",
+    "R-18"
+  ],
+  "changeRequests": [
+    "CR-034"
+  ],
+  "supersedes": {
+    "scopeVersion": 34,
+    "specVersion": "7.5.0",
+    "workItem": "feature/library-date-range-validation",
+    "note": "Scope 34 được lưu tại spec/test-scope/archive/test-scope-7.5.0-34.json."
+  },
+  "changed": {
+    "files": [
+      "SPECIFICATIONS.md",
+      "spec/updates/2026-12-10-tag-manager.md"
+    ],
+    "modules": [
+      "tags",
+      "solutions",
+      "library",
+      "sync",
+      "sidebar"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Mở màn Quản lý thẻ từ sidebar và tạo thẻ.",
+      "Sửa nhãn, màu, thứ tự và trạng thái hiển thị.",
+      "Tạo và gắn thẻ tùy chỉnh từ trang chi tiết.",
+      "Gộp hai thẻ cùng nhóm trong một giao dịch, loại trùng tham chiếu và giữ alias."
+    ],
+    "dependents": [
+      "Bộ chọn Library cập nhật danh sách thẻ khả dụng.",
+      "Chi tiết hiển thị thẻ đã gắn sau thao tác.",
+      "Google Sheets ánh xạ tên cũ sang slug đích sau gộp."
+    ],
+    "regression": [
+      "Giữ dữ liệu đang dùng thẻ ẩn và thẻ chưa có định nghĩa.",
+      "Kiểm tra các nhóm có slug giống nhau, alias trùng và đồng bộ đồng thời khi gộp.",
+      "Giữ hành vi đọc thẻ, lọc và tìm kiếm hiện hành."
+    ]
+  },
+  "acceptance": [
+    "Mở được màn Quản lý thẻ từ sidebar, tạo được thẻ từ đó và tạo kèm gắn thẻ tùy chỉnh từ chi tiết.",
+    "Đổi nhãn giữ nguyên slug. Sửa màu và thứ tự. Ẩn thẻ khỏi bộ chọn vẫn giữ dữ liệu đã gắn.",
+    "Gộp khác nhóm bị từ chối. Gộp cùng nhóm chuyển liên kết, loại trùng và giữ alias để lần đồng bộ tiếp theo dùng thẻ đích."
+  ],
+  "risk": "high"
+}

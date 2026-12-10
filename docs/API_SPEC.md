@@ -257,16 +257,17 @@ Không xác thực (như các API đọc khác, `SPECIFICATIONS.md` §13 mục 1
 
 Không xác thực. Trả tag definitions và solution counts, nhóm theo `group_key`.
 
-Cách đếm (không tính solution archived): nhóm `domain`, `tech_type`, `scale_tier` đếm theo cột cùng tên của solution; nhóm khác đếm theo `tags_json` + `custom_tags`. So khớp slug, `display_label` hoặc alias, không phân biệt hoa thường.
+Cách đếm bỏ qua solution đã archive. Nhóm `domain`, `tech_type`, `scale_tier` dùng cột tương ứng và so khớp slug, nhãn hoặc alias. Các nhóm thẻ tự do dùng cùng quy tắc với bộ lọc Library. Slug khớp trực tiếp trên cả `tags_json` và `custom_tags`. Nhãn và alias của `device_tag` hoặc `custom_tag` chỉ mở rộng giá trị từ mảng tương ứng. So khớp không phân biệt hoa thường.
 
 Tag ngoài danh mục (`SPECIFICATIONS.md` §13 mục 11): tag có trong `tags_json`/`custom_tags` của solution chưa archived nhưng không khớp definition nào (mọi nhóm) vẫn được trả. Tag từ `tags_json` vào nhóm `device_tag`, từ `custom_tags` vào `custom_tag`. Mục có dạng `{id:null, groupKey, slug, displayLabel:slug, colorHex:null, sortOrder, isActive:true, aliases:[], count}`; `sortOrder` nối sau definition cuối của nhóm.
 
 ### POST `/api/tags`
 
-Không xác thực. Tạo custom tag với `group_key`, `slug`, `display_label`, optional `color_hex`, `sort_order`.
+Không xác thực. Nhận `group_key` (`device_tag`, `custom_tag` hoặc `domain`) và `display_label`. Các trường tùy chọn gồm `slug`, `color_hex`, `sort_order`, `is_active`. Khi không gửi slug, API sinh từ nhãn hiển thị. Tên hoặc slug trùng với định nghĩa hay alias đã có trong cùng nhóm trả `409 TAG_NAME_CONFLICT`.
 
-- Unique (`group_key`,`slug`).
-- Không tạo tag Sheet/custom cùng nhóm trùng alias đã merge.
+- Gửi `solution_id` cùng nhóm `custom_tag` để tạo và gắn thẻ vào giải pháp trong một giao dịch. Giải pháp không tồn tại trả `404 SOLUTION_NOT_FOUND`.
+- Gửi `existing_value` với nhóm `device_tag` hoặc `custom_tag` để tạo định nghĩa từ thẻ đang có trong dữ liệu. Giá trị đó trở thành slug. API trả `404 TAG_NOT_FOUND` nếu không còn tìm thấy giá trị.
+- Thành công trả `201` với `{ data: { id, slug } }`.
 
 ### PATCH `/api/tags/:id`
 
@@ -274,6 +275,8 @@ Không xác thực. Cập nhật `display_label`, `color_hex`, `sort_order`, `is
 
 - Không đổi `slug` khi đổi label.
 - `is_active=false` chỉ ẩn khỏi filter picker, không xóa tag khỏi solutions.
+- Các nhóm phân loại cố định như `tech_type` và `scale_tier` hỗ trợ chỉnh sửa thông tin hiển thị.
+- Thành công trả `200` với `{ data: { id, slug } }`.
 
 ### POST `/api/tags/merge`
 
@@ -281,13 +284,14 @@ Không xác thực. Body:
 
 ```json
 {
-  "sourceTagIds": ["tag-id-1"],
-  "targetTagId": "tag-id-2"
+  "sourceTagIds": [12],
+  "targetTagId": 27
 }
 ```
 
-- Tất cả tags phải cùng `group_key`; khác nhóm trả `TAG_GROUP_MISMATCH`.
-- Cập nhật solution tag arrays, lưu source slugs vào `target.aliases` và giữ ánh xạ cho sync sau.
+- ID nhận số nguyên dương hoặc chuỗi số tương ứng. Mọi thẻ phải cùng `group_key`. Khác nhóm trả `409 TAG_GROUP_MISMATCH`. Nhóm ngoài `device_tag`, `custom_tag` và `domain` trả `409 TAG_GROUP_FIXED`.
+- Trong cùng giao dịch, API chuyển liên kết ở mảng tương ứng hoặc cột `domain` sang slug đích, loại trùng trong mảng, giữ tên cũ ở alias và xóa định nghĩa nguồn. Đồng bộ Sheet dùng cùng khóa giao dịch khi đọc định nghĩa và ghi giải pháp.
+- Thành công trả `200` với `{ data: { id, slug } }` của thẻ đích.
 
 ## 8. Compare Endpoints [ĐÃ BỎ — CR-017]
 

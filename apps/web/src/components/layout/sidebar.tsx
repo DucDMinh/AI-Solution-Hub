@@ -37,7 +37,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { label: 'Phân tích', icon: ChartColumn, href: '/analytics' },
       { label: 'Nhật ký đồng bộ', icon: RefreshCw, href: '/sync' },
-      { label: 'Quản lý thẻ', icon: Tag },
+      { label: 'Quản lý thẻ', icon: Tag, href: '/tags' },
       { label: 'Thông báo', icon: Bell },
     ],
   },

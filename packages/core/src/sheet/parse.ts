@@ -219,8 +219,9 @@ export function hasValidHeader(header: unknown[] | undefined): boolean {
 export function parseSheetRows(rows: unknown[][], definitions: SheetTagDefinition[]): ParsedSheet {
   const domains = lookupOf(definitions.filter((tag) => tag.group_key === 'domain'));
   const free = definitions.filter((tag) => !COLUMN_GROUPS.has(tag.group_key));
-  // Tag trên Sheet thuộc nhóm device_tag nên definition nhóm này được ưu tiên.
-  const tags = lookupOf([...free].sort((a, b) => Number(b.group_key === 'device_tag') - Number(a.group_key === 'device_tag')));
+  // Ưu tiên cả alias Sheet trước slug trùng tên thuộc các nhóm tự do khác.
+  const tags = lookupOf(free.filter((tag) => tag.group_key !== 'device_tag' && tag.group_key !== 'custom_tag'));
+  for (const [name, slug] of lookupOf(free.filter((tag) => tag.group_key === 'device_tag'))) tags.set(name, slug);
   const result: ParsedSheet = { solutions: [], rowErrors: [], newDomains: [], totalRows: 0 };
   const seenIds = new Set<string>();
 

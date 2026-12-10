@@ -40,7 +40,9 @@ const SELECT_KEYS = FILTER_KEYS.filter((key) => key !== SHORTLIST_KEY);
 function optionsFor(key: FilterKey, groups: TagGroup[]): TagOption[] {
   if (key === 'domain') return tagOptions(groups, 'domain');
   if (key === 'tags') return tagOptions(groups, 'device_tag', 'custom_tag');
-  return (FILTER_VALUES[key] ?? []).map((value) => ({ slug: value, displayLabel: ENUM_LABEL[key]?.[value] ?? value }));
+  const definitions = tagOptions(groups, key === 'techType' ? 'tech_type' : key === 'scaleTier' ? 'scale_tier' : '');
+  return (FILTER_VALUES[key] ?? []).map((value) => definitions.find(({ slug }) => slug === value)
+    ?? { slug: value, displayLabel: ENUM_LABEL[key]?.[value] ?? value });
 }
 
 interface LibraryFiltersProps {
@@ -53,11 +55,14 @@ type FilterSelectProps = LibraryFiltersProps & { field: FilterKey; counts: Filte
 
 function FilterSelect({ field, query, groups, counts, onChange }: FilterSelectProps) {
   const selected = selectedFilterValues(query, field);
-  const choices = optionsFor(field, groups);
+  const choices = new Map<string, TagOption>();
+  for (const option of optionsFor(field, groups)) {
+    if (option.isActive !== false && !choices.has(option.slug)) choices.set(option.slug, option);
+  }
   const options = [
     { value: '', label: 'Tất cả' },
     // `domain`/`tags` mang sẵn số từ `/api/tags`; filter enum lấy số đếm phía trình duyệt.
-    ...choices.map(({ slug, displayLabel, count }) => ({ value: slug, label: displayLabel, count: counts[field]?.[slug] ?? count })),
+    ...[...choices.values()].map(({ slug, displayLabel, count }) => ({ value: slug, label: displayLabel, count: counts[field]?.[slug] ?? count })),
   ];
 
   return (

@@ -1,5 +1,5 @@
 ---
-spec_version: 7.5.0
+spec_version: 7.6.0
 updated_at: 2026-12-10
 ---
 
@@ -369,6 +369,8 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 25. **CR-032 (2026-12-10, user duyệt preview):** thiết kế lại phần đầu Library và khu vực tìm kiếm/lọc: bỏ PageHead title/description và 4 thẻ thống kê; tổng số giải pháp thành pill trong toolbar theo bộ lọc; filter dạng pill + popover (badge số đã chọn, số đếm từng lựa chọn, "Tất cả" reset nhóm, khoảng ngày trong popover); chip điều kiện + "Xóa lọc"; heading nhóm "Mới"/"Lưu trữ" kèm số đếm trong trang; topbar bỏ tiền tố "Không gian làm việc". Không đổi API/DB/contract; giữ URL sync, phân trang, tag AND, shortlist, a11y và responsive. Chi tiết: `spec/updates/2026-12-10-library-header-filters.md`.
 
 26. **CR-033 (2026-12-10, user duyệt):** popover khoảng ngày của Library chặn ngày không hợp lệ bằng `min`/`max`: `Từ ngày` ≤ hôm nay; `Đến ngày` ≥ `Từ ngày` và ≤ hôm nay (hôm nay = ngày lịch `Asia/Ho_Chi_Minh`). Áp dụng khoảng sai không ghi URL; không thêm message lỗi, không disable nút. Deep link/URL có ngày tương lai hoặc khoảng ngược được chuẩn hoá (bỏ đầu ngày tương lai; bỏ `updatedTo` khi `updatedFrom` sau `updatedTo`). API/DB/contract không đổi: khoảng ngược vẫn rỗng (200). Chi tiết: `spec/updates/2026-12-10-library-date-range-validation.md`.
+
+27. **CR-034 (2026-12-10, user duyệt):** đưa Quản lý thẻ (R-35) vào phạm vi bàn giao sau CR-002, từ mục tương ứng trên sidebar. Cho phép tạo thẻ tại màn quản lý và tạo rồi gắn thẻ tùy chỉnh ngay ở chi tiết giải pháp. Sửa nhãn hiển thị, màu, thứ tự và ẩn/hiện. Đổi nhãn giữ nguyên slug; ẩn thẻ khỏi bộ chọn giữ nguyên dữ liệu đã gắn. Chỉ gộp trong cùng nhóm, cập nhật tham chiếu sang thẻ đích và giữ alias để đồng bộ Google Sheets nhận diện tên cũ. Áp dụng quy tắc lưu trữ và lọc ở R-18. Chi tiết: `spec/updates/2026-12-10-tag-manager.md`.
 
 ### Còn mở — gate
 

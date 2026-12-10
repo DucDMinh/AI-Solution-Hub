@@ -7,6 +7,7 @@
 | 7.4.0 | 2026-12-10 | MINOR | CR-032: thiết kế lại đầu trang Library + khu vực tìm kiếm/lọc — bỏ PageHead/4 thẻ thống kê, tổng số thành pill theo bộ lọc, filter pill + popover (badge số đã chọn, khoảng ngày, chip + Xóa lọc), heading nhóm kèm số đếm, topbar bỏ "Không gian làm việc"; không đổi API/DB/contract (R-20, R-21, §13 mục 25) | 32 |
 | 7.5.0 | 2026-12-10 | MINOR | CR-033: Library chặn khoảng ngày không hợp lệ — `min`/`max` theo hôm nay (giờ VN), Đến ≥ Từ; áp dụng khoảng sai không ghi URL, deep link sai bị chuẩn hoá; API/DB không đổi (R-21, §13 mục 26) | 34 |
 | 7.5.0 | 2026-12-10 | BUG | CR-025: ổn định kiểm thử ngày xuất Portfolio khi nhận beforeprint (R-33) | 36 |
+| 7.6.0 | 2026-12-10 | MINOR | CR-034: đưa Quản lý thẻ vào phạm vi bàn giao. Thêm tạo, chỉnh sửa, ẩn/hiện, gộp cùng nhóm và tạo/gắn thẻ tùy chỉnh từ chi tiết (R-35, R-18, §13 mục 27) | 38 |
 | 7.5.0 | 2026-12-10 | BUG | Lọc mã lỗi công thức Google Sheets khỏi danh sách chỉ số và các trường danh sách liên quan (R-15, R-17) | 37 |
 | 1.0.0 | 2026-12-07 | initial | Spec khởi tạo từ `docs/BRD.md` v1.1 (R-01..R-42) trong chuỗi `/start` | 1 |
 | 1.0.1 | 2026-12-07 | PATCH | Reconcile design baseline: session/Drizzle/Outbox `cancelled`/notification two-channel/sort/search/archived; đóng W-01..W-04 | 2 |

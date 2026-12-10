@@ -9,6 +9,11 @@ export const MAX_REPORTED_ROW_ERRORS = 20;
 // R-14: chặn ghi cả đợt khi tỷ lệ dòng lỗi vượt 30% (fail-closed, đúng 30% vẫn chạy).
 export const MAX_INVALID_ROW_RATIO = 0.3;
 
+/** Giữ lookup và ghi Solutions cùng lượt với các thao tác sửa danh mục thẻ. */
+export async function lockSolutionTags(client: PoolClient): Promise<void> {
+  await client.query('SELECT pg_advisory_xact_lock($1)', [815_141_521]);
+}
+
 export async function inTransaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
   try {

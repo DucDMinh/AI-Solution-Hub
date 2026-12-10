@@ -142,6 +142,18 @@ describe('DetailScreen', () => {
     expect(screen.queryByRole('heading', { name: 'Hành động' })).toBeNull();
   });
 
+  it('hiển thị độc lập hai thẻ trùng slug thuộc nhóm Sheet và tùy chỉnh', async () => {
+    const solution = { ...mockSolutions[0], tags: 'camera|camera', customTags: 'camera|camera' };
+    renderDetail(() => json({ data: solution, previousId: null, nextId: null }), '', [
+      { groupKey: 'device_tag', tags: [{ slug: 'camera', displayLabel: 'Camera từ Sheet' }] },
+      { groupKey: 'custom_tag', tags: [{ slug: 'camera', displayLabel: 'Camera nội bộ' }] },
+    ]);
+    const tags = within(await screen.findByRole('list', { name: 'Thẻ' }));
+    expect(await tags.findByText('Camera từ Sheet')).toBeTruthy();
+    expect(await tags.findByText('Camera nội bộ')).toBeTruthy();
+    expect(tags.getAllByRole('listitem')).toHaveLength(2);
+  });
+
   it('video YouTube được nhúng bằng iframe', async () => {
     const solution = { ...mockSolutions[0], videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' };
     renderDetail(() => json({ data: solution, previousId: null, nextId: null }));

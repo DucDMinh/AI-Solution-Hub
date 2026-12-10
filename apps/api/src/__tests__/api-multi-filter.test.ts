@@ -148,8 +148,8 @@ describe('CR-024: lọc theo tất cả thẻ đang chọn', () => {
     if (sql === 'SELECT * FROM ai_solutions WHERE id = $1 LIMIT 1') {
       return rowsResult(taggedRows.filter((row) => row.id === params[0]));
     }
-    if (sql === 'SELECT slug, display_label, aliases FROM tag_definitions WHERE is_active = TRUE') {
-      return rowsResult([{ slug: 'camera', display_label: 'Camera AI', aliases: ['Vision'] }]);
+    if (sql === 'SELECT group_key, slug, display_label, aliases FROM tag_definitions ORDER BY id') {
+      return rowsResult([{ group_key: 'device_tag', slug: 'camera', display_label: 'Camera AI', aliases: ['Vision'] }]);
     }
     return emptyResult();
   };
@@ -191,5 +191,31 @@ describe('CR-024: lọc theo tất cả thẻ đang chọn', () => {
     const { statusCode, body } = await get('/api/solutions/both-middle?tags=camera,indoor', taggedHandler);
     expect(statusCode).toBe(200);
     expect(body).toMatchObject({ previousId: 'both-newest', nextId: 'both-oldest' });
+  });
+});
+
+it('CR-034: số đếm thẻ và bộ lọc chỉ mở rộng alias trong mảng sở hữu', async () => {
+  const definitions = [
+    { id: 1, group_key: 'device_tag', slug: 'new', display_label: 'Mới', aliases: ['old'], color_hex: null, sort_order: 0, is_active: true },
+    { id: 2, group_key: 'custom_tag', slug: 'old', display_label: 'Tùy chỉnh', aliases: [], color_hex: null, sort_order: 0, is_active: true },
+  ];
+  const rows = [
+    solutionRow({ id: 'sheet-alias', tags_json: ['old'] }),
+    solutionRow({ id: 'custom-homonym', custom_tags: ['old'] }),
+    solutionRow({ id: 'exact-match', custom_tags: ['new'] }),
+  ];
+  const handler: MockHandler = (sql) => {
+    if (sql.includes('FROM tag_definitions')) return rowsResult(definitions);
+    if (sql.includes('FROM ai_solutions')) return rowsResult(rows);
+    return emptyResult();
+  };
+  const tags = await get('/api/tags', handler);
+  const filtered = await get('/api/solutions?tags=new', handler);
+  expect(tags.body).toMatchObject({ data: expect.arrayContaining([
+    { groupKey: 'device_tag', tags: [expect.objectContaining({ slug: 'new', count: 2 })] },
+  ]) });
+  expect(filtered.body).toMatchObject({
+    data: [expect.objectContaining({ id: 'exact-match' }), expect.objectContaining({ id: 'sheet-alias' })],
+    pagination: { total: 2 },
   });
 });

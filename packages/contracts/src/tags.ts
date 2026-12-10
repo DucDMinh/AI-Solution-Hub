@@ -69,3 +69,43 @@ export type TagGroupDTO = z.infer<typeof TagGroupSchema>;
 /** Response `GET /api/tags`: envelope `{ data: TagGroup[] }`. */
 export const TagGroupsResponseSchema = makeSuccessEnvelope(z.array(TagGroupSchema));
 export type TagGroupsResponse = z.infer<typeof TagGroupsResponseSchema>;
+
+export const MANAGED_TAG_GROUP_KEYS = ['device_tag', 'custom_tag', 'domain'] as const;
+
+const tagText = (max: number) => z.string().trim().min(1).max(max).refine(
+  (value) => !value.includes('\u0000') && !value.includes('|'),
+);
+const metadataFields = {
+  display_label: tagText(255),
+  color_hex: z.string().regex(/^#[\da-f]{6}$/i).nullable().optional(),
+  sort_order: z.number().int().min(0).max(999).optional(),
+  is_active: z.boolean().optional(),
+};
+
+export const TagCreateSchema = z.object({
+  ...metadataFields,
+  group_key: z.enum(MANAGED_TAG_GROUP_KEYS),
+  slug: z.string().max(120).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
+  solution_id: z.string().min(1).max(120).refine((value) => !value.includes('\u0000')).optional(),
+  existing_value: tagText(120).optional(),
+}).strict().refine((body) => (
+  (!body.solution_id || body.group_key === 'custom_tag') &&
+  (!body.existing_value || (body.group_key !== 'domain' && !body.slug && !body.solution_id))
+));
+export type TagCreate = z.infer<typeof TagCreateSchema>;
+
+export const TagPatchSchema = z.object(metadataFields).partial().strict().refine(
+  (body) => Object.values(body).some((value) => value !== undefined),
+);
+export type TagPatch = z.infer<typeof TagPatchSchema>;
+
+const TagId = z.number().int().positive().max(2_147_483_647);
+export const TagPathIdSchema = z.string().regex(/^[1-9]\d{0,9}$/).transform(Number).pipe(TagId);
+const TagBodyIdSchema = z.union([TagId, TagPathIdSchema]);
+export const TagMergeSchema = z.object({
+  sourceTagIds: z.array(TagBodyIdSchema).min(1).max(100),
+  targetTagId: TagBodyIdSchema,
+}).strict().refine(({ sourceTagIds, targetTagId }) => (
+  !sourceTagIds.includes(targetTagId) && new Set(sourceTagIds).size === sourceTagIds.length
+));
+export type TagMerge = z.infer<typeof TagMergeSchema>;

@@ -1,51 +1,89 @@
 {
-  "specVersion": "7.5.0",
-  "scopeVersion": 37,
-  "generatedAt": "2026-12-10T04:37:37.479Z",
-  "trigger": "bug-fix",
-  "workItem": "bug/metrics-sheet-error-value",
+  "specVersion": "7.6.0",
+  "scopeVersion": 38,
+  "generatedAt": "2026-12-10T04:57:25.456Z",
+  "trigger": "feature-update",
+  "workItem": "feature/tag-manager",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-15",
-    "R-17"
+    "R-35",
+    "R-18"
   ],
-  "changeRequests": [],
+  "changeRequests": [
+    "CR-034"
+  ],
   "supersedes": {
-    "scopeVersion": 36,
+    "scopeVersion": 37,
     "specVersion": "7.5.0",
-    "workItem": "bug/portfolio-beforeprint-ci-flake",
-    "note": "Scope 36 được lưu trong archive."
+    "workItem": "bug/metrics-sheet-error-value",
+    "note": "Scope 37 được lưu tại spec/test-scope/archive/test-scope-7.5.0-37.json. Bản dự thảo CR-034 scope 35 vẫn nằm trong archive."
   },
   "changed": {
     "files": [
-      "packages/core/src/sheet/parse.ts",
-      "packages/core/src/__tests__/sheet.test.ts",
-      "apps/api/src/modules/solutions/serialize.ts",
-      "apps/api/src/__tests__/api-mvp.test.ts",
+      "SPECIFICATIONS.md",
+      "apps/api/src/__tests__/api-multi-filter.test.ts",
+      "apps/api/src/__tests__/tag-manager.test.ts",
+      "apps/api/src/modules/solutions/list-query.ts",
+      "apps/api/src/modules/solutions/routes.ts",
+      "apps/api/src/modules/sync/service.ts",
+      "apps/api/src/modules/sync/sync-shared.ts",
+      "apps/api/src/modules/tags/read.ts",
+      "apps/api/src/modules/tags/routes.ts",
+      "apps/api/src/modules/tags/write.ts",
+      "apps/api/src/plugins/errors.ts",
+      "apps/web/src/app/(app)/tags/page.tsx",
+      "apps/web/src/components/detail/detail-header.tsx",
+      "apps/web/src/components/detail/detail-screen.test.tsx",
+      "apps/web/src/components/layout/sidebar.tsx",
+      "apps/web/src/components/library/library-filters.tsx",
+      "apps/web/src/components/tags/tag-editor.tsx",
+      "apps/web/src/components/tags/tag-fields.ts",
+      "apps/web/src/components/tags/tag-manager-screen.test.tsx",
+      "apps/web/src/components/tags/tag-manager-screen.tsx",
+      "apps/web/src/components/tags/tag-merge-dialog.tsx",
+      "apps/web/src/lib/use-tags.ts",
       "docs/API_SPEC.md",
-      "spec/updates/2026-12-10-metrics-sheet-error-value.md"
+      "docs/DESIGN.md",
+      "docs/PROJECT-OVERVIEW.md",
+      "packages/contracts/src/tags.ts",
+      "packages/core/src/sheet/parse.ts",
+      "spec/updates/2026-12-10-tag-manager.md"
     ],
     "modules": [
+      "tag contracts",
+      "tag API",
+      "solution tags",
+      "Google Sheets sync",
       "sheet ingest",
-      "solutions API"
+      "Quản lý thẻ",
+      "chi tiết giải pháp",
+      "Library",
+      "sidebar"
     ]
   },
   "impact": {
     "direct": [
-      "Đồng bộ bỏ mã lỗi công thức trong trường danh sách.",
-      "API detail và list lọc mã lỗi trong dữ liệu cũ."
+      "Mở màn Quản lý thẻ từ sidebar và tạo thẻ.",
+      "Sửa nhãn, màu, thứ tự và trạng thái hiển thị.",
+      "Tạo và gắn thẻ tùy chỉnh từ trang chi tiết.",
+      "Gộp hai thẻ cùng nhóm trong một giao dịch, loại trùng tham chiếu và giữ alias."
     ],
     "dependents": [
-      "Library, chi tiết và Portfolio đọc DTO đã lọc."
+      "Bộ chọn Library cập nhật danh sách thẻ khả dụng.",
+      "Chi tiết hiển thị thẻ đã gắn sau thao tác.",
+      "Google Sheets ánh xạ tên cũ sang slug đích sau gộp."
     ],
     "regression": [
-      "Dữ liệu mô tả nguyên văn, DTO và bộ lọc tiếp tục hoạt động."
+      "Giữ dữ liệu đang dùng thẻ ẩn và thẻ chưa có định nghĩa.",
+      "Kiểm tra các nhóm có slug giống nhau, alias trùng và đồng bộ đồng thời khi gộp.",
+      "Giữ hành vi đọc thẻ, lọc và tìm kiếm hiện hành."
     ]
   },
   "acceptance": [
-    "Mục mã lỗi được loại bằng so khớp toàn mục sau khi trim, không phân biệt hoa thường.",
-    "Danh sách trộn giữ mục hợp lệ và metrics_raw giữ nội dung gốc.",
-    "API bỏ trường danh sách khi mọi mục đều là lỗi."
+    "Mở được màn Quản lý thẻ từ sidebar, tạo được thẻ từ đó và tạo kèm gắn thẻ tùy chỉnh từ chi tiết.",
+    "Đổi nhãn giữ nguyên slug. Sửa màu và thứ tự. Ẩn thẻ khỏi bộ chọn vẫn giữ dữ liệu đã gắn.",
+    "Gộp khác nhóm bị từ chối. Gộp cùng nhóm chuyển liên kết, loại trùng và giữ alias để lần đồng bộ tiếp theo dùng thẻ đích.",
+    "672 kiểm thử PASS. Lint, typecheck, build, review STRICT vòng 2 và kiểm định spec sau triển khai PASS."
   ],
-  "risk": "medium"
+  "risk": "high"
 }

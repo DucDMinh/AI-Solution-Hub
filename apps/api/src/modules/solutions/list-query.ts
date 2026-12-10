@@ -1,4 +1,4 @@
-import { SolutionFilterQuerySchema, type SolutionFilterQuery } from '@aih/contracts';
+import { SolutionFilterQuerySchema, type SolutionFilterQuery, type TagDefinitionDTO } from '@aih/contracts';
 
 export interface RawSolutionRow {
   id: string;
@@ -150,10 +150,38 @@ function comparatorFor(sort: SolutionFilterQuery['sort']): (a: RawSolutionRow, b
   return baseCompare;
 }
 
-function tagSlugs(row: RawSolutionRow, tagLabels: Map<string, string[]>): string[] {
-  const own = [...stringList(row.tags_json), ...stringList(row.custom_tags)];
-  const extra = own.flatMap((tag) => tagLabels.get(tag.toLowerCase()) ?? [tag]);
-  return [...own, ...extra];
+type OwnedTagGroup = 'device_tag' | 'custom_tag';
+
+export function tagLookupKey(name: string, group?: OwnedTagGroup): string {
+  const key = name.trim().normalize('NFC').toLowerCase();
+  return group ? `${group}\u0000${key}` : key;
+}
+
+type TagNames = Pick<TagDefinitionDTO, 'group_key' | 'slug' | 'display_label' | 'aliases'>;
+
+export function solutionTagLabels(definitions: TagNames[]): Map<string, string[]> {
+  const labels = new Map<string, string[]>();
+  const namesByTag = definitions.map<{ group?: OwnedTagGroup; slug: string; names: string[] }>((tag) => ({
+    group: tag.group_key === 'device_tag' || tag.group_key === 'custom_tag' ? tag.group_key : undefined,
+    slug: tag.slug,
+    names: [tag.slug, tag.display_label, ...stringList(tag.aliases)],
+  }));
+  for (const { group, slug, names } of namesByTag) labels.set(tagLookupKey(slug, group), names);
+  for (const { group, names } of namesByTag) {
+    for (const name of names) {
+      const key = tagLookupKey(name, group);
+      if (!labels.has(key)) labels.set(key, names);
+    }
+  }
+  return labels;
+}
+
+export function tagSlugs(row: Pick<RawSolutionRow, 'tags_json' | 'custom_tags'>, tagLabels: Map<string, string[]>): string[] {
+  const valuesFor = (raw: unknown, group: OwnedTagGroup) => stringList(raw).flatMap((tag) => [
+    tag,
+    ...(tagLabels.get(tagLookupKey(tag, group)) ?? tagLabels.get(tagLookupKey(tag)) ?? []),
+  ]);
+  return [...valuesFor(row.tags_json, 'device_tag'), ...valuesFor(row.custom_tags, 'custom_tag')];
 }
 
 export function filterAndSortSolutions<T extends RawSolutionRow>(

@@ -5,7 +5,7 @@ import { SheetsError, type SheetsClient } from './sheets-client.ts';
 import type { NewsSheetsClient } from './news-sheets-client.ts';
 import { syncNews, type NewsOutcome } from './news-sync.ts';
 import {
-  inTransaction, invalidRatioMessage, MAX_INVALID_ROW_RATIO, STALE_AFTER_MINUTES, STALE_MESSAGE, summarizeRowErrors,
+  inTransaction, invalidRatioMessage, lockSolutionTags, MAX_INVALID_ROW_RATIO, STALE_AFTER_MINUTES, STALE_MESSAGE, summarizeRowErrors,
 } from './sync-shared.ts';
 
 export { STALE_AFTER_MINUTES, STALE_MESSAGE };
@@ -128,6 +128,7 @@ async function applySheet(pool: Pool, client: SheetsClient, syncId: number, seen
     // Khóa dòng log: nếu đợt này đã bị coi là quá hạn thì không được ghi đè dữ liệu của đợt sau.
     const own = await tx.query<{ status: string }>('SELECT status FROM sync_logs WHERE id = $1 FOR UPDATE', [syncId]);
     if (own.rows[0]?.status !== 'running') throw new SheetsError(STALE_MESSAGE);
+    await lockSolutionTags(tx);
     const definitions = await tx.query<SheetTagDefinition>(
       'SELECT group_key, slug, display_label, aliases FROM tag_definitions ORDER BY sort_order, id',
     );

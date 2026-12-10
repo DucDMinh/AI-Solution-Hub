@@ -211,13 +211,12 @@ Monorepo dùng **pnpm workspace**. Lệnh kiểm chứng tại root:
 - Banner offline, toast, skeleton, error callout.
 - Light-only theme theo design tokens đã confirm.
 
-### 5.8. Quản lý thẻ (một phần)
+### 5.8. Quản lý thẻ
 
 - API `GET /api/tags`: trả tag definitions + số lượng, gồm cả **tag chỉ có trong dữ liệu**
   nhưng chưa có definition.
-- Web dùng để hiển thị tên/màu và số đếm bộ lọc.
-- **Chưa có màn Quản lý thẻ**: mục sidebar hiển thị "Sắp có".
-  API POST/PATCH/merge mới là design, chưa có route.
+- Mục **Quản lý thẻ** trên sidebar mở `/tags`, hỗ trợ tạo, sửa tên, màu, thứ tự và trạng thái hiển thị. Có thể tạo và gắn thẻ tùy chỉnh ngay từ chi tiết giải pháp.
+- Gộp trong cùng nhóm chuyển liên kết sang thẻ đích và giữ alias để đồng bộ Google Sheets nhận diện tên cũ. `POST`, `PATCH` và merge được mô tả trong [API Spec](API_SPEC.md#7-tag-endpoints).
 
 ### 5.9. Bảo vệ request
 
@@ -284,7 +283,6 @@ Migration thực tế: `0001_auth`, `0002_solutions`, `0003_sync_logs`,
 - Cron/worker tự động (CR-027 đang chờ làm bằng Supabase pg_cron).
 - Ghi ngược status về Sheet, Outbox, LWW, status history, đổi status trên App.
 - Thông báo Telegram/Email tổng hợp 08:15.
-- Tag Manager UI đầy đủ (tạo/sửa/gộp/ẩn tag).
 - Export Portfolio phía server (PDF/HTML/MD), lưu Storage, lịch sử/tải lại/xóa.
 - Backup/restore DB + Storage.
 - Kiểm tra URL nguồn, export Excel theo filter, dashboard Phase 4 đầy đủ, Gemini search.
@@ -333,7 +331,7 @@ Nguồn theo dõi: `spec/changes/BACKLOG.md`.
   nên đọc kèm `docs/generated/inventory.md` và code thực tế.
 - Sync hiện **thủ công**, chưa tự động; nếu cần vận hành thật nên ưu tiên CR-027.
 - `apps/worker` chưa có gì, nên các phần cron/notification/PDF server chưa thể chạy.
-- Tag Manager và Thông báo vẫn là mục "Sắp có" trên sidebar.
+- Thông báo vẫn là mục "Sắp có" trên sidebar.
 - Rủi ro bảo mật là lớn nhưng đã được chấp nhận có chủ đích; không nên đưa dữ liệu nhạy cảm vào hệ thống.
 
 ---

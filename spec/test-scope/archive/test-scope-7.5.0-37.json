@@ -1,0 +1,51 @@
+{
+  "specVersion": "7.5.0",
+  "scopeVersion": 37,
+  "generatedAt": "2026-12-10T04:37:37.479Z",
+  "trigger": "bug-fix",
+  "workItem": "bug/metrics-sheet-error-value",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-15",
+    "R-17"
+  ],
+  "changeRequests": [],
+  "supersedes": {
+    "scopeVersion": 36,
+    "specVersion": "7.5.0",
+    "workItem": "bug/portfolio-beforeprint-ci-flake",
+    "note": "Scope 36 được lưu trong archive."
+  },
+  "changed": {
+    "files": [
+      "packages/core/src/sheet/parse.ts",
+      "packages/core/src/__tests__/sheet.test.ts",
+      "apps/api/src/modules/solutions/serialize.ts",
+      "apps/api/src/__tests__/api-mvp.test.ts",
+      "docs/API_SPEC.md",
+      "spec/updates/2026-12-10-metrics-sheet-error-value.md"
+    ],
+    "modules": [
+      "sheet ingest",
+      "solutions API"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Đồng bộ bỏ mã lỗi công thức trong trường danh sách.",
+      "API detail và list lọc mã lỗi trong dữ liệu cũ."
+    ],
+    "dependents": [
+      "Library, chi tiết và Portfolio đọc DTO đã lọc."
+    ],
+    "regression": [
+      "Dữ liệu mô tả nguyên văn, DTO và bộ lọc tiếp tục hoạt động."
+    ]
+  },
+  "acceptance": [
+    "Mục mã lỗi được loại bằng so khớp toàn mục sau khi trim, không phân biệt hoa thường.",
+    "Danh sách trộn giữ mục hợp lệ và metrics_raw giữ nội dung gốc.",
+    "API bỏ trường danh sách khi mọi mục đều là lỗi."
+  ],
+  "risk": "medium"
+}
