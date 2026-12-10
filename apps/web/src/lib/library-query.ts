@@ -70,6 +70,42 @@ function calendarDate(raw: string | string[] | undefined): string | undefined {
   return isReal ? raw : undefined;
 }
 
+/** Định dạng ngày lịch `Asia/Ho_Chi_Minh`; tạo một lần vì `new Intl.DateTimeFormat` tốn kém. */
+const VIETNAM_DATE_FORMAT = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/**
+ * Hôm nay theo ngày lịch giờ Việt Nam → `YYYY-MM-DD` (CR-033).
+ * Dùng `formatToParts` thay vì cắt `toISOString()` vì mốc UTC có thể lệch ngày so với VN.
+ */
+export function todayInVietnam(now: Date = new Date()): string {
+  const parts = VIETNAM_DATE_FORMAT.formatToParts(now);
+  const value = (type: 'year' | 'month' | 'day') => parts.find((part) => part.type === type)?.value ?? '';
+  return `${value('year')}-${value('month')}-${value('day')}`;
+}
+
+/**
+ * Chuẩn hoá khoảng ngày (CR-033): bỏ đầu ở tương lai so với `today`;
+ * khi còn cả hai mà `from` sau `to` thì bỏ `to`, giữ `from`. Trả object chỉ có key còn giá trị.
+ */
+export function normalizeDateRange(
+  from?: string,
+  to?: string,
+  today: string = todayInVietnam(),
+): { updatedFrom?: string; updatedTo?: string } {
+  const keptFrom = from && from <= today ? from : undefined;
+  const keptTo = to && to <= today ? to : undefined;
+  if (keptFrom && keptTo && keptFrom > keptTo) return { updatedFrom: keptFrom };
+  const range: { updatedFrom?: string; updatedTo?: string } = {};
+  if (keptFrom) range.updatedFrom = keptFrom;
+  if (keptTo) range.updatedTo = keptTo;
+  return range;
+}
+
 /** `page` không hợp lệ (rỗng, 0, âm, chữ, phẩy) → trang 1; vượt tổng trang do màn hình clamp. */
 function pageNumber(raw: string | string[] | undefined): number {
   if (typeof raw !== 'string' || !/^\d+$/.test(raw)) return 1;
@@ -122,8 +158,11 @@ export function parseLibraryQuery(params: Record<string, string | string[] | und
     const value = typeof raw === 'string' ? filterValue(key, raw) : undefined;
     if (value) query[key] = value;
   }
-  const updatedFrom = calendarDate(params.updatedFrom);
-  const updatedTo = calendarDate(params.updatedTo);
+  // Chuẩn hoá khoảng ngày (CR-033): deep link có ngày tương lai hoặc khoảng ngược bị bỏ trước khi dùng.
+  const { updatedFrom, updatedTo } = normalizeDateRange(
+    calendarDate(params.updatedFrom),
+    calendarDate(params.updatedTo),
+  );
   if (updatedFrom) query.updatedFrom = updatedFrom;
   if (updatedTo) query.updatedTo = updatedTo;
   return query;
@@ -138,9 +177,11 @@ function filterParams(query: LibraryQuery): URLSearchParams {
     // URL dùng `shortlisted=1`; API dùng `shortlisted=true` (xem `solutionsApiQueryString`).
     if (value) params.set(key, key === 'shortlisted' ? '1' : value);
   }
-  // Kiểm lại ngày: query dựng tay (test, link cũ) cũng không được gửi ngày rác đi API.
-  const updatedFrom = calendarDate(query.updatedFrom);
-  const updatedTo = calendarDate(query.updatedTo);
+  // Kiểm lại ngày: query dựng tay (test, link cũ) cũng không gửi ngày rác/khoảng sai đi API (CR-033).
+  const { updatedFrom, updatedTo } = normalizeDateRange(
+    calendarDate(query.updatedFrom),
+    calendarDate(query.updatedTo),
+  );
   if (updatedFrom) params.set('updatedFrom', updatedFrom);
   if (updatedTo) params.set('updatedTo', updatedTo);
   return params;

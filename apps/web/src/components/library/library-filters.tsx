@@ -6,7 +6,7 @@ import { usePicks } from '@/components/layout/picks-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useFilterCounts, type FilterCounts } from '@/lib/filter-counts';
-import { clearedQuery, FILTER_KEYS, FILTER_VALUES, selectedFilterValues, type FilterKey, type LibraryQuery } from '@/lib/library-query';
+import { clearedQuery, FILTER_KEYS, FILTER_VALUES, selectedFilterValues, todayInVietnam, type FilterKey, type LibraryQuery } from '@/lib/library-query';
 import { FEASIBILITY, SCALE_LABEL, STATUS, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, tagOptions, type TagGroup, type TagOption } from '@/lib/use-tags';
 import { LibrarySelect } from './library-select';
@@ -85,13 +85,11 @@ function FilterSelect({ field, query, groups, counts, onChange }: FilterSelectPr
 type DateKey = 'updatedFrom' | 'updatedTo';
 
 const DATE_FIELDS: readonly { key: DateKey; label: string }[] = [
-  { key: 'updatedFrom', label: 'Từ ngày' },
-  { key: 'updatedTo', label: 'Đến ngày' },
+  { key: 'updatedFrom', label: 'Từ ngày' }, { key: 'updatedTo', label: 'Đến ngày' },
 ];
 
 /**
- * Pill "Khoảng ngày" mở popover 2 ô ngày (CR-032): sửa nháp trong popover, bấm "Áp dụng"
- * mới ghi URL; "Xóa" bỏ cả khoảng ngay. Escape/click ngoài đóng và trả focus về nút.
+ * Pill "Khoảng ngày" mở popover 2 ô ngày (CR-032): nháp trong popover, "Áp dụng" mới ghi URL, "Xóa" bỏ cả khoảng; Escape/click ngoài đóng và trả focus về nút. CR-033: hai ô `max` = hôm nay (giờ VN), ô Đến `min` theo ô Từ; bấm "Áp dụng" khoảng sai thì không ghi URL, giữ popover mở, focus ô sai — không message, không disable nút.
  */
 function DateRangeFilter({ query, onChange }: LibraryFiltersProps) {
   const [open, setOpen] = React.useState(false);
@@ -99,8 +97,11 @@ function DateRangeFilter({ query, onChange }: LibraryFiltersProps) {
   const [draft, setDraft] = React.useState<Record<DateKey, string>>({ updatedFrom: '', updatedTo: '' });
   const rootRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const fromRef = React.useRef<HTMLInputElement>(null);
+  const toRef = React.useRef<HTMLInputElement>(null);
   const panelId = React.useId();
   const hasDates = Boolean(query.updatedFrom || query.updatedTo);
+  const today = todayInVietnam();
 
   React.useEffect(() => {
     if (open) setDraft({ updatedFrom: query.updatedFrom ?? '', updatedTo: query.updatedTo ?? '' });
@@ -132,6 +133,9 @@ function DateRangeFilter({ query, onChange }: LibraryFiltersProps) {
   }
 
   function apply(from: string, to: string) {
+    const fromInvalid = from > today;
+    const toInvalid = to !== '' && (to > today || to < from);
+    if (fromInvalid || toInvalid) return (fromInvalid ? fromRef : toRef).current?.focus();
     onChange({ ...query, updatedFrom: from || undefined, updatedTo: to || undefined });
     closeAndRefocus();
   }
@@ -173,13 +177,11 @@ function DateRangeFilter({ query, onChange }: LibraryFiltersProps) {
         >
           {DATE_FIELDS.map(({ key, label }) => (
             <div key={key} className="mb-2.5 flex flex-col gap-1">
-              <label htmlFor={`${panelId}-${key}`} className="text-xs font-semibold text-ink-soft">
-                {label}
-              </label>
+              <label htmlFor={`${panelId}-${key}`} className="text-xs font-semibold text-ink-soft">{label}</label>
               <Input
-                id={`${panelId}-${key}`}
-                type="date"
-                aria-label={label}
+                id={`${panelId}-${key}`} ref={key === 'updatedFrom' ? fromRef : toRef}
+                type="date" aria-label={label}
+                max={today} min={key === 'updatedTo' ? draft.updatedFrom || undefined : undefined}
                 value={draft[key]}
                 onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))}
               />

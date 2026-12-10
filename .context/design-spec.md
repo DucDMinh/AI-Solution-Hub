@@ -157,7 +157,7 @@
 #### Components
 - **Solution card:** cover 16:9 `loading="lazy"` + `width/height`; body gồm badge domain/tech/status/feasibility, title 17px (2 dòng clamp), summary 2 dòng clamp, tối đa 3 chỉ số nổi bật (`metrics`, ẩn khối khi không có; R-20), meta hàng cuối (địa điểm, năm, hiệu quả), footer actions: "Đánh giá", bookmark shortlist, portfolio pick (chỉ hiện khi feasible + chưa archive). Dạng list đặt ảnh bên phải.
 - **Filter pill:** button `role="combobox"` với `aria-expanded`/`aria-controls`, mở listbox chọn nhiều; mỗi lựa chọn có số đếm và checkbox, "Tất cả" reset nhóm; badge trên pill = số mục đã chọn; Escape/click ngoài đóng và trả focus.
-- **Date popover:** pill "Khoảng ngày"; nháp 2 input date, "Áp dụng" mới ghi URL, "Xóa" bỏ cả khoảng; Escape/click ngoài đóng và trả focus (kể cả khi focus còn ở nút mở); tự canh phải khi sát mép viewport.
+- **Date popover:** pill "Khoảng ngày"; nháp 2 input date, "Áp dụng" mới ghi URL, "Xóa" bỏ cả khoảng; Escape/click ngoài đóng và trả focus (kể cả khi focus còn ở nút mở); tự canh phải khi sát mép viewport. (CR-033) Ô Từ có `max` = hôm nay (giờ VN); ô Đến có `max` = hôm nay và `min` = Từ khi đã nhập; đổi Từ cập nhật `min` ngay. "Áp dụng" với khoảng sai (`Đến < Từ` hoặc ngày > hôm nay) không ghi URL, giữ popover mở và focus ô sai — không message riêng, không disable nút (trình duyệt chặn chọn bằng `min`/`max`). Deep link/URL có ngày tương lai hoặc khoảng ngược bị chuẩn hoá (bỏ đầu tương lai; bỏ `updatedTo` khi `updatedFrom` sau `updatedTo`); URL/API vẫn `YYYY-MM-DD`, chip vẫn `DD/MM/YYYY`.
 - **Topbar:** chỉ hiển thị tên màn hiện tại (không còn tiền tố "Không gian làm việc").
 
 #### States

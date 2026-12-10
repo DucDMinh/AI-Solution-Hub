@@ -1,0 +1,58 @@
+{
+  "specVersion": "7.4.0",
+  "scopeVersion": 33,
+  "generatedAt": "2026-12-10T03:45:00.000Z",
+  "trigger": "bug-fix",
+  "workItem": "bug/library-date-chip-format",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-21",
+    "R-22"
+  ],
+  "changeRequests": [],
+  "supersedes": {
+    "scopeVersion": 32,
+    "specVersion": "7.4.0",
+    "workItem": "feature/library-header-filters",
+    "note": "Scope 32 (CR-032 Library header/filters) đã archive ở spec/test-scope/archive/test-scope-7.4.0-32.json. Scope 33 là bug-fix hiển thị: chip khoảng ngày Library dùng DD/MM/YYYY khớp ô chọn ngày; URL/API vẫn YYYY-MM-DD."
+  },
+  "changed": {
+    "files": [
+      "apps/web/src/components/library/library-filters.tsx",
+      "apps/web/src/components/library/library-filters.test.tsx",
+      ".context/design-spec.md"
+    ],
+    "modules": [
+      "library-filters",
+      "library"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Chip điều kiện khoảng ngày ở Library hiển thị DD/MM/YYYY: 'Cập nhật: từ 10/12/2026 đến 01/12/2026', khớp định dạng ô <input type=\"date\"> và màn Chi tiết (vi-VN).",
+      "Áp dụng cho cả 3 dạng chip: đủ khoảng, chỉ 'từ ngày', chỉ 'đến ngày'."
+    ],
+    "dependents": [
+      "URL và request API không đổi: updatedFrom/updatedTo vẫn YYYY-MM-DD; không đổi filter/pagination/reset trang 1.",
+      "aria-label chip 'Bỏ điều kiện Cập nhật: …' đổi theo định dạng mới (screen reader đọc ngày theo vi-VN)."
+    ],
+    "regression": [
+      "Chọn/xóa khoảng ngày trong popover, chip bỏ được, 'Xóa lọc' bỏ cả khoảng.",
+      "Khôi phục khoảng ngày từ URL vào 2 ô date vẫn đúng ISO.",
+      "Các chip filter khác và ngày ở màn Chi tiết không đổi."
+    ]
+  },
+  "acceptance": [
+    "Chip khoảng ngày hiển thị DD/MM/YYYY, khớp giá trị hiển thị của ô chọn ngày.",
+    "URL và API vẫn nhận updatedFrom/updatedTo dạng YYYY-MM-DD (không đổi contract).",
+    "Test library-filters 26/26 PASS (gồm repro 10/12/2026 → 01/12/2026 và nhánh chỉ 'đến ngày'); typecheck/lint PASS.",
+    "Reviewer NORMAL PASS round 2."
+  ],
+  "outOfScope": [
+    "Không đổi API/DB/contract; không bump spec version (bug fix thuần hiển thị).",
+    "Không thêm validate 'từ ngày ≤ đến ngày' (không phải bug user báo).",
+    "Fallback format cho chuỗi lạ không có test trực tiếp (nguồn dữ liệu đã gate regex ở lib/library-query.ts)."
+  ],
+  "risk": "low",
+  "bug": "bug-library-date-chip-format"
+}

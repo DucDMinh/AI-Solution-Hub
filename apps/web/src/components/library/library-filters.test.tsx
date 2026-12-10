@@ -13,6 +13,7 @@ afterEach(() => {
   url.search = '';
   window.history.replaceState(null, '', '/');
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -333,14 +334,62 @@ describe('Khoảng ngày cập nhật', () => {
 
   it('chip hiển thị DD/MM/YYYY trong khi URL/API vẫn giữ YYYY-MM-DD', async () => {
     const fetchMock = renderLibrary();
-    applyDates('2026-12-10', '2026-12-01');
-    expect(window.location.search).toBe('?updatedFrom=2026-12-10&updatedTo=2026-12-01');
-    expect(screen.getByRole('button', { name: 'Bỏ điều kiện Cập nhật: từ 10/12/2026 đến 01/12/2026' })).toBeTruthy();
+    // Khoảng hợp lệ (CR-033 chặn khoảng ngược nên không dùng 10/12 → 01/12 nữa).
+    applyDates('2026-01-10', '2026-02-01');
+    expect(window.location.search).toBe('?updatedFrom=2026-01-10&updatedTo=2026-02-01');
+    expect(screen.getByRole('button', { name: 'Bỏ điều kiện Cập nhật: từ 10/01/2026 đến 01/02/2026' })).toBeTruthy();
     await waitFor(() =>
       expect(fetchMock.mock.calls.map(([path]) => path)).toContain(
-        '/api/solutions?updatedFrom=2026-12-10&updatedTo=2026-12-01&page=1&pageSize=10',
+        '/api/solutions?updatedFrom=2026-01-10&updatedTo=2026-02-01&page=1&pageSize=10',
       ),
     );
+  });
+
+  it('hai ô ngày max = hôm nay (giờ VN); ô Đến min theo ô Từ và cập nhật ngay khi đổi', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T18:00:00Z')); // UTC còn 10/12, VN đã 11/12
+    renderLibrary();
+    openDates();
+    const from = screen.getByLabelText('Từ ngày');
+    const to = screen.getByLabelText('Đến ngày');
+    expect(from.getAttribute('max')).toBe('2026-12-11');
+    expect(to.getAttribute('max')).toBe('2026-12-11');
+    expect(to.getAttribute('min')).toBeNull();
+    fireEvent.change(from, { target: { value: '2026-12-01' } });
+    expect(to.getAttribute('min')).toBe('2026-12-01');
+  });
+
+  it('khoảng sai bị chặn: URL không đổi, popover vẫn mở, focus ô đúng rồi sửa lại là áp dụng được', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T04:00:00Z')); // 11:00 giờ VN → hôm nay 2026-12-10
+    renderLibrary();
+
+    // Khoảng ngược → focus ô Đến.
+    applyDates('2026-12-05', '2026-12-01');
+    expect(window.location.search).toBe('');
+    expect(dateTrigger().getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(screen.getByLabelText('Đến ngày'));
+
+    // Từ ngày vượt hôm nay → focus ô Từ.
+    fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-12-15' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Áp dụng' }));
+    expect(window.location.search).toBe('');
+    expect(document.activeElement).toBe(screen.getByLabelText('Từ ngày'));
+
+    // Đến ngày vượt hôm nay (Từ hợp lệ) → focus ô Đến.
+    fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-12-01' } });
+    fireEvent.change(screen.getByLabelText('Đến ngày'), { target: { value: '2026-12-15' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Áp dụng' }));
+    expect(window.location.search).toBe('');
+    expect(dateTrigger().getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(screen.getByLabelText('Đến ngày'));
+
+    // Sửa về khoảng hợp lệ thì áp dụng được như cũ, popover đóng và trả focus về nút.
+    fireEvent.change(screen.getByLabelText('Đến ngày'), { target: { value: '2026-12-08' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Áp dụng' }));
+    expect(window.location.search).toBe('?updatedFrom=2026-12-01&updatedTo=2026-12-08');
+    expect(dateTrigger().getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(dateTrigger());
   });
 
   it('chỉ có đầu "đến ngày" vẫn hiển thị DD/MM/YYYY trên chip', () => {

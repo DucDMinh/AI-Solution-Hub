@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { clearedQuery, libraryQueryString, parseLibraryQuery, readStoredPageSize, solutionsApiQueryString } from './library-query';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { clearedQuery, libraryQueryString, normalizeDateRange, parseLibraryQuery, readStoredPageSize, solutionsApiQueryString, todayInVietnam } from './library-query';
 import { parseSources, safeHttpUrl, videoEmbed } from './solution-view';
+
+// Giờ hệ thống chỉ mock trong vài test CR-033; trả lại đồng hồ thật cho các test khác.
+afterEach(() => vi.useRealTimers());
 
 describe('solution-view', () => {
   it.each([
@@ -103,14 +106,86 @@ describe('library-query', () => {
     expect(parseLibraryQuery({ updatedTo: '2026-13-01' }).updatedTo).toBeUndefined();
     expect(parseLibraryQuery({ updatedFrom: '01/01/2026' }).updatedFrom).toBeUndefined();
     expect(parseLibraryQuery({ updatedFrom: '' }).updatedFrom).toBeUndefined();
-    expect(parseLibraryQuery({ updatedTo: '2028-02-29' }).updatedTo).toBe('2028-02-29');
+    expect(parseLibraryQuery({ updatedTo: '2024-02-29' }).updatedTo).toBe('2024-02-29');
     // Một đầu vẫn lọc được; ngày rác tự dựng tay cũng không lọt vào API.
     expect(libraryQueryString(parseLibraryQuery({ updatedFrom: '2026-01-01' }))).toBe('?updatedFrom=2026-01-01');
     expect(libraryQueryString({ search: '', sort: 'newest', page: 1, pageSize: 10, updatedFrom: 'nope' })).toBe('');
   });
 
+  it('ngày tương lai và khoảng ngược bị chuẩn hoá trước khi dùng (CR-033)', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T04:00:00Z')); // 11:00 giờ VN → hôm nay 2026-12-10
+    expect(parseLibraryQuery({ updatedFrom: '2026-12-11' }).updatedFrom).toBeUndefined();
+    expect(parseLibraryQuery({ updatedTo: '2026-12-10' }).updatedTo).toBe('2026-12-10');
+    const reversed = parseLibraryQuery({ updatedFrom: '2026-12-05', updatedTo: '2026-12-01' });
+    expect(reversed.updatedFrom).toBe('2026-12-05');
+    expect(reversed.updatedTo).toBeUndefined();
+  });
+
   it('Xoá hết giữ sort và số bài/trang, bỏ ngày và đưa về trang 1', () => {
     const query = parseLibraryQuery({ search: 'Huế', sort: 'oldest', page: '7', status: 'new', updatedTo: '2026-01-31', pageSize: '7' });
     expect(clearedQuery(query)).toEqual({ search: '', sort: 'oldest', page: 1, pageSize: 7 });
+  });
+});
+
+describe('todayInVietnam (CR-033)', () => {
+  it('18:00Z đã là hôm sau theo lịch giờ VN', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T18:00:00Z')); // UTC còn 10/12, VN đã 11/12
+    expect(todayInVietnam()).toBe('2026-12-11');
+  });
+
+  it('biên 17:00Z đúng 00:00 giờ VN sang hôm sau (kể cả truyền now tường minh)', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T17:00:00Z'));
+    expect(todayInVietnam()).toBe('2026-12-11');
+    expect(todayInVietnam(new Date('2026-12-10T17:00:00Z'))).toBe('2026-12-11');
+  });
+
+  it('giữa ngày giữ nguyên ngày lịch giờ VN', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T04:00:00Z')); // 11:00 giờ VN, cùng ngày với UTC
+    expect(todayInVietnam()).toBe('2026-12-10');
+  });
+});
+
+describe('normalizeDateRange (CR-033)', () => {
+  const today = '2026-12-10';
+
+  it('bỏ đầu ở tương lai, giữ đầu còn lại', () => {
+    expect(normalizeDateRange('2027-01-01', '2026-12-01', today)).toEqual({ updatedTo: '2026-12-01' });
+    expect(normalizeDateRange('2026-12-01', '2027-01-01', today)).toEqual({ updatedFrom: '2026-12-01' });
+  });
+
+  it('khoảng ngược: bỏ "đến", giữ "từ"', () => {
+    expect(normalizeDateRange('2026-12-05', '2026-12-01', today)).toEqual({ updatedFrom: '2026-12-05' });
+  });
+
+  it('cả hai đầu ở tương lai → bỏ cả hai', () => {
+    expect(normalizeDateRange('2027-01-01', '2027-02-01', today)).toEqual({});
+  });
+
+  it('"từ" ở tương lai + "đến" đã qua → giữ "đến"', () => {
+    expect(normalizeDateRange('2027-01-01', '2026-11-01', today)).toEqual({ updatedTo: '2026-11-01' });
+  });
+
+  it('hai đầu cùng hôm nay là khoảng hợp lệ', () => {
+    expect(normalizeDateRange('2026-12-10', '2026-12-10', today)).toEqual({
+      updatedFrom: '2026-12-10',
+      updatedTo: '2026-12-10',
+    });
+  });
+
+  it('một đầu rỗng giữ đầu còn lại; cả hai rỗng trả về object rỗng', () => {
+    expect(normalizeDateRange('2026-12-01', '', today)).toEqual({ updatedFrom: '2026-12-01' });
+    expect(normalizeDateRange('', '2026-12-01', today)).toEqual({ updatedTo: '2026-12-01' });
+    expect(normalizeDateRange(undefined, undefined, today)).toEqual({});
+  });
+
+  it('mặc định "hôm nay" lấy theo giờ VN', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T18:00:00Z')); // 01:00 ngày 11/12 giờ VN
+    expect(normalizeDateRange('2026-12-12', '2026-12-13')).toEqual({});
+    expect(normalizeDateRange('2026-12-12', '2026-12-10')).toEqual({ updatedTo: '2026-12-10' });
   });
 });
