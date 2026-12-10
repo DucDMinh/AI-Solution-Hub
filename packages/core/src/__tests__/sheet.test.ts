@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { hasValidHeader, parseSheetRows, SHEET_COLUMNS, slugifyVietnamese } from '../sheet/parse';
+import { hasValidHeader, isSheetErrorLiteral, parseSheetRows, SHEET_COLUMNS, SHEET_ERROR_LITERALS, slugifyVietnamese } from '../sheet/parse';
 
 const DEFINITIONS = [
   { group_key: 'domain', slug: 'tourism', display_label: 'Tourism & Hospitality', aliases: ['du-lich'] },
@@ -131,6 +131,68 @@ describe('parseSheetRows', () => {
     const parsed = parseSheetRows(csv.slice(1), DEFINITIONS);
     expect(parsed.rowErrors).toEqual([]);
     expect(parsed.solutions).toHaveLength(2);
+  });
+});
+
+describe('literal lỗi công thức Google Sheets bị loại khỏi cột danh sách', () => {
+  it('metrics tách sạch literal lỗi, metricsRaw giữ nguyên văn bản gốc', () => {
+    const raw = '5 ms | #ERROR! | 10 ms';
+    const parsed = parseSheetRows([sheetRow({ metrics: raw })], DEFINITIONS);
+    expect(parsed.rowErrors).toEqual([]);
+    expect(parsed.solutions[0]?.metrics).toEqual(['5 ms', '10 ms']);
+    expect(parsed.solutions[0]?.metricsRaw).toBe(raw);
+  });
+
+  it('imageUrl/videoUrl trộn literal lỗi → giữ URL hợp lệ; toàn literal lỗi → mảng rỗng, không throw', () => {
+    const mixed = parseSheetRows(
+      [sheetRow({ imageUrl: 'https://x.example/a.png|#ERROR!', videoUrl: '#REF!|#VALUE!' })],
+      DEFINITIONS,
+    );
+    expect(mixed.rowErrors).toEqual([]);
+    expect(mixed.solutions[0]?.images).toEqual(['https://x.example/a.png']);
+    expect(mixed.solutions[0]?.videos).toEqual([]);
+
+    // Trước fix: `#ERROR!` fail httpUrl → cả dòng bị loại (row error), không phải mảng rỗng.
+    const allErrors = parseSheetRows([sheetRow({ id: 'b', imageUrl: '#ERROR!', videoUrl: '#N/A' })], DEFINITIONS);
+    expect(allErrors.rowErrors).toEqual([]);
+    expect(allErrors.solutions).toHaveLength(1);
+    expect(allErrors.solutions[0]?.images).toEqual([]);
+    expect(allErrors.solutions[0]?.videos).toEqual([]);
+  });
+
+  it('tags qua tagSlugs cũng loại literal lỗi', () => {
+    const parsed = parseSheetRows([sheetRow({ tags: 'camera|#ERROR!|#N/A' })], DEFINITIONS);
+    expect(parsed.rowErrors).toEqual([]);
+    expect(parsed.solutions[0]?.tags).toEqual(['camera']);
+  });
+
+  it('không cắt chuỗi hợp lệ chỉ chứa literal như một phần', () => {
+    const parsed = parseSheetRows([sheetRow({ metrics: '#ERROR! rate 5% | 10 ms' })], DEFINITIONS);
+    expect(parsed.rowErrors).toEqual([]);
+    expect(parsed.solutions[0]?.metrics).toEqual(['#ERROR! rate 5%', '10 ms']);
+  });
+});
+
+describe('isSheetErrorLiteral', () => {
+  it('đúng 10 literal Sheets và khớp cả 10', () => {
+    expect([...SHEET_ERROR_LITERALS]).toEqual([
+      '#ERROR!', '#DIV/0!', '#N/A', '#NAME?', '#NULL!', '#NUM!', '#REF!', '#VALUE!', '#SPILL!', '#CALC!',
+    ]);
+    for (const literal of SHEET_ERROR_LITERALS) expect(isSheetErrorLiteral(literal), literal).toBe(true);
+  });
+
+  it('không phân biệt hoa/thường ở phần chữ', () => {
+    expect(isSheetErrorLiteral('#error!')).toBe(true);
+    expect(isSheetErrorLiteral('#Error!')).toBe(true);
+    expect(isSheetErrorLiteral('  #n/a  ')).toBe(true);
+    expect(isSheetErrorLiteral('#div/0!')).toBe(true);
+  });
+
+  it('chuỗi hợp lệ không phải literal bị loại', () => {
+    expect(isSheetErrorLiteral('#ERROR! rate 5%')).toBe(false);
+    expect(isSheetErrorLiteral('#N/A rate 5%')).toBe(false);
+    expect(isSheetErrorLiteral('5 ms')).toBe(false);
+    expect(isSheetErrorLiteral('')).toBe(false);
   });
 });
 

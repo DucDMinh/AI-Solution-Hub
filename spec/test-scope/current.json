@@ -1,42 +1,51 @@
 {
   "specVersion": "7.5.0",
-  "scopeVersion": 36,
-  "generatedAt": "2026-12-10T04:36:21.451Z",
+  "scopeVersion": 37,
+  "generatedAt": "2026-12-10T04:37:37.479Z",
   "trigger": "bug-fix",
-  "workItem": "bug/portfolio-beforeprint-ci-flake",
+  "workItem": "bug/metrics-sheet-error-value",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-33"
+    "R-15",
+    "R-17"
   ],
-  "changeRequests": [
-    "CR-025"
-  ],
+  "changeRequests": [],
   "supersedes": {
-    "scopeVersion": 34,
+    "scopeVersion": 36,
     "specVersion": "7.5.0",
-    "workItem": "feature/library-date-range-validation",
-    "note": "Scope 34 đã lưu trong archive. Scope 35 được dành cho bản nháp CR-034."
+    "workItem": "bug/portfolio-beforeprint-ci-flake",
+    "note": "Scope 36 được lưu trong archive."
   },
   "changed": {
     "files": [
-      "apps/web/src/components/portfolio/portfolio-screen.test.tsx"
+      "packages/core/src/sheet/parse.ts",
+      "packages/core/src/__tests__/sheet.test.ts",
+      "apps/api/src/modules/solutions/serialize.ts",
+      "apps/api/src/__tests__/api-mvp.test.ts",
+      "docs/API_SPEC.md",
+      "spec/updates/2026-12-10-metrics-sheet-error-value.md"
     ],
     "modules": [
-      "portfolio"
+      "sheet ingest",
+      "solutions API"
     ]
   },
   "impact": {
     "direct": [
-      "Chạy kiểm thử ngày xuất Portfolio với CI=true, TZ=UTC. Test chờ React đăng ký beforeprint trước khi gửi sự kiện."
+      "Đồng bộ bỏ mã lỗi công thức trong trường danh sách.",
+      "API detail và list lọc mã lỗi trong dữ liệu cũ."
     ],
-    "dependents": [],
+    "dependents": [
+      "Library, chi tiết và Portfolio đọc DTO đã lọc."
+    ],
     "regression": [
-      "Chạy toàn bộ test Portfolio, gồm in hoặc lưu PDF và định dạng ngày xuất."
+      "Dữ liệu mô tả nguyên văn, DTO và bộ lọc tiếp tục hoạt động."
     ]
   },
   "acceptance": [
-    "Ngày xuất là 01/12/2026 trước beforeprint và cập nhật đồng bộ thành 09/12/2026 sau sự kiện.",
-    "Chạy lặp test Portfolio ở chế độ thường và xáo trộn thứ tự."
+    "Mục mã lỗi được loại bằng so khớp toàn mục sau khi trim, không phân biệt hoa thường.",
+    "Danh sách trộn giữ mục hợp lệ và metrics_raw giữ nội dung gốc.",
+    "API bỏ trường danh sách khi mọi mục đều là lỗi."
   ],
-  "risk": "low"
+  "risk": "medium"
 }

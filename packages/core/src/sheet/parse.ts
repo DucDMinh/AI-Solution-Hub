@@ -120,8 +120,22 @@ function timestamp(value: string, column: Column): Date {
   return parsed;
 }
 
+/** Literal lỗi công thức Google Sheets — ô lỗi trả đúng chuỗi này khi đọc FORMATTED_VALUE. */
+export const SHEET_ERROR_LITERALS = [
+  '#ERROR!', '#DIV/0!', '#N/A', '#NAME?', '#NULL!', '#NUM!', '#REF!', '#VALUE!', '#SPILL!', '#CALC!',
+] as const;
+
+/**
+ * Chỉ lọc khi cả giá trị (sau trim) đúng bằng một literal lỗi, không phân biệt hoa/thường ở chữ.
+ * Dùng so khớp chính xác thay vì `includes` để không cắt chuỗi hợp lệ như `#ERROR! rate 5%`.
+ */
+export function isSheetErrorLiteral(value: string): boolean {
+  const normalized = value.trim().toLowerCase();
+  return SHEET_ERROR_LITERALS.some((literal) => literal.toLowerCase() === normalized);
+}
+
 function list(value: string): string[] {
-  return value.split('|').map((item) => item.trim()).filter(Boolean);
+  return value.split('|').map((item) => item.trim()).filter((item) => Boolean(item) && !isSheetErrorLiteral(item));
 }
 
 function httpUrl(value: string, column: Column): string {

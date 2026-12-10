@@ -145,6 +145,44 @@ describe('thứ tự new trước archive', () => {
   });
 });
 
+describe('GET /api/solutions — loại literal lỗi Sheet khỏi dữ liệu cũ trong DB', () => {
+  it('list JSON toàn literal lỗi → field undefined (hành vi field rỗng hiện tại)', async () => {
+    const stored = row({
+      metrics_json: ['#ERROR!'], images_json: ['#REF!'], videos_json: ['#VALUE!'],
+      tags_json: ['#N/A'], custom_tags: ['#CALC!'],
+    });
+    const { app } = await appWith(solutionsHandler([stored]));
+    const detail = await app.inject({ method: 'GET', url: '/api/solutions/a' });
+    await app.close();
+    expect(detail.statusCode).toBe(200);
+    const data = detail.json().data as Record<string, unknown>;
+    for (const field of ['metrics', 'imageUrl', 'videoUrl', 'tags', 'customTags']) {
+      expect(data[field], field).toBeUndefined();
+    }
+  });
+
+  it('list JSON trộn literal lỗi → join sạch, giữ giá trị hợp lệ', async () => {
+    const stored = row({
+      metrics_json: ['5 ms', '#ERROR!', '10 ms'],
+      images_json: ['https://x.example/a.png', '#error!'],
+      videos_json: ['https://x.example/v.mp4', '#N/A'],
+      tags_json: ['camera', '#REF!'],
+      custom_tags: ['eco', '#VALUE!'],
+    });
+    const { app } = await appWith(solutionsHandler([stored]));
+    const detail = await app.inject({ method: 'GET', url: `/api/solutions/${stored.id as string}` });
+    await app.close();
+    expect(detail.statusCode).toBe(200);
+    expect(detail.json().data).toMatchObject({
+      metrics: '5 ms|10 ms',
+      imageUrl: 'https://x.example/a.png',
+      videoUrl: 'https://x.example/v.mp4',
+      tags: 'camera',
+      customTags: 'eco',
+    });
+  });
+});
+
 describe('GET /api/solutions — cột chữ mô tả từ Sheet', () => {
   it.each([
     ['  2024 - nay  ', '  2024 - nay  '],

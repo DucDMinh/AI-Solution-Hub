@@ -1,0 +1,42 @@
+{
+  "specVersion": "7.5.0",
+  "scopeVersion": 36,
+  "generatedAt": "2026-12-10T04:36:21.451Z",
+  "trigger": "bug-fix",
+  "workItem": "bug/portfolio-beforeprint-ci-flake",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-33"
+  ],
+  "changeRequests": [
+    "CR-025"
+  ],
+  "supersedes": {
+    "scopeVersion": 34,
+    "specVersion": "7.5.0",
+    "workItem": "feature/library-date-range-validation",
+    "note": "Scope 34 đã lưu trong archive. Scope 35 được dành cho bản nháp CR-034."
+  },
+  "changed": {
+    "files": [
+      "apps/web/src/components/portfolio/portfolio-screen.test.tsx"
+    ],
+    "modules": [
+      "portfolio"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Chạy kiểm thử ngày xuất Portfolio với CI=true, TZ=UTC. Test chờ React đăng ký beforeprint trước khi gửi sự kiện."
+    ],
+    "dependents": [],
+    "regression": [
+      "Chạy toàn bộ test Portfolio, gồm in hoặc lưu PDF và định dạng ngày xuất."
+    ]
+  },
+  "acceptance": [
+    "Ngày xuất là 01/12/2026 trước beforeprint và cập nhật đồng bộ thành 09/12/2026 sau sự kiện.",
+    "Chạy lặp test Portfolio ở chế độ thường và xáo trộn thứ tự."
+  ],
+  "risk": "low"
+}

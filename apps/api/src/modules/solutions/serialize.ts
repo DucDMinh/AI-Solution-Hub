@@ -1,4 +1,5 @@
 import { SolutionSchema, type SolutionDTO } from '@aih/contracts';
+import { isSheetErrorLiteral } from '@aih/core';
 import { stringList } from './list-query.ts';
 
 export interface SolutionRowForSerialize {
@@ -47,8 +48,9 @@ function dateOnly(value: string | Date): string {
   return value.slice(0, 10);
 }
 
+// Dữ liệu cũ trong DB có thể còn literal lỗi Sheet → lọc lại khi trả DTO (ingest đã sạch từ fix).
 function pipe(value: unknown): string | undefined {
-  const items = stringList(value);
+  const items = stringList(value).filter((item) => !isSheetErrorLiteral(item));
   return items.length > 0 ? items.join('|') : undefined;
 }
 
