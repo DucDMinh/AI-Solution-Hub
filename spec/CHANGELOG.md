@@ -6,6 +6,7 @@
 |---|---|---|---|---|
 | 7.4.0 | 2026-12-10 | MINOR | CR-032: thiết kế lại đầu trang Library + khu vực tìm kiếm/lọc — bỏ PageHead/4 thẻ thống kê, tổng số thành pill theo bộ lọc, filter pill + popover (badge số đã chọn, khoảng ngày, chip + Xóa lọc), heading nhóm kèm số đếm, topbar bỏ "Không gian làm việc"; không đổi API/DB/contract (R-20, R-21, §13 mục 25) | 32 |
 | 7.5.0 | 2026-12-10 | MINOR | CR-033: Library chặn khoảng ngày không hợp lệ — `min`/`max` theo hôm nay (giờ VN), Đến ≥ Từ; áp dụng khoảng sai không ghi URL, deep link sai bị chuẩn hoá; API/DB không đổi (R-21, §13 mục 26) | 34 |
+| 7.5.0 | 2026-12-10 | BUG | CR-025: ổn định kiểm thử ngày xuất Portfolio khi nhận beforeprint (R-33) | 36 |
 | 1.0.0 | 2026-12-07 | initial | Spec khởi tạo từ `docs/BRD.md` v1.1 (R-01..R-42) trong chuỗi `/start` | 1 |
 | 1.0.1 | 2026-12-07 | PATCH | Reconcile design baseline: session/Drizzle/Outbox `cancelled`/notification two-channel/sort/search/archived; đóng W-01..W-04 | 2 |
 | 1.0.2 | 2026-12-08 | PATCH | CR-001: domain lưu slug; `GET /api/tags` gồm tag chỉ có trong dữ liệu (§13 mục 10-11; làm rõ R-17, R-21, R-37) | 3 |

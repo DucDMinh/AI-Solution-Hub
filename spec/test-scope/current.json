@@ -1,64 +1,42 @@
 {
   "specVersion": "7.5.0",
-  "scopeVersion": 34,
-  "generatedAt": "2026-12-10T03:50:00.000Z",
-  "trigger": "feature-update",
-  "workItem": "feature/library-date-range-validation",
+  "scopeVersion": 36,
+  "generatedAt": "2026-12-10T04:36:21.451Z",
+  "trigger": "bug-fix",
+  "workItem": "bug/portfolio-beforeprint-ci-flake",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-21"
+    "R-33"
   ],
   "changeRequests": [
-    "CR-033"
+    "CR-025"
   ],
   "supersedes": {
-    "scopeVersion": 33,
-    "specVersion": "7.4.0",
-    "workItem": "bug/library-date-chip-format",
-    "note": "Scope 33 (bug-fix chip ngày DD/MM/YYYY) đã archive ở spec/test-scope/archive/test-scope-7.4.0-33.json. Scope 34 là CR-033: chặn khoảng ngày không hợp lệ ở popover Library (min/max + chặn áp dụng, chuẩn hoá deep link); không đổi API/DB."
+    "scopeVersion": 34,
+    "specVersion": "7.5.0",
+    "workItem": "feature/library-date-range-validation",
+    "note": "Scope 34 đã lưu trong archive. Scope 35 được dành cho bản nháp CR-034."
   },
   "changed": {
     "files": [
-      "apps/web/src/lib/library-query.ts",
-      "apps/web/src/lib/layer0-lib.test.ts",
-      "apps/web/src/components/library/library-filters.tsx",
-      "apps/web/src/components/library/library-filters.test.tsx",
-      ".context/design-spec.md",
-      "SPECIFICATIONS.md",
-      "spec/updates/2026-12-10-library-date-range-validation.md"
+      "apps/web/src/components/portfolio/portfolio-screen.test.tsx"
     ],
     "modules": [
-      "library",
-      "library-query"
+      "portfolio"
     ]
   },
   "impact": {
     "direct": [
-      "Popover Khoảng ngày: ô Từ ngày có max = hôm nay (giờ VN); ô Đến ngày có max = hôm nay và min = Từ ngày khi đã nhập; đổi Từ ngày cập nhật min ngay.",
-      "Bấm Áp dụng với Đến < Từ hoặc ngày > hôm nay: URL không đổi, popover vẫn mở, focus ô sai; không thêm message lỗi, không disable nút.",
-      "Deep link ?updatedFrom/?updatedTo có ngày tương lai hoặc khoảng ngược bị chuẩn hoá: bỏ đầu ngày tương lai; bỏ updatedTo khi updatedFrom sau updatedTo."
+      "Chạy kiểm thử ngày xuất Portfolio với CI=true, TZ=UTC. Test chờ React đăng ký beforeprint trước khi gửi sự kiện."
     ],
-    "dependents": [
-      "URL/API vẫn dùng YYYY-MM-DD; request /api/solutions không gửi khoảng sai.",
-      "Link Chi tiết/Bài trước/Bài tiếp dựng từ libraryQueryString dùng cùng policy chuẩn hoá.",
-      "Chip khoảng ngày (DD/MM/YYYY, scope 33) và 'Xóa lọc' giữ nguyên."
-    ],
+    "dependents": [],
     "regression": [
-      "Chọn/xóa khoảng ngày hợp lệ vẫn áp dụng và sync URL như CR-016/CR-032.",
-      "Filter/search/sort/pagination/shortlist/tag AND không đổi.",
-      "A11y: aria-expanded/controls, Escape + trả focus, bàn phím; responsive 375/768/1280."
+      "Chạy toàn bộ test Portfolio, gồm in hoặc lưu PDF và định dạng ngày xuất."
     ]
   },
   "acceptance": [
-    "Cả hai ô ngày có max = hôm nay theo Asia/Ho_Chi_Minh; ô Đến có min động theo Từ.",
-    "Không áp dụng được khoảng ngày sai (Đến < Từ, ngày > hôm nay); không thêm message/disable.",
-    "Khoảng hợp lệ vẫn áp dụng, URL/API sync đúng; deep link sai bị chuẩn hoá.",
-    "Test library + lib PASS; typecheck/lint PASS; reviewer STRICT PASS."
+    "Ngày xuất là 01/12/2026 trước beforeprint và cập nhật đồng bộ thành 09/12/2026 sau sự kiện.",
+    "Chạy lặp test Portfolio ở chế độ thường và xáo trộn thứ tự."
   ],
-  "outOfScope": [
-    "Không đổi API/DB/contract/migration; API vẫn trả rỗng 200 cho khoảng ngược.",
-    "Không thêm thông báo lỗi tuỳ biến, không disable nút, không auto-clamp (user chốt).",
-    "Không đổi format chip ngày (done scope 33); không đụng Portfolio/CR-031."
-  ],
-  "risk": "medium"
+  "risk": "low"
 }
