@@ -31,6 +31,7 @@ function rows(prefix: string, count: number, extra: Partial<NewsRowDTO> = {}): N
 const full = { groups: { image: rows('Anh', 13), chat: rows('Chat', 12) }, lastSyncedAt: '2026-12-07T18:05:00.000Z' };
 const emptyNews = { groups: { image: [], chat: [] }, lastSyncedAt: null };
 const emptyClusters = { data: [], pagination: { page: 1, pageSize: 5, total: 0, totalPages: 0 }, lastSyncedAt: null };
+const emptyDeals = { ...emptyClusters, pagination: { ...emptyClusters.pagination, pageSize: 20 } };
 const oneCluster = {
   data: [
     {
@@ -52,6 +53,7 @@ function stubFetch({ news = full, clusters = emptyClusters, clustersStatus = 200
   vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) => {
     const url = String(input);
     if (url.startsWith('/api/news/clusters')) return clustersStatus === 200 ? json(clusters) : json({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, clustersStatus);
+    if (url.startsWith('/api/news/deals')) return json(emptyDeals);
     return json({ data: news });
   }));
 }
@@ -60,11 +62,11 @@ const dataRows = () => screen.getAllByRole('row').length - 1;
 const priceTab = (name: 'Mô hình ảnh' | 'Chat & Gói thuê bao') => screen.getByRole('tab', { name });
 
 describe('NewsScreen', () => {
-  it('mặc định tab Cụm tin, ba tab theo thứ tự, chú thích đồng bộ lấy từ cụm tin', async () => {
+  it('mặc định tab Cụm tin, bốn tab theo thứ tự, chú thích đồng bộ lấy từ cụm tin', async () => {
     stubFetch({ clusters: oneCluster });
     render(<NewsScreen />);
     expect(await screen.findByText('Cụm đầu tiên')).toBeTruthy();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Cụm tin', 'Mô hình ảnh', 'Chat & Gói thuê bao']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Cụm tin', 'Deal Giam Gia Chi Tiet', 'Mô hình ảnh', 'Chat & Gói thuê bao']);
     expect(screen.getByRole('tab', { name: 'Cụm tin' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText('Đồng bộ lần cuối: 01/12/2026 07:00')).toBeTruthy();
   });
@@ -101,16 +103,20 @@ describe('NewsScreen', () => {
     expect(within(panel).getByRole('region')).toBeTruthy();
   });
 
-  it('bàn phím: mũi tên vòng qua ba tab và giữ focus trên tab mới', async () => {
+  it('bàn phím: mũi tên vòng qua bốn tab và giữ focus trên tab mới', async () => {
     stubFetch();
     render(<NewsScreen />);
     const clusters = screen.getByRole('tab', { name: 'Cụm tin' });
+    const deals = screen.getByRole('tab', { name: 'Deal Giam Gia Chi Tiet' });
     const image = priceTab('Mô hình ảnh');
     const chat = priceTab('Chat & Gói thuê bao');
     expect(clusters.tabIndex).toBe(0);
     expect(image.tabIndex).toBe(-1);
     clusters.focus();
     fireEvent.keyDown(clusters, { key: 'ArrowRight' });
+    expect(deals.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(deals);
+    fireEvent.keyDown(deals, { key: 'ArrowRight' });
     expect(image.getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(image);
     fireEvent.keyDown(image, { key: 'ArrowRight' });

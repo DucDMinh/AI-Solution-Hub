@@ -1,4 +1,4 @@
-import type { NewsClusterDTO, NewsDealDTO, NewsGroupKey, NewsRowDTO } from '@aih/contracts';
+import type { NewsClusterDTO, NewsGroupKey, NewsRowDTO } from '@aih/contracts';
 
 /** Cách hiển thị Tin tức (R-43): nhãn cột theo nhóm, định dạng giá USD và ngày. */
 
@@ -42,14 +42,14 @@ export const NEWS_GROUP_LABELS: Record<NewsGroupKey, string> = { image: 'Mô hì
 
 export const NEWS_GROUP_ORDER: NewsGroupKey[] = ['image', 'chat'];
 
-/** Tab của `/news`: Cụm tin là tab đầu và mặc định (R-43); hai tab còn lại là bảng giá. */
-export type NewsTabKey = 'clusters' | NewsGroupKey;
+/** Cụm tin là tab mặc định của `/news`. */
+export type NewsTabKey = 'clusters' | 'deals' | NewsGroupKey;
 
-export const NEWS_TAB_ORDER: NewsTabKey[] = ['clusters', ...NEWS_GROUP_ORDER];
+export const NEWS_TAB_ORDER: NewsTabKey[] = ['clusters', 'deals', ...NEWS_GROUP_ORDER];
 
-export const NEWS_TAB_LABELS: Record<NewsTabKey, string> = { clusters: 'Cụm tin', ...NEWS_GROUP_LABELS };
+export const NEWS_TAB_LABELS: Record<NewsTabKey, string> = { clusters: 'Cụm tin', deals: 'Deal Giam Gia Chi Tiet', ...NEWS_GROUP_LABELS };
 
-/** Bộ lọc deal dùng chung của tab Cụm tin (R-48). `all` không lọc theo nhóm. */
+/** `all` không giới hạn theo nhóm. */
 export type DealFilter = 'all' | NewsGroupKey;
 
 export const DEAL_FILTER_ORDER: DealFilter[] = ['all', ...NEWS_GROUP_ORDER];
@@ -81,11 +81,6 @@ export function newsCellText(row: NewsRowDTO, column: NewsColumn): string {
   if (typeof value !== 'string' || value.trim() === '') return '—';
   if (column.key === 'updatedOn') return formatNewsDate(value);
   return column.money ? formatUsd(value) : value;
-}
-
-/** Giữ thứ tự dòng trên Sheet; `all` trả nguyên danh sách. */
-export function filterDeals(deals: NewsDealDTO[], filter: DealFilter): NewsDealDTO[] {
-  return filter === 'all' ? deals : deals.filter((deal) => deal.group === filter);
 }
 
 /** Ô chữ của deal: rỗng hoặc toàn khoảng trắng hiện `—`, còn lại giữ nguyên chữ sheet. */

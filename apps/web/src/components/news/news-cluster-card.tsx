@@ -1,9 +1,9 @@
 import * as React from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import type { NewsClusterDTO } from '@aih/contracts';
 import { LinkifiedText } from '@/components/common/linkified-text';
-import { dealText, formatNewsDate, type DealFilter } from '@/lib/news-view';
-import { NewsDealList } from './news-deal-list';
+import { Button } from '@/components/ui/button';
+import { dealText, formatNewsDate } from '@/lib/news-view';
 
 /**
  * Link trong bài tổng hợp đạt vùng chạm 44px dưới lg. Đặt trên wrapper của `LinkifiedText` (đã có
@@ -13,22 +13,21 @@ const DIGEST_LINK_TOUCH = 'max-lg:[&_a]:inline-flex max-lg:[&_a]:min-h-11 max-lg
 
 interface NewsClusterCardProps {
   cluster: NewsClusterDTO;
-  filter: DealFilter;
+  onOpenDeals: (code: string) => void;
   /** Cụm đầu trang mở sẵn, các cụm khác thu gọn (R-48). */
   defaultOpen: boolean;
 }
 
 function SummaryBlock({ label, text }: { label: string; text: string }) {
   return (
-    <section className="min-w-0">
+    <section className="min-w-0 rounded-[var(--radius-md)] bg-surface-sunken p-3">
       <p className="text-xs font-semibold text-ink-muted">{label}</p>
       <p className="min-w-0 break-words whitespace-pre-line text-sm">{dealText(text)}</p>
     </section>
   );
 }
 
-/** Một cụm tin: tiêu đề và số deal ở đầu (số deal là tổng thực nhập), bên trong là tóm tắt, bài tổng hợp và deal. */
-export function NewsClusterCard({ cluster, filter, defaultOpen }: NewsClusterCardProps) {
+export function NewsClusterCard({ cluster, defaultOpen, onOpenDeals }: NewsClusterCardProps) {
   // Chỉ lấy trạng thái mở lúc mount: tải nền đổi vị trí thẻ không được thu lại thẻ người đọc đang mở.
   const [initiallyOpen] = React.useState(defaultOpen);
   return (
@@ -41,16 +40,19 @@ export function NewsClusterCard({ cluster, filter, defaultOpen }: NewsClusterCar
         <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-ink-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <div className="flex min-w-0 flex-col gap-4 border-t border-line p-4">
-        <SummaryBlock label="Tóm tắt Ảnh" text={cluster.imageSummary} />
-        <SummaryBlock label="Tóm tắt Chat & Sub" text={cluster.chatSummary} />
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+          <SummaryBlock label="Tóm tắt Ảnh (API)" text={cluster.imageSummary} />
+          <SummaryBlock label="Tóm tắt Chat & Sub" text={cluster.chatSummary} />
+        </div>
         <section className="min-w-0">
-          <p className="text-xs font-semibold text-ink-muted">Bài tổng hợp</p>
+          <h2 className="mb-1 font-semibold">Bài tổng hợp chi tiết</h2>
           <LinkifiedText text={cluster.digest} className={`text-sm ${DIGEST_LINK_TOUCH}`} />
         </section>
-        <section className="min-w-0">
-          <p className="mb-2 text-xs font-semibold text-ink-muted">Deal</p>
-          <NewsDealList deals={cluster.deals} filter={filter} />
-        </section>
+        <div className="border-t border-line pt-4">
+          <Button onClick={() => onOpenDeals(cluster.code)}>
+            Xem deal chi tiết <ArrowRight aria-hidden="true" className="size-4" />
+          </Button>
+        </div>
       </div>
     </details>
   );

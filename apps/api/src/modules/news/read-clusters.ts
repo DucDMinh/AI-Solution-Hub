@@ -3,24 +3,8 @@ import type {
   NewsClusterDTO,
   NewsClustersQuery,
   NewsClustersResponse,
-  NewsDealDTO,
-  NewsGroupKey,
 } from '@aih/contracts';
-
-interface ClusterDealJson {
-  position: number;
-  updated_on: string;
-  group_key: NewsGroupKey;
-  provider: string;
-  name: string;
-  original_price: string;
-  deal_price: string;
-  saving: string;
-  how_to: string;
-  conditions: string;
-  link_label: string;
-  link_url: string | null;
-}
+import { toDealDto, type DealJson } from './deal-dto.ts';
 
 interface ClusterJson {
   code: string;
@@ -29,7 +13,7 @@ interface ClusterJson {
   image_summary: string;
   chat_summary: string;
   digest: string;
-  deals: ClusterDealJson[];
+  deals: DealJson[];
 }
 
 /** Đúng một hàng: tổng số cụm, mốc đồng bộ và các cụm của trang (đã gộp deal dạng JSON). */
@@ -76,23 +60,6 @@ const CLUSTERS_QUERY = `SELECT
       SELECT * FROM news_clusters ORDER BY updated_on DESC, position DESC LIMIT $1 OFFSET $2
     ) c
   ), '[]'::json) AS clusters`;
-
-function toDealDto(deal: ClusterDealJson): NewsDealDTO {
-  return {
-    position: deal.position,
-    updatedOn: deal.updated_on,
-    group: deal.group_key,
-    provider: deal.provider,
-    name: deal.name,
-    originalPrice: deal.original_price,
-    dealPrice: deal.deal_price,
-    saving: deal.saving,
-    howTo: deal.how_to,
-    conditions: deal.conditions,
-    linkLabel: deal.link_label,
-    linkUrl: deal.link_url,
-  };
-}
 
 function toClusterDto(cluster: ClusterJson): NewsClusterDTO {
   return {

@@ -1,0 +1,60 @@
+{
+  "specVersion": "9.0.0",
+  "scopeVersion": 41,
+  "generatedAt": "2026-12-10T15:26:38+07:00",
+  "trigger": "feature-update",
+  "workItem": "feature/news-deals-tab",
+  "implementationStatus": "pending",
+  "specRefs": [
+    "R-37",
+    "R-43",
+    "R-48",
+    "R-49"
+  ],
+  "changeRequests": [
+    "CR-036"
+  ],
+  "supersedes": {
+    "scopeVersion": 40,
+    "specVersion": "8.0.0",
+    "workItem": "feature/news-digest-clusters",
+    "note": "Scope 40 được lưu tại spec/test-scope/archive/test-scope-8.0.0-40.json."
+  },
+  "changed": {
+    "files": [
+      "SPECIFICATIONS.md",
+      "spec/CHANGELOG.md",
+      "spec/updates/2026-12-10-news-deals-tab.md",
+      "spec/test-scope/current.json",
+      "spec/test-scope/archive/test-scope-8.0.0-40.json"
+    ],
+    "modules": [
+      "Tin tức - giao diện /news, tab Cụm tin và Deal Giam Gia Chi Tiet",
+      "Tin tức - API đọc phân trang và contract deal"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Hiển thị Bài Tổng Hợp Chi Tiết trong từng cụm.",
+      "Mở tab Deal Giam Gia Chi Tiet từ cụm với mã cụm chọn sẵn.",
+      "Lọc danh sách deal theo mã cụm hoặc nhóm trên toàn bộ dữ liệu đồng bộ trước khi phân trang."
+    ],
+    "dependents": [
+      "API đọc Tin tức và tab Cụm tin cùng dùng dữ liệu đã đồng bộ."
+    ],
+    "regression": [
+      "Cụm mới nhất mở sẵn ở tab mặc định; số deal và phân trang cụm vẫn chính xác.",
+      "Giữ contract của GET /api/news và GET /api/news/clusters cùng hai bảng giá.",
+      "Dữ liệu cũ tiếp tục hiển thị nếu lần đồng bộ gần nhất lỗi và link chỉ mở khi dùng http hoặc https."
+    ]
+  },
+  "acceptance": [
+    "TC-01 - /news mở tab Cụm tin mặc định. Đọc được Bài Tổng Hợp Chi Tiết đúng xuống dòng và link R-49. Danh sách deal nằm ở tab riêng.",
+    "TC-02 - Từ một cụm đang xem, dùng Xem deal chi tiết để mở tab Deal Giam Gia Chi Tiet và thấy các deal đúng mã cụm, kể cả cụm từ trang cũ.",
+    "TC-03 - Bỏ mã cụm chọn sẵn và lọc theo Ảnh (API) hoặc Chat & Sub. Kết quả có thể gồm nhiều cụm và bao gồm cụm ngoài trang Cụm tin hiện tại.",
+    "TC-04 - Lọc mã cụm so khớp theo R-47. Mã không tồn tại hoặc nhóm không có kết quả hiển thị trạng thái rỗng, không hiển thị nhầm deal từ bộ lọc trước.",
+    "TC-05 - Danh sách có đầy đủ trường deal và giữ thứ tự dòng nguồn. Chuyển lọc về trang đầu. Lỗi tải có thao tác thử lại.",
+    "TC-06 - Hai tab bảng giá hoạt động. API tin tức và cụm tin hiện tại giữ hợp đồng. Tab và nút mở deal sử dụng được bằng bàn phím."
+  ],
+  "risk": "medium"
+}

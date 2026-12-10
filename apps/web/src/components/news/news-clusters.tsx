@@ -7,9 +7,8 @@ import { formatVnDateTime } from '@/components/sync/sync-status-data';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiEnvelope } from '@/lib/api-client';
-import { CLUSTER_PAGE_SIZE, clusterListState, DEAL_FILTER_LABELS, DEAL_FILTER_ORDER, type DealFilter } from '@/lib/news-view';
+import { CLUSTER_PAGE_SIZE, clusterListState } from '@/lib/news-view';
 import { useResource } from '@/lib/use-resource';
-import { cn } from '@/lib/utils';
 import { NewsClusterCard } from './news-cluster-card';
 
 type ClustersResource = ReturnType<typeof useResource<NewsClustersResponse>>;
@@ -21,22 +20,20 @@ const loadClusters = (page: number) =>
   apiEnvelope<NewsClustersResponse>(`/api/news/clusters?page=${page}&pageSize=${CLUSTER_PAGE_SIZE}`);
 
 /** Tab Cụm tin: tự tải theo trang, lỗi và trạng thái riêng, không dùng chung với hai tab giá. */
-export function NewsClusters() {
+export function NewsClusters({ onOpenDeals }: { onOpenDeals: (code: string) => void }) {
   const [page, setPage] = React.useState(1);
-  const [filter, setFilter] = React.useState<DealFilter>('all');
   const clusters = useResource(`news-clusters:${page}`, () => loadClusters(page));
-  return <ClustersBody resource={clusters} page={page} filter={filter} onFilter={setFilter} onPage={setPage} />;
+  return <ClustersBody resource={clusters} page={page} onPage={setPage} onOpenDeals={onOpenDeals} />;
 }
 
 interface ClustersBodyProps {
   resource: ClustersResource;
   page: number;
-  filter: DealFilter;
-  onFilter: (filter: DealFilter) => void;
   onPage: (page: number) => void;
+  onOpenDeals: (code: string) => void;
 }
 
-function ClustersBody({ resource, page, filter, onFilter, onPage }: ClustersBodyProps) {
+function ClustersBody({ resource, page, onPage, onOpenDeals }: ClustersBodyProps) {
   if (resource.status === 'loading') return <ClustersLoading />;
   if (resource.status === 'error') {
     return <ClustersError page={page} onRetry={resource.reload} onFirstPage={() => onPage(1)} />;
@@ -47,10 +44,9 @@ function ClustersBody({ resource, page, filter, onFilter, onPage }: ClustersBody
   if (state === 'beyond') return <BeyondPage page={page} onFirstPage={() => onPage(1)} />;
   return (
     <>
-      <DealFilterGroup active={filter} onChange={onFilter} />
       <div className="flex flex-col gap-3">
         {data.map((cluster, index) => (
-          <NewsClusterCard key={cluster.code} cluster={cluster} filter={filter} defaultOpen={index === 0} />
+          <NewsClusterCard key={cluster.code} cluster={cluster} defaultOpen={index === 0} onOpenDeals={onOpenDeals} />
         ))}
       </div>
       <PageNav page={page} totalPages={pagination.totalPages} onPage={onPage} />
@@ -96,30 +92,6 @@ function BeyondPage({ page, onFirstPage }: { page: number; onFirstPage: () => vo
           Về trang đầu
         </Button>
       ) : null}
-    </div>
-  );
-}
-
-function DealFilterGroup({ active, onChange }: { active: DealFilter; onChange: (filter: DealFilter) => void }) {
-  return (
-    <div role="group" aria-label="Lọc deal theo nhóm" className="mb-4 flex flex-wrap gap-2">
-      {DEAL_FILTER_ORDER.map((key) => {
-        const selected = key === active;
-        return (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={selected}
-            onClick={() => onChange(key)}
-            className={cn(
-              'min-h-11 rounded-[var(--radius-pill)] border px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-              selected ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface hover:bg-surface-sage',
-            )}
-          >
-            {DEAL_FILTER_LABELS[key]}
-          </button>
-        );
-      })}
     </div>
   );
 }

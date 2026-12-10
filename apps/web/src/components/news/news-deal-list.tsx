@@ -1,65 +1,70 @@
 import * as React from 'react';
-import type { NewsDealDTO } from '@aih/contracts';
+import type { NewsDealDetailDTO, NewsDealDTO } from '@aih/contracts';
 import { ExternalLink } from '@/components/common/external-link';
 import { Badge } from '@/components/ui/badge';
-import { DEAL_FILTER_LABELS, dealText, filterDeals, type DealFilter } from '@/lib/news-view';
+import { DEAL_FILTER_LABELS, dealText, formatNewsDate } from '@/lib/news-view';
 
-/** Link deal đạt vùng chạm 44x44px dưới lg (responsive-web); từ lg trở lên giữ dạng chữ gọn. */
-const LINK_TOUCH = 'max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center';
-
-interface DealField {
-  label: string;
-  read: (deal: NewsDealDTO) => string;
-}
-
-const DEAL_FIELDS: DealField[] = [
-  { label: 'Giá gốc', read: (deal) => deal.originalPrice },
-  { label: 'Giá sau giảm', read: (deal) => deal.dealPrice },
-  { label: '% tiết kiệm', read: (deal) => deal.saving },
-  { label: 'Cách nhận', read: (deal) => deal.howTo },
-  { label: 'Điều kiện & hạn dùng', read: (deal) => deal.conditions },
-];
-
-/** Link deal (R-49): URL không an toàn thì `ExternalLink` chỉ giữ chữ; không có URL thì hiện nhãn hoặc `—`. */
+/** Reuse the shared URL check for links originating in the Sheet. */
 function DealLink({ deal }: { deal: NewsDealDTO }) {
   if (deal.linkUrl === null) return <span>{dealText(deal.linkLabel)}</span>;
-  const label = deal.linkLabel.trim() !== '' ? deal.linkLabel : deal.linkUrl;
-  return <ExternalLink href={deal.linkUrl} className={LINK_TOUCH}>{label}</ExternalLink>;
+  return (
+    <ExternalLink href={deal.linkUrl} className="max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center">
+      {deal.linkLabel.trim() !== '' ? deal.linkLabel : deal.linkUrl}
+    </ExternalLink>
+  );
 }
 
-function DealItem({ deal }: { deal: NewsDealDTO }) {
+function DealPrices({ deal }: { deal: NewsDealDTO }) {
   return (
-    <li className="flex min-w-0 flex-col gap-2 rounded-[var(--radius-lg)] border border-line bg-surface p-3">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Badge variant="info">{DEAL_FILTER_LABELS[deal.group]}</Badge>
-        <span className="min-w-0 break-words text-sm font-semibold">{dealText(deal.provider)}</span>
-      </div>
-      <p className="min-w-0 break-words text-sm">{dealText(deal.name)}</p>
-      <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-        {DEAL_FIELDS.map((field) => (
-          <div key={field.label} className="min-w-0">
-            <dt className="text-xs text-ink-muted">{field.label}</dt>
-            <dd className="min-w-0 break-words tabular-nums">{dealText(field.read(deal))}</dd>
+    <dl className="min-w-0 break-words tabular-nums sm:text-right">
+      <dt className="sr-only">Giá gốc</dt>
+      <dd className="text-xs text-ink-muted line-through">{dealText(deal.originalPrice)}</dd>
+      <dt className="sr-only">Giá sau giảm</dt>
+      <dd className="font-semibold text-brand">{dealText(deal.dealPrice)}</dd>
+      <dt className="sr-only">Mức tiết kiệm</dt>
+      <dd className="text-xs font-medium text-brand">Tiết kiệm {dealText(deal.saving)}</dd>
+    </dl>
+  );
+}
+
+function DealItem({ deal }: { deal: NewsDealDetailDTO }) {
+  return (
+    <li className="min-w-0 rounded-[var(--radius-lg)] border border-line bg-surface p-4">
+      <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)] sm:items-start">
+        <div className="min-w-0">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-ink-muted">
+            <Badge variant="info">{DEAL_FILTER_LABELS[deal.group]}</Badge>
+            <span className="min-w-0 break-words font-semibold text-ink">{deal.clusterCode}</span>
+            <time dateTime={deal.updatedOn}>{formatNewsDate(deal.updatedOn)}</time>
           </div>
-        ))}
-      </dl>
-      <div className="min-w-0 break-words text-sm">
-        <DealLink deal={deal} />
+          <p className="mt-2 min-w-0 break-words font-semibold">{dealText(deal.name)}</p>
+          <p className="min-w-0 break-words text-sm text-ink-muted">{dealText(deal.provider)}</p>
+        </div>
+        <DealPrices deal={deal} />
+      </div>
+      <div className="mt-3 grid min-w-0 gap-3 border-t border-line pt-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,12rem)] lg:items-center">
+        <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2">
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold text-ink-muted">Cách nhận</dt>
+            <dd className="break-words">{dealText(deal.howTo)}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold text-ink-muted">Điều kiện &amp; hạn dùng</dt>
+            <dd className="break-words">{dealText(deal.conditions)}</dd>
+          </div>
+        </dl>
+        <div className="min-w-0 break-words text-sm lg:justify-self-end">
+          <DealLink deal={deal} />
+        </div>
       </div>
     </li>
   );
 }
 
-/** Danh sách deal của một cụm sau khi lọc; số deal ở đầu cụm không đổi theo bộ lọc (R-48). */
-export function NewsDealList({ deals, filter }: { deals: NewsDealDTO[]; filter: DealFilter }) {
-  if (deals.length === 0) return <p className="text-sm text-ink-muted">Cụm này chưa có deal.</p>;
-  const shown = filterDeals(deals, filter);
-  if (shown.length === 0) {
-    return <p className="text-sm text-ink-muted">Cụm này không có deal thuộc nhóm {DEAL_FILTER_LABELS[filter]}.</p>;
-  }
+export function NewsDealList({ deals }: { deals: NewsDealDetailDTO[] }) {
   return (
     <ul className="flex flex-col gap-3">
-      {shown.map((deal) => (
+      {deals.map((deal) => (
         <DealItem key={deal.position} deal={deal} />
       ))}
     </ul>

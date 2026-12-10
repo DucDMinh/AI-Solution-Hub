@@ -1,145 +1,83 @@
 {
-  "specVersion": "8.0.0",
-  "scopeVersion": 40,
-  "generatedAt": "2026-12-10T08:02:44.783Z",
+  "specVersion": "9.0.0",
+  "scopeVersion": 42,
+  "generatedAt": "2026-12-10T08:52:16.627Z",
   "trigger": "feature-update",
-  "workItem": "feature/news-digest-clusters",
+  "workItem": "feature/news-deals-tab",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-43",
-    "R-08",
     "R-37",
-    "R-47",
+    "R-43",
     "R-48",
     "R-49"
   ],
   "changeRequests": [
-    "CR-035"
+    "CR-036"
   ],
   "supersedes": {
-    "scopeVersion": 39,
-    "specVersion": "8.0.0",
-    "workItem": "feature/news-digest-clusters",
-    "note": "Bản nháp scope 39 được lưu tại spec/test-scope/archive/test-scope-8.0.0-39.json."
+    "scopeVersion": 41,
+    "specVersion": "9.0.0",
+    "workItem": "feature/news-deals-tab",
+    "note": "Bản trước triển khai lưu tại spec/test-scope/archive/test-scope-9.0.0-41.json."
   },
   "changed": {
     "files": [
-      ".env.example",
       "README.md",
       "SPECIFICATIONS.md",
-      "apps/api/src/__tests__/api-news-acceptance.test.ts",
-      "apps/api/src/__tests__/api-news-client.test.ts",
-      "apps/api/src/__tests__/api-news-clusters.test.ts",
-      "apps/api/src/__tests__/api-news.test.ts",
-      "apps/api/src/__tests__/api-sync-news-digest.test.ts",
-      "apps/api/src/__tests__/api-sync-news.test.ts",
+      "apps/api/src/__tests__/api-news-deals.test.ts",
+      "apps/api/src/modules/news/deal-dto.ts",
       "apps/api/src/modules/news/read-clusters.ts",
-      "apps/api/src/modules/news/read.ts",
+      "apps/api/src/modules/news/read-deals.ts",
       "apps/api/src/modules/news/routes.ts",
-      "apps/api/src/modules/sync/news-digest-write.ts",
-      "apps/api/src/modules/sync/news-sheets-client.ts",
-      "apps/api/src/modules/sync/news-sync.ts",
-      "apps/web/src/components/common/external-link.test.tsx",
-      "apps/web/src/components/common/external-link.tsx",
-      "apps/web/src/components/common/linkified-text.test.tsx",
-      "apps/web/src/components/common/linkified-text.tsx",
       "apps/web/src/components/news/news-cluster-card.tsx",
       "apps/web/src/components/news/news-clusters-content.test.tsx",
-      "apps/web/src/components/news/news-clusters-fixtures.ts",
       "apps/web/src/components/news/news-clusters.test.tsx",
       "apps/web/src/components/news/news-clusters.tsx",
       "apps/web/src/components/news/news-deal-list.tsx",
+      "apps/web/src/components/news/news-deals.test.tsx",
+      "apps/web/src/components/news/news-deals.tsx",
       "apps/web/src/components/news/news-screen.test.tsx",
       "apps/web/src/components/news/news-screen.tsx",
-      "apps/web/src/components/news/news-table.test.tsx",
-      "apps/web/src/components/news/news-table.tsx",
       "apps/web/src/lib/news-view.test.ts",
       "apps/web/src/lib/news-view.ts",
-      "apps/web/src/lib/safe-url.test.ts",
-      "apps/web/src/lib/safe-url.ts",
       "docs/API_SPEC.md",
       "docs/DESIGN.md",
-      "docs/ERD.md",
       "docs/PROJECT-OVERVIEW.md",
-      "docs/generated/inventory.md",
-      "packages/contracts/src/__tests__/news.test.ts",
+      "docs/design-preview/2026-12-10-news-deals-tab.html",
       "packages/contracts/src/news.ts",
-      "packages/core/src/__tests__/grid.test.ts",
-      "packages/core/src/__tests__/news-digest-fixture.ts",
-      "packages/core/src/__tests__/news-digest.test.ts",
-      "packages/core/src/index.ts",
-      "packages/core/src/sheet/grid.ts",
-      "packages/core/src/sheet/news-digest.ts",
-      "packages/db/drizzle/0006_news_clusters_deals.sql",
-      "packages/db/drizzle/meta/0006_snapshot.json",
-      "packages/db/drizzle/meta/_journal.json",
-      "packages/db/src/__tests__/schema.test.ts",
-      "packages/db/src/schema/news.ts",
-      "render.yaml",
       "spec/CHANGELOG.md",
-      "spec/test-scope/archive/test-scope-7.6.0-38.json",
+      "spec/test-scope/archive/test-scope-8.0.0-40.json",
+      "spec/test-scope/archive/test-scope-9.0.0-41.json",
       "spec/test-scope/current.json",
-      "spec/updates/2026-12-10-news-digest-clusters.md"
+      "spec/updates/2026-12-10-news-deals-tab.md"
     ],
     "modules": [
-      "Tin tức - đồng bộ Google Sheets (cụm tin, deal, bảng giá)",
-      "Tin tức - API /api/news và /api/news/clusters",
-      "Tin tức - DB (migration additive: bảng cụm tin, deal; cột source_url)",
-      "Tin tức - màn /news",
-      "Header và thông báo kết quả đồng bộ"
+      "Tin tức - giao diện /news, tab Cụm tin và Deal Giam Gia Chi Tiet",
+      "Tin tức - API đọc phân trang và contract deal"
     ]
   },
   "impact": {
     "direct": [
-      "Migration additive có version: bảng cụm tin, bảng deal nối theo mã cụm, cột source_url nullable cho bảng giá.",
-      "Tab Cụm tin đứng đầu và mở mặc định ở /news: cụm mới nhất trước, phân trang, lọc theo nhóm Tất cả / Ảnh (API) / Chat & Sub.",
-      "Đồng bộ cụm tin và deal nối theo mã cụm; bỏ và báo deal mồ côi; trùng mã cụm giữ dòng đầu.",
-      "Link ngoài an toàn ở Link Deal, Nguon và URL viết thẳng trong bài tổng hợp: chỉ http/https, mở tab mới, rel noopener noreferrer, nội dung hiển thị dạng chữ.",
-      "Cột Nguồn ở hai tab bảng giá bấm được; API GET /api/news thêm sourceUrl; GET /api/news/clusters mới (công khai, mặc định 5, tối đa 100)."
+      "Hiển thị Bài Tổng Hợp Chi Tiết trong từng cụm.",
+      "Mở tab Deal Giam Gia Chi Tiet từ cụm với mã cụm chọn sẵn.",
+      "Lọc danh sách deal theo mã cụm hoặc nhóm trên toàn bộ dữ liệu đồng bộ trước khi phân trang."
     ],
     "dependents": [
-      "Header và thông báo kết quả đồng bộ phản ánh trạng thái riêng của từng phần Tin tức.",
-      "Lượt đồng bộ chung (cron và thủ công, R-10) chạy hai phần Tin tức độc lập."
+      "API đọc Tin tức và tab Cụm tin cùng dùng dữ liệu đã đồng bộ."
     ],
     "regression": [
-      "Solutions đồng bộ bình thường khi Tin tức lỗi; không archive hoặc rollback Solutions.",
-      "Thiếu GOOGLE_NEWS_SHEET_ID thì bỏ qua Tin tức như trước.",
-      "Guard 30% và khóa đồng bộ của Solutions (R-14, R-10) không đổi.",
-      "Hai tab bảng giá Model Ảnh và Chat & Sub giữ hành vi hiện tại ngoài phần Nguồn và Link."
+      "Cụm mới nhất mở sẵn ở tab mặc định; số deal và phân trang cụm vẫn chính xác.",
+      "Giữ contract của GET /api/news và GET /api/news/clusters cùng hai bảng giá.",
+      "Dữ liệu cũ tiếp tục hiển thị nếu lần đồng bộ gần nhất lỗi và link chỉ mở khi dùng http hoặc https."
     ]
   },
   "acceptance": [
-    "TC-01 - Đồng bộ sheet hợp lệ: đủ cụm và deal, đúng số deal theo cụm; không có dòng Tổng cộng hoặc trống.",
-    "TC-02 - Mở /news: tab Cụm tin được chọn; cụm mới nhất ở đầu, mở sẵn.",
-    "TC-03 - Bài tổng hợp nhiều dòng có URL: giữ xuống dòng; URL bấm được, mở tab mới.",
-    "TC-04 - Link deal là HYPERLINK hiển thị dạng chữ thường trên Sheet: web vẫn có link đúng URL.",
-    "TC-05 - Nguon ở hai tab giá: nhãn bấm được; bảng giá còn lại không đổi.",
-    "TC-06 - Lọc Ảnh (API), Chat & Sub, Tất cả: chỉ hiện deal đúng nhóm.",
-    "TC-07 - Nhiều hơn 5 cụm: xem được cụm cũ ở trang sau.",
-    "TC-08 - Link javascript: hoặc chữ chứa HTML: hiện dạng chữ, không thành link, không chạy mã.",
-    "TC-09 - Header tab deal sai: phần cụm tin giữ dữ liệu cũ; bảng giá cập nhật; Header báo Tin tức lỗi.",
-    "TC-10 - Header tab giá sai: bảng giá giữ dữ liệu cũ; cụm tin cập nhật.",
-    "TC-11 - Deal có mã cụm không tồn tại: không hiển thị; kết quả đồng bộ nêu dòng đó.",
-    "TC-12 - Lỗi Tin tức: Solutions đồng bộ bình thường, không archive/rollback.",
-    "TC-13 - Không cấu hình GOOGLE_NEWS_SHEET_ID: bỏ qua Tin tức như trước.",
-    "TC-14 - Chưa từng đồng bộ được dữ liệu cụm (hoặc chưa cấu hình): tab Cụm tin hiện trạng thái rỗng, hai tab giá bình thường; sheet chỉ còn header sau khi đã có dữ liệu thì phần cụm tin failed, giữ dữ liệu cũ.",
-    "TC-15 - Viewport 375, 768, 1280 px: không tràn ngang."
+    "TC-01 - /news mở tab Cụm tin mặc định. Đọc được Bài Tổng Hợp Chi Tiết đúng xuống dòng và link R-49. Danh sách deal nằm ở tab riêng.",
+    "TC-02 - Từ một cụm đang xem, dùng Xem deal chi tiết để mở tab Deal Giam Gia Chi Tiet và thấy các deal đúng mã cụm, kể cả cụm từ trang cũ.",
+    "TC-03 - Bỏ mã cụm chọn sẵn và lọc theo Ảnh (API) hoặc Chat & Sub. Kết quả có thể gồm nhiều cụm và bao gồm cụm ngoài trang Cụm tin hiện tại.",
+    "TC-04 - Lọc mã cụm so khớp theo R-47. Mã không tồn tại hoặc nhóm không có kết quả hiển thị trạng thái rỗng, không hiển thị nhầm deal từ bộ lọc trước.",
+    "TC-05 - Danh sách có đầy đủ trường deal và giữ thứ tự dòng nguồn. Chuyển lọc về trang đầu. Lỗi tải có thao tác thử lại.",
+    "TC-06 - Hai tab bảng giá hoạt động. API tin tức và cụm tin hiện tại giữ hợp đồng. Tab và nút mở deal sử dụng được bằng bàn phím."
   ],
-  "outOfScope": [
-    "Sắp xếp, tìm kiếm, lọc ở hai tab bảng giá.",
-    "Ghi ngược Sheet từ web (sửa dữ liệu nguồn).",
-    "Thông báo Telegram/Email cho deal mới.",
-    "Thu thập deal và gửi thông báo: bot Gemini chạy ngoài repo."
-  ],
-  "risk": "high",
-  "verification": {
-    "test": "PASS — 857/857",
-    "lint": "PASS",
-    "typecheck": "PASS",
-    "build": "PASS",
-    "review": "NORMAL PASS vòng 2",
-    "phaseValidation": "PASS",
-    "localSync": "Lượt #15 thành công. Cập nhật 50 giải pháp và nhập 63 dòng Tin tức, gồm 34 dòng bảng giá, 2 cụm tin và 27 deal có link.",
-    "failurePath": "Kiểm thử tình huống lỗi Sheet và rollback bằng mock."
-  }
+  "risk": "medium"
 }

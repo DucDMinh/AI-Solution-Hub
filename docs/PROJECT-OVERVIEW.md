@@ -160,12 +160,13 @@ Monorepo dùng **pnpm workspace**. Lệnh kiểm chứng tại root:
 ### 5.3. Tin tức (`/news`)
 
 - Sidebar nhóm "Khám phá".
-- Hai tab: **Model Ảnh** và **Chat & Sub**, điều hướng bằng phím mũi tên / Home / End.
+- Bốn tab hỗ trợ phím mũi tên / Home / End. Hai tab bảng giá là **Mô hình ảnh** và **Chat & Gói thuê bao**.
 - Bảng đúng cột nguồn, nhãn tiếng Việt có dấu.
 - Định dạng ngày `DD/MM/YYYY`, giá USD.
 - Hiển thị thời điểm đồng bộ gần nhất.
 - Trạng thái loading / empty / error / retry.
-- **Tab Cụm tin (CR-035, mặc định):** tab đầu của `/news`, mở mặc định. 5 cụm mỗi trang, cụm đầu mở sẵn, thẻ cụm hiển thị tóm tắt Ảnh / Chat & Sub, bài tổng hợp (URL `http(s)` bấm được, an toàn), danh sách deal. Một bộ lọc nhóm chung (Ảnh (API) / Chat & Sub).
+- **Cụm tin** mở mặc định, với 5 cụm mỗi trang. Thẻ cụm hiển thị số deal, tóm tắt Ảnh / Chat & Sub và **Bài tổng hợp chi tiết**. Nút **Xem deal chi tiết** mở tab deal với mã cụm chọn sẵn.
+- **Deal Giam Gia Chi Tiet** hiển thị danh sách deal phân trang. Người dùng có thể lọc theo mã cụm hoặc nhóm Ảnh (API) / Chat & Sub trên toàn bộ dữ liệu đã đồng bộ (CR-036).
 
 ### 5.4. Hồ sơ giải pháp / Portfolio (`/portfolio`)
 
@@ -240,6 +241,7 @@ Monorepo dùng **pnpm workspace**. Lệnh kiểm chứng tại root:
 | `GET /api/sync/status` | Có |
 | `GET /api/news` | Có |
 | `GET /api/news/clusters` | Có (CR-035, phân trang) |
+| `GET /api/news/deals` | Có (CR-036, lọc mã cụm hoặc nhóm trước khi phân trang) |
 | `POST/PATCH /api/tags`, `/api/tags/merge` | **Chưa implement** (mới trong API_SPEC) |
 | `/api/portfolio/*` | **Chưa implement** (thiết kế) |
 | `/api/compare*` | Đã bỏ (CR-017) |

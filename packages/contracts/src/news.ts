@@ -106,3 +106,21 @@ export const NewsClustersResponseSchema = makePaginatedEnvelope(NewsClusterSchem
   lastSyncedAt: z.string().datetime().nullable(),
 });
 export type NewsClustersResponse = z.infer<typeof NewsClustersResponseSchema>;
+
+export const NewsDealsQuerySchema = PaginationQuerySchema.extend({
+  page: NewsClustersQuerySchema.shape.page,
+  clusterCode: z.string().trim().min(1).refine((code) => !code.includes('\u0000')).optional(),
+  group: NewsGroupKeySchema.optional(),
+}).refine(({ clusterCode, group }) => clusterCode === undefined || group === undefined, {
+  path: ['group'],
+  message: 'Chỉ lọc theo mã cụm tin hoặc nhóm.',
+});
+export type NewsDealsQuery = z.infer<typeof NewsDealsQuerySchema>;
+
+export const NewsDealDetailSchema = NewsDealSchema.extend({ clusterCode: z.string() });
+export type NewsDealDetailDTO = z.infer<typeof NewsDealDetailSchema>;
+
+export const NewsDealsResponseSchema = makePaginatedEnvelope(NewsDealDetailSchema).extend({
+  lastSyncedAt: z.string().datetime().nullable(),
+});
+export type NewsDealsResponse = z.infer<typeof NewsDealsResponseSchema>;

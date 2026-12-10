@@ -1,9 +1,10 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { Pool } from 'pg';
-import { NewsClustersQuerySchema } from '@aih/contracts';
+import { NewsClustersQuerySchema, NewsDealsQuerySchema } from '@aih/contracts';
 import { ok } from '../../plugins/errors.ts';
 import { readNews } from './read.ts';
 import { readNewsClusters } from './read-clusters.ts';
+import { readNewsDeals } from './read-deals.ts';
 
 const routes: FastifyPluginAsync = async (app) => {
   app.get('/api/news', async () => {
@@ -16,6 +17,12 @@ const routes: FastifyPluginAsync = async (app) => {
     const query = NewsClustersQuerySchema.parse(request.query);
     const pool = (app as typeof app & { pool: Pool }).pool;
     return readNewsClusters(pool, query);
+  });
+
+  app.get('/api/news/deals', async (request) => {
+    const query = NewsDealsQuerySchema.parse(request.query);
+    const pool = (app as typeof app & { pool: Pool }).pool;
+    return readNewsDeals(pool, query);
   });
 };
 

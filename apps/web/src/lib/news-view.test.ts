@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { NewsClusterDTO, NewsDealDTO, NewsRowDTO } from '@aih/contracts';
+import type { NewsClusterDTO, NewsRowDTO } from '@aih/contracts';
 import {
   clusterListState,
   DEAL_FILTER_LABELS,
   DEAL_FILTER_ORDER,
   dealText,
-  filterDeals,
   formatNewsDate,
   formatUsd,
   NEWS_COLUMNS,
@@ -65,8 +64,9 @@ describe('news-view', () => {
   });
 
   it('tab: Cụm tin đầu tiên, giữ nhãn hai tab giá', () => {
-    expect(NEWS_TAB_ORDER).toEqual(['clusters', 'image', 'chat']);
+    expect(NEWS_TAB_ORDER).toEqual(['clusters', 'deals', 'image', 'chat']);
     expect(NEWS_TAB_LABELS.clusters).toBe('Cụm tin');
+    expect(NEWS_TAB_LABELS.deals).toBe('Deal Giam Gia Chi Tiet');
     expect(NEWS_TAB_LABELS.image).toBe('Mô hình ảnh');
     expect(NEWS_TAB_LABELS.chat).toBe('Chat & Gói thuê bao');
   });
@@ -74,13 +74,6 @@ describe('news-view', () => {
   it('bộ lọc deal: Tất cả / Ảnh (API) / Chat & Sub theo thứ tự', () => {
     expect(DEAL_FILTER_ORDER).toEqual(['all', 'image', 'chat']);
     expect(DEAL_FILTER_LABELS).toEqual({ all: 'Tất cả', image: 'Ảnh (API)', chat: 'Chat & Sub' });
-  });
-
-  it('filterDeals giữ nguyên thứ tự và chỉ lọc theo nhóm', () => {
-    const deals = [deal(1, 'image'), deal(2, 'chat'), deal(3, 'image')];
-    expect(filterDeals(deals, 'all').map((d) => d.position)).toEqual([1, 2, 3]);
-    expect(filterDeals(deals, 'image').map((d) => d.position)).toEqual([1, 3]);
-    expect(filterDeals(deals, 'chat').map((d) => d.position)).toEqual([2]);
   });
 
   it('dealText: ô trống, toàn khoảng trắng hoặc null hiện —', () => {
@@ -96,23 +89,6 @@ describe('news-view', () => {
     expect(clusterListState([], 7)).toBe('beyond');
   });
 });
-
-function deal(position: number, group: NewsDealDTO['group']): NewsDealDTO {
-  return {
-    position,
-    updatedOn: '2026-12-09',
-    group,
-    provider: 'NCC',
-    name: `Deal ${position}`,
-    originalPrice: '$1.00',
-    dealPrice: '$0.50',
-    saving: '50.0%',
-    howTo: '',
-    conditions: '',
-    linkLabel: '',
-    linkUrl: null,
-  };
-}
 
 function cluster(code: string): NewsClusterDTO {
   return {

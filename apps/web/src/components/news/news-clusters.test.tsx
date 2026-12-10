@@ -1,13 +1,17 @@
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { NewsClusters } from './news-clusters';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { NewsClusters as NewsClustersPanel } from './news-clusters';
 import { cluster, json, page, requestedUrls, stubFetch, twoClusters } from './news-clusters-fixtures';
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+
+function NewsClusters() {
+  return <NewsClustersPanel onOpenDeals={() => undefined} />;
+}
 
 describe('NewsClusters: danh sách và trạng thái', () => {
   it('gọi đúng endpoint phân trang 5 cụm và giữ thứ tự mới nhất của API; cụm đầu mở, cụm khác thu gọn', async () => {
@@ -66,24 +70,16 @@ describe('NewsClusters: danh sách và trạng thái', () => {
   });
 });
 
-describe('NewsClusters: lọc và phân trang', () => {
-  it('bộ lọc chung: Ảnh (API) chỉ giữ deal nhóm ảnh, số deal ở đầu cụm không đổi', async () => {
+describe('NewsClusters: tách danh sách deal và phân trang', () => {
+  it('giữ số deal ở đầu cụm và mở danh sách riêng theo mã cụm', async () => {
     stubFetch(twoClusters);
-    render(<NewsClusters />);
-    await screen.findByText('Tiêu đề Cum tin #2');
-    fireEvent.click(screen.getByRole('button', { name: 'Ảnh (API)' }));
-    expect(screen.getByRole('button', { name: 'Ảnh (API)' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByText('Deal 1')).toBeTruthy();
-    expect(screen.queryByText('Deal 2')).toBeNull();
+    const onOpenDeals = vi.fn();
+    render(<NewsClustersPanel onOpenDeals={onOpenDeals} />);
+    const title = await screen.findByText('Tiêu đề Cum tin #2');
+    expect(screen.queryByText('Deal 1')).toBeNull();
     expect(screen.getByText('3 deal')).toBeTruthy();
-  });
-
-  it('nhóm không có deal trong cụm hiện thông báo', async () => {
-    stubFetch(twoClusters);
-    render(<NewsClusters />);
-    await screen.findByText('Tiêu đề Cum tin #1');
-    fireEvent.click(screen.getByRole('button', { name: 'Chat & Sub' }));
-    expect(screen.getAllByText('Cụm này không có deal thuộc nhóm Chat & Sub.').length).toBe(1);
+    fireEvent.click(within(title.closest('details')!).getByRole('button', { name: 'Xem deal chi tiết' }));
+    expect(onOpenDeals).toHaveBeenCalledWith('Cum tin #2');
   });
 
   it('Cũ hơn gọi trang 2; Mới hơn bị khoá ở trang 1 và quay lại được', async () => {

@@ -10,6 +10,7 @@ import { NEWS_GROUP_LABELS, NEWS_TAB_LABELS, NEWS_TAB_ORDER, type NewsTabKey } f
 import { useResource } from '@/lib/use-resource';
 import { cn } from '@/lib/utils';
 import { NewsClusters } from './news-clusters';
+import { NewsDeals } from './news-deals';
 import { NewsTableRows } from './news-table';
 
 type NewsData = NewsResponse['data'];
@@ -31,11 +32,15 @@ interface NewsTabsProps {
   active: NewsTabKey;
   onChange: (tab: NewsTabKey) => void;
   idPrefix: string;
+  tabRefs: React.RefObject<Partial<Record<NewsTabKey, HTMLButtonElement | null>>>;
 }
 
-function NewsTabs({ active, onChange, idPrefix }: NewsTabsProps) {
-  const tabRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
+function panelId(idPrefix: string, tab: NewsTabKey) {
+  const panel = tab === 'image' || tab === 'chat' ? 'pricing' : tab;
+  return `${idPrefix}-panel-${panel}`;
+}
 
+function NewsTabs({ active, onChange, idPrefix, tabRefs }: NewsTabsProps) {
   function onKeyDown(event: React.KeyboardEvent, index: number) {
     const target = nextTabIndex(event.key, index, NEWS_TAB_ORDER.length);
     if (target === undefined) return;
@@ -57,7 +62,7 @@ function NewsTabs({ active, onChange, idPrefix }: NewsTabsProps) {
             type="button"
             role="tab"
             aria-selected={selected}
-            aria-controls={`${idPrefix}-panel`}
+            aria-controls={panelId(idPrefix, tab)}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab)}
             onKeyDown={(event) => onKeyDown(event, index)}
@@ -92,13 +97,34 @@ function NewsPricingPanel({ group }: { group: NewsGroupKey }) {
 
 export function NewsScreen() {
   const [active, setActive] = React.useState<NewsTabKey>('clusters');
+  const [dealSelection, setDealSelection] = React.useState<{ code: string; revision: number }>();
   const idPrefix = React.useId();
+  const tabRefs = React.useRef<Partial<Record<NewsTabKey, HTMLButtonElement | null>>>({});
+  const pricingGroup = active === 'image' || active === 'chat' ? active : null;
+
+  function selectTab(tab: NewsTabKey) {
+    if (tab === 'deals') setDealSelection((current) => current ?? { code: '', revision: 0 });
+    setActive(tab);
+  }
+
+  function openClusterDeals(code: string) {
+    setDealSelection((current) => ({ code, revision: (current?.revision ?? 0) + 1 }));
+    setActive('deals');
+    tabRefs.current.deals?.focus();
+  }
+
   return (
     <>
       <PageHead title="Tin tức" description="Deal và bảng giá API, đồng bộ từ Google Sheet." />
-      <NewsTabs active={active} onChange={setActive} idPrefix={idPrefix} />
-      <div role="tabpanel" id={`${idPrefix}-panel`} aria-labelledby={`${idPrefix}-tab-${active}`}>
-        {active === 'clusters' ? <NewsClusters /> : <NewsPricingPanel group={active} />}
+      <NewsTabs active={active} onChange={selectTab} idPrefix={idPrefix} tabRefs={tabRefs} />
+      <div role="tabpanel" id={panelId(idPrefix, 'clusters')} aria-labelledby={`${idPrefix}-tab-clusters`} hidden={active !== 'clusters'}>
+        <NewsClusters onOpenDeals={openClusterDeals} />
+      </div>
+      <div role="tabpanel" id={panelId(idPrefix, 'deals')} aria-labelledby={`${idPrefix}-tab-deals`} hidden={active !== 'deals'}>
+        {dealSelection ? <NewsDeals key={dealSelection.revision} initialCode={dealSelection.code} /> : null}
+      </div>
+      <div role="tabpanel" id={panelId(idPrefix, 'image')} aria-labelledby={`${idPrefix}-tab-${pricingGroup ?? 'image'}`} hidden={!pricingGroup}>
+        {pricingGroup ? <NewsPricingPanel group={pricingGroup} /> : null}
       </div>
     </>
   );

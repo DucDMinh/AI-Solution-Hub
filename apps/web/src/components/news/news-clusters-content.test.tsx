@@ -1,14 +1,18 @@
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { refreshResources } from '@/lib/use-resource';
-import { NewsClusters } from './news-clusters';
-import { cluster, deal, json, page, requestedUrls, stubFetch, twoClusters } from './news-clusters-fixtures';
+import { NewsClusters as NewsClustersPanel } from './news-clusters';
+import { cluster, json, page, requestedUrls, stubFetch, twoClusters } from './news-clusters-fixtures';
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+
+function NewsClusters() {
+  return <NewsClustersPanel onOpenDeals={() => undefined} />;
+}
 
 describe('NewsClusters: nội dung cụm', () => {
   it('bài tổng hợp giữ xuống dòng và URL http(s) trong chữ thành link an toàn', async () => {
@@ -22,17 +26,15 @@ describe('NewsClusters: nội dung cụm', () => {
     const digest = link.closest('.whitespace-pre-wrap');
     expect(digest).toBeTruthy();
     expect(digest?.textContent).toContain('Dòng 1\nXem');
+    expect(screen.getAllByText('Bài tổng hợp chi tiết')).toHaveLength(2);
   });
 
-  it('link trong bài tổng hợp và link deal đạt vùng chạm 44px dưới lg', async () => {
+  it('link trong bài tổng hợp đạt vùng chạm 44px dưới lg', async () => {
     stubFetch(twoClusters);
     render(<NewsClusters />);
     await screen.findByText('Tiêu đề Cum tin #2');
     const digestLink = screen.getAllByRole('link', { name: /https:\/\/example\.com\/a/ })[0]!;
     expect(digestLink.closest('[class*="max-lg:[&_a]:min-h-11"]')).toBeTruthy();
-    const dealLink = screen.getAllByRole('link', { name: /Xem deal/ })[0]!;
-    expect(dealLink.className).toContain('max-lg:min-h-11');
-    expect(dealLink.className).toContain('max-lg:min-w-11');
   });
 
   it('mỗi cụm hiện số deal thực nhập và tóm tắt Ảnh / Chat & Sub', async () => {
@@ -45,17 +47,6 @@ describe('NewsClusters: nội dung cụm', () => {
     expect(screen.getAllByText('Tóm tắt chat').length).toBe(2);
   });
 
-  it('deal: ô trống hiện —, giá giữ chữ sheet, link không an toàn chỉ là chữ', async () => {
-    const data = page([cluster('Cum tin #1', '2026-12-10', [deal(1, 'chat', { howTo: '', originalPrice: 'N/A', linkUrl: 'javascript:alert(1)' })])], 1);
-    stubFetch(data);
-    const { container } = render(<NewsClusters />);
-    await screen.findByText('Tiêu đề Cum tin #1');
-    const item = container.querySelector('details li')!;
-    expect(within(item as HTMLElement).getByText('N/A')).toBeTruthy();
-    expect(within(item as HTMLElement).getByText('Xem deal')).toBeTruthy();
-    expect(within(item as HTMLElement).queryByRole('link')).toBeNull();
-    expect(within(item as HTMLElement).getAllByText('—').length).toBeGreaterThan(0);
-  });
 });
 
 describe('NewsClusters: độ bền hiển thị và tải lại', () => {
@@ -66,35 +57,14 @@ describe('NewsClusters: độ bền hiển thị và tải lại', () => {
     expect(screen.getByText(text).closest('[class*="break-words"]')).not.toBeNull();
   }
 
-  it('deal không có URL với nhãn dài liền không tràn: nhãn nằm trong khối break-words', async () => {
-    const label = `nhan${LONG}`;
-    stubFetch(page([cluster('Cum tin #1', '2026-12-10', [deal(1, 'image', { linkUrl: null, linkLabel: label })])], 1));
-    render(<NewsClusters />);
-    await screen.findByText('Tiêu đề Cum tin #1');
-    expectBreakable(label);
-  });
-
-  it('link không an toàn (chỉ còn chữ) cũng nằm trong khối break-words', async () => {
-    const label = `nhan${LONG}`;
-    stubFetch(page([cluster('Cum tin #1', '2026-12-10', [deal(1, 'image', { linkUrl: 'javascript:alert(1)', linkLabel: label })])], 1));
-    render(<NewsClusters />);
-    await screen.findByText('Tiêu đề Cum tin #1');
-    expectBreakable(label);
-  });
-
-  it('mọi chữ từ Sheet trong card và deal (mã, tiêu đề, tóm tắt, nhà cung cấp, tên, giá, cách nhận) có ngắt chữ', async () => {
+  it('mã cụm, tiêu đề và tóm tắt dài đều có ngắt chữ', async () => {
     const texts = {
       code: `Cum${LONG}`,
       title: `tieu${LONG}`,
       imageSummary: `anh${LONG}`,
       chatSummary: `chat${LONG}`,
-      provider: `ncc${LONG}`,
-      name: `ten${LONG}`,
-      price: `$${LONG}`,
-      howTo: `cach${LONG}`,
     };
-    const item = deal(1, 'chat', { provider: texts.provider, name: texts.name, originalPrice: texts.price, howTo: texts.howTo });
-    stubFetch(page([cluster(texts.code, '2026-12-10', [item], { title: texts.title, imageSummary: texts.imageSummary, chatSummary: texts.chatSummary })], 1));
+    stubFetch(page([cluster(texts.code, '2026-12-10', [], texts)], 1));
     render(<NewsClusters />);
     await screen.findByText(texts.title);
     Object.values(texts).forEach((text) => expectBreakable(text));

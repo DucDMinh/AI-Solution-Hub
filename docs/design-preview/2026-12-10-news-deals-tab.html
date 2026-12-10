@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Solutions Hub · Mẫu giao diện Tin tức</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #f7f8f3;
+      --surface: #fff;
+      --soft: #f1f4ee;
+      --line: #dfe6dc;
+      --strong-line: #cdd8cc;
+      --ink: #1c2922;
+      --muted: #57675e;
+      --brand: #234e39;
+      --brand-deep: #142d25;
+      --brand-soft: #e8f0e0;
+      --lime: #d9ed9b;
+      --focus: #49885e;
+      font-family: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    button, input, select { color: inherit; font: inherit; }
+    button, select, summary { cursor: pointer; }
+    a { color: var(--brand); text-underline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    h1 { font-size: clamp(2.1rem, 5vw, 3.1rem); letter-spacing: -.055em; line-height: 1.1; }
+    h2 { font-size: 1.12rem; line-height: 1.35; letter-spacing: -.015em; }
+    h3 { font-size: 1.2rem; line-height: 1.35; letter-spacing: -.02em; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    .masthead { background: var(--brand-deep); color: #f2f6ee; }
+    .shell { width: min(1100px, calc(100% - 64px)); margin-inline: auto; }
+    .masthead .shell { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: .94rem; font-weight: 700; }
+    .brand-mark { display: grid; place-items: center; width: 29px; height: 29px; background: var(--lime); color: var(--brand-deep); border-radius: 8px; font-size: .78rem; font-weight: 800; }
+    .preview-note { color: #dce8d8; font-size: .79rem; }
+
+    main { padding: clamp(28px, 5vw, 62px) 0 56px; }
+    .page-title { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 26px; }
+    .page-title p { color: var(--muted); margin-top: 7px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 13px; margin-bottom: 22px; }
+    .tab { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; min-height: 44px; padding: 7px 16px; font-weight: 650; font-size: .9rem; }
+    .tab:hover { background: var(--soft); }
+    .tab[aria-selected="true"] { background: var(--brand); border-color: var(--brand); color: white; }
+    .stack { display: grid; gap: 12px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 2px 6px #223b2408; min-width: 0; overflow-wrap: anywhere; }
+    .cluster > summary { min-height: 58px; display: grid; grid-template-columns: minmax(0, 1fr) auto 12px; align-items: center; gap: 14px; padding: 17px 22px; list-style: none; }
+    .cluster > summary::-webkit-details-marker { display: none; }
+    .cluster > summary:hover { background: #f9fbf7; border-radius: 14px; }
+    .cluster > summary:focus-visible { outline-offset: -4px; border-radius: 14px; }
+    .cluster-label { display: grid; gap: 5px; }
+    .cluster-meta, .deal-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: .81rem; color: var(--muted); }
+    .code { color: var(--brand); font-weight: 740; }
+    .cluster-count { color: var(--muted); white-space: nowrap; font-size: .81rem; }
+    .chevron { width: 8px; height: 8px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg) translateY(-2px); }
+    .cluster[open] .chevron { transform: rotate(225deg) translate(-2px, -2px); }
+    .cluster-body { border-top: 1px solid var(--line); padding: 20px 22px; display: grid; gap: 18px; }
+    .summaries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+    .summary { background: var(--soft); border-radius: 9px; padding: 11px 13px; }
+    .summary strong { display: block; color: var(--brand); margin-bottom: 3px; font-size: .81rem; }
+    .summary p { font-size: .9rem; }
+    .digest { display: grid; gap: 7px; }
+    .digest ul { display: grid; gap: 5px; margin: 0; padding-left: 1.3em; }
+    .digest li::marker { color: var(--focus); }
+    .digest a { display: inline-flex; align-items: center; min-height: 44px; justify-self: start; font-size: .87rem; font-weight: 650; }
+    .cluster-action { padding-top: 13px; border-top: 1px solid var(--line); }
+
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 7px 14px; border: 1px solid var(--strong-line); border-radius: 9px; color: var(--brand); background: var(--surface); font-size: .88rem; font-weight: 680; text-decoration: none; }
+    .button:hover { background: var(--soft); }
+    .button.primary { background: var(--brand); color: white; border-color: var(--brand); }
+    .button.primary:hover { background: var(--brand-deep); }
+    .button:disabled { opacity: .5; cursor: default; }
+
+    .filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 12px; padding: 16px; }
+    .field { display: grid; gap: 5px; min-width: 0; font-size: .85rem; font-weight: 650; }
+    .field input, .field select { min-width: 0; width: 100%; min-height: 44px; background: var(--surface); border: 1px solid var(--strong-line); border-radius: 9px; padding: 8px 10px; font-weight: 400; }
+    .filter-status { margin-top: 15px; margin-bottom: 8px; color: var(--muted); font-size: .86rem; }
+    .deal { padding: 17px 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 11px 20px; align-items: start; }
+    .deal-heading { min-width: 0; display: grid; gap: 4px; }
+    .group-label { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 8px; background: #e4edf1; color: #2f5267; font-weight: 650; }
+    [data-group="chat"] .group-label { background: #eee8f3; color: #594477; }
+    .provider { font-size: .85rem; color: var(--muted); }
+    .deal-price { text-align: right; font-variant-numeric: tabular-nums; }
+    .deal-price del { color: var(--muted); font-size: .82rem; }
+    .deal-price strong { display: block; font-size: 1.24rem; color: var(--brand); }
+    .saving { font-size: .78rem; font-weight: 700; color: var(--brand); }
+    .deal-info { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 12px; border-top: 1px solid var(--line); padding-top: 10px; font-size: .86rem; }
+    .deal-info dt { color: var(--muted); font-size: .78rem; font-weight: 650; }
+    .empty { padding: 28px 16px; text-align: center; color: var(--muted); border: 1px dashed var(--strong-line); border-radius: 14px; }
+    .empty strong { display: block; color: var(--ink); margin-bottom: 3px; }
+    .pricing { padding: 16px; overflow: auto; }
+    table { border-collapse: collapse; width: 100%; text-align: left; min-width: 240px; }
+    caption { text-align: left; font-size: 1.1rem; font-weight: 700; padding: 0 0 9px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px; }
+    th { color: var(--muted); font-size: .8rem; }
+
+    @media (max-width: 650px) {
+      .shell { width: calc(100% - 32px); }
+      .masthead .shell { min-height: 55px; }
+      .page-title { margin-bottom: 19px; }
+      .tabs { margin-bottom: 16px; }
+      .tab { padding-inline: 11px; font-size: .83rem; }
+      .cluster > summary { padding: 13px 14px; gap: 8px; }
+      .cluster-body { padding: 14px; }
+      .summaries, .filters { grid-template-columns: 1fr; }
+      .filters button { justify-self: start; }
+      .deal { padding: 13px 14px; gap: 11px; }
+      .deal-info { grid-template-columns: 1fr; }
+      .deal-info .button { justify-self: start; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell">
+      <span class="brand"><span class="brand-mark" aria-hidden="true">AI</span>AI Solutions Hub</span>
+      <span class="preview-note">Dữ liệu minh họa</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="page-title">
+      <div>
+        <h1>Tin tức</h1>
+        <p>Cập nhật công cụ AI, ưu đãi và bảng giá API.</p>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Mục Tin tức">
+      <button class="tab" type="button" role="tab" id="tab-clusters" aria-selected="true" aria-controls="panel-clusters">Cụm tin</button>
+      <button class="tab" type="button" role="tab" id="tab-deals" aria-selected="false" aria-controls="panel-deals" tabindex="-1">Deal Giam Gia Chi Tiet</button>
+      <button class="tab" type="button" role="tab" id="tab-image" aria-selected="false" aria-controls="panel-image" tabindex="-1">Model Ảnh</button>
+      <button class="tab" type="button" role="tab" id="tab-chat" aria-selected="false" aria-controls="panel-chat" tabindex="-1">Chat &amp; Sub</button>
+    </div>
+
+    <section id="panel-clusters" role="tabpanel" aria-labelledby="tab-clusters" class="stack">
+      <details class="card cluster" open>
+        <summary>
+          <span class="cluster-label">
+            <span class="cluster-meta"><span class="code">CT-2026-1210</span><time datetime="2026-12-10">10/12/2026</time></span>
+            <span><strong>Giảm chi phí tạo ảnh và chạy thử trợ lý nhóm</strong></span>
+          </span>
+          <span class="cluster-count">2 deal</span>
+          <span class="chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="cluster-body">
+          <div class="summaries">
+            <div class="summary"><strong>Tóm tắt Ảnh (API)</strong><p>Ưu đãi gói 1.000 lượt tạo ảnh cho đợt thử nghiệm.</p></div>
+            <div class="summary"><strong>Tóm tắt Chat &amp; Sub</strong><p>Gói trợ lý nhóm có giá ưu đãi trong tháng đầu.</p></div>
+          </div>
+          <section class="digest" aria-labelledby="digest-1210">
+            <h2 id="digest-1210">Bài tổng hợp chi tiết</h2>
+            <ul>
+              <li><strong>Pixel Studio</strong> giảm 40% gói 1.000 lượt tạo ảnh, phù hợp để kiểm tra chi phí trước khi đưa tính năng vào dự án.</li>
+              <li><strong>Team Assist</strong> giảm 50% tháng đầu cho nhóm nhỏ. Gói phù hợp để đánh giá quy trình chia sẻ trợ lý nội bộ.</li>
+            </ul>
+            <a href="https://example.com/news/2026-12-10" target="_blank" rel="noopener noreferrer">Xem nguồn tổng hợp <span aria-hidden="true">↗</span></a>
+          </section>
+          <div class="cluster-action"><button class="button primary" type="button" data-open-deals="CT-2026-1210">Xem deal chi tiết <span aria-hidden="true">→</span></button></div>
+        </div>
+      </details>
+
+      <details class="card cluster">
+        <summary>
+          <span class="cluster-label">
+            <span class="cluster-meta"><span class="code">CT-2026-1209</span><time datetime="2026-12-09">09/12/2026</time></span>
+            <span><strong>Ưu đãi xử lý ảnh hàng loạt và tóm tắt tài liệu</strong></span>
+          </span>
+          <span class="cluster-count">2 deal</span>
+          <span class="chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="cluster-body">
+          <div class="summaries">
+            <div class="summary"><strong>Tóm tắt Ảnh (API)</strong><p>Giảm giá gói xử lý 500 ảnh theo lô.</p></div>
+            <div class="summary"><strong>Tóm tắt Chat &amp; Sub</strong><p>Gói tóm tắt tài liệu dài giảm giá quý đầu.</p></div>
+          </div>
+          <section class="digest" aria-labelledby="digest-1209">
+            <h2 id="digest-1209">Bài tổng hợp chi tiết</h2>
+            <ul>
+              <li><strong>Frame Tools</strong> giảm 25% gói 500 ảnh, dành cho quy trình chuẩn hóa ảnh theo lô.</li>
+              <li><strong>Doc Reader</strong> giảm 30% quý đầu, có thể dùng thử với bộ tài liệu dài của dự án.</li>
+            </ul>
+            <a href="https://example.com/news/2026-12-09" target="_blank" rel="noopener noreferrer">Xem nguồn tổng hợp <span aria-hidden="true">↗</span></a>
+          </section>
+          <div class="cluster-action"><button class="button primary" type="button" data-open-deals="CT-2026-1209">Xem deal chi tiết <span aria-hidden="true">→</span></button></div>
+        </div>
+      </details>
+    </section>
+
+    <section id="panel-deals" role="tabpanel" aria-labelledby="tab-deals" hidden>
+      <div class="card filters" role="group" aria-label="Lọc deal">
+        <label class="field" for="cluster-filter">Mã cụm tin
+          <input id="cluster-filter" list="cluster-codes" placeholder="Tất cả mã cụm" autocomplete="off" spellcheck="false">
+        </label>
+        <datalist id="cluster-codes">
+          <option value="CT-2026-1210"></option>
+          <option value="CT-2026-1209"></option>
+        </datalist>
+        <label class="field" for="group-filter">Nhóm
+          <select id="group-filter">
+            <option value="">Tất cả nhóm</option>
+            <option value="image">Ảnh (API)</option>
+            <option value="chat">Chat &amp; Sub</option>
+          </select>
+        </label>
+        <button class="button" id="clear-filters" type="button" disabled>Xóa lọc</button>
+      </div>
+      <p class="filter-status" id="result-count" role="status">4 deal</p>
+      <div class="stack" id="deal-results">
+        <article class="card deal" data-cluster="CT-2026-1210" data-group="image">
+          <div class="deal-heading">
+            <p class="deal-meta"><span class="group-label">Ảnh (API)</span><span class="code">CT-2026-1210</span><time datetime="2026-12-10">10/12/2026</time></p>
+            <h3>Gói 1.000 lượt tạo ảnh</h3>
+            <p class="provider">Pixel Studio</p>
+          </div>
+          <div class="deal-price"><span class="sr-only">Giá gốc </span><del>$20</del><strong><span class="sr-only">Giá sau giảm </span>$12</strong><span class="saving">Tiết kiệm 40%</span></div>
+          <div class="deal-info">
+            <dl><dt>Cách nhận</dt><dd>Nhập mã PIXEL40 khi thanh toán</dd></dl>
+            <dl><dt>Điều kiện và hạn dùng</dt><dd>Tài khoản mới · đến 31/12/2026</dd></dl>
+            <a class="button" href="https://example.com/deals/pixel-studio" target="_blank" rel="noopener noreferrer">Mở ưu đãi <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+        <article class="card deal" data-cluster="CT-2026-1210" data-group="chat">
+          <div class="deal-heading">
+            <p class="deal-meta"><span class="group-label">Chat &amp; Sub</span><span class="code">CT-2026-1210</span><time datetime="2026-12-10">10/12/2026</time></p>
+            <h3>Trợ lý nhóm · tháng đầu</h3>
+            <p class="provider">Team Assist</p>
+          </div>
+          <div class="deal-price"><span class="sr-only">Giá gốc </span><del>$24</del><strong><span class="sr-only">Giá sau giảm </span>$12</strong><span class="saving">Tiết kiệm 50%</span></div>
+          <div class="deal-info">
+            <dl><dt>Cách nhận</dt><dd>Chọn gói nhóm qua trang ưu đãi</dd></dl>
+            <dl><dt>Điều kiện và hạn dùng</dt><dd>Tối đa 5 thành viên · đến 24/12/2026</dd></dl>
+            <a class="button" href="https://example.com/deals/team-assist" target="_blank" rel="noopener noreferrer">Mở ưu đãi <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+        <article class="card deal" data-cluster="CT-2026-1209" data-group="image">
+          <div class="deal-heading">
+            <p class="deal-meta"><span class="group-label">Ảnh (API)</span><span class="code">CT-2026-1209</span><time datetime="2026-12-09">09/12/2026</time></p>
+            <h3>Xử lý 500 ảnh theo lô</h3>
+            <p class="provider">Frame Tools</p>
+          </div>
+          <div class="deal-price"><span class="sr-only">Giá gốc </span><del>$16</del><strong><span class="sr-only">Giá sau giảm </span>$12</strong><span class="saving">Tiết kiệm 25%</span></div>
+          <div class="deal-info">
+            <dl><dt>Cách nhận</dt><dd>Nhập mã FRAME25 khi thanh toán</dd></dl>
+            <dl><dt>Điều kiện và hạn dùng</dt><dd>Một lần mỗi tài khoản · đến 20/12/2026</dd></dl>
+            <a class="button" href="https://example.com/deals/frame-tools" target="_blank" rel="noopener noreferrer">Mở ưu đãi <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+        <article class="card deal" data-cluster="CT-2026-1209" data-group="chat">
+          <div class="deal-heading">
+            <p class="deal-meta"><span class="group-label">Chat &amp; Sub</span><span class="code">CT-2026-1209</span><time datetime="2026-12-09">09/12/2026</time></p>
+            <h3>Tóm tắt tài liệu · quý đầu</h3>
+            <p class="provider">Doc Reader</p>
+          </div>
+          <div class="deal-price"><span class="sr-only">Giá gốc </span><del>$60</del><strong><span class="sr-only">Giá sau giảm </span>$42</strong><span class="saving">Tiết kiệm 30%</span></div>
+          <div class="deal-info">
+            <dl><dt>Cách nhận</dt><dd>Chọn gói theo quý qua trang ưu đãi</dd></dl>
+            <dl><dt>Điều kiện và hạn dùng</dt><dd>Gói mới · đến 28/12/2026</dd></dl>
+            <a class="button" href="https://example.com/deals/doc-reader" target="_blank" rel="noopener noreferrer">Mở ưu đãi <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+      </div>
+      <div class="empty" id="no-deals" hidden>
+        <strong>Không tìm thấy deal phù hợp</strong>
+        <p>Kiểm tra mã cụm hoặc chọn Xóa lọc để xem tất cả.</p>
+      </div>
+    </section>
+
+    <section id="panel-image" role="tabpanel" aria-labelledby="tab-image" class="card pricing" tabindex="0" hidden>
+      <table>
+        <caption>Bảng giá Model Ảnh</caption>
+        <thead><tr><th scope="col">Nhà cung cấp</th><th scope="col">Model</th><th scope="col">Đơn giá</th></tr></thead>
+        <tbody><tr><td>Pixel Studio</td><td>Pixel Standard</td><td>$0,02 / ảnh</td></tr></tbody>
+      </table>
+    </section>
+    <section id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" class="card pricing" tabindex="0" hidden>
+      <table>
+        <caption>Bảng giá Chat &amp; Sub</caption>
+        <thead><tr><th scope="col">Nhà cung cấp</th><th scope="col">Gói</th><th scope="col">Đơn giá</th></tr></thead>
+        <tbody><tr><td>Team Assist</td><td>Nhóm</td><td>$24 / tháng</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const tablist = document.querySelector('[role="tablist"]');
+    const tabs = [...tablist.querySelectorAll('[role="tab"]')];
+    const clusterFilter = document.getElementById('cluster-filter');
+    const groupFilter = document.getElementById('group-filter');
+    const clearFilters = document.getElementById('clear-filters');
+    const resultCount = document.getElementById('result-count');
+    const noDeals = document.getElementById('no-deals');
+    const deals = [...document.querySelectorAll('.deal')];
+
+    function openTab(selected) {
+      tabs.forEach((tab) => {
+        const active = tab === selected;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+      });
+      selected.focus();
+    }
+
+    function codeKey(value) {
+      return value.trim().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').replace(/\s+/g, ' ');
+    }
+
+    function renderDeals() {
+      const code = codeKey(clusterFilter.value);
+      const group = groupFilter.value;
+      let shown = 0;
+
+      for (const deal of deals) {
+        const matches = (!code || codeKey(deal.dataset.cluster) === code) && (!group || deal.dataset.group === group);
+        deal.hidden = !matches;
+        if (matches) shown += 1;
+      }
+
+      const filterText = code ? ` · Mã cụm ${clusterFilter.value.trim()}` : group ? ` · ${groupFilter.selectedOptions[0].textContent}` : '';
+      resultCount.textContent = `${shown} deal${filterText}`;
+      noDeals.hidden = shown > 0;
+      clearFilters.disabled = !code && !group;
+    }
+
+    for (const tab of tabs) tab.addEventListener('click', () => openTab(tab));
+    tablist.addEventListener('keydown', (event) => {
+      const current = tabs.indexOf(event.target);
+      if (current < 0) return;
+      const destination = {
+        ArrowRight: (current + 1) % tabs.length,
+        ArrowLeft: (current + tabs.length - 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      };
+      if (!Object.hasOwn(destination, event.key)) return;
+      event.preventDefault();
+      openTab(tabs[destination[event.key]]);
+    });
+
+    for (const button of document.querySelectorAll('[data-open-deals]')) {
+      button.addEventListener('click', () => {
+        clusterFilter.value = button.dataset.openDeals;
+        groupFilter.value = '';
+        renderDeals();
+        openTab(document.getElementById('tab-deals'));
+      });
+    }
+
+    clusterFilter.addEventListener('input', () => {
+      if (clusterFilter.value.trim()) groupFilter.value = '';
+      renderDeals();
+    });
+    groupFilter.addEventListener('change', () => {
+      if (groupFilter.value) clusterFilter.value = '';
+      renderDeals();
+    });
+    clearFilters.addEventListener('click', () => {
+      clusterFilter.value = '';
+      groupFilter.value = '';
+      clusterFilter.focus();
+      renderDeals();
+    });
+  </script>
+</body>
+</html>

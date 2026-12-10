@@ -275,6 +275,23 @@ Không xác thực. Chỉ đọc, phân trang. Query: `page` (mặc định `1`,
 - Giá, `saving` và các ô mô tả là chữ hiển thị nguyên văn trên Sheet; web định dạng khi hiển thị. `linkUrl` chỉ là `http(s)`, `null` khi không có link hợp lệ.
 - Migration 0006 chưa áp → `500 INTERNAL_ERROR` (không che bằng dữ liệu rỗng). Truy vấn: `apps/api/src/modules/news/read-clusters.ts`; route: `apps/api/src/modules/news/routes.ts`.
 
+### GET `/api/news/deals` (CR-036, R-48)
+
+Đọc danh sách từ `news_deals` và `news_clusters`, phân trang theo thứ tự dòng trên Sheet. Endpoint công khai. Tham số truy vấn gồm:
+
+| Tham số | Giá trị |
+| --- | --- |
+| `page` | Số nguyên 1–100000, mặc định 1 |
+| `pageSize` | Số nguyên 1–100, mặc định 20 |
+| `clusterCode` | Tùy chọn, mã cụm. So khớp bằng cùng khóa chuẩn hóa mã khi đồng bộ theo R-47 |
+| `group` | Tùy chọn, `image` hoặc `chat` |
+
+Gửi một trong hai bộ lọc `clusterCode` hoặc `group`. Đầu vào sai, gồm gửi đồng thời cả hai bộ lọc, trả `400 VALIDATION_ERROR`. Bỏ cả hai để xem mọi deal đã đồng bộ.
+
+- `200` trả `{data:NewsDealDetail[], pagination:{page,pageSize,total,totalPages}, lastSyncedAt:string|null}`. `NewsDealDetail` có các trường của `NewsDeal` cộng thêm `clusterCode` (mã hiển thị của cụm). Hợp đồng là `NewsDealsResponseSchema` trong `packages/contracts/src/news.ts`.
+- Lọc trước khi phân trang. Deal sắp theo `position` tăng dần. Tổng số dòng đã lọc và dữ liệu trang lấy trong một câu SQL. Mã không khớp trả `data:[]`, `total:0` và `totalPages:0`. Trang vượt phạm vi trả `data:[]` với tổng của bộ lọc hiện tại.
+- `lastSyncedAt` là mốc mới nhất của bảng cụm, dạng ISO hoặc `null` khi bảng rỗng. Migration `0006` cung cấp các bảng được truy vấn bởi `apps/api/src/modules/news/read-deals.ts`.
+
 ## 7. Tag Endpoints
 
 ### GET `/api/tags`
