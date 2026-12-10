@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SHEET_COLUMNS } from '@aih/core';
+import { gridToTable, SHEET_COLUMNS, type GridTable, type SheetCell, type SheetRowData } from '@aih/core';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../app.ts';
-import type { NewsSheetsClient } from '../modules/sync/news-sheets-client.ts';
-import { SheetsError, type SheetsClient } from '../modules/sync/sheets-client.ts';
+import type { SheetsClient } from '../modules/sync/sheets-client.ts';
+import { CLUSTER_HEADER, DEAL_HEADER, DIGEST_DAY } from '../../../../packages/core/src/__tests__/news-digest-fixture.ts';
 import { createMockPool, emptyResult, rowsResult, type MockResult } from './mock-pool.ts';
 
 const SOLUTIONS_HEADER = [...SHEET_COLUMNS];
@@ -12,7 +12,19 @@ const DAY = 46365;
 const IMAGE_HEADER = ['Ngay cap nhat', 'Nha cung cap', 'Model', 'Loai', 'Don gia', 'Chi phi du tinh', 'Uu dai', 'Dieu kien', 'Nguon'];
 const CHAT_HEADER = ['Ngay cap nhat', 'Nha cung cap', 'Model', 'Loai', 'Gia Input', 'Gia Output', 'Chi phi', 'Uu dai', 'Luu y', 'Nguon'];
 const TOTAL_ROW = ['Tổng cộng', 13];
-type Tabs = Awaited<ReturnType<NewsSheetsClient['readTabs']>>;
+
+/** Bảng giá (hai tab) đã thành lưới như `gridToTable`; số là số thật (UNFORMATTED_VALUE). */
+interface PricingTabs {
+  image: GridTable;
+  chat: GridTable;
+}
+
+const cellOf = (value: string): SheetCell => ({ formattedValue: value, effectiveValue: { stringValue: value } });
+const valueCell = (value: unknown): SheetCell => (typeof value === 'number'
+  ? { formattedValue: String(value), effectiveValue: { numberValue: value } }
+  : cellOf(String(value)));
+/** Lưới bảng giá; hàng đầu là header, hàng rỗng là `[]`. */
+const pricingGrid = (rows: unknown[][]): GridTable => gridToTable(rows.map((row) => ({ values: row.map(valueCell) })));
 
 function solutionRow(id: string): string[] {
   const values: Record<string, string> = {
@@ -28,21 +40,44 @@ const chatRow = (index: number): unknown[] => [DAY, 'Groq', `Chat ${index}`, 'AP
 const badImageRow = (): unknown[] => [DAY, 'Runware', 'X', 'API Pricing', '', 0.1, '', '', ''];
 const badChatRow = (): unknown[] => [DAY, 'Groq', 'X', 'API Token', '', 1, 1, '', '', ''];
 
-function tabsOf(images: unknown[][], chats: unknown[][]): Tabs {
-  return { image: [IMAGE_HEADER, ...images, [], TOTAL_ROW], chat: [CHAT_HEADER, ...chats, TOTAL_ROW] };
+function tabsOf(images: unknown[][], chats: unknown[][]): PricingTabs {
+  return {
+    image: pricingGrid([IMAGE_HEADER, ...images, [], TOTAL_ROW]),
+    chat: pricingGrid([CHAT_HEADER, ...chats, TOTAL_ROW]),
+  };
 }
 const range = (count: number, build: (index: number) => unknown[]): unknown[][] => Array.from({ length: count }, (_, index) => build(index));
-const goodTabs = (): Tabs => tabsOf(range(13, imageRow), range(12, chatRow));
+const goodTabs = (): PricingTabs => tabsOf(range(13, imageRow), range(12, chatRow));
+
+/** Cụm tin + deal tối thiểu hợp lệ: một cụm, một deal (số dòng: 2). */
+function digestTables(): { cluster: GridTable; deal: GridTable } {
+  const row = (values: SheetCell[]): SheetRowData => ({ values });
+  const date: SheetCell = { formattedValue: '09/12/2026', effectiveValue: { numberValue: DIGEST_DAY } };
+  return {
+    cluster: gridToTable([
+      row(CLUSTER_HEADER.map(cellOf)),
+      row([cellOf('Cum tin #1'), date, cellOf('Tieu de'), cellOf('1'), cellOf('a'), cellOf('b'), cellOf('c')]),
+    ]),
+    deal: gridToTable([
+      row(DEAL_HEADER.map(cellOf)),
+      row([cellOf('Cum tin #1'), date, cellOf('Anh (API)'), cellOf('Runware'), cellOf('Deal'), cellOf('$1'),
+        cellOf('$0.5'), cellOf('50.0%'), cellOf('Cach'), cellOf('Dieu kien'), cellOf('')]),
+    ]),
+  };
+}
 
 interface Options {
   solutionsRows?: unknown[][] | Error;
-  tabs?: Tabs | Error;
+  tabs?: PricingTabs | Error;
   failNewsInsert?: boolean;
   /** Chỉ INSERT của nhóm `chat` lỗi, nhóm `image` đã INSERT xong trước đó. */
   failChatInsert?: boolean;
   newsTableMissing?: boolean;
   failFinish?: boolean;
-  /** Số lần `FOR UPDATE` trả `running` trước khi trả `failed` (mô phỏng đợt bị coi quá hạn). */
+  /**
+   * Số lần `FOR UPDATE` đầu tiên trả `running`; các lần sau trả `failed` (quá hạn).
+   * Lượt Solutions chiếm lần khóa đầu tiên, nên muốn Tin tức bị quá hạn thì đặt 2 (cụm còn chạy được).
+   */
   runningLocks?: number;
 }
 
@@ -53,6 +88,7 @@ function undefinedTable(): Error {
 async function sync(options: Options = {}, during?: (app: FastifyInstance) => Promise<void>) {
   let active = false;
   let locks = 0;
+  let clusterSeq = 0;
   const { pool, calls } = createMockPool((sql, params): MockResult => {
     if (sql.includes("WHERE status = 'running' LIMIT 1")) return rowsResult(active ? [{ id: 5 }] : []);
     if (sql.includes('INSERT INTO sync_logs')) { active = true; return rowsResult([{ id: 5 }]); }
@@ -62,6 +98,10 @@ async function sync(options: Options = {}, during?: (app: FastifyInstance) => Pr
     }
     if (options.failChatInsert && sql.startsWith('INSERT INTO news_pricing_rows') && params[0] === 'chat') throw new Error('pg detail secret-row-value');
     if (sql.startsWith('SELECT id, is_archived')) return rowsResult([{ id: 'old', is_archived: false }]);
+    if (sql.startsWith('INSERT INTO news_clusters')) {
+      clusterSeq += 1;
+      return rowsResult([{ id: 100 + clusterSeq }]);
+    }
     if (sql.includes('news_') && (options.newsTableMissing || (options.failNewsInsert && sql.startsWith('INSERT INTO news_pricing_rows')))) {
       throw options.newsTableMissing ? undefinedTable() : new Error('pg detail secret-row-value');
     }
@@ -71,25 +111,29 @@ async function sync(options: Options = {}, during?: (app: FastifyInstance) => Pr
     }
     return emptyResult();
   });
-  const readTabs = vi.fn(async () => {
+  const readPricingTabs = vi.fn(async () => {
     await during?.(app);
     if (options.tabs instanceof Error) throw options.tabs;
     return options.tabs ?? goodTabs();
   });
+  const readDigestTabs = vi.fn(async () => digestTables());
   const sheetsClient: SheetsClient = {
     async readRows() {
       if (options.solutionsRows instanceof Error) throw options.solutionsRows;
       return options.solutionsRows ?? [SOLUTIONS_HEADER, solutionRow('old'), solutionRow('fresh')];
     },
   };
-  const app = await buildApp({ pool, sheetsClient, newsSheetsClient: { readTabs } });
+  const app = await buildApp({ pool, sheetsClient, newsSheetsClient: { readPricingTabs, readDigestTabs } });
   const response = await app.inject({ method: 'POST', url: '/api/sync' });
   await app.close();
   const sql = calls.map((call) => call.sql);
-  return { response, calls, sql, readTabs, data: response.json().data };
+  return { response, calls, sql, readPricingTabs, data: response.json().data };
 }
 
-/** DELETE chỉ tính khi transaction chứa nó kết thúc bằng COMMIT. */
+/**
+ * Số DELETE bảng giá nằm trong transaction kết thúc bằng COMMIT. Đếm theo transaction để thấy
+ * ROLLBACK của một phần đi kèm COMMIT của phần kia.
+ */
 function committedNewsDeletes(sql: string[]): number {
   let pending = 0;
   let committed = 0;
@@ -119,28 +163,32 @@ describe('POST /api/sync — Tin tức độc lập (CR-023)', () => {
     expect(calls.some((call) => call.sql.includes('news_'))).toBe(false);
   });
 
-  it('thành công: 13 + 12 dòng, bỏ dòng Tổng cộng/trống, ghi kết quả trong cùng transaction rồi mới finishRun', async () => {
+  it('thành công: 13 + 12 dòng bảng giá và 1 cụm + 1 deal; mỗi phần một transaction; kết quả ghi sau cùng', async () => {
     const { data, calls, sql } = await sync();
-    expect(data).toMatchObject({ status: 'success', newAdded: 1, updatedRows: 1, news: { status: 'success', totalRows: 25, importedRows: 25, errorMessage: null } });
+    // Bảng giá 25 dòng + cụm tin 1 + deal 1.
+    expect(data).toMatchObject({ status: 'success', newAdded: 1, updatedRows: 1, news: { status: 'success', totalRows: 27, importedRows: 27, errorMessage: null } });
     const inserts = calls.filter((call) => call.sql.startsWith('INSERT INTO news_pricing_rows'));
     expect(inserts).toHaveLength(25);
     expect(inserts.slice(0, 13).map((call) => [call.params[0], call.params[1]])).toEqual(range(13, (index) => ['image', index + 2]));
     expect(inserts[13]?.params.slice(0, 2)).toEqual(['chat', 2]);
-    expect(inserts[0]?.params).toEqual(['image', 2, '2026-12-09', 'Runware', 'Model 0', 'API Pricing', '0.001', null, '0.1', 'Ưu đãi', 'Lưu ý', 'Nguồn']);
+    // Không có link trong lưới giả nên source_url là null.
+    expect(inserts[0]?.params).toEqual(['image', 2, '2026-12-09', 'Runware', 'Model 0', 'API Pricing', '0.001', null, '0.1', 'Ưu đãi', 'Lưu ý', 'Nguồn', null]);
     expect(calls.filter((call) => call.sql.startsWith('DELETE FROM news_pricing_rows')).map((call) => call.params[0])).toEqual(['image', 'chat']);
     expect(committedNewsDeletes(sql)).toBe(2);
+    // Kết quả tổng hợp chỉ ghi sau COMMIT của cả hai phần, và trước khi kết thúc lượt.
     const resultIndex = sql.findIndex((query) => query.startsWith('INSERT INTO news_sync_results'));
-    expect(sql.slice(resultIndex + 1, finishIndex(sql))).toEqual(['COMMIT']);
-    expect(sql.at(-1)).toContain('SET status = $2');
+    expect(resultIndex).toBeGreaterThan(sql.lastIndexOf('COMMIT'));
+    expect(resultIndex).toBeLessThan(finishIndex(sql));
     expect(sql.filter((query) => query.includes('SET status = $2'))).toHaveLength(1);
-    expect(calls[resultIndex]?.params).toEqual([5, 'success', 25, 25, null]);
+    expect(calls[resultIndex]?.params).toEqual([5, 'success', 27, 27, null]);
   });
 
-  it('dòng lỗi ≤ 30% → success kèm errorMessage gắn tên nhóm, chỉ nhập dòng hợp lệ', async () => {
+  it('dòng lỗi ≤ 30% → success kèm errorMessage gắn tên nhóm (có tiền tố phần), chỉ nhập dòng hợp lệ', async () => {
     const tabs = tabsOf([...range(7, imageRow), ...range(3, badImageRow)], range(12, chatRow));
     const { data, calls } = await sync({ tabs });
-    expect(data.news).toMatchObject({ status: 'success', totalRows: 22, importedRows: 19 });
-    expect(data.news.errorMessage).toBe('3 dòng lỗi. Model Ảnh dòng 9: thiếu giá chính (cột E); Model Ảnh dòng 10: thiếu giá chính (cột E); Model Ảnh dòng 11: thiếu giá chính (cột E)');
+    // Bảng giá 22 dòng (19 nhập) + cụm tin 1 + deal 1 (2 dòng, nhập 2).
+    expect(data.news).toMatchObject({ status: 'success', totalRows: 22 + 2, importedRows: 19 + 2 });
+    expect(data.news.errorMessage).toBe('Bảng giá: 3 dòng lỗi. Model Ảnh dòng 9: thiếu giá chính (cột E); Model Ảnh dòng 10: thiếu giá chính (cột E); Model Ảnh dòng 11: thiếu giá chính (cột E)');
     expect(calls.filter((call) => call.sql.startsWith('INSERT INTO news_pricing_rows'))).toHaveLength(19);
   });
 
@@ -148,21 +196,31 @@ describe('POST /api/sync — Tin tức độc lập (CR-023)', () => {
     const tabs = tabsOf([...range(80, imageRow), ...range(20, badImageRow)], range(12, chatRow));
     const { data } = await sync({ tabs });
     expect(data.news.status).toBe('success');
-    expect(data.news.errorMessage).toMatch(/^20 dòng lỗi\. /);
+    expect(data.news.errorMessage).toMatch(/^Bảng giá: 20 dòng lỗi\. /);
     expect(data.news.errorMessage.match(/Model Ảnh dòng/g)).toHaveLength(20);
   });
 
+  it('thông điệp dài của một phần bị cắt về 1000 ký tự, tiền tố vẫn còn, bản lưu trùng bản trả về', async () => {
+    const badDate = (): unknown[] => [`ngay sai ${DAY}`, 'Runware', 'X', 'API Pricing', 0.1, 0.1, '', '', ''];
+    const tabs = tabsOf([...range(75, imageRow), ...range(25, badDate)], range(12, chatRow));
+    const { data, calls } = await sync({ tabs });
+    const message = data.news.errorMessage as string;
+    expect(message.length).toBe(1000);
+    expect(message.startsWith('Bảng giá: 25 dòng lỗi. Model Ảnh dòng ')).toBe(true);
+    expect(String(calls.find((call) => call.sql.startsWith('INSERT INTO news_sync_results'))?.params[4])).toBe(message);
+  });
+
   it.each([
-    ['HTTP 403', new SheetsError('Đọc tab "Model Anh (API)" thất bại (HTTP 403).')],
-    ['header ảnh sai', { ...goodTabs(), image: [['sai'], ...range(5, imageRow)] }],
+    ['header ảnh sai', { ...goodTabs(), image: pricingGrid([['sai'], ...range(5, imageRow)]) }],
     ['tab Chat 0 dòng hợp lệ', tabsOf(range(13, imageRow), range(4, badChatRow))],
     ['tab Ảnh >30% dòng lỗi', tabsOf([...range(6, imageRow), ...range(4, badImageRow)], range(12, chatRow))],
     ['tab Chat >30% dòng lỗi (Ảnh hợp lệ)', tabsOf(range(13, imageRow), [...range(7, chatRow), ...range(4, badChatRow)])],
-  ])('Tin tức fail (%s) → failed, không DELETE nào commit, Solutions vẫn success', async (_name, tabs) => {
+  ])('bảng giá fail (%s) → phần bảng giá failed, không DELETE nào commit, cụm tin và Solutions vẫn success', async (_name, tabs) => {
     const { data, calls, sql } = await sync({ tabs });
     expect(data.status).toBe('success');
-    expect(data.news).toMatchObject({ status: 'failed', importedRows: 0 });
-    expect(data.news.errorMessage).toBeTruthy();
+    // Cụm tin + deal (2 dòng) vẫn được nhập.
+    expect(data.news).toMatchObject({ status: 'failed', importedRows: 2 });
+    expect(data.news.errorMessage).toMatch(/^Bảng giá: /);
     expect(committedNewsDeletes(sql)).toBe(0);
     expect(sql.some((query) => query.startsWith('DELETE FROM news_pricing_rows') || query.startsWith('INSERT INTO news_pricing_rows'))).toBe(false);
     expect(sql.some((query) => query.includes('SET is_archived = TRUE'))).toBe(true);
@@ -171,10 +229,12 @@ describe('POST /api/sync — Tin tức độc lập (CR-023)', () => {
     expect(sql.at(-1)).toContain('SET status = $2');
   });
 
-  it('lỗi DB giữa lúc ghi → rollback toàn bộ, message chung, không lộ chi tiết pg; Solutions vẫn success', async () => {
+  it('lỗi DB giữa lúc ghi bảng giá → rollback phần giá, cụm tin vẫn commit, không lộ chi tiết pg', async () => {
     const { data, sql, response } = await sync({ failNewsInsert: true });
     expect(data.status).toBe('success');
-    expect(data.news).toEqual({ status: 'failed', totalRows: 25, importedRows: 0, errorMessage: 'Lỗi hệ thống khi ghi dữ liệu Tin tức.' });
+    expect(data.news).toEqual({
+      status: 'failed', totalRows: 25 + 2, importedRows: 2, errorMessage: 'Bảng giá: Lỗi hệ thống khi ghi dữ liệu.',
+    });
     expect(response.body).not.toContain('secret-row-value');
     expect(sql.some((query) => query.startsWith('DELETE FROM news_pricing_rows'))).toBe(true);
     expect(committedNewsDeletes(sql)).toBe(0);
@@ -185,7 +245,7 @@ describe('POST /api/sync — Tin tức độc lập (CR-023)', () => {
     const { data, calls, sql, response } = await sync({ failChatInsert: true });
     const groups = calls.filter((call) => call.sql.startsWith('INSERT INTO news_pricing_rows')).map((call) => call.params[0]);
     expect(groups).toEqual([...Array(13).fill('image'), 'chat']);
-    expect(data).toMatchObject({ status: 'success', news: { status: 'failed', importedRows: 0, errorMessage: 'Lỗi hệ thống khi ghi dữ liệu Tin tức.' } });
+    expect(data).toMatchObject({ status: 'success', news: { status: 'failed', importedRows: 2, errorMessage: 'Bảng giá: Lỗi hệ thống khi ghi dữ liệu.' } });
     expect(response.body).not.toContain('secret-row-value');
     expect(sql).toContain('ROLLBACK');
     expect(committedNewsDeletes(sql)).toBe(0);
@@ -197,15 +257,15 @@ describe('POST /api/sync — Tin tức độc lập (CR-023)', () => {
     expect(data).toMatchObject({ status: 'success', news: { status: 'failed' } });
   });
 
-  it('lượt bị coi quá hạn trước khi Tin tức ghi → không ghi đè dữ liệu', async () => {
-    const { data, sql } = await sync({ runningLocks: 1 });
-    expect(data.news).toMatchObject({ status: 'failed', errorMessage: 'Quá 5 phút không hoàn tất.' });
+  it('lượt quá hạn trước khi bảng giá ghi → chỉ phần bảng giá báo quá hạn, không ghi đè dữ liệu', async () => {
+    const { data, sql } = await sync({ runningLocks: 2 });
+    expect(data.news).toMatchObject({ status: 'failed', errorMessage: 'Bảng giá: Quá 5 phút không hoàn tất.' });
     expect(committedNewsDeletes(sql)).toBe(0);
   });
 
   it('Solutions fail → không ghi/archive Solutions, Tin tức vẫn chạy và success', async () => {
     const { data, calls, sql } = await sync({ solutionsRows: new Error('network secret-token') });
-    expect(data).toMatchObject({ status: 'failed', newAdded: 0, news: { status: 'success', importedRows: 25 } });
+    expect(data).toMatchObject({ status: 'failed', newAdded: 0, news: { status: 'success', importedRows: 27 } });
     expect(JSON.stringify(data)).not.toContain('secret-token');
     expect(sql.some((query) => query.startsWith('INSERT INTO ai_solutions') || query.includes('SET is_archived = TRUE'))).toBe(false);
     expect(calls.filter((call) => call.sql.startsWith('INSERT INTO news_pricing_rows'))).toHaveLength(25);
@@ -214,14 +274,8 @@ describe('POST /api/sync — Tin tức độc lập (CR-023)', () => {
 
   it('lỗi không phải SheetsError từ client Tin tức → thông điệp chung, không lộ nội dung', async () => {
     const { data, response } = await sync({ tabs: new Error('private_key=SECRET-KEY') });
-    expect(data.news).toMatchObject({ status: 'failed', errorMessage: 'Lỗi hệ thống khi ghi dữ liệu Tin tức.' });
+    expect(data.news).toMatchObject({ status: 'failed', errorMessage: 'Bảng giá: Lỗi hệ thống khi ghi dữ liệu.' });
     expect(response.body).not.toContain('SECRET-KEY');
-  });
-
-  it('thông điệp lỗi quá dài bị cắt khi lưu log', async () => {
-    const { data, calls } = await sync({ tabs: new SheetsError(`Đọc tab "${'x'.repeat(5000)}" thất bại (HTTP 400).`) });
-    expect(data.news.errorMessage.length).toBeLessThanOrEqual(1000);
-    expect(String(calls.find((call) => call.sql.startsWith('INSERT INTO news_sync_results'))?.params[4]).length).toBeLessThanOrEqual(1000);
   });
 
   it('log còn running suốt lúc Tin tức đang chạy → lượt POST thứ hai nhận 409 SYNC_RUNNING', async () => {
@@ -232,19 +286,21 @@ describe('POST /api/sync — Tin tức độc lập (CR-023)', () => {
   });
 
   it('409 khi đang chạy: không gọi client Tin tức', async () => {
-    const { pool } = createMockPool((sql) => (sql.includes("LIMIT 1") ? rowsResult([{ id: 1 }]) : emptyResult()));
-    const readTabs = vi.fn();
-    const app = await buildApp({ pool, sheetsClient: { readRows: async () => [] }, newsSheetsClient: { readTabs } });
+    const { pool } = createMockPool((sql) => (sql.includes('LIMIT 1') ? rowsResult([{ id: 1 }]) : emptyResult()));
+    const readPricingTabs = vi.fn();
+    const readDigestTabs = vi.fn();
+    const app = await buildApp({ pool, sheetsClient: { readRows: async () => [] }, newsSheetsClient: { readPricingTabs, readDigestTabs } });
     const response = await app.inject({ method: 'POST', url: '/api/sync' });
     await app.close();
     expect(response.statusCode).toBe(409);
-    expect(readTabs).not.toHaveBeenCalled();
+    expect(readPricingTabs).not.toHaveBeenCalled();
+    expect(readDigestTabs).not.toHaveBeenCalled();
   });
 
   it('finishRun cuối lỗi → vẫn trả kết quả thật cho client', async () => {
     const { response, data } = await sync({ failFinish: true });
     expect(response.statusCode).toBe(200);
-    expect(data).toMatchObject({ syncId: 5, status: 'success', news: { status: 'success', importedRows: 25 } });
+    expect(data).toMatchObject({ syncId: 5, status: 'success', news: { status: 'success', importedRows: 27 } });
   });
 
   it('test inject sheetsClient không bao giờ gọi client Tin tức từ env', async () => {

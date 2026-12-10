@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { SHEET_COLUMNS } from '@aih/core';
+import { gridToTable, SHEET_COLUMNS, type GridTable, type SheetCell, type SheetRowData } from '@aih/core';
 import { NewsResponseSchema } from '@aih/contracts';
 import { buildApp } from '../app.ts';
 import type { NewsSheetsClient } from '../modules/sync/news-sheets-client.ts';
@@ -8,7 +8,21 @@ import type { SheetsClient } from '../modules/sync/sheets-client.ts';
 import {
   NEWS_CHAT_HEADER, NEWS_CHAT_ROWS, NEWS_IMAGE_HEADER, NEWS_IMAGE_ROWS,
 } from '../../../../packages/core/src/__tests__/news-fixture.ts';
+import { CLUSTER_GRID, DEAL_GRID } from '../../../../packages/core/src/__tests__/news-digest-fixture.ts';
 import { createMockPool, emptyResult, rowsResult, type QueryCall } from './mock-pool.ts';
+
+/** Ô của lưới giả: số là số thật, còn lại là chữ (như UNFORMATTED_VALUE). */
+function valueCell(value: unknown): SheetCell {
+  return typeof value === 'number'
+    ? { formattedValue: String(value), effectiveValue: { numberValue: value } }
+    : { formattedValue: String(value), effectiveValue: { stringValue: String(value) } };
+}
+
+/** Lưới bảng giá từ mảng giá trị (hàng đầu là header). */
+function pricingGrid(header: unknown[], rows: unknown[][]): GridTable {
+  const data: SheetRowData[] = [header, ...rows].map((row) => ({ values: row.map(valueCell) }));
+  return gridToTable(data);
+}
 
 /**
  * Chấp nhận CR-023: dữ liệu mẫu 25 dòng (13 ảnh + 12 chat, mỗi tab có dòng Tổng cộng) đi qua
@@ -27,16 +41,26 @@ function solutionRow(id: string): string[] {
 
 /** Chạy một lượt đồng bộ với client giả; trả về mọi câu INSERT vào `news_pricing_rows`. */
 async function syncFixture(): Promise<{ inserts: QueryCall[]; news: unknown }> {
+  let clusterSeq = 0;
   const { pool, calls } = createMockPool((sql) => {
     if (sql.includes('INSERT INTO sync_logs')) return rowsResult([{ id: 5 }]);
     if (sql.includes('FOR UPDATE')) return rowsResult([{ status: 'running' }]);
+    // INSERT ... RETURNING id của cụm: mỗi cụm một id để deal nối đúng.
+    if (sql.startsWith('INSERT INTO news_clusters')) {
+      clusterSeq += 1;
+      return rowsResult([{ id: clusterSeq }]);
+    }
     return emptyResult();
   });
   const sheetsClient: SheetsClient = { readRows: async () => [SOLUTIONS_HEADER, solutionRow('a')] };
   const newsSheetsClient: NewsSheetsClient = {
-    readTabs: async () => ({
-      image: [NEWS_IMAGE_HEADER, ...NEWS_IMAGE_ROWS],
-      chat: [NEWS_CHAT_HEADER, ...NEWS_CHAT_ROWS],
+    readPricingTabs: async () => ({
+      image: pricingGrid(NEWS_IMAGE_HEADER, NEWS_IMAGE_ROWS),
+      chat: pricingGrid(NEWS_CHAT_HEADER, NEWS_CHAT_ROWS),
+    }),
+    readDigestTabs: async () => ({
+      cluster: gridToTable(CLUSTER_GRID),
+      deal: gridToTable(DEAL_GRID),
     }),
   };
   const app = await buildApp({ pool, sheetsClient, newsSheetsClient });
@@ -51,9 +75,11 @@ async function syncFixture(): Promise<{ inserts: QueryCall[]; news: unknown }> {
 
 /** Hàng thô như `pg` trả về, dựng từ tham số INSERT (thứ tự cột theo `INSERT_ROW_SQL`). */
 function tableRowOf(params: unknown[]): Record<string, unknown> {
-  const [group_key, position, updated_on, provider, model, kind, price_main, price_secondary, cost_estimate, offer, note, source] = params;
+  const [
+    group_key, position, updated_on, provider, model, kind, price_main, price_secondary, cost_estimate, offer, note, source, source_url,
+  ] = params;
   return {
-    group_key, position, updated_on, provider, model, kind, price_main, price_secondary, cost_estimate, offer, note, source,
+    group_key, position, updated_on, provider, model, kind, price_main, price_secondary, cost_estimate, offer, note, source, source_url,
     synced_at: new Date('2026-12-09T01:00:00.000Z'),
   };
 }
@@ -77,7 +103,11 @@ async function readNews(inserts: QueryCall[]) {
 describe('CR-023 chấp nhận: dữ liệu hiển thị khớp 25 dòng', () => {
   it('đồng bộ rồi đọc lại đúng 13 dòng Model Ảnh + 12 dòng Chat & Sub, không có dòng Tổng cộng', async () => {
     const { inserts, news } = await syncFixture();
-    expect(news).toMatchObject({ status: 'success', totalRows: 25, importedRows: 25, errorMessage: null });
+    // Bảng giá 25 dòng + cụm 2 + deal 4 dòng (1 mồ côi: cụm #9 không có trong tab cụm).
+    expect(news).toMatchObject({
+      status: 'success', totalRows: 25 + 6, importedRows: 25 + 2 + 3,
+      errorMessage: 'Cụm tin: 1 dòng lỗi. Deal dòng 5: không tìm thấy cụm Cum tin #9',
+    });
     expect(inserts).toHaveLength(25);
 
     const data = await readNews(inserts);
