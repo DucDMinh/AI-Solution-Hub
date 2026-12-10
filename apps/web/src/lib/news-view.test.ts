@@ -66,7 +66,7 @@ describe('news-view', () => {
   it('tab: Cụm tin đầu tiên, giữ nhãn hai tab giá', () => {
     expect(NEWS_TAB_ORDER).toEqual(['clusters', 'deals', 'image', 'chat']);
     expect(NEWS_TAB_LABELS.clusters).toBe('Cụm tin');
-    expect(NEWS_TAB_LABELS.deals).toBe('Deal Giam Gia Chi Tiet');
+    expect(NEWS_TAB_LABELS.deals).toBe('Deal Giảm Giá Chi Tiết');
     expect(NEWS_TAB_LABELS.image).toBe('Mô hình ảnh');
     expect(NEWS_TAB_LABELS.chat).toBe('Chat & Gói thuê bao');
   });

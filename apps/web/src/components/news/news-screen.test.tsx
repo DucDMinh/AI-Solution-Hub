@@ -66,7 +66,7 @@ describe('NewsScreen', () => {
     stubFetch({ clusters: oneCluster });
     render(<NewsScreen />);
     expect(await screen.findByText('Cụm đầu tiên')).toBeTruthy();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Cụm tin', 'Deal Giam Gia Chi Tiet', 'Mô hình ảnh', 'Chat & Gói thuê bao']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Cụm tin', 'Deal Giảm Giá Chi Tiết', 'Mô hình ảnh', 'Chat & Gói thuê bao']);
     expect(screen.getByRole('tab', { name: 'Cụm tin' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText('Đồng bộ lần cuối: 01/12/2026 07:00')).toBeTruthy();
   });
@@ -107,7 +107,7 @@ describe('NewsScreen', () => {
     stubFetch();
     render(<NewsScreen />);
     const clusters = screen.getByRole('tab', { name: 'Cụm tin' });
-    const deals = screen.getByRole('tab', { name: 'Deal Giam Gia Chi Tiet' });
+    const deals = screen.getByRole('tab', { name: 'Deal Giảm Giá Chi Tiết' });
     const image = priceTab('Mô hình ảnh');
     const chat = priceTab('Chat & Gói thuê bao');
     expect(clusters.tabIndex).toBe(0);

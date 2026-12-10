@@ -22,7 +22,7 @@ function dealPage(data: NewsDealDetailDTO[], total = data.length, currentPage = 
   };
 }
 
-describe('tab Deal Giam Gia Chi Tiet', () => {
+describe('tab Deal Giảm Giá Chi Tiết', () => {
   it('từ trang cụm cũ mở tab đúng mã, chuyển focus và giữ trang cụm khi quay lại', async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = new URL(String(input), 'https://example.com');
@@ -40,7 +40,7 @@ describe('tab Deal Giam Gia Chi Tiet', () => {
     await screen.findByText('Tiêu đề Cụm cũ #2');
     fireEvent.click(screen.getByRole('button', { name: 'Xem deal chi tiết' }));
 
-    const dealsTab = screen.getByRole('tab', { name: 'Deal Giam Gia Chi Tiet' });
+    const dealsTab = screen.getByRole('tab', { name: 'Deal Giảm Giá Chi Tiết' });
     expect(document.activeElement).toBe(dealsTab);
     expect(dealsTab.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByDisplayValue('Cụm cũ #2')).toBeTruthy();

@@ -47,7 +47,7 @@ export type NewsTabKey = 'clusters' | 'deals' | NewsGroupKey;
 
 export const NEWS_TAB_ORDER: NewsTabKey[] = ['clusters', 'deals', ...NEWS_GROUP_ORDER];
 
-export const NEWS_TAB_LABELS: Record<NewsTabKey, string> = { clusters: 'Cụm tin', deals: 'Deal Giam Gia Chi Tiet', ...NEWS_GROUP_LABELS };
+export const NEWS_TAB_LABELS: Record<NewsTabKey, string> = { clusters: 'Cụm tin', deals: 'Deal Giảm Giá Chi Tiết', ...NEWS_GROUP_LABELS };
 
 /** `all` không giới hạn theo nhóm. */
 export type DealFilter = 'all' | NewsGroupKey;
