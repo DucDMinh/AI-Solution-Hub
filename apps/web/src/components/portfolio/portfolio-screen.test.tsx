@@ -195,6 +195,9 @@ describe('PortfolioScreen: in', () => {
     renderScreen();
     await ready();
     expect(fact('Ngày xuất')).toBe('01/12/2026');
+    // Flush passive effect của commit trước: listener beforeprint gắn trong useEffect,
+    // sync act không flush nó → dispatch sớm hơn sẽ mất event (flake CI).
+    await act(async () => {});
     vi.setSystemTime(new Date('2026-12-09T03:00:00Z'));
     act(() => void window.dispatchEvent(new Event('beforeprint')));
     expect(fact('Ngày xuất')).toBe('09/12/2026');
