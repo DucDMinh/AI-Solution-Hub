@@ -2,7 +2,7 @@ import type { NewsGroupKey, NewsRowDTO } from '@aih/contracts';
 
 /** Cách hiển thị Tin tức (R-43): nhãn cột theo nhóm, định dạng giá USD và ngày. */
 
-export type NewsColumnKey = Exclude<keyof NewsRowDTO, 'position'>;
+export type NewsColumnKey = Exclude<keyof NewsRowDTO, 'position' | 'sourceUrl'>;
 
 export interface NewsColumn {
   key: NewsColumnKey;
