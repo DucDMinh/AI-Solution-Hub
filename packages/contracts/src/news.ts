@@ -87,8 +87,12 @@ export const NewsClusterSchema = z.object({
 });
 export type NewsClusterDTO = z.infer<typeof NewsClusterSchema>;
 
-/** Query `GET /api/news/clusters`. Mặc định 5 cụm/trang, ghi đè mặc định 20 của `PaginationQuerySchema`. */
+/**
+ * Query `GET /api/news/clusters`. Mặc định 5 cụm/trang, ghi đè mặc định 20 của `PaginationQuerySchema`.
+ * `page` có trần 100000: `page` quá lớn (vd `1e20`) làm OFFSET vượt bigint và thành 500 thay vì 400.
+ */
 export const NewsClustersQuerySchema = PaginationQuerySchema.extend({
+  page: z.coerce.number().int().min(1).max(100000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(5),
 });
 export type NewsClustersQuery = z.infer<typeof NewsClustersQuerySchema>;

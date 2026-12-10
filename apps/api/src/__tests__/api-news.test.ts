@@ -18,6 +18,7 @@ function newsRow(overrides: Record<string, unknown>): Record<string, unknown> {
     offer: '',
     note: '',
     source: 'https://example.com/pricing',
+    source_url: null,
     synced_at: new Date('2026-05-02T03:04:05.000Z'),
     ...overrides,
   };
@@ -77,11 +78,30 @@ describe('GET /api/news', () => {
       offer: 'Free tier',
       note: '',
       source: 'https://example.com/pricing',
+      sourceUrl: null,
     });
     expect(body.data.groups.image).toHaveLength(1);
     expect(body.data.groups.image[0]).toMatchObject({ position: 3, priceMain: 'N/A', priceSecondary: null });
     // lastSyncedAt là mốc mới nhất trong các hàng (ISO).
     expect(body.data.lastSyncedAt).toBe('2026-05-09T00:00:00.000Z');
+  });
+
+  it('sourceUrl lấy từ source_url; ô không có link (null) thì sourceUrl là null', async () => {
+    const { response } = await getNews(
+      handlerFor([
+        newsRow({ group_key: 'chat', position: 2, source_url: 'https://example.com/bai-viet' }),
+        newsRow({ group_key: 'chat', position: 3, source_url: null }),
+      ]),
+    );
+    expect(response.statusCode, response.body).toBe(200);
+    const body = NewsResponseSchema.parse(response.json());
+    expect(body.data.groups.chat.map((row) => row.sourceUrl)).toEqual(['https://example.com/bai-viet', null]);
+  });
+
+  it('câu SELECT đọc cột source_url', async () => {
+    const { calls } = await getNews(handlerFor([newsRow({})]));
+    const newsCall = calls.find((call) => call.sql.includes('FROM news_pricing_rows'));
+    expect(newsCall?.sql).toContain('source_url');
   });
 
   it('bảng rỗng → hai mảng rỗng và lastSyncedAt null', async () => {

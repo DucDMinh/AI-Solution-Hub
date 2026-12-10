@@ -16,12 +16,13 @@ interface NewsTableRow {
   offer: string;
   note: string;
   source: string;
+  source_url: string | null;
   synced_at: Date | string;
 }
 
 // `updated_on` là cột date: `pg` trả Date theo giờ máy nên đổi sang chuỗi ngay trong SQL để không lệch ngày.
 const NEWS_QUERY = `SELECT group_key, position, to_char(updated_on, 'YYYY-MM-DD') AS updated_on,
-  provider, model, kind, price_main, price_secondary, cost_estimate, offer, note, source, synced_at
+  provider, model, kind, price_main, price_secondary, cost_estimate, offer, note, source, source_url, synced_at
   FROM news_pricing_rows ORDER BY group_key, position`;
 
 function toDto(row: NewsTableRow): NewsRowDTO {
@@ -37,6 +38,7 @@ function toDto(row: NewsTableRow): NewsRowDTO {
     offer: row.offer,
     note: row.note,
     source: row.source,
+    sourceUrl: row.source_url ?? null,
   };
 }
 
