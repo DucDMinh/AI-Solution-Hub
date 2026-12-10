@@ -1,5 +1,5 @@
 ---
-spec_version: 7.2.0
+spec_version: 7.3.0
 updated_at: 2026-12-09
 ---
 
@@ -267,7 +267,18 @@ Backend phải kiểm tra chỉ giải pháp `feasible` và không archived mớ
 **Nguồn:** `docs/BRD.md:857-877`.
 
 ### R-33 — Cấu hình và bố cục Portfolio
-Nhập tên Portfolio, đơn vị/người lập, lời mở đầu. Tùy chọn ảnh, bảng tổng hợp và ghi chú nội bộ; `include_notes` mặc định false ở DB/API/UI. Bố cục gồm bìa (tên, người lập, lời mở đầu, ngày xuất, tổng số, phân bổ domain), mục lục/bảng tổng hợp và chi tiết từng giải pháp gồm ảnh nếu bật, hardware, software, lý do, `operationDetails` theo bước, hiệu quả, note nếu bật và link nguồn. Thiết kế trung tính, rõ ràng cho nội bộ.  
+Nhập tên Portfolio, đơn vị/người lập, lời mở đầu. Tùy chọn ảnh, bảng tổng hợp và ghi chú nội bộ; `include_notes` mặc định false ở DB/API/UI. Bố cục gồm bìa (tên, người lập, lời mở đầu, ngày xuất, tổng số, phân bổ domain), mục lục/bảng tổng hợp và chi tiết từng giải pháp gồm ảnh nếu bật, hardware, software, lý do, `operationDetails` theo bước, hiệu quả, note nếu bật và link nguồn. Thiết kế trung tính, rõ ràng cho nội bộ (**bản in A4 theo CR-031**).
+
+**Bản in A4 (CR-031 — theo mẫu đã chốt `docs/design-preview/codex-portfolio-print.html`):**
+- **Preview trên màn:** giả lập tờ A4 — nền canvas xanh xám, mỗi tờ giấy trắng `210×297 mm` có bóng, xếp dọc và cách nhau; nội dung xem trước đúng bằng bản in.
+- **Khi in:** `@page { size: A4; margin: 0 }`; mỗi tờ giữ `210×297 mm`, padding trong `14mm 15mm 13mm` (bìa full-bleed), `break-after: page` (tờ cuối `auto`), `print-color-adjust: exact` để giữ nền màu. Tờ chi tiết dài hơn một trang được phép trải trang nhưng không cắt tiêu đề mục khỏi nội dung (`break-after: avoid`).
+- **Bìa:** khối hero nền xanh đậm full-bleed (brand AI Solutions Hub + tên hồ sơ + lời mở đầu); bên dưới là 3 ô thông tin (đơn vị/người lập, ngày xuất, tổng số giải pháp) và khối "Phân bổ theo lĩnh vực" (thanh tỉ lệ theo số giải pháp, kèm số lượng).
+- **Mục lục:** giữ đúng **thứ tự chọn**, STT 2 chữ số, tên giải pháp + lĩnh vực. **Bảng tổng hợp** 7 cột (STT, Tên giải pháp, Lĩnh vực, Địa điểm, Công nghệ, Quy mô, Hiệu quả), header nền đậm, kẻ ngang nhẹ, `thead` lặp khi trải trang, không cắt dòng/cột.
+- **Trang chi tiết (mỗi giải pháp một tờ):** masthead "AI Solutions Hub · Chi tiết giải pháp", số thứ tự lớn trên nền xanh chanh, tiêu đề, dòng "Tóm tắt", dải 5 ô thông tin (lĩnh vực, công nghệ, quy mô, địa điểm, năm triển khai), khối "Hiệu quả" + chỉ số trên nền xanh đậm, dải ảnh (nếu bật; chỉ http/https; không có ảnh thì bỏ), cặp Phần cứng/Phần mềm, Lý do, Quy trình vận hành, Ghi chú nội bộ (nếu bật), Nguồn; footer tên hồ sơ + ngày xuất.
+- **Đầu/chân trang:** mỗi tờ có masthead + footer riêng (không dùng `position: fixed` lặp mọi trang).
+- **Bảng màu bản in:** xanh đậm `#10283f`, xanh `#174f9a`, nền rửa `#edf4fa`, xanh chanh `#dcf58d`, giấy trắng; font **Be Vietnam Pro** của sản phẩm.
+- **Không đổi:** dữ liệu/API/`portfolio_exports`/luồng xuất; toggle Ảnh · Bảng tổng hợp · Ghi chú nội bộ giữ nguyên; `In / Lưu PDF` vẫn chờ ảnh tải xong (tối đa 8s), không in chrome ứng dụng, `beforeprint` cập nhật ngày xuất.
+
 **Nguồn:** `docs/BRD.md:879-898,915-917`.
 
 ### R-34 — Export, storage và tính bất biến
@@ -350,7 +361,8 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 20. **CR-027 (2026-12-09, user duyệt):** tự động đồng bộ bằng **Supabase `pg_cron` + `pg_net`** (miễn phí), 1 job `15 1,7,13 * * *` UTC (08:15/14:15/20:15 VN) gọi `POST /api/sync/cron` với token Vault; token **không** nằm trong `cron.job.command` (dùng function `security definer`); `pg_net` async + timeout 120s cho cold start; thêm job cleanup `cron.job_run_details` > 7 ngày; chung `runSync`/guard/`sync_logs` (`trigger_type='cron'`). Không dùng Render Cron Job; thay CR-010/CR-011 đã huỷ vì chi phí. **Vận hành:** thêm **pinger ngoài miễn phí** (cron-job.org/UptimeRobot) gọi `GET /health` **1 lần/ngày** để giữ Supabase không bị pause sau 7 ngày — không phải cron trong DB, không tốn phí. **Rủi ro đã ghi:** không có pinger → project pause, cron không chạy và không chạy bù; pg_cron không retry. Chi tiết: `spec/updates/2026-12-09-supabase-pg-cron-sync.md`.
 21. **CR-028 (2026-12-09, user duyệt; phụ thuộc CR-027):** màn Đồng bộ đọc/sửa lịch từ `cron.job` qua `GET`/`POST /api/sync/schedule`; **cả hai route công khai, không token** (mô hình mở CR-004/CR-011 — rủi ro đã chấp nhận: ai biết URL cũng đổi được giờ sync; sync một chiều + guard nên không mất dữ liệu); lệnh `cron.*` dùng kết nối session/direct qua env riêng `DATABASE_URL_SESSION` (pooler 6543 không được tài liệu hoá; thiếu → 503, không tự dùng `DATABASE_URL` production); `cron.alter_job` khi job đang chạy chỉ đổi metadata, áp dụng lần kế tiếp. Bỏ toàn bộ nút đồng bộ thủ công trên web; `POST /api/sync` giữ làm dự phòng curl. Chi tiết: `spec/updates/2026-12-09-pg-cron-schedule-ui.md`.
 22. **CR-026 (2026-12-09, user duyệt):** thêm nút đóng/mở thanh điều hướng trên desktop từ 1024px (R-46): ẩn hoàn toàn, nội dung chiếm toàn bộ chiều ngang; **không lưu trạng thái** (mỗi lần tải trang luôn mở, đổi route giữ nguyên trạng thái đang chọn); dưới 1024px giữ drawer hiện có; chuyển động ≤ 200 ms, tôn trọng `prefers-reduced-motion`. Không đổi DB/API/contract. **Chưa implement tại thời điểm phát hành (scope 28).** Chi tiết: `spec/updates/2026-12-09-sidebar-toggle.md`.
-23. **CR-030 (2026-12-09, user duyệt):** sửa R-46/CR-026 — khi sidebar đang mở, nút đóng nằm trong sidebar cùng hàng logo ở đầu sidebar và topbar không còn nút đóng/mở; khi đang đóng, nút mở nằm ở topbar; mỗi thời điểm chỉ một nút hiển thị. Giữ nguyên: không lưu trạng thái (reload luôn mở, đổi route giữ trạng thái), drawer mobile dưới 1024px không đổi (nút trong sidebar chỉ ở bản desktop, drawer không có thêm nút), chuyển động ≤ 200 ms + `prefers-reduced-motion`, in vẫn ẩn sidebar. Không đổi DB/API/contract. **Chưa implement tại thời điểm phát hành (scope 29).** Chi tiết: `spec/updates/2026-12-09-sidebar-toggle-inside.md`.
+23. **CR-030 (2026-12-09, user duyệt):** sửa R-46/CR-026 — khi sidebar đang mở, nút đóng nằm trong sidebar cùng hàng logo ở đầu sidebar và topbar không còn nút đóng/mở; khi đang đóng, nút mở nằm ở topbar; mỗi thời điểm chỉ một nút hiển thị. Giữ nguyên: không lưu trạng thái (reload luôn mở, đổi route giữ trạng thái), drawer mobile dưới 1024px không đổi (nút trong sidebar chỉ ở bản desktop, drawer không có thêm nút), chuyển động ≤ 200 ms + `prefers-reduced-motion`, in vẫn ẩn sidebar. Không đổi DB/API/contract. **Đã implement (commit `46278e6`, scope 29).** Chi tiết: `spec/updates/2026-12-09-sidebar-toggle-inside.md`.
+24. **CR-031 (2026-12-09, user duyệt mẫu Codex):** thiết kế lại bản in A4 của Hồ sơ giải pháp theo `docs/design-preview/codex-portfolio-print.html`: `@page` A4 lề 0 + tờ tự padding, bìa hero full-bleed, mục lục giữ thứ tự chọn, bảng tổng hợp 7 cột, mỗi giải pháp một tờ với masthead/footer riêng, bảng màu xanh đậm/xanh chanh, `print-color-adjust: exact`. Chỉ đổi trình bày bản in + preview trên màn; không đổi DB/API/contract/luồng export. **Chưa implement tại thời điểm phát hành (scope 30).** Chi tiết: `spec/updates/2026-12-09-portfolio-print-redesign.md`.
 
 ### Còn mở — gate
 

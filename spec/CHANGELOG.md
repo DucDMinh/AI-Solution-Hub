@@ -15,6 +15,7 @@
 | 4.1.0 | 2026-12-09 | MINOR | CR-018: bật/tắt bộ lọc Library từ bốn nhóm badge trên thẻ giải pháp, lưu điều kiện vào URL (R-20, R-21) | 16 |
 | 4.2.0 | 2026-12-09 | MINOR | CR-022: hiển thị mọi thẻ gắn với giải pháp và bật/tắt bộ lọc Thẻ ngay trên thẻ Library (R-20, R-21, thay tương tác CR-018) | 17 |
 | 7.1.0 | 2026-12-09 | MINOR | CR-026: thêm R-46 đóng/mở thanh điều hướng desktop | 28 |
+| 7.3.0 | 2026-12-09 | MINOR | CR-031: thiết kế lại bản in A4 Hồ sơ giải pháp theo mẫu Codex — `@page` A4 lề 0, bìa hero full-bleed, mục lục giữ thứ tự chọn, bảng 7 cột, mỗi giải pháp một tờ có masthead/footer, preview giả lập A4; không đổi API/DB/export (R-33) | 30 |
 | 7.2.0 | 2026-12-09 | MINOR | CR-030: sửa R-46 — nút đóng sidebar vào trong sidebar (hàng logo) khi mở, nút mở ở topbar khi đóng; mỗi thời điểm một nút | 29 |
 | 7.0.1 | 2026-12-09 | PATCH | CR-027/CR-028 reconcile docs ↔ code as-built: `GET /api/sync/schedule` đọc bằng pool chính (chỉ `POST` dùng `DATABASE_URL_SESSION`), lỗi quyền `42501` → `503`, bổ sung mã `500 SYNC_SCHEDULE_VERIFY_MISMATCH` và điều kiện "sắp tăng" vào R-45/API_SPEC; DESIGN bỏ "catch-up" cũ; test-scope `implemented` | 27 |
 | 7.0.0 | 2026-12-09 | MAJOR | CR-028: màn Đồng bộ xem/sửa lịch pg_cron từ DB (`GET`/`POST /api/sync/schedule` công khai, không token), validate 1–3 mốc cùng phút; bỏ nút đồng bộ thủ công trên web (R-16/CR-012 bị thay thế), giữ `POST /api/sync` làm dự phòng. THÊM R-45; sửa R-10/R-16/R-02/R-37; §13 mục 21. Phụ thuộc CR-027 | 27 |

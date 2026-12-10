@@ -1,76 +1,78 @@
 {
-  "specVersion": "7.2.0",
-  "scopeVersion": 29,
-  "generatedAt": "2026-12-09T23:00:34+07:00",
+  "specVersion": "7.3.0",
+  "scopeVersion": 30,
+  "generatedAt": "2026-12-10T00:35:00+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/sidebar-toggle-inside",
-  "implementationStatus": "implemented",
+  "workItem": "feature/portfolio-print-redesign",
+  "implementationStatus": "pending",
   "specRefs": [
-    "R-46"
+    "R-33"
   ],
   "changeRequests": [
-    "CR-030"
+    "CR-031"
   ],
   "supersedes": {
-    "scopeVersion": 28,
-    "specVersion": "7.1.0",
-    "workItem": "feature/sidebar-toggle",
-    "note": "Scope 28 (CR-026, spec 7.1.0) đã archive ở spec/test-scope/archive/test-scope-7.1.0-28.json. CR-030 sửa vị trí nút của R-46: nút đóng vào trong sidebar khi mở, nút mở ở topbar khi đóng — phát hành spec trước khi implement (implementationStatus: pending)."
+    "scopeVersion": 29,
+    "specVersion": "7.2.0",
+    "workItem": "feature/sidebar-toggle-inside",
+    "note": "Scope 29 (CR-030, spec 7.2.0) đã archive ở spec/test-scope/archive/test-scope-7.2.0-29.json và implement ở commit 46278e6. CR-031 chỉ đổi trình bày bản in Portfolio (R-33); phát hành spec trước khi implement (implementationStatus: pending)."
   },
   "changed": {
     "files": [
-      "apps/web/src/components/layout/sidebar.tsx",
-      "apps/web/src/components/layout/app-shell.tsx",
-      "apps/web/src/components/layout/topbar.tsx",
-      "apps/web/src/components/layout/app-shell-sidebar-toggle.test.tsx",
+      "apps/web/src/components/portfolio/portfolio-document.tsx",
+      "apps/web/src/components/portfolio/portfolio-screen.tsx",
+      "apps/web/src/app/globals.css",
+      "apps/web/src/components/portfolio/portfolio-document.test.tsx",
+      "apps/web/src/components/portfolio/portfolio-screen.test.tsx",
       ".context/design-spec.md",
       "docs/DESIGN.md",
       "SPECIFICATIONS.md"
     ],
     "modules": [
-      "navigation",
-      "app-shell"
+      "portfolio",
+      "print"
     ]
   },
   "impact": {
     "direct": [
-      "Desktop ≥ 1024px, sidebar mở: nút đóng nằm trong sidebar cùng hàng logo ở đầu sidebar (title \"Ẩn thanh điều hướng\"); topbar không còn nút đóng/mở sidebar.",
-      "Desktop ≥ 1024px, sidebar đóng: nút mở nằm ở topbar (title \"Hiện thanh điều hướng\"); bấm mở về như cũ. Mỗi thời điểm chỉ một nút đóng/mở sidebar hiển thị.",
-      "Nút ở bất kỳ vị trí nào cũng có nhãn tiếng Việt có dấu, aria-expanded và aria-controls trỏ sidebar-desktop (aside desktop).",
-      "Đóng khi focus đang trong sidebar (kể cả ở nút đóng): focus chuyển về nút mở ở topbar, không rơi về body; Tab khi đóng không vào sidebar; sidebar đóng vẫn inert/invisible như CR-026.",
-      "Mỗi lần tải trang sidebar luôn mở; đổi route khi đang đóng giữ nguyên trạng thái đóng; trạng thái không lưu ở browser/URL."
+      "Preview trên màn /portfolio giả lập tờ A4: nền canvas xanh xám, mỗi tờ giấy trắng 210×297mm có bóng, xếp dọc và cách nhau; nội dung xem trước khớp bản in.",
+      "In/Save PDF: @page A4 margin 0; mỗi tờ 210×297mm với padding 14mm 15mm 13mm (bìa full-bleed), break-after page (tờ cuối auto), print-color-adjust exact; tờ dài được trải trang, tiêu đề mục break-after avoid.",
+      "Bìa: hero xanh đậm full-bleed (brand + tên hồ sơ + lời mở đầu), 3 ô thông tin (đơn vị/người lập, ngày xuất, tổng số giải pháp), khối phân bổ lĩnh vực với thanh tỉ lệ và số lượng.",
+      "Mục lục giữ đúng thứ tự chọn với STT 2 chữ số + tên + lĩnh vực; bảng tổng hợp 7 cột (STT, Tên, Lĩnh vực, Địa điểm, Công nghệ, Quy mô, Hiệu quả) header đậm, kẻ ngang nhẹ, thead lặp, không tràn cột khi in.",
+      "Mỗi giải pháp một tờ chi tiết: masthead, số thứ tự lớn nền xanh chanh, tiêu đề, Tóm tắt, dải 5 ô thông tin, khối Hiệu quả + Chỉ số trên nền xanh đậm, dải ảnh thật (nếu bật), cặp Phần cứng/Phần mềm, Lý do, Quy trình vận hành, Ghi chú nội bộ (nếu bật), Nguồn, footer tên hồ sơ + ngày xuất.",
+      "Toggle Ảnh · Bảng tổng hợp · Ghi chú nội bộ giữ nguyên hành vi; ghi chú tắt mặc định và không vào DOM khi tắt.",
+      "In / Lưu PDF vẫn chờ ảnh tải xong tối đa 8 giây, không in chrome ứng dụng, beforeprint cập nhật ngày xuất."
     ],
     "dependents": [
-      "SidebarContent dùng chung cho aside desktop và drawer mobile: nút đóng chỉ render ở bản desktop (prop tùy chọn chỉ truyền cho desktop); drawer mobile không có thêm nút đóng trùng nút X sẵn có.",
-      "Vùng nội dung mọi màn trong (app) rộng ra khi đóng và trở lại khi mở — cơ chế lưới/inert/print của CR-026 không đổi; aside vẫn là con trực tiếp của [data-app-shell] để CSS in tiếp tục ẩn sidebar.",
-      "Dưới 1024px chỉ có nút menu cũ, drawer hoạt động như trước; không xuất hiện nút đóng trong sidebar ở mobile."
+      "portfolio-screen.tsx bọc tài liệu trong canvas preview A4; không đổi luồng chọn giải pháp, preset, thứ tự, fetch dữ liệu.",
+      "Các helper imageUrls/parseSources/splitPipe/labelFor giữ nguyên; ảnh chỉ http/https, ảnh lỗi bị ẩn, không lazy-load để kịp in.",
+      "globals.css lớp in phải không phá rule ẩn chrome hiện có ([data-app-shell] > aside/a/dialog, main padding) và không ảnh hưởng màn khác khi in."
     ],
     "regression": [
-      "Drawer mobile: mở, đóng bằng Esc/scrim/nút X, trả focus về nút menu; không xuất hiện hai nút trùng chức năng trong drawer.",
-      "Skip link và thứ tự tab trong topbar/sidebar/nội dung; focus khi nút đang giữ focus bị thay thế theo trạng thái (đóng → nút mở topbar; mở → nút đóng trong sidebar).",
-      "Sticky topbar và toolbar Library; bảng rộng (Tin tức) khi sidebar đóng/mở.",
-      "In Portfolio và các màn khác: không lộ sidebar, nội dung không bị cắt; bản in không đổi theo trạng thái đóng/mở.",
-      "Chuyển động đóng/mở ≤200ms, tắt khi prefers-reduced-motion, không nhảy bố cục."
+      "In từ màn Portfolio trên Chrome: đủ tờ, không trang trắng do ảnh cao, không cắt cột bảng, không cắt tiêu đề mục khỏi nội dung.",
+      "Ảnh treo/lỗi: vẫn in sau tối đa 8 giây; ảnh lỗi không để khoảng trống.",
+      "Ngày xuất đổi theo thời điểm bấm in (beforeprint), không phải lúc mở màn.",
+      "Preview trên mobile 375/768: không tràn ngang toàn trang (canvas được phép cuộn riêng), control form vẫn dùng được.",
+      "Các màn khác khi Ctrl+P không bị ảnh hưởng bởi CSS bản in Portfolio."
     ]
   },
   "acceptance": [
-    "Sidebar mở (≥1024px): nút đóng nằm trong sidebar ở hàng logo đầu sidebar; topbar không còn nút đóng/mở sidebar.",
-    "Sidebar đóng: nút mở lại nằm ở topbar, bấm mở về như cũ; không bao giờ hiện đồng thời hai nút đóng/mở.",
-    "Nhãn/aria đúng cả hai vị trí: tiếng Việt có dấu, aria-expanded, aria-controls trỏ sidebar-desktop; nút trong sidebar có title \"Ẩn thanh điều hướng\", nút mở ở topbar có title \"Hiện thanh điều hướng\".",
-    "Focus: đóng khi focus trong sidebar → focus về nút mở ở topbar (không rơi về body); Tab khi đóng không vào sidebar.",
-    "Không lưu trạng thái: reload luôn mở; đổi route khi đóng vẫn đóng; không ghi localStorage/sessionStorage/cookie/URL.",
-    "Mobile/tablet (< 1024px) không đổi: drawer và nút menu cũ hoạt động như trước; drawer không có thêm nút đóng mới.",
-    "Transition ≤200ms + prefers-reduced-motion; không nhảy bố cục; in vẫn ẩn sidebar như CR-026 (globals.css @media print → [data-app-shell] > aside { display: none }).",
-    "Có test cập nhật (vị trí nút theo trạng thái, một-nút-tại-một-thời-điểm, focus, drawer không đổi) và verify PASS theo .context/project-config.md (typecheck/lint/test); kiểm trình duyệt ở 1024/1280/1440px và mobile drawer.",
-    "Design-spec/DESIGN as-built được cập nhật ở bước build để khớp vị trí nút mới (không còn mô tả nút đóng luôn ở topbar của CR-026).",
-    "In (Ctrl+P) không đổi: sidebar vẫn ẩn như hiện tại (globals.css @media print → [data-app-shell] > aside { display:none }), chỉ in vùng nội dung; trạng thái đóng/mở không làm đổi bản in."
+    "Preview /portfolio giả lập tờ A4 (210×297mm) có bóng trên nền canvas, xếp dọc, đúng bằng bản in.",
+    "@page A4 margin 0 + mỗi tờ padding 14mm 15mm 13mm; break-after page giữa các tờ; không cắt cột bảng, tiêu đề mục break-after avoid; print-color-adjust exact giữ nền màu.",
+    "Bìa có hero xanh đậm full-bleed + brand + tiêu đề + lời mở đầu; 3 ô thông tin (đơn vị/người lập, ngày xuất, tổng số giải pháp); khối phân bổ lĩnh vực có thanh tỉ lệ + số lượng.",
+    "Mỗi tờ nội dung có masthead (AI Solutions Hub · tên mục) và footer (tên hồ sơ · ngày xuất).",
+    "Mục lục giữ đúng thứ tự chọn, STT 2 chữ số, tên giải pháp + lĩnh vực; bảng tổng hợp 7 cột, header đậm, kẻ ngang nhẹ, thead lặp khi trải trang.",
+    "Mỗi giải pháp một tờ chi tiết đúng thứ tự: số thứ tự lớn, tiêu đề, Tóm tắt, 5 ô thông tin, Hiệu quả + Chỉ số, dải ảnh (nếu bật), Phần cứng/Phần mềm, Lý do, Quy trình vận hành, Ghi chú nội bộ (nếu bật), Nguồn.",
+    "Toggle Ảnh · Bảng tổng hợp · Ghi chú nội bộ hoạt động đúng; ghi chú tắt mặc định, không có trong DOM khi tắt.",
+    "In / Lưu PDF vẫn chờ ảnh tải xong hoặc tối đa 8 giây, không in chrome ứng dụng, beforeprint cập nhật ngày xuất; không lỗi khi ảnh lỗi/treo.",
+    "Không đổi dữ liệu/API/DB/portfolio_exports; test cập nhật + typecheck/lint/test PASS; reviewer STRICT PASS.",
+    "Bản in giữ được nền màu khi máy in/browser tắt 'background graphics' nhờ print-color-adjust exact (kiểm bằng in thử Chrome)."
   ],
   "outOfScope": [
-    "Lưu trạng thái đóng/mở (localStorage, cookie, URL) hoặc nhớ giữa các lần tải trang.",
-    "Phím tắt đóng/mở (ví dụ Ctrl+B).",
-    "Thu gọn thành thanh icon thay vì ẩn hoàn toàn.",
-    "Đặt nút đóng mới trong drawer mobile (drawer giữ nút X sẵn có).",
-    "Đổi nội dung/mục của sidebar (ngoài hàng logo), API, DB/migration hoặc contract."
+    "Đổi dữ liệu, contract, API, DB/migration, portfolio_exports hoặc luồng export/lưu lịch sử.",
+    "Thêm trường dữ liệu mới (sơ đồ quy trình minh họa của mock không có trong dữ liệu nên không hiện).",
+    "Số trang tự động (Chrome không hỗ trợ counter(page) ngoài margin box).",
+    "Đổi font sản phẩm: giữ Be Vietnam Pro (mock dùng Segoe UI)."
   ],
   "risk": "medium"
 }
