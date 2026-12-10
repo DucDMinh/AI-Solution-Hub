@@ -1,4 +1,4 @@
-import type { NewsGroupKey, NewsRowDTO } from '@aih/contracts';
+import type { NewsClusterDTO, NewsDealDTO, NewsGroupKey, NewsRowDTO } from '@aih/contracts';
 
 /** Cách hiển thị Tin tức (R-43): nhãn cột theo nhóm, định dạng giá USD và ngày. */
 
@@ -42,6 +42,23 @@ export const NEWS_GROUP_LABELS: Record<NewsGroupKey, string> = { image: 'Mô hì
 
 export const NEWS_GROUP_ORDER: NewsGroupKey[] = ['image', 'chat'];
 
+/** Tab của `/news`: Cụm tin là tab đầu và mặc định (R-43); hai tab còn lại là bảng giá. */
+export type NewsTabKey = 'clusters' | NewsGroupKey;
+
+export const NEWS_TAB_ORDER: NewsTabKey[] = ['clusters', ...NEWS_GROUP_ORDER];
+
+export const NEWS_TAB_LABELS: Record<NewsTabKey, string> = { clusters: 'Cụm tin', ...NEWS_GROUP_LABELS };
+
+/** Bộ lọc deal dùng chung của tab Cụm tin (R-48). `all` không lọc theo nhóm. */
+export type DealFilter = 'all' | NewsGroupKey;
+
+export const DEAL_FILTER_ORDER: DealFilter[] = ['all', ...NEWS_GROUP_ORDER];
+
+export const DEAL_FILTER_LABELS: Record<DealFilter, string> = { all: 'Tất cả', image: 'Ảnh (API)', chat: 'Chat & Sub' };
+
+/** Số cụm mỗi trang ở tab Cụm tin (R-48). */
+export const CLUSTER_PAGE_SIZE = 5;
+
 const NUMERIC = /^-?\d+(\.\d+)?$/;
 
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 6 });
@@ -64,4 +81,25 @@ export function newsCellText(row: NewsRowDTO, column: NewsColumn): string {
   if (typeof value !== 'string' || value.trim() === '') return '—';
   if (column.key === 'updatedOn') return formatNewsDate(value);
   return column.money ? formatUsd(value) : value;
+}
+
+/** Giữ thứ tự dòng trên Sheet; `all` trả nguyên danh sách. */
+export function filterDeals(deals: NewsDealDTO[], filter: DealFilter): NewsDealDTO[] {
+  return filter === 'all' ? deals : deals.filter((deal) => deal.group === filter);
+}
+
+/** Ô chữ của deal: rỗng hoặc toàn khoảng trắng hiện `—`, còn lại giữ nguyên chữ sheet. */
+export function dealText(value: string | null | undefined): string {
+  return value && value.trim() !== '' ? value : '—';
+}
+
+export type ClusterListState = 'ready' | 'empty' | 'beyond';
+
+/**
+ * Trạng thái danh sách cụm. `empty`: API không có cụm nào (chưa từng đồng bộ được dữ liệu cụm).
+ * `beyond`: còn cụm ở các trang khác nhưng trang này trống (vd sau khi số cụm giảm) — không phải chưa đồng bộ.
+ */
+export function clusterListState(clusters: NewsClusterDTO[], total: number): ClusterListState {
+  if (clusters.length > 0) return 'ready';
+  return total > 0 ? 'beyond' : 'empty';
 }
