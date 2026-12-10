@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { makeSuccessEnvelope } from './envelope.ts';
+import { makePaginatedEnvelope, makeSuccessEnvelope, PaginationQuerySchema } from './envelope.ts';
 
 /**
  * Contract mục "Tin tức" (CR-023, R-43): `GET /api/news` và kết quả đồng bộ Tin tức.
@@ -10,13 +10,17 @@ import { makeSuccessEnvelope } from './envelope.ts';
 export const NewsGroupKeySchema = z.enum(['image', 'chat']);
 export type NewsGroupKey = z.infer<typeof NewsGroupKeySchema>;
 
+/** Ngày dạng `YYYY-MM-DD`; định dạng hiển thị `DD/MM/YYYY` không hợp lệ ở contract. */
+const NewsDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
 /**
  * Một dòng Tin tức. Giá là chuỗi nguyên văn (số canonical hoặc `N/A`) để không mất `N/A`
  * và không sai số; UI mới định dạng. `priceSecondary` luôn `null` ở nhóm ảnh.
+ * `sourceUrl` tùy chọn: API cũ chưa có trường này vẫn parse được.
  */
 export const NewsRowSchema = z.object({
   position: z.number().int(),
-  updatedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  updatedOn: NewsDateSchema,
   provider: z.string(),
   model: z.string(),
   kind: z.string(),
@@ -26,6 +30,7 @@ export const NewsRowSchema = z.object({
   offer: z.string(),
   note: z.string(),
   source: z.string(),
+  sourceUrl: z.string().nullable().optional(),
 });
 export type NewsRowDTO = z.infer<typeof NewsRowSchema>;
 
@@ -49,3 +54,50 @@ export const NewsSyncResultSchema = z.object({
   errorMessage: z.string().nullable(),
 });
 export type NewsSyncResult = z.infer<typeof NewsSyncResultSchema>;
+
+/**
+ * Một deal chi tiết (CR-035, R-47). Giá và `%` là chuỗi đúng chữ hiển thị trên sheet.
+ * `linkUrl` là `null` khi ô không có link `http`/`https` nào.
+ */
+export const NewsDealSchema = z.object({
+  position: z.number().int(),
+  updatedOn: NewsDateSchema,
+  group: NewsGroupKeySchema,
+  provider: z.string(),
+  name: z.string(),
+  originalPrice: z.string(),
+  dealPrice: z.string(),
+  saving: z.string(),
+  howTo: z.string(),
+  conditions: z.string(),
+  linkLabel: z.string(),
+  linkUrl: z.string().nullable(),
+});
+export type NewsDealDTO = z.infer<typeof NewsDealSchema>;
+
+/** Một cụm tin (CR-035, R-48): tóm tắt hai nhóm, bài tổng hợp và các deal thuộc cụm. */
+export const NewsClusterSchema = z.object({
+  code: z.string(),
+  updatedOn: NewsDateSchema,
+  title: z.string(),
+  imageSummary: z.string(),
+  chatSummary: z.string(),
+  digest: z.string(),
+  deals: z.array(NewsDealSchema),
+});
+export type NewsClusterDTO = z.infer<typeof NewsClusterSchema>;
+
+/** Query `GET /api/news/clusters`. Mặc định 5 cụm/trang, ghi đè mặc định 20 của `PaginationQuerySchema`. */
+export const NewsClustersQuerySchema = PaginationQuerySchema.extend({
+  pageSize: z.coerce.number().int().min(1).max(100).default(5),
+});
+export type NewsClustersQuery = z.infer<typeof NewsClustersQuerySchema>;
+
+/**
+ * Response `GET /api/news/clusters`: `{ data: NewsCluster[], pagination, lastSyncedAt }`.
+ * Cùng envelope phân trang với `GET /api/solutions`, thêm `lastSyncedAt` ở cấp cao nhất.
+ */
+export const NewsClustersResponseSchema = makePaginatedEnvelope(NewsClusterSchema).extend({
+  lastSyncedAt: z.string().datetime().nullable(),
+});
+export type NewsClustersResponse = z.infer<typeof NewsClustersResponseSchema>;
