@@ -105,6 +105,8 @@ Email provider/recipients/secrets là quyết định mở duy nhất, phải ch
 
 Ở chế độ List của Library, thẻ đặt thumbnail hoặc placeholder 16:9 cạnh tiêu đề và mô tả. Chỉ số, địa điểm và thao tác nằm bên dưới và dùng toàn chiều ngang. Grid hiển thị ảnh toàn chiều ngang ở đầu thẻ.
 
+Trong lưới và danh sách, vùng bấm của liên kết Chi tiết bao phủ thẻ giải pháp, gồm ảnh, tiêu đề, mô tả và khoảng trống. Liên kết dùng URL Chi tiết hiện có, giữ ngữ cảnh bộ lọc và hỗ trợ bàn phím. Các nút Danh sách rút gọn, Hồ sơ giải pháp, Đánh giá và thẻ lọc nhận thao tác riêng. Nguồn triển khai là `apps/web/src/components/library/solution-card.tsx`.
+
 **Thẻ gắn với giải pháp trong Library (CR-022, CR-024):** Trong Grid và List, mỗi thẻ giải pháp hiển thị toàn bộ thẻ thiết bị và thẻ tùy chỉnh, gộp theo mã và dùng cùng tên như ở Chi tiết. Bấm thẻ để thêm hoặc bỏ mã trong bộ lọc Thẻ. URL giữ lựa chọn, từ khóa, sắp xếp và các bộ lọc khác. Giải pháp phải có đủ mọi thẻ đã chọn, tính gộp thẻ thiết bị và thẻ tùy chỉnh. Điều kiện Thẻ kết hợp AND với các nhóm lọc khác. Bốn badge Lĩnh vực, Khả thi, Công nghệ và Trạng thái hiển thị thông tin. Nguồn triển khai gồm `apps/web/src/components/library/solution-card.tsx` và `apps/web/src/components/library/library-screen.tsx`.
 
 **Mục Tin tức (R-43).** Mục `Tin tức` nằm cuối nhóm "Khám phá" của sidebar (`apps/web/src/components/layout/sidebar.tsx`). Màn `/news` (`apps/web/src/components/news/news-screen.tsx`) có bốn tab **Cụm tin**, **Deal Giam Gia Chi Tiet**, **Mô hình ảnh** và **Chat & Gói thuê bao**. Tab dùng `role="tablist"/"tab"/"tabpanel"` và `aria-selected`. Phím mũi tên, Home, End đổi tab và đưa focus đến tab được chọn. Trạng thái tab lưu trong phiên xem màn hình.

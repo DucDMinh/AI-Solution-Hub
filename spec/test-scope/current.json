@@ -1,83 +1,51 @@
 {
-  "specVersion": "9.0.0",
-  "scopeVersion": 42,
-  "generatedAt": "2026-12-10T08:52:16.627Z",
+  "specVersion": "9.1.0",
+  "scopeVersion": 44,
   "trigger": "feature-update",
-  "workItem": "feature/news-deals-tab",
+  "workItem": "feature/library-card-detail",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-37",
-    "R-43",
-    "R-48",
-    "R-49"
+    "R-20"
   ],
   "changeRequests": [
-    "CR-036"
+    "CR-037"
   ],
   "supersedes": {
-    "scopeVersion": 41,
-    "specVersion": "9.0.0",
-    "workItem": "feature/news-deals-tab",
-    "note": "Bản trước triển khai lưu tại spec/test-scope/archive/test-scope-9.0.0-41.json."
+    "specVersion": "9.1.0",
+    "scopeVersion": 43,
+    "workItem": "feature/library-card-detail"
   },
   "changed": {
     "files": [
-      "README.md",
-      "SPECIFICATIONS.md",
-      "apps/api/src/__tests__/api-news-deals.test.ts",
-      "apps/api/src/modules/news/deal-dto.ts",
-      "apps/api/src/modules/news/read-clusters.ts",
-      "apps/api/src/modules/news/read-deals.ts",
-      "apps/api/src/modules/news/routes.ts",
-      "apps/web/src/components/news/news-cluster-card.tsx",
-      "apps/web/src/components/news/news-clusters-content.test.tsx",
-      "apps/web/src/components/news/news-clusters.test.tsx",
-      "apps/web/src/components/news/news-clusters.tsx",
-      "apps/web/src/components/news/news-deal-list.tsx",
-      "apps/web/src/components/news/news-deals.test.tsx",
-      "apps/web/src/components/news/news-deals.tsx",
-      "apps/web/src/components/news/news-screen.test.tsx",
-      "apps/web/src/components/news/news-screen.tsx",
-      "apps/web/src/lib/news-view.test.ts",
-      "apps/web/src/lib/news-view.ts",
-      "docs/API_SPEC.md",
-      "docs/DESIGN.md",
-      "docs/PROJECT-OVERVIEW.md",
-      "docs/design-preview/2026-12-10-news-deals-tab.html",
-      "packages/contracts/src/news.ts",
-      "spec/CHANGELOG.md",
-      "spec/test-scope/archive/test-scope-8.0.0-40.json",
-      "spec/test-scope/archive/test-scope-9.0.0-41.json",
-      "spec/test-scope/current.json",
-      "spec/updates/2026-12-10-news-deals-tab.md"
+      "apps/web/src/components/library/solution-card.tsx"
     ],
     "modules": [
-      "Tin tức - giao diện /news, tab Cụm tin và Deal Giam Gia Chi Tiet",
-      "Tin tức - API đọc phân trang và contract deal"
+      "Library"
     ]
   },
   "impact": {
     "direct": [
-      "Hiển thị Bài Tổng Hợp Chi Tiết trong từng cụm.",
-      "Mở tab Deal Giam Gia Chi Tiet từ cụm với mã cụm chọn sẵn.",
-      "Lọc danh sách deal theo mã cụm hoặc nhóm trên toàn bộ dữ liệu đồng bộ trước khi phân trang."
+      "Vùng bấm trên thẻ giải pháp ở dạng lưới và danh sách"
     ],
     "dependents": [
-      "API đọc Tin tức và tab Cụm tin cùng dùng dữ liệu đã đồng bộ."
+      "Trang Chi tiết và ngữ cảnh bộ lọc Library"
     ],
     "regression": [
-      "Cụm mới nhất mở sẵn ở tab mặc định; số deal và phân trang cụm vẫn chính xác.",
-      "Giữ contract của GET /api/news và GET /api/news/clusters cùng hai bảng giá.",
-      "Dữ liệu cũ tiếp tục hiển thị nếu lần đồng bộ gần nhất lỗi và link chỉ mở khi dùng http hoặc https."
+      "Bàn phím, Danh sách rút gọn, Hồ sơ giải pháp, Đánh giá và thẻ lọc"
     ]
   },
   "acceptance": [
-    "TC-01 - /news mở tab Cụm tin mặc định. Đọc được Bài Tổng Hợp Chi Tiết đúng xuống dòng và link R-49. Danh sách deal nằm ở tab riêng.",
-    "TC-02 - Từ một cụm đang xem, dùng Xem deal chi tiết để mở tab Deal Giam Gia Chi Tiet và thấy các deal đúng mã cụm, kể cả cụm từ trang cũ.",
-    "TC-03 - Bỏ mã cụm chọn sẵn và lọc theo Ảnh (API) hoặc Chat & Sub. Kết quả có thể gồm nhiều cụm và bao gồm cụm ngoài trang Cụm tin hiện tại.",
-    "TC-04 - Lọc mã cụm so khớp theo R-47. Mã không tồn tại hoặc nhóm không có kết quả hiển thị trạng thái rỗng, không hiển thị nhầm deal từ bộ lọc trước.",
-    "TC-05 - Danh sách có đầy đủ trường deal và giữ thứ tự dòng nguồn. Chuyển lọc về trang đầu. Lỗi tải có thao tác thử lại.",
-    "TC-06 - Hai tab bảng giá hoạt động. API tin tức và cụm tin hiện tại giữ hợp đồng. Tab và nút mở deal sử dụng được bằng bàn phím."
+    "Bấm ảnh hoặc ảnh thay thế, tiêu đề, mô tả và khoảng trống mở đúng giải pháp ở cả hai chế độ.",
+    "Đích và ngữ cảnh bộ lọc trùng liên kết Chi tiết, liên kết hoạt động với Enter.",
+    "Các nút chức năng và thẻ lọc vẫn thực hiện thao tác riêng trên Library."
   ],
-  "risk": "medium"
+  "risk": "medium",
+  "generatedAt": "2026-12-10T16:03:26.6998174+07:00",
+  "verification": {
+    "test": "867/867 PASS",
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "build": "PASS with local Google Fonts mock",
+    "browser": "72/72 PASS with mocked API, Grid/List at 375/768/1280 px"
+  }
 }

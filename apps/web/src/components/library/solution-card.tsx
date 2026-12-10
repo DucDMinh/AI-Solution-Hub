@@ -65,7 +65,10 @@ export function SolutionCard({ solution, onSaved, view, query, domains, tagLabel
 
   // flex-1: Card là flex child của <li> grid — kéo giãn hết chiều cao hàng để mt-auto đẩy footer bám đáy.
   return (
-    <Card className="flex min-w-0 flex-1 flex-col overflow-hidden">
+    <Card
+      // Chỉ nâng các nút trên thẻ, để cả khoảng trống giữa chúng vẫn mở Chi tiết.
+      className="relative isolate flex min-w-0 flex-1 flex-col overflow-hidden [&_button:not(dialog_*)]:relative [&_button:not(dialog_*)]:z-20"
+    >
       {!isList ? <CoverImage key={src} src={src} alt={solution.title} /> : null}
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
         <div className={cn(isList && 'flex items-start gap-3 sm:gap-4')}>
@@ -121,7 +124,7 @@ export function SolutionCard({ solution, onSaved, view, query, domains, tagLabel
             <Link
               href={href}
               aria-label={`Chi tiết: ${solution.title}`}
-              className="flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-3 text-sm font-semibold text-brand hover:bg-brand-soft"
+              className="flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-3 text-sm font-semibold text-brand hover:bg-brand-soft after:absolute after:inset-0 after:z-10 after:cursor-pointer"
             >
               Chi tiết <ArrowRight aria-hidden="true" className="size-4" />
             </Link>

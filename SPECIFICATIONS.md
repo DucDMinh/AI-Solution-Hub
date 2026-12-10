@@ -1,5 +1,5 @@
 ---
-spec_version: 9.0.0
+spec_version: 9.1.0
 updated_at: 2026-12-10
 ---
 
@@ -219,6 +219,8 @@ CR-008 lưu thêm ô `metrics` nguyên văn bên cạnh danh sách đã tách tr
 ### R-20 — List/Grid và solution card
 Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`, chia hai nhóm `status=new` và `status=archive`; sort Mới nhất/Cũ nhất/Khả thi trước. Card gồm thumbnail 16:9 hoặc placeholder, badge domain/techType/status/feasibility, biểu tượng shortlist, tên, địa điểm, summary và tối đa 3 metrics.  
 **Nguồn:** `docs/BRD.md:675-688,741-757`.
+
+**CR-037 — Mở Chi tiết từ thẻ giải pháp:** Trong lưới và danh sách Library, bấm ảnh hoặc ảnh thay thế, tiêu đề, mô tả hay khoảng trống trong thẻ mở đúng trang Chi tiết với cùng ngữ cảnh bộ lọc như liên kết **Chi tiết**. Liên kết **Chi tiết** vẫn dùng được bằng bàn phím. Các nút Danh sách rút gọn, Hồ sơ giải pháp, Đánh giá và các thẻ lọc tiếp tục thực hiện thao tác riêng.
 
 **CR-022 — Thẻ được gắn cho giải pháp:** Trong lưới và danh sách Library, thẻ giải pháp hiển thị đầy đủ thẻ thiết bị và thẻ tùy chỉnh (`tags` và `customTags`). Gộp theo mã để mỗi thẻ chỉ xuất hiện một lần. Dùng tên như ở Chi tiết và dùng mã gốc khi thiếu tên hiển thị. Từng thẻ này có thể bấm để lọc theo R-21, kể cả trên thiết bị di động. Bốn badge Lĩnh vực, Công nghệ, Trạng thái và Khả thi hiển thị thông tin giải pháp. CR-022 thay yêu cầu tương tác trên thẻ của CR-018.
 

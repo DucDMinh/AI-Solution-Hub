@@ -1,0 +1,44 @@
+{
+  "specVersion": "9.1.0",
+  "scopeVersion": 43,
+  "trigger": "feature-update",
+  "workItem": "feature/library-card-detail",
+  "implementationStatus": "planned",
+  "specRefs": [
+    "R-20"
+  ],
+  "changeRequests": [
+    "CR-037"
+  ],
+  "supersedes": {
+    "specVersion": "9.0.0",
+    "scopeVersion": 42,
+    "workItem": "feature/news-deals-tab"
+  },
+  "changed": {
+    "files": [
+      "apps/web/src/components/library/solution-card.tsx"
+    ],
+    "modules": [
+      "Library"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Vùng bấm trên thẻ giải pháp ở dạng lưới và danh sách"
+    ],
+    "dependents": [
+      "Trang Chi tiết và ngữ cảnh bộ lọc Library"
+    ],
+    "regression": [
+      "Bàn phím, Danh sách rút gọn, Hồ sơ giải pháp, Đánh giá và thẻ lọc"
+    ]
+  },
+  "acceptance": [
+    "Bấm ảnh hoặc ảnh thay thế, tiêu đề, mô tả và khoảng trống mở đúng giải pháp ở cả hai chế độ.",
+    "Đích và ngữ cảnh bộ lọc trùng liên kết Chi tiết, liên kết hoạt động với Enter.",
+    "Các nút chức năng và thẻ lọc vẫn thực hiện thao tác riêng trên Library."
+  ],
+  "risk": "medium",
+  "generatedAt": "2026-12-10T15:54:23.3824160+07:00"
+}
