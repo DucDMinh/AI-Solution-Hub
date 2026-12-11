@@ -1,58 +1,44 @@
 {
   "specVersion": "11.0.0",
-  "scopeVersion": 53,
-  "trigger": "feature-update",
-  "workItem": "feature/highlight-new-solutions",
+  "scopeVersion": 54,
+  "trigger": "bug-fix",
+  "workItem": "bug/library-page-scroll-top",
   "implementationStatus": "implemented",
   "specRefs": [
     "R-20"
   ],
-  "changeRequests": [
-    "CR-046"
-  ],
+  "changeRequests": [],
   "supersedes": {
-    "specVersion": "10.2.0",
-    "scopeVersion": 52,
-    "workItem": "feature/card-click-detail-only"
+    "specVersion": "11.0.0",
+    "scopeVersion": 53,
+    "workItem": "feature/highlight-new-solutions"
   },
   "changed": {
     "files": [
       "apps/web/src/components/library/library-screen.tsx",
-      "apps/web/src/components/ui/badge.tsx",
-      "apps/web/src/lib/solution-view.ts"
+      "apps/web/src/components/library/library-screen-scroll.test.tsx"
     ],
     "modules": [
-      "Library",
-      "Solution Detail",
-      "Badge"
+      "Library"
     ]
   },
   "impact": {
     "direct": [
-      "Nhãn Mới trên thẻ giải pháp ở dạng lưới và danh sách",
-      "Dải tiêu đề và số đếm nhóm Mới trong trang hiện tại"
+      "Nút Trang trước và Trang sau của Thư viện: trang mới hiện từ đầu trang"
     ],
-    "dependents": [
-      "Nhãn Mới ở trang Chi tiết"
-    ],
+    "dependents": [],
     "regression": [
-      "Kiểu hiển thị của nhóm Lưu trữ và các badge khác",
-      "Liên kết Chi tiết và bộ lọc Thư viện",
-      "Bố cục ở màn hình hẹp và rộng"
+      "Đổi Số bài/trang không cuộn lên đầu",
+      "Mở deep link có số trang vượt tổng (?page=999) vẫn về trang cuối và không tự cuộn",
+      "Back khôi phục bộ lọc và trang trên URL"
     ]
   },
   "acceptance": [
-    "Nhãn Mới có chữ đậm trên nền xanh đậm ở cả hai dạng hiển thị của Thư viện và trên trang Chi tiết.",
-    "Nhóm Mới có dải nền xanh nhạt, vạch nhấn và số đếm trong trang hiện tại.",
-    "Nhãn Mới và tiêu đề nhóm đạt độ tương phản tối thiểu 4,5:1 và giao diện không tràn ngang ở 375 px và 1280 px."
+    "Cuộn xuống cuối Thư viện rồi bấm Sau hoặc Trước: trang được chọn hiện từ đầu trang, ở cả dạng lưới và danh sách."
   ],
   "risk": "low",
   "verification": {
-    "test": "892/892 PASS (lượt chạy lại với 2 worker)",
-    "lint": "PASS",
-    "typecheck": "PASS",
-    "build": "PASS",
-    "browser": "Chrome PASS ở 375 px và 1280 px với dữ liệu mẫu, dạng lưới, danh sách, Chi tiết và không tràn ngang."
+    "browser": "PASS: sau khi bấm Sau và Trước ở cuối trang, scrollY = 0 (bản sửa chạy cục bộ trên nền e90bfc9)."
   },
-  "generatedAt": "2026-12-11T10:30:24+07:00"
+  "generatedAt": "2026-12-11T11:05:00+07:00"
 }

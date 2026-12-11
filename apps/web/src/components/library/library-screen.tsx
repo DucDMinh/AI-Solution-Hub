@@ -183,6 +183,12 @@ export function LibraryScreen() {
     changePageSize(pageSize);
   }
 
+  // Chỉ khi người dùng bấm Trước/Sau mới cuộn lên đầu; không đặt trong setPage vì effect clamp cũng gọi nó.
+  function changePage(page: number) {
+    setPage(page);
+    window.scrollTo({ top: 0 });
+  }
+
   // Trang vượt tổng (`?page=999`, filter rút ngắn danh sách) → về trang cuối; effect chạy lại
   // với trang đã hợp lệ nên không lặp vô hạn.
   React.useEffect(() => {
@@ -222,7 +228,7 @@ export function LibraryScreen() {
         totalPages={Math.max(pagination.totalPages, 1)}
         pageSize={query.pageSize}
         loading={Boolean(pendingSize)}
-        onChange={setPage}
+        onChange={changePage}
         onPageSizeChange={selectPageSize}
       /> : null}
     </>
