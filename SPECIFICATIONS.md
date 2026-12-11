@@ -1,5 +1,5 @@
 ---
-spec_version: 11.1.0
+spec_version: 12.0.0
 updated_at: 2026-12-11
 ---
 
@@ -114,7 +114,7 @@ Header hiển thị thời điểm sync gần nhất `DD/MM/YYYY HH:mm`, số `n
 **Điều chỉnh CR-012:** `spec/changes/2026-12-09-ui-gap-closeout.md`.
 
 ### R-43 — Tin tức: cụm tin, deal và bảng giá API (CR-023, CR-035, CR-036)
-Sidebar nhóm "Khám phá" có mục **Tin tức** (`/news`). Trang có bốn tab theo thứ tự **Cụm tin** (mặc định), **Deal Giam Gia Chi Tiet**, **Model Ảnh**, **Chat & Sub**. Cụm tin hiển thị bài tổng hợp, còn tab Deal Giam Gia Chi Tiet hiển thị danh sách deal (R-47, R-48). Hai tab bảng giá giữ các cột theo nguồn.
+Sidebar nhóm "Khám phá" có mục **Tin tức** (`/news`). Trang có bốn tab theo thứ tự **Cụm tin** (mặc định), **Deal Giam Gia Chi Tiet**, **Model Ảnh**, **Chat & Sub**. Cụm tin hiển thị hai tóm tắt và các deal của cụm đang chọn. Tab Deal Giam Gia Chi Tiet hiển thị danh sách deal chi tiết (R-47, R-48). Hai tab bảng giá giữ các cột theo nguồn.
 
 - **Nguồn:** spreadsheet riêng, ID đọc từ `GOOGLE_NEWS_SHEET_ID`, dùng chung `GOOGLE_SERVICE_ACCOUNT_JSON` (scope `spreadsheets.readonly`; service account phải được share vào spreadsheet này). Hai tab mặc định `Model Anh (API)` (cột A–I) và `Model Chat & Sub` (cột A–J); tên tab đổi được bằng `GOOGLE_NEWS_IMAGE_TAB` / `GOOGLE_NEWS_CHAT_TAB`. CR-035 thêm hai tab `Cum Tin Tong Hop` (A–G) và `Deal Giam Gia Chi Tiet` (A–K); tên đổi được bằng `GOOGLE_NEWS_CLUSTER_TAB` / `GOOGLE_NEWS_DEAL_TAB`.
 - **Cột Model Ảnh:** Ngày cập nhật · Nhà cung cấp / Nền tảng · Model · Loại · Đơn giá (USD/ảnh) · Chi phí dự tính 100 ảnh (USD) · Ưu đãi / Giảm giá · Điều kiện & Lưu ý · Nguồn.
@@ -179,18 +179,18 @@ Từ 1024px trở lên, người dùng **ẩn hoàn toàn** hoặc hiện lại 
 
 **Nguồn:** `spec/changes/2026-12-10-news-digest-clusters.md` (CR-035).
 
-### R-48 — Giao diện Cụm tin và Deal Giam Gia Chi Tiet (CR-035, CR-036, CR-047)
+### R-48 — Giao diện Cụm tin và Deal Giam Gia Chi Tiet (CR-035, CR-036, CR-047, CR-048)
 - Cụm mới nhất ở đầu: ngày giảm dần; cùng ngày thì cụm ở dòng dưới trên Sheet là mới hơn. Xem được cụm cũ qua phân trang.
 - Trạng thái rỗng chỉ khi chưa từng đồng bộ được dữ liệu cụm (hoặc chưa cấu hình); lượt đồng bộ lỗi giữ nguyên dữ liệu cũ.
 - **CR-047 — Bố cục hai cột:** Tab Cụm tin có hai cột từ `lg`: cột trái "Danh sách cụm tin" kèm tổng số cụm (từ `pagination.total` của `GET /api/news/clusters`); cột phải là panel của cụm đang chọn. Dưới `lg` xếp dọc (danh sách rồi panel chi tiết), không cuộn ngang ở 375px. Phân trang giữ nguyên 5 cụm/trang với Mới hơn/Cũ hơn. Cụm đầu tiên của trang hiện tại được chọn sẵn khi tải trang và khi đổi trang; tải lại dữ liệu cùng trang giữ cụm đang chọn theo mã nếu cụm đó còn trong trang, không còn thì về cụm đầu trang.
 - **Card cụm (cột trái):** mỗi cụm một card dạng nút bấm (vùng chạm tối thiểu 44px) hiển thị mã cụm · ngày `DD/MM/YYYY`, tiêu đề, badge số deal từng nhóm (**Ảnh (API)** / **Chat & Sub**, đếm từ các deal của cụm) và badge **Mới** cho cụm mới nhất toàn cục — cụm đầu tiên theo thứ tự mới nhất trước, chỉ xuất hiện ở trang đầu. Card đang chọn nổi bật (viền/nền khác biệt) và đọc được trạng thái chọn cho công nghệ hỗ trợ (`aria-pressed` hoặc tương đương); chọn card nào thì panel đổi đúng cụm đó, không tải lại trang, không cướp focus.
-- **Panel cụm đang chọn (cột phải):** header gồm mã cụm · ngày · tiêu đề và tổng số deal; hai khối tóm tắt **Ảnh (API)** và **Chat & Sub** kèm số deal từng nhóm và nội dung tóm tắt; ngay dưới hai khối tóm tắt là **Bài tổng hợp chi tiết** lấy từ cột `Bai Tong Hop Chi Tiet` của sheet `Cum Tin Tong Hop`, giữ xuống dòng và link theo R-49, giúp người dùng xem nhanh các thay đổi quan trọng trong ngày. Chữ từ Sheet hiển thị dạng text, không diễn giải HTML (R-49).
-- Bên dưới bài tổng hợp, deal của cụm chia thành hai nhóm có tiêu đề và số deal: **Mô hình ảnh (API)** và **Mô hình Chat & gói thuê bao**. Mỗi deal là một card riêng hiển thị tên, nhà cung cấp, badge mức giảm/saving (variant Badge **sẵn có** `info`, nội dung là giá trị saving của deal; không thêm variant mới), giá gốc → giá sau giảm, mức tiết kiệm (dòng "Tiết kiệm …" cạnh giá, giữ nguyên như card deal hiện tại), cách nhận, điều kiện & hạn dùng, link deal theo R-49 (nếu có) và nút **Xem deal**.
+- **Panel cụm đang chọn (CR-048):** header gồm mã cụm · ngày · tiêu đề và badge tổng deal. Hai ô tóm tắt **Ảnh (API)** và **Chat & Sub** hiển thị nội dung dạng chữ kèm số deal. Danh sách deal nằm ngay dưới hai ô. Tab Cụm tin bỏ phần Bài tổng hợp chi tiết.
+- Deal của cụm chia thành hai nhóm có tiêu đề và số deal: **Mô hình ảnh (API)** và **Mô hình Chat & gói thuê bao**. Hai nhóm đặt cạnh nhau khi panel đủ rộng, xếp dọc khi hẹp. Card dạng hàng gọn với tên, nhà cung cấp, mức giảm, giá gốc → giá sau giảm, mức tiết kiệm, cách nhận, điều kiện và hạn dùng nếu có dữ liệu. Card cụm chỉ có nút **Xem deal** và bỏ link ngoài. Tab Deal Giam Gia Chi Tiet vẫn hiển thị link an toàn theo R-49.
 - Nút **Xem deal** trên từng deal mở tab **Deal Giam Gia Chi Tiet** và chỉ hiển thị đúng deal vừa bấm. Deal không có mã riêng; định danh là mã cụm + `position` — `position` (vị trí dòng trên tab Sheet) là duy nhất toàn bộ bảng deal (`news_deals_position_unique`) nên lọc theo `position` (R-43) đã xác định đúng một deal. Khi đang xem một deal theo cách này, tab Deal có đường bỏ lọc ("Xem tất cả deal") để xem lại toàn bộ danh sách; sửa bộ lọc tay (ô mã cụm hoặc bộ chọn nhóm) cũng bỏ chế độ xem đơn lẻ. Khi đang xem một deal, chọn tab Deal bằng tay bỏ lọc theo vị trí và giữ mã cụm. Khi đã thoát chế độ xem một deal, chọn lại tab Deal giữ bộ lọc hiện tại.
 - Tab **Deal Giam Gia Chi Tiet** hiển thị các deal đồng bộ từ sheet cùng tên theo thứ tự dòng trên Sheet, gồm mã cụm, ngày, nhóm, nhà cung cấp, tên deal, giá gốc, giá sau giảm, % tiết kiệm, cách nhận, điều kiện & hạn dùng và link.
 - Người dùng có thể xem tất cả, lọc theo `Ma Cum Tin` (so khớp theo R-47), hoặc lọc theo `Nhom` (**Ảnh (API)** / **Chat & Sub**) trên toàn bộ deal đã đồng bộ. Người dùng có thể bỏ mã cụm chọn sẵn để lọc nhóm qua tất cả các cụm. Đổi bộ lọc về trang đầu của kết quả mới. Bộ lọc không khớp deal hiển thị trạng thái rỗng theo bộ lọc.
 
-**Nguồn:** `spec/changes/2026-12-10-news-digest-clusters.md` (CR-035); `spec/updates/2026-12-10-news-deals-tab.md` (CR-036).
+**Nguồn:** `spec/changes/2026-12-10-news-digest-clusters.md` (CR-035); `spec/updates/2026-12-10-news-deals-tab.md` (CR-036); `spec/updates/2026-12-11-news-cluster-compact-layout.md` (CR-048).
 
 ### R-49 — Link ngoài an toàn (CR-035)
 - Áp dụng cho `Link Deal`, `Nguon` và URL trong bài tổng hợp.

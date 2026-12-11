@@ -206,7 +206,7 @@ Cụm tin từ tab `Cum Tin Tong Hop` (`A:G`). Migration `0006_news_clusters_dea
 | `title` | TEXT | Tiêu đề cụm |
 | `image_summary` | TEXT default `''` | Tổng quan Anh API |
 | `chat_summary` | TEXT default `''` | Tổng quan Chat & Sub |
-| `digest` | TEXT default `''` | Bài tổng hợp chi tiết; URL `http(s)` trong chữ được web linkify |
+| `digest` | TEXT default `''` | Bài tổng hợp chi tiết được đồng bộ từ Sheet. Tab Cụm tin ẩn trường này kể từ CR-048. |
 | `synced_at` | TIMESTAMPTZ default `now()` | Mốc ghi; `GET /api/news/clusters` lấy `max(synced_at)` làm `lastSyncedAt` |
 
 Không có cột đếm deal: số deal hiển thị là số deal thực có trong `news_deals`.

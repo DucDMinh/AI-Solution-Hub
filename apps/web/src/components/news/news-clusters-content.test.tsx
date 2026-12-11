@@ -18,36 +18,26 @@ function NewsClusters() {
 const panel = (code: string) => screen.getByRole('region', { name: `Cụm tin ${code}` });
 
 describe('NewsClusters: nội dung panel cụm', () => {
-  it('bài tổng hợp giữ xuống dòng và URL http(s) trong chữ thành link an toàn', async () => {
+  it('chỉ giữ hai ô tóm tắt và đặt hai nhóm deal ngay bên dưới', async () => {
     stubFetch(twoClusters);
     render(<NewsClusters />);
-    await screen.findByRole('region', { name: 'Cụm tin Cum tin #2' });
-    const link = within(panel('Cum tin #2')).getByRole('link', { name: /https:\/\/example\.com\/a/ });
-    expect(link.getAttribute('href')).toBe('https://example.com/a');
-    expect(link.getAttribute('target')).toBe('_blank');
-    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
-    const digest = link.closest('.whitespace-pre-wrap');
-    expect(digest).toBeTruthy();
-    expect(digest?.textContent).toContain('Dòng 1\nXem');
-    expect(within(panel('Cum tin #2')).getAllByRole('heading', { name: 'Bài tổng hợp chi tiết' })).toHaveLength(1);
+    const panelEl = await screen.findByRole('region', { name: 'Cụm tin Cum tin #2' });
+    const content = within(panelEl);
+    expect(content.getAllByRole('heading', { level: 3 }).map((heading) => heading.getAttribute('aria-label') ?? heading.textContent))
+      .toEqual(['Tóm tắt Ảnh (API) · 2 deal', 'Tóm tắt Chat & Sub · 1 deal', 'Nhóm 1: Mô hình ảnh (API)', 'Nhóm 2: Mô hình Chat & gói thuê bao']);
+    expect(content.queryByText(/Bài tổng hợp chi tiết|Dòng 1|https:\/\/example\.com\/a/)).toBeNull();
+    expect(content.queryByRole('link')).toBeNull();
   });
 
-  it('bài tổng hợp nằm ngay dưới hai khối tóm tắt', async () => {
-    stubFetch(twoClusters);
+  it('xuống dòng dạng danh sách khi Sheet gửi các dòng có dấu đầu dòng', async () => {
+    stubFetch(page([cluster('Cum tin #1', '2026-12-10', [], {
+      imageSummary: '• Tóm tắt dòng một\n- Tóm tắt dòng hai',
+    })], 1));
     render(<NewsClusters />);
-    await screen.findByRole('region', { name: 'Cụm tin Cum tin #2' });
-    const digestSection = within(panel('Cum tin #2')).getByRole('heading', { name: 'Bài tổng hợp chi tiết' }).closest('section')!;
-    const summaries = digestSection.previousElementSibling!;
-    expect(summaries.textContent).toContain('Tóm tắt Ảnh (API) · 2 deal');
-    expect(summaries.textContent).toContain('Tóm tắt Chat & Sub · 1 deal');
-  });
-
-  it('link trong bài tổng hợp đạt vùng chạm 44px dưới lg', async () => {
-    stubFetch(twoClusters);
-    render(<NewsClusters />);
-    await screen.findByRole('region', { name: 'Cụm tin Cum tin #2' });
-    const digestLink = within(panel('Cum tin #2')).getByRole('link', { name: /https:\/\/example\.com\/a/ });
-    expect(digestLink.closest('[class*="max-lg:[&_a]:min-h-11"]')).toBeTruthy();
+    const panelEl = await screen.findByRole('region', { name: 'Cụm tin Cum tin #1' });
+    const summary = within(panelEl).getByRole('heading', { name: 'Tóm tắt Ảnh (API) · 0 deal' }).closest('section')!;
+    expect(within(summary).getAllByRole('listitem').map((line) => line.textContent))
+      .toEqual(['Tóm tắt dòng một', 'Tóm tắt dòng hai']);
   });
 
   it('header panel có mã, ngày, tiêu đề và tổng deal của cụm', async () => {
@@ -64,8 +54,10 @@ describe('NewsClusters: nội dung panel cụm', () => {
     stubFetch(twoClusters);
     render(<NewsClusters />);
     const panelEl = await screen.findByRole('region', { name: 'Cụm tin Cum tin #2' });
-    expect(within(panelEl).getByRole('heading', { name: 'Mô hình ảnh (API) (2 deal)' })).toBeTruthy();
-    expect(within(panelEl).getByRole('heading', { name: 'Mô hình Chat & gói thuê bao (1 deal)' })).toBeTruthy();
+    const imageGroup = within(panelEl).getByRole('heading', { name: 'Mô hình ảnh (API)' }).closest('section')!;
+    const chatGroup = within(panelEl).getByRole('heading', { name: 'Mô hình Chat & gói thuê bao' }).closest('section')!;
+    expect(within(imageGroup).getByText('2 deal')).toBeTruthy();
+    expect(within(chatGroup).getByText('1 deal')).toBeTruthy();
     const cards = within(panelEl).getAllByRole('listitem');
     expect(cards).toHaveLength(3);
     const dealCard = (name: string) => cards.find((card) => within(card).queryByText(name))!;
@@ -76,11 +68,11 @@ describe('NewsClusters: nội dung panel cụm', () => {
     expect(within(imageDeal).getByText('Tiết kiệm 50.0%')).toBeTruthy();
     expect(within(imageDeal).getByText('Nhập mã')).toBeTruthy();
     expect(within(imageDeal).getByText('Đến 31/12')).toBeTruthy();
-    expect(within(imageDeal).getByRole('link', { name: /Xem deal/ })).toBeTruthy();
+    expect(within(imageDeal).queryByRole('link')).toBeNull();
     expect(within(imageDeal).getByRole('button', { name: 'Xem deal' })).toBeTruthy();
   });
 
-  it('badge saving variant info hiển thị đúng saving của từng card', async () => {
+  it('badge hiển thị đúng mức tiết kiệm của từng card', async () => {
     stubFetch(page([cluster('Cum tin #1', '2026-12-10', [
       deal(1, 'image', { saving: '25.5%' }),
       deal(2, 'chat', { saving: '40%' }),
@@ -89,8 +81,7 @@ describe('NewsClusters: nội dung panel cụm', () => {
     const panelEl = await screen.findByRole('region', { name: 'Cụm tin Cum tin #1' });
     const cards = within(panelEl).getAllByRole('listitem');
     const dealCard = (name: string) => cards.find((card) => within(card).queryByText(name))!;
-    const savingBadge = within(dealCard('Deal 1')).getByText('25.5%');
-    expect(savingBadge.className).toContain('info-bg');
+    expect(within(dealCard('Deal 1')).getByText('25.5%')).toBeTruthy();
     expect(within(dealCard('Deal 2')).getByText('40%')).toBeTruthy();
     expect(within(dealCard('Deal 1')).queryByText('40%')).toBeNull();
     expect(within(dealCard('Deal 1')).getByText('Tiết kiệm 25.5%')).toBeTruthy();
@@ -105,13 +96,14 @@ describe('NewsClusters: nội dung panel cụm', () => {
     render(<NewsClusters />);
     await screen.findByRole('region', { name: 'Cụm tin Cum tin #1' });
     const panelOf1 = panel('Cum tin #1');
-    expect(within(panelOf1).getByRole('heading', { name: 'Mô hình ảnh (API) (1 deal)' })).toBeTruthy();
-    expect(within(panelOf1).getByRole('heading', { name: 'Mô hình Chat & gói thuê bao (0 deal)' })).toBeTruthy();
+    expect(within(panelOf1).getByRole('heading', { name: 'Mô hình ảnh (API)' })).toBeTruthy();
+    const emptyChat = within(panelOf1).getByRole('heading', { name: 'Mô hình Chat & gói thuê bao' }).closest('section')!;
+    expect(within(emptyChat).getByText('0 deal')).toBeTruthy();
 
     fireEvent.click(screen.getAllByRole('button', { name: /Tiêu đề Cum tin #0/ })[0]);
     const panelOf0 = panel('Cum tin #0');
-    expect(within(panelOf0).getByRole('heading', { name: 'Mô hình ảnh (API) (0 deal)' })).toBeTruthy();
-    expect(within(panelOf0).getByRole('heading', { name: 'Mô hình Chat & gói thuê bao (0 deal)' })).toBeTruthy();
+    expect(within(panelOf0).getByRole('heading', { name: 'Mô hình ảnh (API)' })).toBeTruthy();
+    expect(within(panelOf0).getByRole('heading', { name: 'Mô hình Chat & gói thuê bao' })).toBeTruthy();
     expect(within(panelOf0).queryByRole('listitem')).toBeNull();
   });
 });

@@ -4,6 +4,7 @@ import * as React from 'react';
 import type { NewsClusterDTO, NewsClustersResponse, NewsDealDTO } from '@aih/contracts';
 import { ErrorCallout } from '@/components/common/error-callout';
 import { formatVnDateTime } from '@/components/sync/sync-status-data';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiEnvelope } from '@/lib/api-client';
@@ -78,22 +79,24 @@ function ClustersBody({ resource, page, onPage, selectedCode, onSelect, onViewDe
   const selected = data.find((cluster) => cluster.code === selectedCode) ?? data[0]!;
   return (
     <>
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col gap-3 rounded-[var(--radius-xl)] border border-line bg-surface p-4">
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-            <h2 className="min-w-0 break-words font-semibold">Danh sách cụm tin</h2>
-            <span className="text-sm text-ink-muted">{pagination.total} cụm</span>
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(12rem,21fr)_minmax(0,79fr)]">
+        <section className="min-w-0 rounded-[var(--radius-md)] border border-line-strong bg-surface shadow-xs">
+          <header className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-line-strong px-3 py-2">
+            <h2 className="min-w-0 break-words text-base font-semibold">Danh sách cụm tin</h2>
+            <Badge variant="success" className="rounded-full font-medium">{pagination.total} cụm</Badge>
+          </header>
+          <div className="grid min-w-0 gap-2.5 p-3">
+            {data.map((cluster, index) => (
+              <NewsClusterCard
+                key={cluster.code}
+                cluster={cluster}
+                selected={cluster.code === selected.code}
+                isNew={page === 1 && index === 0}
+                onSelect={onSelect}
+              />
+            ))}
           </div>
-          {data.map((cluster, index) => (
-            <NewsClusterCard
-              key={cluster.code}
-              cluster={cluster}
-              selected={cluster.code === selected.code}
-              isNew={page === 1 && index === 0}
-              onSelect={onSelect}
-            />
-          ))}
-        </div>
+        </section>
         <NewsClusterPanel
           cluster={selected}
           onViewDeal={(deal: NewsDealDTO) => onViewDeal(selected.code, deal.position)}

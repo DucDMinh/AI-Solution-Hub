@@ -23,21 +23,29 @@ export function NewsClusterCard({ cluster, selected, isNew, onSelect }: NewsClus
       aria-pressed={selected}
       onClick={() => onSelect(cluster.code)}
       className={cn(
-        'min-w-0 rounded-[var(--radius-xl)] border p-4 text-left transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-        selected ? 'border-brand bg-brand-soft' : 'border-line bg-surface hover:bg-surface-sage',
+        'relative min-h-11 min-w-0 rounded-[var(--radius-md)] border px-2.5 py-2.5 text-left transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:py-2',
+        selected
+          ? 'border-brand bg-surface-sage before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:rounded-l-[var(--radius-sm)] before:bg-brand'
+          : 'border-line-strong bg-surface hover:bg-surface-sunken',
       )}
     >
-      <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="min-w-0 break-words text-xs font-semibold text-brand">{cluster.code}</span>
-        <time className="text-sm text-ink-muted" dateTime={cluster.updatedOn}>
-          {formatNewsDate(cluster.updatedOn)}
-        </time>
-        {isNew ? <Badge variant="success">Mới</Badge> : null}
+      <span className="flex min-w-0 items-start justify-between gap-2 text-sm text-ink-muted">
+        <span className="min-w-0 break-words">
+          <span>{cluster.code}</span>{' '}<span aria-hidden="true">·</span>{' '}
+          <time className="whitespace-nowrap" dateTime={cluster.updatedOn}>{formatNewsDate(cluster.updatedOn)}</time>
+        </span>
+        {isNew ? <Badge variant="success" className="shrink-0 rounded-full font-medium">Mới</Badge> : null}
       </span>
-      <span className="mt-1 block min-w-0 break-words font-semibold">{cluster.title}</span>
-      <span className="mt-2 flex min-w-0 flex-wrap gap-2">
-        <Badge variant="info">{imageCount} {DEAL_FILTER_LABELS.image}</Badge>
-        <Badge variant="info">{chatCount} {DEAL_FILTER_LABELS.chat}</Badge>
+      <span className={cn('mt-1 block min-w-0 break-words text-sm font-semibold lg:text-[0.8125rem] lg:leading-snug lg:tracking-tight', selected && 'text-brand')}>
+        {cluster.title}
+      </span>
+      <span className="mt-1.5 flex min-w-0 flex-wrap gap-1.5">
+        <Badge variant="secondary" className={cn('rounded-full font-medium', !selected && 'bg-line-soft text-ink')}>
+          {imageCount} {DEAL_FILTER_LABELS.image}
+        </Badge>
+        <Badge variant="secondary" className={cn('rounded-full font-medium', !selected && 'bg-line-soft text-ink')}>
+          {chatCount} {DEAL_FILTER_LABELS.chat}
+        </Badge>
       </span>
     </button>
   );
