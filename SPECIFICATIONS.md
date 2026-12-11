@@ -201,7 +201,7 @@ Từ 1024px trở lên, người dùng **ẩn hoàn toàn** hoặc hiện lại 
 ## 4. Mô hình dữ liệu nghiệp vụ
 
 ### R-17 — Bảng `ai_solutions`
-Lưu các trường nguồn và nội bộ: `id`, `title`, `domain`, `tech_type`, `status`, `status_updated_at`, `status_updated_by`, `status_version` (default 1), `added_date`, `deploy_year`, `location`, `summary`, `hardware`, `software`, `reason`, `impact`, `metrics_json`, `sources_json`, `operation_details`, `images_json`, `videos_json`, `tags_json`, `scale_tier`, `sheet_updated_at`, `feasibility`=`pending|feasible|not_feasible`, `internal_note`, `is_shortlisted` (default false), `is_liked` (default false — CR-044), `is_read` (default false — CR-044), `custom_tags`, `evaluated_at`, `synced_at`, `notified_at`, `is_archived` (default false). Mô hình triển khai dùng PostgreSQL/Supabase + Drizzle, versioned migrations; logical schema chi tiết tại `docs/ERD.md`. `domain` lưu mã slug (§13 mục 10).  
+Lưu các trường nguồn và nội bộ: `id`, `title`, `domain`, `tech_type`, `status`, `status_updated_at`, `status_updated_by`, `status_version` (default 1), `added_date`, `deploy_year`, `location`, `summary`, `hardware`, `software`, `reason`, `impact`, `metrics_json`, `sources_json`, `operation_details`, `images_json`, `videos_json`, `tags_json`, `scale_tier`, `sheet_updated_at`, `feasibility`=`pending|feasible|not_feasible`, `internal_note`, `is_shortlisted` (default false), `is_liked` (default false), `is_read` (default false), `custom_tags`, `evaluated_at`, `synced_at`, `notified_at`, `is_archived` (default false). Mô hình triển khai dùng PostgreSQL/Supabase + Drizzle, versioned migrations; logical schema chi tiết tại `docs/ERD.md`. `domain` lưu mã slug (§13 mục 10).  
 
 CR-008 lưu thêm ô `metrics` nguyên văn bên cạnh danh sách đã tách trong `metrics_json`. Các bản ghi cũ chỉ có `metrics_json` vẫn trả danh sách chỉ số như trước.
 
@@ -223,7 +223,7 @@ Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`, chia
 
 **CR-037 — Mở Chi tiết từ thẻ giải pháp:** Trong lưới và danh sách Library, liên kết **Chi tiết** trên thẻ mở đúng trang Chi tiết với cùng ngữ cảnh bộ lọc; liên kết dùng được bằng bàn phím. **CR-045:** thân thẻ (ảnh hoặc ảnh thay thế, tiêu đề, mô tả, khoảng trống, badge, chỉ số, địa điểm) không còn là vùng bấm mở Chi tiết; chỉ liên kết **Chi tiết** mở Chi tiết. Các nút Danh sách rút gọn, Hồ sơ giải pháp, Đánh giá và các thẻ lọc tiếp tục thực hiện thao tác riêng.
 
-**CR-044 — Hai nút thao tác trên thẻ:** Trong lưới và danh sách Library, mỗi thẻ có đúng ba nút thao tác: **Thích** (R-50), **Danh sách rút gọn** (R-27) và **Đã đọc** (R-51). Hai nhóm Mới/Lưu trữ ở trên tính theo R-51. Liên kết **Chi tiết** (CR-045) và các thẻ lọc (CR-022) giữ nguyên. Thẻ không còn nút **Đánh giá** (CR-020) và nút **Hồ sơ giải pháp** (R-23); đoạn này thay danh sách nút nêu ở CR-037.
+**CR-044 — Ba nút thao tác trên thẻ:** Trong lưới và danh sách Library, mỗi thẻ có đúng ba nút thao tác: **Thích** (R-50), **Danh sách rút gọn** (R-27) và **Đã đọc** (R-51). Trang chủ không hiện bài đã đọc (R-51); cách chia nhóm Mới/Lưu trữ theo `status` không đổi. Liên kết **Chi tiết** (CR-045) và các thẻ lọc (CR-022) giữ nguyên. Thẻ không còn nút **Đánh giá** (CR-020) và nút **Hồ sơ giải pháp** (R-23); đoạn này thay câu liệt kê nút ở cuối đoạn CR-037/CR-045 phía trên ("Các nút Danh sách rút gọn, Hồ sơ giải pháp, Đánh giá và các thẻ lọc…").
 
 **CR-022 — Thẻ được gắn cho giải pháp:** Trong lưới và danh sách Library, thẻ giải pháp hiển thị đầy đủ thẻ thiết bị và thẻ tùy chỉnh (`tags` và `customTags`). Gộp theo mã để mỗi thẻ chỉ xuất hiện một lần. Dùng tên như ở Chi tiết và dùng mã gốc khi thiếu tên hiển thị. Từng thẻ này có thể bấm để lọc theo R-21, kể cả trên thiết bị di động. Bốn badge Lĩnh vực, Công nghệ, Trạng thái và Khả thi hiển thị thông tin giải pháp. CR-022 thay yêu cầu tương tác trên thẻ của CR-018.
 
@@ -232,9 +232,9 @@ Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`, chia
 **CR-032 — thay thế thẻ thống kê:** 4 thẻ thống kê đầu trang bị bỏ; tổng số giải pháp hiển thị trong pill ở toolbar, lấy `pagination.total` theo bộ lọc hiện tại (không còn "tổng toàn bộ" tách khỏi bộ lọc).
 
 ### R-21 — Filter AND/OR cố định
-Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag động từ dữ liệu, status, feasibility, scaleTier và shortlist. AND giữa các nhóm và OR trong từng nhóm trừ Thẻ; nhóm Thẻ yêu cầu đủ tất cả giá trị đã chọn; không có toggle AND/OR toàn cục và không dùng tham số `tagMode`. Giá trị lọc domain là slug (§13 mục 10); tag chỉ có trong dữ liệu cũng thuộc "tag động từ dữ liệu" (§13 mục 11). CR-044 thêm điều kiện **Đã thích** (URL `liked=1`, R-50), AND với các nhóm khác. Điều kiện `status` tính theo nhóm hiển thị của R-51.
+Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag động từ dữ liệu, status, feasibility, scaleTier và shortlist. AND giữa các nhóm và OR trong từng nhóm trừ Thẻ; nhóm Thẻ yêu cầu đủ tất cả giá trị đã chọn; không có toggle AND/OR toàn cục và không dùng tham số `tagMode`. Giá trị lọc domain là slug (§13 mục 10); tag chỉ có trong dữ liệu cũng thuộc "tag động từ dữ liệu" (§13 mục 11). CR-044 thêm điều kiện **Đã thích** (URL `liked=1`, R-50), AND với các nhóm khác, và điều kiện **Đã đọc** (URL `read=1`, R-51); trang chủ loại bài đã đọc. Số đếm cạnh lựa chọn lọc (CR-012) tính theo phạm vi màn đang xem: trang chủ chỉ đếm bài chưa đọc; `/?read=1` chỉ đếm bài đã đọc; `/?liked=1` và lọc Danh sách rút gọn đếm mọi bài chưa archived, cả đã đọc lẫn chưa đọc (không thu hẹp theo bài đã thích hoặc đã shortlist).
 
-**CR-012 — Số bài cạnh lựa chọn lọc:** Mỗi giá trị lọc hiển thị số giải pháp mang giá trị đó. Số đếm là tổng trên các giải pháp `is_archived=FALSE`, không đổi theo ô tìm kiếm hoặc các bộ lọc khác đang chọn.
+**CR-012 — Số bài cạnh lựa chọn lọc:** Mỗi giá trị lọc hiển thị số giải pháp mang giá trị đó. Số đếm là tổng trên các giải pháp `is_archived=FALSE`, không đổi theo ô tìm kiếm hoặc các bộ lọc khác đang chọn. **CR-044:** ngoại lệ duy nhất là phạm vi đã đọc/chưa đọc của màn đang xem (R-21 phía trên); các bộ lọc khác, kể cả Đã thích và Danh sách rút gọn, vẫn không đổi số đếm.
 
 **CR-022 — Trạng thái lọc khi bấm thẻ:** Bấm thẻ được gắn cho giải pháp để thêm hoặc bỏ đúng mã trong bộ lọc Thẻ (`tags`). Từ CR-024, dùng AND cho nhiều mã thẻ và AND với các nhóm lọc khác. Thao tác trên thẻ giải pháp và bộ lọc Thẻ dùng chung trạng thái. URL giữ các lựa chọn khi tải lại cùng với từ khóa, sắp xếp và các điều kiện lọc khác. Chi tiết tại `spec/updates/2026-12-09-library-solution-tags.md`.
 
@@ -247,6 +247,7 @@ Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag đ
 
 ### R-22 — Full-text search và selected filters
 Tìm toàn văn trên tên giải pháp, địa điểm, hardware, software, hiệu quả và ghi chú nội bộ. Hiển thị các điều kiện đã chọn, cho bỏ từng điều kiện và reset toàn bộ. Cách tag tham gia tìm kiếm (filter/tag query hay full-text) cần được làm rõ ở Brainstorm/Design mà không mở rộng scope ngoài R-18.  
+**CR-044:** tìm kiếm ở trang chủ không trả bài đã đọc (R-51).  
 **Nguồn:** `docs/BRD.md:577-584,731-739`.
 
 ### R-23 — Chọn nhanh Portfolio
@@ -267,6 +268,8 @@ Trang chi tiết có URL riêng `/solutions/:id`, không chỉ là modal, hỗ t
 ### R-25 — Nội dung, nguồn và previous/next
 Hiển thị summary, hardware, software/AI, lý do áp dụng, hiệu quả/metrics, `operationDetails` và nguồn chính thức. Mỗi nguồn có tên + URL mở tab mới. Bài trước/Bài tiếp đi theo thứ tự danh sách với filter và sort hiện tại.  
 
+**CR-044:** ở ngữ cảnh trang chủ, Bài trước/Bài tiếp bỏ qua bài đã đọc; mở một bài đã đọc theo ngữ cảnh đó thì hai nút bị vô hiệu (R-51).
+
 **CR-038 — Trình bày văn bản ở Chi tiết giải pháp:** Trong mục **Giải pháp**, mỗi bước nhận diện được trong `operationDetails` bắt đầu trên một dòng riêng với khoảng cách đều. Giữ nguyên nhãn và số bước từ nguồn, kể cả khi số không liên tiếp. Nhận diện `Bước 1:`, `1)` và `1.` ở đầu dòng hoặc khi các dấu bước tạo thành chuỗi rõ ràng trong cùng một dòng. Dòng xuống hàng của một bước thẳng với đầu phần nội dung của bước. Giữ đoạn văn, ngắt dòng gốc và các chuỗi số không đủ rõ để coi là dấu bước. Chỉ định dạng khi hiển thị Chi tiết. Dữ liệu từ Sheet tiếp tục tuân theo R-15.
 
 Trên toàn trang **Chi tiết giải pháp**, văn bản căn đầu dòng và xuống hàng theo cột nội dung của từng khối, với giãn dòng và khoảng cách nhất quán cho nội dung cùng vai trò. Áp dụng cho tiêu đề dài, tóm tắt, thông tin đầu trang, các mục nội dung, nhãn và ghi chú đánh giá. Dòng tiếp theo của mục danh sách thẳng với nội dung mục. Giữ cấp bậc tiêu đề, kiểu trình bày có chủ đích của biểu mẫu và số liệu, cùng bố cục hiện có. Trên màn hình hẹp, văn bản dài ngắt dòng tự nhiên và không làm tràn ngang.
@@ -283,7 +286,7 @@ Cho phép chuyển `new|archive` và đồng bộ hai chiều theo R-13; khóa t
 `feasibility` gồm `pending|feasible|not_feasible`. `is_shortlisted` mặc định false, bật/tắt được trên danh sách và chi tiết.  
 **Nguồn:** `docs/BRD.md:801-803,833-836`.
 
-**CR-044 — Shortlist đánh dấu "Khả thi":** Bật Shortlist (trên thẻ Library hoặc đầu trang Chi tiết) lưu cùng lúc `is_shortlisted=true` và `feasibility=feasible` trong một request, kể cả khi giải pháp đang `not_feasible`; `internal_note` giữ nguyên. Bỏ Shortlist chỉ đặt `is_shortlisted=false`, giữ nguyên `feasibility`. Đổi `feasibility` ở Chi tiết sau đó không tự bỏ Shortlist. Không đổi dữ liệu của bài đã shortlist trước CR-044. Badge Khả thi trên thẻ và ở Chi tiết đổi ngay; lỗi thì hoàn lại cả shortlist lẫn khả thi và hiện thông báo. Bài chưa archived được bật Shortlist vì vậy đủ điều kiện Portfolio (R-23).
+**CR-044 — Shortlist đánh dấu "Khả thi":** Bật Shortlist trên thẻ Library lưu cùng lúc `is_shortlisted=true` và `feasibility=feasible` trong một request. Nút Shortlist ở đầu trang Chi tiết cùng hành vi này. Áp dụng cả khi giải pháp đang `not_feasible`; `internal_note` giữ nguyên. Bỏ Shortlist chỉ đặt `is_shortlisted=false`, giữ nguyên `feasibility`; đổi `feasibility` ở Chi tiết sau đó không tự bỏ Shortlist. Không đổi dữ liệu của bài đã shortlist trước CR-044. Badge Khả thi đổi ngay; lỗi thì hoàn lại cả shortlist lẫn khả thi và hiện thông báo. Bài chưa archived được bật Shortlist vì vậy đủ điều kiện Portfolio (R-23).
 
 ### R-28 — Lưu đánh giá tường minh
 Khi chọn `not_feasible`, bắt buộc `internal_note` không rỗng và thể hiện lý do; note cũ chỉ là nhận xét/ước tính chi phí phải được xác nhận hoặc chỉnh sửa. Không autosave: nút **Lưu đánh giá** phải cập nhật feasibility và note thành công cùng nhau. Đánh giá áp dụng trực tiếp, không có phê duyệt nhiều cấp.  
@@ -298,22 +301,29 @@ Mỗi giải pháp có một `internal_note` duy nhất trong phạm vi lõi. Fe
 **Nguồn:** `docs/BRD.md:814-816,828-836`.
 
 ### R-50 — Thích giải pháp và danh sách "Đã thích" (CR-044)
-- `is_liked` (boolean, mặc định `false`) lưu trong DB và dùng chung cho mọi người như Shortlist (R-02); không đếm số lượt, không ghi người hay thời điểm thích. Đồng bộ không ghi đè (R-12).
-- Thẻ Library (lưới và danh sách) có nút **Thích** bật/tắt, trạng thái đọc được bằng trình đọc màn hình; lỗi lưu thì hoàn lại và hiện thông báo. Thích không đổi `feasibility`, `internal_note`, `is_shortlisted` hay `evaluated_at`.
+Đã chốt: thẻ có nút **Thích** và có danh sách các bài đã thích (chi tiết D1–D15 ở spec update CR-044).
+- `is_liked` (boolean, mặc định `false`) lưu trong DB, dùng chung cho mọi người như Shortlist (R-02), bật/tắt được; không đếm số lượt, không ghi người hay thời điểm thích. Đồng bộ không ghi đè (R-12).
+- Thẻ Library (lưới và danh sách) có nút **Thích**, trạng thái đọc được bằng trình đọc màn hình; lỗi lưu thì hoàn lại và hiện thông báo. Thích không đổi `feasibility`, `internal_note`, `is_shortlisted` hay `evaluated_at`.
 - Sidebar nhóm "Khám phá" có mục **Đã thích** kèm số lượng, mở Library lọc `/?liked=1`. Điều kiện này AND với search và các bộ lọc khác, hiện thành điều kiện đang lọc bỏ được, giữ trên URL và trong ngữ cảnh Chi tiết/Bài trước/Bài tiếp. Danh sách và số đếm không gồm bài archived (R-20).
-- Bỏ Thích khi đang xem `/?liked=1`: nút đổi trạng thái ngay, thẻ rời danh sách ở lần tải kế tiếp (như bộ lọc Shortlist hiện tại).
+- Danh sách "Đã thích" gồm cả bài đã đọc (R-51).
+- Bỏ Thích khi đang xem `/?liked=1`: nút đổi trạng thái ngay, thẻ rời danh sách ở **lần tải kế tiếp** (như bộ lọc Shortlist hiện tại).
 - Trang Chi tiết không có nút Thích.
 
 **Nguồn:** `spec/changes/2026-12-11-like-and-shortlist-feasible.md` (CR-044).
 
-### R-51 — Đánh dấu đã đọc, cho vào Lưu trữ (CR-044)
+### R-51 — Đánh dấu đã đọc, ẩn khỏi trang chủ (CR-044)
+Đã chốt: thẻ có nút **Đã đọc**; bài đã đọc ẩn khỏi trang chủ và xem ở mục sidebar "Đã đọc".
 - `is_read` (boolean, mặc định `false`) lưu trong DB, dùng chung cho mọi người; đồng bộ không ghi đè (R-12). Không dùng `status` (nguồn từ Sheet) và không dùng `is_archived` (nghĩa là thiếu khỏi Sheet).
-- Thẻ Library có nút **Đã đọc** bật/tắt; lỗi lưu thì hoàn lại và hiện thông báo. Không đổi `status`, `feasibility`, `internal_note`, `is_shortlisted`, `is_liked`, `evaluated_at`; không đổi điều kiện Portfolio.
-- Nhóm hiển thị **Lưu trữ** = `status=archive` HOẶC `is_read=true`; còn lại là **Mới**. Phân nhóm, thứ tự phân trang, Bài trước/Bài tiếp, bộ lọc và số đếm theo trạng thái, badge trạng thái (thẻ và Chi tiết) và thống kê trạng thái ở Phân tích dùng cùng quy tắc này. Trường `status` trong DB và API giữ giá trị từ Sheet.
-- Bấm **Đã đọc** thì danh sách tải lại nền và bài chuyển xuống nhóm Lưu trữ; bấm lại thì về nhóm theo `status`. Bài vốn có `status=archive` vẫn ở Lưu trữ.
-- Không tự đánh dấu khi mở Chi tiết; trang Chi tiết không có nút này.
+- Thẻ Library có nút **Đã đọc**; bấm lại thì bỏ đánh dấu. Lỗi lưu thì hoàn lại và hiện thông báo. Không đổi `status`, `feasibility`, `internal_note`, `is_shortlisted`, `is_liked`, `evaluated_at`. Cách chia nhóm Mới/Lưu trữ theo `status` không đổi.
+- Trang chủ Library không hiện bài đã đọc. Tìm kiếm, bộ lọc, tổng số, phân trang và Bài trước/Bài tiếp của trang chủ đều bỏ bài đã đọc; số đếm cạnh bộ lọc cũng vậy.
+- Bài đã đọc xem ở mục sidebar "Đã đọc", chỉ gồm bài đã đọc. Mục này nằm trong nhóm "Khám phá", kèm số lượng, đường dẫn `/?read=1`.
+- Sau khi bật/tắt Đã đọc, danh sách tải lại nền nên bài không còn thuộc phạm vi màn đang xem rời đi **ngay** (khác nút Thích ở R-50: rời ở lần tải kế tiếp).
+- Danh sách **Đã thích** và **Danh sách rút gọn** vẫn hiện bài đã đọc. Portfolio và Phân tích không đổi (vẫn gồm bài đã đọc).
+- API: `read=true|false` là tham số tùy chọn; không truyền thì không lọc, nên bên gọi không biết tham số này giữ hành vi cũ.
+- Mở Chi tiết một bài đã đọc theo ngữ cảnh trang chủ (deep-link): xem được, Bài trước/Bài tiếp bị vô hiệu.
+- Không tự đánh dấu đã đọc khi mở Chi tiết; trang Chi tiết không có nút này.
 
-**Nguồn:** `spec/changes/2026-12-11-like-and-shortlist-feasible.md` (CR-044, bổ sung của user).
+**Nguồn:** `spec/changes/2026-12-11-like-and-shortlist-feasible.md` (CR-044, bổ sung của user; user chốt D8 "Ẩn, xem mục riêng").
 
 ## 7. Compare Mode [DEPRECATED — CR-017]
 
@@ -365,7 +375,7 @@ Chỉ sau Cron 08:15 giờ Việt Nam, gửi Telegram + Email khi có giải ph�
 ### R-37 — Nhóm API dự kiến
 BRD định hướng: `GET /api/solutions`; `GET /api/solutions/:id`; `PATCH /api/solutions/:id/evaluation`; `GET /api/tags` (danh sách tag động và số lượng theo nhóm); `POST /api/tags`; `PATCH /api/tags` hoặc endpoint theo ID; `POST /api/sync`; `GET /api/sync/status`; `POST /api/portfolio/export`. `POST /api/compare` và `POST /api/compare/export` đã bỏ theo CR-017. Không có API auth: `/api/auth/*` đã bỏ (CR-004) và mọi endpoint nghiệp vụ gọi được không cần xác thực (R-02). Portfolio history/download/delete đã được đặc tả tại `docs/API_SPEC.md`; response envelope `{data}` / `{error:{code,message,details?}}`, pagination `page=1`/`pageSize=20`/max 100 và PATCH tag theo ID là contract canonical của design baseline. Không lấy endpoint register/users/RBAC từ template. `GET /api/tags` gồm cả tag chỉ xuất hiện trong dữ liệu (§13 mục 11). CR-023 thêm `GET /api/news` (R-43); `POST /api/sync` và `GET /api/sync/status` thêm trường `news` tùy chọn. CR-035 thêm `GET /api/news/clusters` (R-43). CR-016 thêm tham số `updatedFrom`/`updatedTo` (`YYYY-MM-DD`, bao gồm hai đầu, lọc `sheet_updated_at`, sai định dạng → 400) vào `GET /api/solutions`; CR-021 chỉ dùng `page`/`pageSize` sẵn có, không đổi contract. CR-027 thêm `POST /api/sync/cron` (yêu cầu `x-sync-token`); CR-028 thêm `GET /api/sync/schedule` (chỉ đọc) và `POST /api/sync/schedule` (đổi lịch) — **cả hai công khai, không token**.  
 
-CR-036 thêm API đọc công khai `GET /api/news/deals` (R-43). CR-044 thêm tham số `liked=true|false` cho `GET /api/solutions` (và ngữ cảnh Bài trước/Bài tiếp), trường `isLiked`, `isRead` trong DTO và `is_liked`, `is_read` trong body `PATCH /api/solutions/:id/evaluation`.
+CR-036 thêm API đọc công khai `GET /api/news/deals` (R-43). CR-044 thêm tham số `liked=true|false` cho `GET /api/solutions` (và ngữ cảnh Bài trước/Bài tiếp), trường `isLiked`, `isRead` trong DTO và `is_liked`, `is_read` trong body `PATCH /api/solutions/:id/evaluation`; thêm `read=true|false` cho `GET /api/solutions` và `GET /api/tags` (với `/api/tags` chỉ đổi `count`). Không truyền `read` = gồm cả đã đọc và chưa đọc. Phần API này đi cùng các quyết định D1, D7, D12 (spec update CR-044).
 
 **Nguồn:** `docs/BRD.md:1074-1114`; `spec/updates/2026-12-10-news-deals-tab.md` (CR-036).
 
@@ -442,7 +452,7 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 
 29. **CR-036 (2026-12-10, user duyệt mẫu HTML và kế hoạch):** tách danh sách deal khỏi Cụm tin sang tab Deal Giam Gia Chi Tiet. Tab Cụm tin hiển thị Bài Tổng Hợp Chi Tiết trong từng cụm và có thao tác mở tab deal với mã cụm đó đã chọn. Tab deal hỗ trợ lọc theo mã cụm hoặc nhóm. Chi tiết: `spec/updates/2026-12-10-news-deals-tab.md`.
 30. **CR-043 (2026-12-11, chờ user duyệt plan tại thời điểm phát hành):** lịch đồng bộ cho phép mỗi mốc có giờ **và phút độc lập** (thay yêu cầu "cùng một phút" của CR-028); cơ chế từ một job `15 1,7,13 * * *` chuyển sang cụm job mỗi mốc một biểu thức `M H * * *` (mốc 1 giữ tên `sheet-sync-3x`, thêm `sheet-sync-2`/`sheet-sync-3` khi cần), lịch cũ cùng phút vẫn đọc/sửa được và chuyển cụm ở lần lưu đầu tiên. Không đổi schema nghiệp vụ, nguồn Sheet, guard chống chạy trùng hay `sync_logs`. Chi tiết: `spec/updates/2026-12-11-sync-schedule-arbitrary-minutes.md`.
-31. **CR-044 (2026-12-11, chờ user duyệt plan tại thời điểm phát hành):** thẻ Library chỉ còn ba nút Thích, Danh sách rút gọn và Đã đọc; thêm cột `ai_solutions.is_liked`, `is_read` và danh sách "Đã thích"; bài đã đọc vào nhóm Lưu trữ; bật Shortlist đặt luôn `feasible`; bỏ đánh giá nhanh trên thẻ (CR-020) và nút Hồ sơ giải pháp trên thẻ. Chi tiết và các mặc định chờ xác nhận: `spec/updates/2026-12-11-like-and-shortlist-feasible.md`.
+31. **CR-044 (2026-12-11, đã duyệt plan):** đã chốt — thẻ Library có đúng ba nút Thích, Danh sách rút gọn, Đã đọc cùng liên kết **Chi tiết**; có danh sách bài đã thích; bài đã đọc ẩn khỏi trang chủ, xem ở mục sidebar "Đã đọc"; bật Shortlist đặt luôn `feasible`; bỏ đánh giá nhanh trên thẻ (CR-020) và nút Hồ sơ giải pháp trên thẻ. Cột `ai_solutions.is_liked`, `is_read`, mục sidebar "Đã thích", số lượng, đường dẫn `/?liked=1` và `/?read=1`, cùng các mặc định khác. Chi tiết: `spec/updates/2026-12-11-like-and-shortlist-feasible.md`.
 
 ### Còn mở — gate
 
