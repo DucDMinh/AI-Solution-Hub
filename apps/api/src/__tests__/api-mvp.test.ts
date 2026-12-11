@@ -10,7 +10,7 @@ function row(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     reason: 'Lý do', impact: 'Hiệu quả', metrics_json: [], sources_json: [], operation_details: 'Bước 1',
     images_json: [], videos_json: [], tags_json: [], scale_tier: 'small',
     sheet_updated_at: '2026-01-01T00:00:00Z', feasibility: 'pending', internal_note: null,
-    is_shortlisted: false, custom_tags: [], evaluated_at: null, synced_at: null, notified_at: null,
+    is_shortlisted: false, is_liked: false, is_read: false, custom_tags: [], evaluated_at: null, synced_at: null, notified_at: null,
     is_archived: false, ...overrides,
   };
 }
@@ -24,8 +24,8 @@ function solutionsHandler(rows: Array<Record<string, unknown>>, definitions: unk
   return (sql, params) => {
     const found = rows.find((item) => item.id === params[0]);
     if (sql.includes('UPDATE ai_solutions')) {
-      const [, feasibility, internal_note, is_shortlisted] = params;
-      return rowsResult([{ ...found, feasibility, internal_note, is_shortlisted }]);
+      const [, feasibility, internal_note, is_shortlisted, , is_liked, is_read] = params;
+      return rowsResult([{ ...found, feasibility, internal_note, is_shortlisted, is_liked, is_read }]);
     }
     if (sql.includes('WHERE id = $1')) return rowsResult(found ? [found] : []);
     if (sql.includes('FROM tag_definitions ORDER BY')) return rowsResult(definitions);
@@ -47,7 +47,7 @@ describe('PATCH /api/solutions/:id/evaluation', () => {
     const { response, update, sql } = await patchEvaluation(row(), { feasibility: 'feasible', internal_note: 'Ổn' });
     expect(response.statusCode).toBe(200);
     expect(response.json().data).toMatchObject({ id: 'a', feasibility: 'feasible', internalNote: 'Ổn' });
-    expect(update?.params).toEqual(['a', 'feasible', 'Ổn', false, true]);
+    expect(update?.params).toEqual(['a', 'feasible', 'Ổn', false, true, false, false]);
     expect(sql).toContain('BEGIN');
     expect(sql.at(-1)).toBe('COMMIT');
   });
@@ -56,7 +56,7 @@ describe('PATCH /api/solutions/:id/evaluation', () => {
     const stored = row({ is_archived: true, feasibility: 'not_feasible' });
     const { response, update } = await patchEvaluation(stored, { is_shortlisted: true });
     expect(response.statusCode).toBe(200);
-    expect(update?.params).toEqual(['a', 'not_feasible', null, true, false]);
+    expect(update?.params).toEqual(['a', 'not_feasible', null, true, false, false, false]);
   });
 
   it('not_feasible thiếu ghi chú → 400 NOTE_REQUIRED, rollback, không ghi', async () => {
@@ -96,7 +96,65 @@ describe('PATCH /api/solutions/:id/evaluation', () => {
     const { response, update } = await patchEvaluation(row(), { is_shortlisted: true });
     expect(response.statusCode).toBe(200);
     expect(response.json().data).toMatchObject({ id: 'a', isShortlisted: true });
-    expect(update?.params).toEqual(['a', 'pending', null, true, false]);
+    expect(update?.params).toEqual(['a', 'pending', null, true, false, false, false]);
+  });
+
+  it.each([true, false])('lưu is_liked và is_read=%s độc lập với đánh giá', async (value) => {
+    const stored = row({ feasibility: 'not_feasible', internal_note: 'Đắt', is_shortlisted: true, is_liked: !value, is_read: !value });
+    const liked = await patchEvaluation(stored, { is_liked: value });
+    expect(liked.response.statusCode).toBe(200);
+    expect(liked.response.json().data).toMatchObject({ isLiked: value, isRead: !value });
+    expect(liked.update?.params).toEqual(['a', 'not_feasible', 'Đắt', true, false, value, !value]);
+
+    const read = await patchEvaluation(stored, { is_read: value });
+    expect(read.response.statusCode).toBe(200);
+    expect(read.response.json().data).toMatchObject({ isLiked: !value, isRead: value });
+    expect(read.update?.params).toEqual(['a', 'not_feasible', 'Đắt', true, false, !value, value]);
+  });
+
+  it('chuyển bài sang Khả thi khi shortlist và giữ ghi chú', async () => {
+    const stored = row({ feasibility: 'not_feasible', internal_note: 'Đắt', is_read: true });
+    const { response, update } = await patchEvaluation(stored, { is_shortlisted: true, feasibility: 'feasible' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().data).toMatchObject({ isShortlisted: true, feasibility: 'feasible', internalNote: 'Đắt' });
+    expect(update?.params).toEqual(['a', 'feasible', 'Đắt', true, true, false, true]);
+  });
+});
+
+describe('GET /api/solutions — bộ lọc Thích và Đã đọc', () => {
+  it('áp dụng bộ lọc cho danh sách và thứ tự trước/sau', async () => {
+    const rows = [
+      row({ id: 'unread', is_liked: true, sheet_updated_at: '2026-03-01T00:00:00Z' }),
+      row({ id: 'read', is_liked: true, is_read: true, sheet_updated_at: '2026-02-01T00:00:00Z' }),
+      row({ id: 'other', is_read: true }),
+      row({ id: 'archived', is_liked: true, is_read: true, is_archived: true }),
+    ];
+    const { app } = await appWith(solutionsHandler(rows));
+    try {
+      const listCases = [
+        ['', ['unread', 'read', 'other']],
+        ['read=false', ['unread']],
+        ['read=true', ['read', 'other']],
+        ['liked=true', ['unread', 'read']],
+        ['liked=true&read=true', ['read']],
+        ['liked=false', ['other']],
+      ] as const;
+      for (const [query, ids] of listCases) {
+        const list = await app.inject(`/api/solutions?${query}`);
+        expect(list.statusCode).toBe(200);
+        expect((list.json().data as Array<{ id: string }>).map(({ id }) => id)).toEqual(ids);
+      }
+      const likedDetail = await app.inject('/api/solutions/read?liked=true');
+      expect(likedDetail.json()).toMatchObject({ previousId: 'unread', nextId: null });
+      const readDetail = await app.inject('/api/solutions/read?read=true');
+      expect(readDetail.json()).toMatchObject({ previousId: null, nextId: 'other' });
+      const hiddenDetail = await app.inject('/api/solutions/read?read=false');
+      expect(hiddenDetail.json()).toMatchObject({ previousId: null, nextId: null });
+      expect((await app.inject('/api/solutions?liked=abc')).statusCode).toBe(400);
+      expect((await app.inject('/api/solutions?read=abc')).statusCode).toBe(400);
+    } finally {
+      await app.close();
+    }
   });
 });
 
@@ -121,6 +179,36 @@ describe('GET /api/tags — tag chỉ có trong dữ liệu', () => {
     ]);
     expect(byKey.custom_tag?.map((tag) => tag.slug)).toEqual(['chatbot', 'eco']);
     expect(byKey.custom_tag?.[1]).toMatchObject({ id: null, sortOrder: 5, count: 1 });
+  });
+
+  it('read giới hạn số đếm mà vẫn giữ tag chỉ có ở phần còn lại', async () => {
+    const definitions = [
+      { id: 1, group_key: 'domain', slug: 'tourism', display_label: 'Tourism', color_hex: null, sort_order: 1, is_active: true, aliases: [] },
+    ];
+    const rows = [
+      row({ id: 'a', tags_json: ['kiosk'] }),
+      row({ id: 'b', is_read: true, tags_json: ['camera'] }),
+      row({ id: 'c', is_read: true, is_archived: true, tags_json: ['hidden'] }),
+    ];
+    const { app } = await appWith(solutionsHandler(rows, definitions));
+    try {
+      const countCases = [
+        ['', 2, 1, 1],
+        ['read=false', 1, 0, 1],
+        ['read=true', 1, 1, 0],
+      ] as const;
+      for (const [query, tourism, camera, kiosk] of countCases) {
+        const response = await app.inject(`/api/tags?${query}`);
+        expect(response.statusCode).toBe(200);
+        expect(response.json().data).toMatchObject([
+          { groupKey: 'domain', tags: [{ slug: 'tourism', count: tourism }] },
+          { groupKey: 'device_tag', tags: [{ slug: 'camera', count: camera }, { slug: 'kiosk', count: kiosk }] },
+        ]);
+      }
+      expect((await app.inject('/api/tags?read=abc')).statusCode).toBe(400);
+    } finally {
+      await app.close();
+    }
   });
 });
 

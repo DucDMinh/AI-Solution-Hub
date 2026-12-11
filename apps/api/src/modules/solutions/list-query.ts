@@ -12,6 +12,8 @@ export interface RawSolutionRow {
   is_archived: boolean;
   feasibility: string | null;
   is_shortlisted: boolean;
+  is_liked?: boolean;
+  is_read?: boolean;
   scale_tier: string | null;
   internal_note: string | null;
   hardware: string | null;
@@ -202,6 +204,8 @@ export function filterAndSortSolutions<T extends RawSolutionRow>(
     if (!matchesAny(query.feasibility, effectiveFeasibility(row.feasibility))) return false;
     if (!matchesAny(query.scaleTier, row.scale_tier)) return false;
     if (query.shortlisted !== undefined && row.is_shortlisted !== query.shortlisted) return false;
+    if (query.liked !== undefined && (row.is_liked ?? false) !== query.liked) return false;
+    if (query.read !== undefined && (row.is_read ?? false) !== query.read) return false;
     const tags = wantedTags.length > 0 || search
       ? tagSlugs(row, tagLabels).map((tag) => tag.toLowerCase())
       : [];

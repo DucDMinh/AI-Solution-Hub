@@ -53,7 +53,7 @@ async function claimRun(pool: Pool, triggerType: SyncTrigger): Promise<number> {
   });
 }
 
-// R-12: feasibility, internal_note, is_shortlisted, custom_tags, evaluated_at không có mặt ở đây.
+// R-12: feasibility, internal_note, is_shortlisted, is_liked, is_read, custom_tags, evaluated_at không có mặt ở đây.
 // CR-013: 22 cột DB tương ứng 21 trường Sheet A–U (metrics tách metrics_raw/metrics_json);
 // không có status_updated_at/status_updated_by — bản ghi mới nhận NULL từ DB,
 // bản ghi đã có (kể cả restore) giữ nguyên vì DO UPDATE không đụng 2 cột.

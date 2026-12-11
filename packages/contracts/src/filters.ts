@@ -38,6 +38,14 @@ function calendarDay() {
   );
 }
 
+const optionalBooleanQuery = z.preprocess((value) => {
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return value;
+}, z.boolean()).optional();
+
+export const ReadFilterQuerySchema = z.object({ read: optionalBooleanQuery });
+
 /**
  * Filter-search-sort-pagination query cho GET /api/solutions (API_SPEC §5).
  *
@@ -46,20 +54,15 @@ function calendarDay() {
  * các nhóm enum được parse thành mảng.
  * Không có tham số tagMode, không có includeArchived.
  */
-export const SolutionFilterQuerySchema = PaginationQuerySchema.extend({
+export const SolutionFilterQuerySchema = PaginationQuerySchema.merge(ReadFilterQuerySchema).extend({
   domain: z.string().optional(),
   techType: commaList(TechTypeSchema).optional(),
   tags: z.string().optional(),
   status: commaList(StatusSchema).optional(),
   feasibility: commaList(FeasibilitySchema).optional(),
   scaleTier: commaList(ScaleTierSchema).optional(),
-  shortlisted: z
-    .preprocess((value) => {
-      if (value === 'true') return true;
-      if (value === 'false') return false;
-      return value;
-    }, z.boolean())
-    .optional(),
+  shortlisted: optionalBooleanQuery,
+  liked: optionalBooleanQuery,
   search: z.string().optional(),
   sort: z.enum(['newest', 'oldest', 'feasible_first']).optional(),
   updatedFrom: calendarDay(),

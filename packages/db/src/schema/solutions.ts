@@ -44,6 +44,8 @@ export const aiSolutions = pgTable(
     feasibility: varchar('feasibility', { length: 20 }),
     internalNote: text('internal_note'),
     isShortlisted: boolean('is_shortlisted').notNull().default(false),
+    isLiked: boolean('is_liked').notNull().default(false),
+    isRead: boolean('is_read').notNull().default(false),
     customTags: jsonb('custom_tags').notNull().default([]),
     evaluatedAt: timestamp('evaluated_at', { withTimezone: true }),
     syncedAt: timestamp('synced_at', { withTimezone: true }).notNull().defaultNow(),

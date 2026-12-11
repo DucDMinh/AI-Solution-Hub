@@ -26,6 +26,8 @@ function makeSolution(index: number): SolutionDTO {
     statusVersion: 1,
     feasibility: index % 3 === 0 ? 'feasible' : index % 3 === 1 ? 'pending' : 'not_feasible',
     isShortlisted: index % 4 === 0,
+    isLiked: false,
+    isRead: false,
     isArchived: false,
   });
 }

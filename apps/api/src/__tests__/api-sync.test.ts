@@ -83,7 +83,7 @@ describe('POST /api/sync', () => {
       errorMessage: '1 dòng lỗi. dòng 5: thiếu title',
     });
     const upsert = sql.find((query) => query.startsWith('INSERT INTO ai_solutions')) as string;
-    for (const column of ['feasibility', 'internal_note', 'is_shortlisted', 'custom_tags', 'evaluated_at', 'status_version']) {
+    for (const column of ['feasibility', 'internal_note', 'is_shortlisted', 'is_liked', 'is_read', 'custom_tags', 'evaluated_at', 'status_version']) {
       expect(upsert).not.toContain(column);
     }
     expect(archived).toBe(true);

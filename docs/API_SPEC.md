@@ -102,6 +102,7 @@ CR-008 áp dụng cho payload `Solution` của danh sách, chi tiết và phản
 ### GET `/api/solutions`
 
 Không xác thực. Trả danh sách `ai_solutions` theo filter/search/sort/pagination.
+Payload `Solution` của danh sách, Chi tiết và phản hồi PATCH có hai cờ boolean `isLiked` và `isRead`, mặc định `false` (CR-044).
 
 Query parameters:
 
@@ -114,6 +115,8 @@ Query parameters:
 | Feasibility | `feasibility` | `pending`, `feasible`, `not_feasible`; một hoặc nhiều giá trị phân tách dấu phẩy |
 | Scale | `scaleTier` | `small`, `medium`, `large`; một hoặc nhiều giá trị phân tách dấu phẩy |
 | Shortlist | `shortlisted` | `true` hoặc `false` |
+| Thích | `liked` | `true` hoặc `false`; bỏ qua thì trả cả hai nhóm |
+| Đã đọc | `read` | `true` hoặc `false`; bỏ qua thì trả cả hai nhóm |
 | Search | `search` | Full-text 6 trường OR tag predicate |
 | Updated range | `updatedFrom`, `updatedTo` | Khoảng ngày `YYYY-MM-DD` (ngày lịch thật) trên `sheet_updated_at`, tính theo ngày lịch giờ Việt Nam (UTC+7), bao gồm hai đầu |
 | Sort | `sort` | `newest`, `oldest`, `feasible_first` |
@@ -135,15 +138,17 @@ Không xác thực. Trả toàn bộ solution detail, sources/images/videos/tags
 
 - Archived vẫn trả detail để deep-link/read/evaluation.
 - Optional query context giữ filter/search/sort cho `previousId`/`nextId`.
+- Nếu giải pháp không nằm trong danh sách theo ngữ cảnh lọc (ví dụ bài đã đọc với `read=false`), cả `previousId` và `nextId` là `null`.
 - `404` nếu `id` không tồn tại.
 
 ### PATCH `/api/solutions/:id/evaluation`
 
 Không xác thực. As-built (CR-002):
 
-- Body là subset (ít nhất một trường) của `feasibility`, `internal_note` (string tối đa 10000 hoặc null; rỗng lưu null), `is_shortlisted`. Trường khác, kể cả `status`/`status_version`, trả `400 VALIDATION_ERROR`.
-- `not_feasible` mà ghi chú sau cập nhật (body, hoặc đang lưu nếu body không gửi) rỗng: `400 NOTE_REQUIRED`.
+- Body chứa ít nhất một trường trong `feasibility`, `internal_note` (string tối đa 10000 hoặc null; rỗng lưu null) và các cờ boolean `is_shortlisted`, `is_liked`, `is_read`. Trường khác, kể cả `status`/`status_version`, trả `400 VALIDATION_ERROR`.
+- Khi gửi `feasibility` hoặc `internal_note`, trạng thái `not_feasible` cần ghi chú sau cập nhật (body, hoặc đang lưu nếu body không gửi). Ghi chú rỗng trả `400 NOTE_REQUIRED`.
 - `evaluated_at` chỉ đổi khi giá trị feasibility/note thay đổi. Archived vẫn đánh giá/shortlist được.
+- Có thể gửi cùng `is_shortlisted: true` và `feasibility: "feasible"` để đưa bài vào shortlist và đặt Khả thi trong một transaction. Ghi chú hiện có được giữ nếu không gửi `internal_note`.
 - `200 {data: Solution}`; `404 SOLUTION_NOT_FOUND`.
 
 Thiết kế đầy đủ (phần `status` đang hoãn, CR-002). Body là subset của:
@@ -178,7 +183,7 @@ Không xác thực. Không cần body (nếu gửi `content-type: application/js
 - `409 SYNC_RUNNING`: đã có đợt đang chạy (bản ghi `running` chưa quá 5 phút).
 - `503 SYNC_NOT_CONFIGURED`: thiếu `GOOGLE_SERVICE_ACCOUNT_JSON` hoặc `GOOGLE_SHEET_ID` (cấu hình Solutions). Chỉ có `GOOGLE_NEWS_SHEET_ID` mà thiếu cấu hình Solutions vẫn trả `503`; Tin tức không đồng bộ riêng lẻ.
 
-Quy tắc: đọc `Solutions!A:U` (scope `spreadsheets.readonly`), dòng 1 là header 21 cột (mẫu: `docs/sheet-template.csv`). UPSERT theo `id`, không ghi `feasibility`, `internal_note`, `is_shortlisted`, `custom_tags`, `evaluated_at`, `status_updated_at`, `status_updated_by` — bản ghi mới để hai cột `status_*` là `NULL` theo default DB, bản ghi đã có (kể cả khôi phục từ archive) giữ nguyên giá trị hiện tại vì nhánh `ON CONFLICT DO UPDATE` không đụng hai cột. Dòng/header cũ còn 23 ô (V/W) vẫn đọc được: ngoài A–U không đọc, không validate. Bản ghi không còn trong tập hợp lệ được đặt `is_archived=true`. Fetch lỗi, header sai hoặc 0 dòng hợp lệ: `failed`, không ghi/archive. Guard fail-closed (R-14, CR-003): sau khi đã qua kiểm tra 0 dòng hợp lệ, nếu `số dòng lỗi / totalRows` > 30% (`totalRows` không tính header và dòng trống) thì cả đợt `failed`, không UPSERT/archive dòng nào; đúng 30% vẫn chạy bình thường. Đợt bị guard chặn vẫn trả `200` với `status:"failed"`, `errorMessage` nêu tỷ lệ % và tóm tắt dòng lỗi. Dữ liệu được ghi trong một transaction.
+Quy tắc: đọc `Solutions!A:U` (scope `spreadsheets.readonly`), dòng 1 là header 21 cột (mẫu: `docs/sheet-template.csv`). UPSERT theo `id`, không ghi `feasibility`, `internal_note`, `is_shortlisted`, `is_liked`, `is_read`, `custom_tags`, `evaluated_at`, `status_updated_at`, `status_updated_by` — bản ghi mới để hai cột `status_*` là `NULL` theo default DB, bản ghi đã có (kể cả khôi phục từ archive) giữ nguyên giá trị hiện tại vì nhánh `ON CONFLICT DO UPDATE` không đụng hai cột. Dòng/header cũ còn 23 ô (V/W) vẫn đọc được: ngoài A–U không đọc, không validate. Bản ghi không còn trong tập hợp lệ được đặt `is_archived=true`. Fetch lỗi, header sai hoặc 0 dòng hợp lệ: `failed`, không ghi/archive. Guard fail-closed (R-14, CR-003): sau khi đã qua kiểm tra 0 dòng hợp lệ, nếu `số dòng lỗi / totalRows` > 30% (`totalRows` không tính header và dòng trống) thì cả đợt `failed`, không UPSERT/archive dòng nào; đúng 30% vẫn chạy bình thường. Đợt bị guard chặn vẫn trả `200` với `status:"failed"`, `errorMessage` nêu tỷ lệ % và tóm tắt dòng lỗi. Dữ liệu được ghi trong một transaction.
 
 CR-008 lưu giá trị hiển thị của các ô mô tả, giữ khoảng trắng đầu cuối và loại ký tự NUL mà PostgreSQL không lưu được. Ô bắt buộc chỉ chứa khoảng trắng vẫn được tính là thiếu. ID, liên kết và các trường dùng để lọc hoặc sắp xếp giữ quy tắc kiểm tra hiện hành. Đồng bộ ghi cả `metrics_raw` nguyên văn và `metrics_json` đã tách theo `|`, cắt khoảng trắng từng mục và bỏ mục rỗng. Khi Sheet xóa nội dung ô `metrics`, hai cột lần lượt nhận chuỗi rỗng và danh sách rỗng. As-built: cột danh sách (`metrics`, `imageUrl`, `videoUrl`, `tags`) cũng bỏ mục đúng bằng literal lỗi công thức Sheets (`SHEET_ERROR_LITERALS`) sau khi trim — chỉ loại khi cả mục bằng literal, không cắt chuỗi hợp lệ có chứa chuỗi đó; `metrics_raw` vẫn giữ nguyên văn bản gốc cho audit. Xem `packages/core/src/sheet/parse.ts` và `apps/api/src/modules/sync/service.ts`.
 
@@ -297,6 +302,8 @@ Gửi một trong hai bộ lọc `clusterCode` hoặc `group`. Đầu vào sai, 
 ### GET `/api/tags`
 
 Không xác thực. Trả tag definitions và solution counts, nhóm theo `group_key`.
+
+Tham số tùy chọn `read=true|false` giới hạn `count` theo trạng thái đọc. Các nhóm và thẻ vẫn lấy từ định nghĩa thẻ và toàn bộ giải pháp chưa archived, kể cả thẻ có số đếm bằng 0 trong phạm vi đã lọc.
 
 Cách đếm bỏ qua solution đã archive. Nhóm `domain`, `tech_type`, `scale_tier` dùng cột tương ứng và so khớp slug, nhãn hoặc alias. Các nhóm thẻ tự do dùng cùng quy tắc với bộ lọc Library. Slug khớp trực tiếp trên cả `tags_json` và `custom_tags`. Nhãn và alias của `device_tag` hoặc `custom_tag` chỉ mở rộng giá trị từ mảng tương ứng. So khớp không phân biệt hoa thường.
 

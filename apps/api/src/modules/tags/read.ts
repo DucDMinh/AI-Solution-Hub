@@ -13,6 +13,7 @@ type SolutionTagRow = Record<(typeof COLUMN_GROUPS)[number], string | null> & {
   tags_json: unknown;
   custom_tags: unknown;
   is_archived: boolean;
+  is_read?: boolean;
 };
 
 type CountedSolution = SolutionTagRow & { filterTags: Set<string> };
@@ -28,6 +29,7 @@ function appendUndefinedTags(
   groups: Map<TagGroupKey, TagItemDTO[]>,
   definitions: TagDefinitionDTO[],
   liveSolutions: CountedSolution[],
+  countedSolutions: CountedSolution[],
 ): void {
   // Khớp definition ở bất kỳ nhóm nào (kể cả đang ẩn) thì không trả lặp.
   const defined = new Set(
@@ -49,17 +51,17 @@ function appendUndefinedTags(
     for (const [key, slug] of [...found].sort(([a], [b]) => a.localeCompare(b))) {
       sortOrder += 1;
       // Đếm trên cả hai cột, giống cách filter theo tag và đếm tag có definition.
-      const count = liveSolutions.filter((row) => row.filterTags.has(key)).length;
+      const count = countedSolutions.filter((row) => row.filterTags.has(key)).length;
       list.push({ id: null, groupKey, slug, displayLabel: slug, colorHex: null, sortOrder, isActive: true, aliases: [], count });
     }
     groups.set(groupKey, list);
   }
 }
 
-export async function readTagGroups(pool: Pool): Promise<TagGroupDTO[]> {
+export async function readTagGroups(pool: Pool, read?: boolean): Promise<TagGroupDTO[]> {
   const [tagResult, solutionResult] = await Promise.all([
     pool.query<TagDefinitionDTO>('SELECT * FROM tag_definitions ORDER BY group_key, sort_order, display_label'),
-    pool.query<SolutionTagRow>('SELECT domain, tech_type, scale_tier, tags_json, custom_tags, is_archived FROM ai_solutions'),
+    pool.query<SolutionTagRow>('SELECT domain, tech_type, scale_tier, tags_json, custom_tags, is_archived, is_read FROM ai_solutions'),
   ]);
 
   const labels = solutionTagLabels([...tagResult.rows].sort((a, b) => a.id - b.id));
@@ -68,13 +70,16 @@ export async function readTagGroups(pool: Pool): Promise<TagGroupDTO[]> {
     if (row.is_archived) continue;
     liveSolutions.push({ ...row, filterTags: new Set(tagSlugs(row, labels).map(lower)) });
   }
+  const countedSolutions = read === undefined
+    ? liveSolutions
+    : liveSolutions.filter((row) => (row.is_read ?? false) === read);
 
   const groups = new Map<TagGroupKey, TagItemDTO[]>();
   for (const tag of tagResult.rows) {
     const aliases = stringList(tag.aliases);
     const column = COLUMN_GROUPS.find((name) => name === tag.group_key);
     const acceptedNames = new Set([tag.slug, tag.display_label, ...aliases].map(lower));
-    const count = liveSolutions.filter((row) => (
+    const count = countedSolutions.filter((row) => (
       column ? acceptedNames.has(lower(row[column] ?? '')) : row.filterTags.has(lower(tag.slug))
     )).length;
     const item: TagItemDTO = {
@@ -92,6 +97,6 @@ export async function readTagGroups(pool: Pool): Promise<TagGroupDTO[]> {
     list.push(item);
     groups.set(tag.group_key, list);
   }
-  appendUndefinedTags(groups, tagResult.rows, liveSolutions);
+  appendUndefinedTags(groups, tagResult.rows, liveSolutions, countedSolutions);
   return [...groups.entries()].map(([groupKey, tags]) => ({ groupKey, tags }));
 }

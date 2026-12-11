@@ -313,13 +313,13 @@ const INSERT_SOLUTION_SQL = `
     added_date, deploy_year, location, summary, hardware, software, reason, impact,
     metrics_json, sources_json, operation_details, images_json, videos_json, tags_json,
     scale_tier, sheet_updated_at, feasibility, internal_note, is_shortlisted, custom_tags,
-    evaluated_at, synced_at, notified_at, is_archived
+    evaluated_at, synced_at, notified_at, is_archived, is_liked
   )
   VALUES (
     $1,$2,$3,$4,$5,$6,$7,$8,
     $9,$10,$11,$12,$13,$14,$15,$16,
     $17,$18,$19,$20,$21,$22,$23,$24,
-    $25,$26,$27,$28,$29,$30,$31,$32
+    $25,$26,$27,$28,$29,$30,$31,$32,$33
   )
   ON CONFLICT (id) DO UPDATE SET
     title = EXCLUDED.title,
@@ -359,7 +359,7 @@ async function main(): Promise<void> {
   }
 
   let insertedSolutions = 0;
-  for (const s of SOLUTIONS) {
+  for (const [index, s] of SOLUTIONS.entries()) {
     await pool.query(INSERT_SOLUTION_SQL, [
       s.id, s.title, s.domain, s.tech_type, s.status, s.status_updated_at,
       s.status_updated_by, s.status_version, s.added_date, s.deploy_year,
@@ -368,7 +368,7 @@ async function main(): Promise<void> {
       s.operation_details, JSON.stringify(s.images_json), JSON.stringify(s.videos_json),
       JSON.stringify(s.tags_json), s.scale_tier, s.sheet_updated_at,
       s.feasibility, s.internal_note, s.is_shortlisted, JSON.stringify(s.custom_tags),
-      s.evaluated_at, s.synced_at, s.notified_at, s.is_archived,
+      s.evaluated_at, s.synced_at, s.notified_at, s.is_archived, index === 0,
     ]);
     insertedSolutions++;
   }

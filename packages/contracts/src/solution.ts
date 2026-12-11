@@ -43,6 +43,8 @@ export const SolutionSchema = z.object({
   feasibility: FeasibilitySchema.default('pending'),
   internalNote: z.string().optional(),
   isShortlisted: z.boolean().default(false),
+  isLiked: z.boolean().default(false),
+  isRead: z.boolean().default(false),
   customTags: z.string().optional(),
   evaluatedAt: z.string().optional().nullable(),
   syncedAt: z.string().optional().nullable(),

@@ -91,6 +91,8 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 | `feasibility` | VARCHAR(20) | Internal: `pending|feasible|not_feasible` |
 | `internal_note` | TEXT | Internal; bắt buộc lý do khi not_feasible |
 | `is_shortlisted` | BOOLEAN default false | Internal, bảo toàn khi sync |
+| `is_liked` | BOOLEAN NOT NULL DEFAULT false | Trạng thái Thích dùng chung, bảo toàn khi sync |
+| `is_read` | BOOLEAN NOT NULL DEFAULT false | Trạng thái Đã đọc dùng chung, bảo toàn khi sync |
 | `custom_tags` | JSONB | Custom tag slug array |
 | `evaluated_at` | TIMESTAMPTZ nullable | Lần lưu evaluation gần nhất |
 | `synced_at` | TIMESTAMPTZ | Lần sync gần nhất |
@@ -101,7 +103,7 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 
 - Migration `packages/db/drizzle/0004_descriptive_sheet_text.sql` nới kiểu của `title`, `deploy_year` và `location` lên TEXT, rồi thêm `metrics_raw`. Bản ghi cũ có `metrics_raw` là NULL. API tiếp tục đọc danh sách từ `metrics_json` cho cả bản ghi cũ và mới. Schema Drizzle nằm tại `packages/db/src/schema/solutions.ts`.
 
-- Sync không ghi đè `feasibility`, `internal_note`, `is_shortlisted`, `custom_tags`.
+- Sync không ghi đè `feasibility`, `internal_note`, `is_shortlisted`, `is_liked`, `is_read`, `custom_tags`.
 - `is_archived=true`: ẩn khỏi main list, khóa status, vẫn xem/evaluate/shortlist/tag; cấm Portfolio mới.
 - `status` và `is_archived` là hai khái niệm độc lập.
 - `notified_at IS NULL` + active + bài mới thực sự là điều kiện eligibility cho digest.

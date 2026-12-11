@@ -43,6 +43,13 @@
       "when": 1796880507180,
       "tag": "0006_news_clusters_deals",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796960037861,
+      "tag": "0007_solution_like_read",
+      "breakpoints": true
     }
   ]
 }

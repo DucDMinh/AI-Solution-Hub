@@ -16,6 +16,8 @@ export const EvaluationPatchSchema = z
       .nullable()
       .optional(),
     is_shortlisted: z.boolean().optional(),
+    is_liked: z.boolean().optional(),
+    is_read: z.boolean().optional(),
   })
   .strict()
   .refine((body) => Object.values(body).some((value) => value !== undefined), {

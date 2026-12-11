@@ -30,6 +30,8 @@ export interface SolutionRowForSerialize {
   feasibility: string | null;
   internal_note: string | null;
   is_shortlisted: boolean;
+  is_liked?: boolean;
+  is_read?: boolean;
   custom_tags: unknown;
   evaluated_at: string | Date | null;
   synced_at: string | Date | null;
@@ -108,6 +110,8 @@ export function serializeSolution(row: SolutionRowForSerialize): SolutionDTO {
     feasibility: row.feasibility === 'feasible' || row.feasibility === 'not_feasible' ? row.feasibility : 'pending',
     internalNote: row.internal_note ?? undefined,
     isShortlisted: row.is_shortlisted,
+    isLiked: row.is_liked ?? false,
+    isRead: row.is_read ?? false,
     customTags: pipe(row.custom_tags),
     evaluatedAt,
     syncedAt,

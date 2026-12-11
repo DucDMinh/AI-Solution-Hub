@@ -32,10 +32,10 @@ describe('@aih/db schema', () => {
       'metricsRaw', 'metricsJson', 'sourcesJson', 'operationDetails',
       'imagesJson', 'videosJson', 'tagsJson', 'scaleTier',
       'sheetUpdatedAt', 'feasibility', 'internalNote',
-      'isShortlisted', 'customTags', 'evaluatedAt', 'syncedAt',
+      'isShortlisted', 'isLiked', 'isRead', 'customTags', 'evaluatedAt', 'syncedAt',
       'notifiedAt', 'isArchived',
     ];
-    expect(expected.length).toBe(33);
+    expect(expected.length).toBe(35);
     for (const col of expected) {
       expect(aiSolutions[col]).toBeDefined();
     }

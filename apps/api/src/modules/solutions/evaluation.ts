@@ -21,10 +21,14 @@ async function applyPatch(client: PoolClient, id: string, patch: EvaluationPatch
   const updated = await client.query<SolutionRowForSerialize>(
     `UPDATE ai_solutions
      SET feasibility = $2, internal_note = $3, is_shortlisted = $4,
-         evaluated_at = CASE WHEN $5::boolean THEN NOW() ELSE evaluated_at END
+         evaluated_at = CASE WHEN $5::boolean THEN NOW() ELSE evaluated_at END,
+         is_liked = $6, is_read = $7
      WHERE id = $1
      RETURNING *`,
-    [id, feasibility, note, patch.is_shortlisted ?? row.is_shortlisted, evaluationChanged],
+    [
+      id, feasibility, note, patch.is_shortlisted ?? row.is_shortlisted, evaluationChanged,
+      patch.is_liked ?? row.is_liked ?? false, patch.is_read ?? row.is_read ?? false,
+    ],
   );
   return updated.rows[0] as SolutionRowForSerialize;
 }
