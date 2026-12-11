@@ -1,6 +1,7 @@
 'use client';
 
 import { api } from './api-client';
+import type { ReadScope } from './library-query';
 import { useResource } from './use-resource';
 
 export interface TagOption {
@@ -22,6 +23,16 @@ export interface TagGroup {
 export function useTagGroups(): TagGroup[] {
   const groups = useResource('tags', () => api.get<TagGroup[]>('/api/tags'));
   return groups.status === 'ready' && Array.isArray(groups.data) ? groups.data : [];
+}
+
+/** Chỉ dùng để đếm trong Library; tên và danh mục tiếp tục đọc từ API không có phạm vi. */
+export function useScopedTagCounts(readScope: ReadScope) {
+  const path = `/api/tags?read=${readScope}`;
+  const resource = useResource(path, async () => readScope === undefined ? [] : api.get<TagGroup[]>(path));
+  return {
+    groups: resource.status === 'ready' && Array.isArray(resource.data) ? resource.data : [],
+    refresh: resource.refresh,
+  };
 }
 
 export function tagOptions(groups: TagGroup[], ...groupKeys: string[]): TagOption[] {

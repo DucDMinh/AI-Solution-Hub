@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clearedQuery, libraryQueryString, normalizeDateRange, parseLibraryQuery, readStoredPageSize, solutionsApiQueryString, todayInVietnam } from './library-query';
+import { clearedQuery, detailApiQueryString, libraryQueryString, normalizeDateRange, parseLibraryQuery, readStoredPageSize, solutionsApiQueryString, todayInVietnam } from './library-query';
 import { parseSources, safeHttpUrl, videoEmbed } from './solution-view';
 
 // Giờ hệ thống chỉ mock trong vài test CR-033; trả lại đồng hồ thật cho các test khác.
@@ -28,6 +28,17 @@ describe('solution-view', () => {
 });
 
 describe('library-query', () => {
+  it.each([
+    ['', 'false'],
+    ['read=1', 'true'],
+    ['liked=1', null],
+    ['shortlisted=1', null],
+    ['liked=1&read=1', 'true'],
+  ])('danh sách và Chi tiết dùng cùng phạm vi Đã đọc với %s', (url, expected) => {
+    const query = parseLibraryQuery(Object.fromEntries(new URLSearchParams(url)));
+    expect(new URLSearchParams(solutionsApiQueryString(query)).get('read')).toBe(expected);
+    expect(new URLSearchParams(detailApiQueryString(libraryQueryString(query))).get('read')).toBe(expected);
+  });
   it('mặc định ra chuỗi rỗng, giá trị lạ về newest', () => {
     expect(libraryQueryString(parseLibraryQuery({ sort: 'bogus' }))).toBe('');
   });
@@ -45,7 +56,7 @@ describe('library-query', () => {
     });
     expect(query).toMatchObject({ techType: 'software,hybrid', status: 'archive', feasibility: 'pending,feasible' });
     expect(query.scaleTier).toBeUndefined();
-    expect(solutionsApiQueryString(query)).toBe('techType=software%2Chybrid&status=archive&feasibility=pending%2Cfeasible&page=1&pageSize=10');
+    expect(solutionsApiQueryString(query)).toBe('techType=software%2Chybrid&status=archive&feasibility=pending%2Cfeasible&page=1&pageSize=10&read=false');
   });
 
   it('link cũ một giá trị giữ nguyên; shortlisted không nhận danh sách', () => {
@@ -62,8 +73,8 @@ describe('library-query', () => {
     expect(parseLibraryQuery({ page: '1.5' }).page).toBe(1);
     expect(parseLibraryQuery({ page: '999' }).page).toBe(999);
     expect(libraryQueryString(parseLibraryQuery({ page: '3' }))).toBe('?page=3');
-    expect(solutionsApiQueryString(parseLibraryQuery({ page: '3' }))).toBe('page=3&pageSize=10');
-    expect(solutionsApiQueryString(parseLibraryQuery({}))).toBe('page=1&pageSize=10');
+    expect(solutionsApiQueryString(parseLibraryQuery({ page: '3' }))).toBe('page=3&pageSize=10&read=false');
+    expect(solutionsApiQueryString(parseLibraryQuery({}))).toBe('page=1&pageSize=10&read=false');
   });
 
   it('pageSize URL hợp lệ 5/10/15/20/25/30; sai/rỗng/ngoài danh sách (7) về mặc định; parse không đọc localStorage (SSR-safe)', () => {
@@ -95,14 +106,14 @@ describe('library-query', () => {
     expect(libraryQueryString({ ...base, pageSize: 5 })).toBe('?pageSize=5');
     expect(libraryQueryString({ ...base, page: 3, pageSize: 15 })).toBe('?page=3&pageSize=15');
     expect(libraryQueryString({ ...base, page: 3, pageSize: 15 }, { includePage: false })).toBe('');
-    expect(solutionsApiQueryString({ ...base, page: 2, pageSize: 5 })).toBe('page=2&pageSize=5');
+    expect(solutionsApiQueryString({ ...base, page: 2, pageSize: 5 })).toBe('page=2&pageSize=5&read=false');
   });
 
   it('link Chi tiết bỏ page và pageSize nhưng giữ filter và khoảng ngày', () => {
     const query = parseLibraryQuery({ search: 'Huế', page: '4', updatedFrom: '2026-01-01', updatedTo: '2026-01-31' });
     expect(libraryQueryString(query, { includePage: false })).toBe('?search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31');
     expect(libraryQueryString(query)).toBe('?search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31&page=4');
-    expect(solutionsApiQueryString(query)).toBe('search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31&page=4&pageSize=10');
+    expect(solutionsApiQueryString(query)).toBe('search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31&page=4&pageSize=10&read=false');
   });
 
   it('ngày rác bị bỏ, ngày thật giữ nguyên', () => {

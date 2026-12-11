@@ -742,7 +742,8 @@ Hiển thị các tag/điều kiện đã chọn, cho phép bỏ từng điều 
 
 **FR-LIST-001 --- Phân nhóm mặc định**
 
-Mặc định hiển thị hai nhóm (chỉ gồm các bản ghi `is_archived = FALSE`):
+Mặc định trang chủ hiển thị hai nhóm, chỉ gồm các bản ghi có
+`is_archived = FALSE` và `is_read = FALSE`:
 1. Mới cập nhật (`status = new`). 2. Cũ hơn / Lưu trữ
 (`status = archive`).
 
@@ -758,8 +759,8 @@ shortlist**, Tên giải pháp, Địa điểm, Tóm tắt, tối đa 3 chỉ s�
 
 **FR-LIST-004 --- Thao tác trên thẻ**
 
-Ở chế độ lưới và danh sách, thẻ có nút **Thích** và **Danh sách rút gọn**
-cùng liên kết **Chi tiết** (CR-044, Task 02). Người dùng đánh giá trong
+Ở chế độ lưới và danh sách, thẻ có ba nút **Thích**, **Danh sách rút gọn**
+và **Đã đọc**, cùng liên kết **Chi tiết** (CR-044). Người dùng đánh giá trong
 trang Chi tiết và chọn giải pháp làm hồ sơ trong Portfolio Builder.
 
 **FR-LIST-005 --- Danh sách Đã thích**
@@ -769,6 +770,16 @@ lại trang và bảo toàn qua đồng bộ. Mục **Đã thích** trong thanh 
 hiển thị số lượng và mở danh sách giải pháp đã thích. Người dùng có thể
 kết hợp điều kiện này với tìm kiếm và các bộ lọc đang dùng. Nếu bỏ Thích
 khi đang xem danh sách này, thẻ rời danh sách ở lần tải kế tiếp.
+
+**FR-LIST-006 --- Đánh dấu và xem lại bài đã đọc**
+
+Nút **Đã đọc** bật hoặc tắt trạng thái đọc dùng chung, được lưu sau khi tải lại
+và bảo toàn qua đồng bộ. Bài đã đọc rời trang chủ sau khi lưu thành công và xem
+lại được trong mục **Đã đọc** của thanh điều hướng. Bấm lại trong mục đó trả bài
+về trang chủ. Khi trang chủ hết bài vì đã đọc tất cả, người dùng có thể mở mục
+**Đã đọc** từ thông báo danh sách trống. **Đã thích**, **Danh sách rút gọn**,
+Portfolio và Phân tích vẫn gồm các bài đã đọc theo tiêu chí riêng của từng mục.
+Việc mở Chi tiết không tự đánh dấu bài đã đọc.
 
 ## 7.4. Trang chi tiết giải pháp
 

@@ -1,7 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { Search, Sheet } from 'lucide-react';
+import Link from 'next/link';
+import { BookOpenCheck, Search, Sheet } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import type { SolutionDTO } from '@aih/contracts';
 import { EmptyState } from '@/components/common/empty-state';
@@ -9,13 +10,14 @@ import { ErrorCallout } from '@/components/common/error-callout';
 import { usePicks } from '@/components/layout/picks-provider';
 import { Button } from '@/components/ui/button';
 import { apiEnvelope } from '@/lib/api-client';
+import { useFilterCounts } from '@/lib/filter-counts';
 import {
-  clearedQuery, DEFAULT_PAGE_SIZE, FILTER_KEYS, libraryQueryString, PAGE_SIZE_OPTIONS, parseLibraryQuery, readStoredPageSize, readView,
+  clearedQuery, DEFAULT_PAGE_SIZE, FILTER_KEYS, libraryQueryString, libraryReadScope, PAGE_SIZE_OPTIONS, parseLibraryQuery, readStoredPageSize, readView,
   solutionsApiQueryString, writePageSize, writeView, toggleLibraryTag, type LibraryQuery, type LibraryView,
 } from '@/lib/library-query';
 import { STATUS } from '@/lib/solution-view';
 import { useResource } from '@/lib/use-resource';
-import { tagOptions, useTagGroups, type TagOption } from '@/lib/use-tags';
+import { tagOptions, useScopedTagCounts, useTagGroups, type TagOption } from '@/lib/use-tags';
 import { cn } from '@/lib/utils';
 import { LibraryFilters } from './library-filters';
 import { LibraryPagination } from './library-pagination';
@@ -98,11 +100,22 @@ interface ResultsProps {
 }
 
 function EmptyResults({ query, onClear }: { query: LibraryQuery; onClear: () => void }) {
+  const { readCount, readRevision } = usePicks();
   const search = query.search.trim();
   // Khoảng ngày là điều kiện đang lọc (CR-016), tính cả khi chỉ có một đầu.
   const filtered = FILTER_KEYS.some((key) => query[key]) || Boolean(query.updatedFrom || query.updatedTo);
   if (!search && !filtered) {
-    return <EmptyState icon={Sheet} title="Chưa có dữ liệu giải pháp" description="Chạy lệnh seed để nạp dữ liệu mẫu, rồi tải lại trang." />;
+    if (readCount === 0 && readRevision === 0) {
+      return <EmptyState icon={Sheet} title="Chưa có dữ liệu giải pháp" description="Chạy lệnh seed để nạp dữ liệu mẫu, rồi tải lại trang." />;
+    }
+    return (
+      <EmptyState
+        icon={BookOpenCheck}
+        title="Không còn giải pháp chưa đọc"
+        description="Bạn có thể mở mục Đã đọc để xem lại các giải pháp."
+        action={<Link href="/?read=1" className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-brand-hover">Xem mục Đã đọc</Link>}
+      />
+    );
   }
   return (
     <EmptyState
@@ -160,8 +173,11 @@ function Results({ onClear, resource, data, ...gridProps }: ResultsProps) {
 
 export function LibraryScreen() {
   const { query, setQuery, setPage, changePageSize, view, changeView } = useLibraryState();
-  const { order } = usePicks();
+  const { order, readRevision } = usePicks();
   const groups = useTagGroups();
+  const readScope = libraryReadScope(query);
+  const { counts, refresh: refreshFilterCounts } = useFilterCounts(readScope);
+  const { groups: scopedGroups, refresh: refreshTagCounts } = useScopedTagCounts(readScope);
   // Tải đúng một trang theo `pageSize` của query (mặc định 10, CR-029) — không tải toàn bộ danh sách (CR-021).
   // Đặt fetch ở màn hình để pill tổng số trong toolbar dùng cùng `pagination.total` (CR-032).
   const apiQuery = solutionsApiQueryString(query);
@@ -170,6 +186,36 @@ export function LibraryScreen() {
     return { ...await apiEnvelope<Page>(`/api/solutions?${apiQuery}`), fetchedBefore };
   });
   const data = resource.status === 'ready' ? resource.data : undefined;
+  const toolbarRef = React.useRef<HTMLElement>(null);
+  const resultsRef = React.useRef<HTMLDivElement>(null);
+  const focusedResult = React.useRef<{ element: Element; query: string; order: number } | null>(null);
+  const seenReadRevision = React.useRef(readRevision);
+  const refreshList = resource.refresh;
+
+  React.useEffect(() => {
+    if (seenReadRevision.current === readRevision) return;
+    seenReadRevision.current = readRevision;
+    const active = document.activeElement;
+    focusedResult.current = active && resultsRef.current?.contains(active)
+      ? { element: active, query: apiQuery, order: order.current }
+      : null;
+    refreshList();
+    if (readScope !== undefined) {
+      refreshFilterCounts();
+      refreshTagCounts();
+    }
+  }, [apiQuery, order, readRevision, readScope, refreshList, refreshFilterCounts, refreshTagCounts]);
+
+  React.useLayoutEffect(() => {
+    const focus = focusedResult.current;
+    if (!focus) return;
+    if (focus.query !== apiQuery) focusedResult.current = null;
+    else if (data && data.fetchedBefore >= focus.order) {
+      focusedResult.current = null;
+      if (!focus.element.isConnected && document.activeElement === document.body) toolbarRef.current?.focus({ preventScroll: true });
+    }
+  }, [apiQuery, data]);
+
   const sizeRequest = React.useRef<{ apiQuery: string; total: number } | undefined>(undefined);
   const pendingSize = resource.status === 'loading' && sizeRequest.current?.apiQuery === apiQuery ? sizeRequest.current : undefined;
   const pagination = data?.data.length ? data.pagination : pendingSize && {
@@ -205,7 +251,7 @@ export function LibraryScreen() {
 
   return (
     <>
-      <section aria-label="Tìm kiếm và lọc giải pháp" className="mb-5 rounded-[var(--radius-2xl)] border border-line bg-surface p-3 shadow-xs sm:p-3.5">
+      <section ref={toolbarRef} tabIndex={-1} aria-label="Tìm kiếm và lọc giải pháp" className="mb-5 rounded-[var(--radius-2xl)] border border-line bg-surface p-3 shadow-xs sm:p-3.5">
         <h1 className="sr-only">Thư viện giải pháp</h1>
         <LibraryToolbar
           search={query.search}
@@ -216,18 +262,23 @@ export function LibraryScreen() {
           onSort={(sort) => setQuery((current) => ({ ...current, sort }))}
           onView={changeView}
         />
-        <LibraryFilters query={query} groups={groups} onChange={setQuery} />
+        <LibraryFilters
+          query={query} groups={groups} countedGroups={readScope === undefined ? groups : scopedGroups}
+          counts={counts} onChange={setQuery}
+        />
       </section>
-      <Results
-        query={query}
-        view={view}
-        resource={resource}
-        data={data}
-        domains={tagOptions(groups, 'domain')}
-        tagLabels={tagOptions(groups, 'device_tag', 'custom_tag')}
-        onClear={() => setQuery(clearedQuery)}
-        onToggleTag={(slug) => setQuery((current) => toggleLibraryTag(current, slug))}
-      />
+      <div ref={resultsRef}>
+        <Results
+          query={query}
+          view={view}
+          resource={resource}
+          data={data}
+          domains={tagOptions(groups, 'domain')}
+          tagLabels={tagOptions(groups, 'device_tag', 'custom_tag')}
+          onClear={() => setQuery(clearedQuery)}
+          onToggleTag={(slug) => setQuery((current) => toggleLibraryTag(current, slug))}
+        />
+      </div>
       {pagination ? <LibraryPagination
         page={query.page}
         total={pagination.total}

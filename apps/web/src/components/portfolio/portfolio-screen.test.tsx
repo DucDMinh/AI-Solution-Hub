@@ -34,9 +34,11 @@ const beta = solution('beta', { domain: 'fnb' });
 const gamma = solution('gamma', { domain: 'fnb' });
 
 function stubList(data: SolutionDTO[]) {
-  vi.stubGlobal('fetch', vi.fn(async (path: string) =>
+  const fetchMock = vi.fn(async (path: string) =>
     path.startsWith('/api/tags') ? json({ data: [] }) : json({ data, pagination: { totalPages: 1 } }),
-  ));
+  );
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
 }
 
 function stubPrint() {
@@ -65,16 +67,19 @@ const ready = () => screen.findByRole('button', { name: 'Chọn tất cả' });
 
 describe('PortfolioScreen: điều kiện chọn', () => {
   it('nhận bài status=archive, loại bài is_archived và bài chưa Khả thi', async () => {
-    const old = solution('old', { status: 'archive' });
+    const old = solution('old', { status: 'archive', isRead: true });
     const gone = solution('gone', { isArchived: true });
     const pending = solution('pending', { feasibility: 'pending' });
-    stubList([alpha, old, gone, pending]);
+    const fetch = stubList([alpha, old, gone, pending]);
     renderScreen();
     await ready();
     expect(checkbox(old)).toBeTruthy();
     expect(checkbox(alpha)).toBeTruthy();
     expect(checkbox(gone)).toBeNull();
     expect(checkbox(pending)).toBeNull();
+    const listCalls = fetch.mock.calls.filter(([path]) => path.includes('feasibility=feasible'));
+    expect(listCalls).toHaveLength(1);
+    expect(new URL(listCalls[0]![0], 'http://localhost').searchParams.has('read')).toBe(false);
   });
 });
 

@@ -4,10 +4,10 @@ import * as React from 'react';
 import type { EvaluationPatch, SolutionDTO } from '@aih/contracts';
 import { api } from './api-client';
 
-type MutableField = 'feasibility' | 'internalNote' | 'isShortlisted' | 'isLiked';
+type MutableField = 'feasibility' | 'internalNote' | 'isShortlisted' | 'isLiked' | 'isRead';
 type Saved<T> = { value: T; order: number };
 type SavedFields = { [K in MutableField]?: Saved<SolutionDTO[K]> };
-type PickField = Extract<MutableField, 'isShortlisted' | 'isLiked'>;
+export type PickField = Extract<MutableField, 'isShortlisted' | 'isLiked' | 'isRead'>;
 type PendingPicks = Partial<Record<PickField, boolean>>;
 
 function latest<T>(saved: Saved<T> | undefined, fetchedBefore: number, fromServer: T): T {
@@ -24,7 +24,7 @@ export function useSolutionEdits() {
   function setPick(id: string, field: PickField, value: boolean | undefined) {
     const next = new Map(pending.current);
     const picks = { ...next.get(id), [field]: value };
-    if (picks.isLiked === undefined && picks.isShortlisted === undefined) next.delete(id);
+    if (picks.isLiked === undefined && picks.isShortlisted === undefined && picks.isRead === undefined) next.delete(id);
     else next.set(id, picks);
     pending.current = next;
     setPendingPicks(next);
@@ -38,6 +38,7 @@ export function useSolutionEdits() {
     if (patch.internal_note !== undefined) changes.internalNote = { order: revision, value: solution.internalNote };
     if (patch.is_shortlisted !== undefined) changes.isShortlisted = { order: revision, value: solution.isShortlisted };
     if (patch.is_liked !== undefined) changes.isLiked = { order: revision, value: solution.isLiked };
+    if (patch.is_read !== undefined) changes.isRead = { order: revision, value: solution.isRead };
     setSaved((current) => new Map(current).set(id, { ...current.get(id), ...changes }));
   }
 
@@ -62,8 +63,9 @@ export function useSolutionEdits() {
     const { id } = solution;
     if (pending.current.get(id)?.[field] !== undefined) return false;
     const next = !solution[field];
-    const patch = field === 'isLiked' ? { is_liked: next } :
-      next ? { is_shortlisted: true, feasibility: 'feasible' } as const : { is_shortlisted: false };
+    const patch: EvaluationPatch = field === 'isLiked' ? { is_liked: next } :
+      field === 'isRead' ? { is_read: next } :
+      next ? { is_shortlisted: true, feasibility: 'feasible' } : { is_shortlisted: false };
     setPick(id, field, next);
     try {
       await saveEvaluation(id, patch);
@@ -83,6 +85,7 @@ export function useSolutionEdits() {
       internalNote: latest(fields?.internalNote, fetchedBefore, solution.internalNote),
       isShortlisted: picks?.isShortlisted ?? latest(fields?.isShortlisted, fetchedBefore, solution.isShortlisted),
       isLiked: picks?.isLiked ?? latest(fields?.isLiked, fetchedBefore, solution.isLiked),
+      isRead: picks?.isRead ?? latest(fields?.isRead, fetchedBefore, solution.isRead),
     };
   }
 

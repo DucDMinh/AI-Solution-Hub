@@ -164,7 +164,7 @@ describe('DetailScreen', () => {
     expect(screen.getByRole('link', { name: 'Về Thư viện' }).getAttribute('href')).toBe('/?sort=oldest');
   });
 
-  it.each(['shortlisted', 'liked'])('?%s=1: gọi API bằng true, link vẫn giữ dạng 1', async (key) => {
+  it.each(['shortlisted', 'liked', 'read'])('?%s=1: gọi API bằng true, link vẫn giữ dạng 1', async (key) => {
     const query = `?sort=oldest&${key}=1`;
     const fetcher = vi.fn(async (path: string) => {
       if (path.startsWith('/api/solutions/s1')) {
@@ -185,6 +185,22 @@ describe('DetailScreen', () => {
     expect(screen.getByRole('link', { name: 'Giải pháp trước' }).getAttribute('href')).toBe(`/solutions/s0${query}`);
     expect(screen.getByRole('link', { name: 'Về Thư viện' }).getAttribute('href')).toBe(`/${query}`);
     expect(fetcher.mock.calls.map(([path]) => path)).toContain(`/api/solutions/s1?sort=oldest&${key}=true`);
+  });
+
+  it('deep link từ trang chủ vẫn xem bài đã đọc, không có điều hướng hoặc PATCH tự động', async () => {
+    const solution = { ...mockSolutions[0], isRead: true };
+    const fetcher = vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === '/api/solutions/s1?read=false') return json({ data: solution, previousId: null, nextId: null });
+      if (init?.method === 'PATCH') throw new Error('Unexpected PATCH');
+      return json({ data: [] });
+    });
+    vi.stubGlobal('fetch', fetcher);
+    render(<PicksProvider><DetailScreen id="s1" query="" /></PicksProvider>);
+    expect(await screen.findByRole('heading', { name: solution.title })).toBeTruthy();
+    expect(screen.getByText('Giải pháp trước').getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText('Giải pháp sau').getAttribute('aria-disabled')).toBe('true');
+    expect(screen.queryByRole('button', { name: /^Đã đọc:/ })).toBeNull();
+    expect(fetcher.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false);
   });
 
   it('ảnh lỗi → fallback', async () => {

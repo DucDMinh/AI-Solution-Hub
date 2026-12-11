@@ -121,6 +121,7 @@ Query parameters:
 | Updated range | `updatedFrom`, `updatedTo` | Khoảng ngày `YYYY-MM-DD` (ngày lịch thật) trên `sheet_updated_at`, tính theo ngày lịch giờ Việt Nam (UTC+7), bao gồm hai đầu |
 | Sort | `sort` | `newest`, `oldest`, `feasible_first` |
 
+- Library gửi `read=false` ở trang chủ và `read=true` ở mục **Đã đọc**. **Đã thích** và **Danh sách rút gọn** bỏ tham số này, trừ khi kết hợp với điều kiện **Đã đọc**. Portfolio và Phân tích lấy cả hai nhóm.
 - Các nhóm lọc kết hợp AND. Các giá trị trong nhóm Thẻ kết hợp AND. Các giá trị trong từng nhóm còn lại kết hợp OR. API không có tham số `tagMode`.
 - `techType`, `status`, `feasibility`, `scaleTier` (CR-012): ví dụ `feasibility=feasible,pending`. Một giá trị lạ hoặc phần tử rỗng trong danh sách, tham số rỗng, hoặc lặp lại tên tham số đều trả `400 VALIDATION_ERROR` (`packages/contracts/src/filters.ts`).
 - Solution chưa từng đánh giá (cột `feasibility` NULL) được coi là `pending`, giống payload trả về: khớp `feasibility=pending` và khi `sort=feasible_first` đứng cùng hạng `pending`, trước `not_feasible`.

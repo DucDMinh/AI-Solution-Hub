@@ -27,7 +27,8 @@ function stubApi(list: () => Response) {
   vi.stubGlobal('fetch', vi.fn(async (path: string) => {
     if (path.startsWith('/api/tags')) return json({ data: [{ tags: [{}, {}] }] });
     if (path.includes('shortlisted=true')) return json({ data: [] });
-    if (path.includes('pageSize=1&') || path.endsWith('pageSize=1')) return json({ data: [], pagination: { total: 8 } });
+    if (path === '/api/solutions?read=true&pageSize=1') return json({ data: [], pagination: { total: 0 } });
+    if (/pageSize=1(&|$)/.test(path)) return json({ data: [], pagination: { total: 8 } });
     return list();
   }));
 }
@@ -69,7 +70,7 @@ function stubShortlist(solution: SolutionDTO) {
   const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
     if (path.startsWith('/api/tags')) return json({ data: [] });
     if (path.endsWith('pageSize=100')) return json({ data: [] });
-    if (path.endsWith('pageSize=1')) return json({ data: [], pagination: { total: 1 } });
+    if (/pageSize=1(&|$)/.test(path)) return json({ data: [], pagination: { total: 1 } });
     if (init?.method === 'PATCH') {
       const patch = JSON.parse(String(init.body)) as { is_shortlisted: boolean; feasibility?: SolutionDTO['feasibility'] };
       stored = { ...stored, isShortlisted: patch.is_shortlisted, feasibility: patch.feasibility ?? stored.feasibility };
@@ -203,7 +204,7 @@ describe('LibraryScreen', () => {
     expect(window.location.search).toBe('?updatedFrom=2026-01-01&updatedTo=2026-01-31');
     await waitFor(() =>
       expect(fetchMock.mock.calls.map(([path]) => path)).toContain(
-        '/api/solutions?updatedFrom=2026-01-01&updatedTo=2026-01-31&page=1&pageSize=10',
+        '/api/solutions?updatedFrom=2026-01-01&updatedTo=2026-01-31&page=1&pageSize=10&read=false',
       ),
     );
   });
@@ -329,7 +330,7 @@ describe('LibraryScreen', () => {
     expect(window.localStorage.getItem('aih.libraryView')).toBe('list');
   });
 
-  it.each(['grid', 'list'] as const)('thẻ %s có Thích, Shortlist và liên kết Chi tiết', async (view) => {
+  it.each(['grid', 'list'] as const)('thẻ %s có Thích, Shortlist, Đã đọc và liên kết Chi tiết', async (view) => {
     const solution = { ...mockSolutions[0], tags: undefined, customTags: undefined };
     stubShortlist(solution);
     window.localStorage.setItem('aih.libraryView', view);
@@ -337,7 +338,7 @@ describe('LibraryScreen', () => {
 
     const card = await cardOf(solution.title);
     expect(card.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
-      `Thích: ${solution.title}`, `Danh sách rút gọn: ${solution.title}`,
+      `Thích: ${solution.title}`, `Danh sách rút gọn: ${solution.title}`, `Đã đọc: ${solution.title}`,
     ]);
   });
 
@@ -378,7 +379,7 @@ describe('LibraryScreen', () => {
         stored = { ...stored, feasibility: 'not_feasible' };
         return json({ data: stored });
       }
-      if (path === `/api/solutions/${stored.id}`) return json({ data: stored, previousId: null, nextId: null });
+      if (path === `/api/solutions/${stored.id}?read=false`) return json({ data: stored, previousId: null, nextId: null });
       const response = json({ data: [stored], pagination: { total: 1 } });
       if (!holdNextList) return response;
       holdNextList = false;
@@ -636,5 +637,30 @@ describe('LibraryScreen', () => {
     url.search = 'search=ab';
     rerender(tree());
     expect(searchbox().value).toBe('ab ');
+  });
+});
+
+describe('trang chủ hết bài chưa đọc', () => {
+  function stubHome(readTotal: number) {
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+      if (path.startsWith('/api/tags')) return json({ data: [] });
+      if (path === '/api/solutions?read=true&pageSize=1') return json({ data: [], pagination: { total: readTotal } });
+      return json({ data: [], pagination: { total: 0 } });
+    }));
+  }
+
+  it('chưa có bài nào thì giữ câu hướng dẫn seed, không gợi mục Đã đọc', async () => {
+    stubHome(0);
+    renderScreen();
+    expect(await screen.findByText('Chưa có dữ liệu giải pháp')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Xem mục Đã đọc' })).toBeNull();
+  });
+
+  it('đã đọc hết thì không nhắc seed và có đường sang mục Đã đọc', async () => {
+    stubHome(3);
+    renderScreen();
+    expect(await screen.findByText('Không còn giải pháp chưa đọc')).toBeTruthy();
+    expect(screen.queryByText(/Chạy lệnh seed/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'Xem mục Đã đọc' }).getAttribute('href')).toBe('/?read=1');
   });
 });

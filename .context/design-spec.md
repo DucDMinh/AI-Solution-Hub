@@ -67,6 +67,7 @@
 | Nav item | cao 44px, radius 9px, icon 20px + label 14px; active: bg `--brand-soft`, ink `--brand`, weight 600, `aria-current="page"`; hover: bg `--surface-sage` |
 | Nav count | pill nhỏ bên phải cho Shortlist / So sánh / Portfolio khi > 0; `aria-label` đầy đủ ở link |
 | Đã thích (CR-044) | Mục nhóm "Khám phá" mở `/?liked=1`, có pill số lượng khi > 0. Khi mục này được chọn, trạng thái active thuộc link Đã thích. |
+| Đã đọc (CR-044) | Mục nhóm "Khám phá" mở `/?read=1`, có pill số lượng khi > 0. Khi mục này được chọn, trạng thái active thuộc link Đã đọc. |
 | Sidefoot | Đã bỏ (CR-006): sidebar kết thúc sau nav, không có khối chân |
 | Topbar crumb | Chỉ tên screen hiện tại (600); bỏ tiền tố "Không gian làm việc" (CR-032) |
 | Topbar actions | sync summary (dot trạng thái + text + "mới" + giờ); nút mở sidebar chỉ hiện `≥lg` **khi sidebar đóng** (CR-030): icon `PanelLeftOpen`, `aria-label="Thanh điều hướng"`, `aria-expanded="false"`, `aria-controls` trỏ sidebar desktop, `title="Hiện thanh điều hướng"`; khi sidebar mở topbar **không render** nút này (nút đóng nằm trong sidebar, xem hàng Brand). Mobile: nút menu "Mở điều hướng" (`<lg`) giữ nguyên, đặt cùng vị trí thị giác |
@@ -156,7 +157,7 @@
 - Mobile: panel wrap, popover filter/ngày thành bottom-sheet; grid 1 cột, list ảnh thu nhỏ.
 
 #### Components
-- **Solution card:** cover 16:9 `loading="lazy"` + `width/height`; body gồm badge domain/tech/status/feasibility, title 17px (2 dòng clamp), summary 2 dòng clamp, tối đa 3 chỉ số nổi bật (`metrics`, ẩn khối khi không có; R-20), meta hàng cuối (địa điểm, năm, hiệu quả). Ở Task 02 của CR-044, thẻ có hai nút **Thích** và **Danh sách rút gọn**, cùng liên kết **Chi tiết**. Hai nút có vùng chạm tối thiểu 44 px và `aria-pressed`.
+- **Solution card:** cover 16:9 `loading="lazy"` + `width/height`; body gồm badge domain/tech/status/feasibility, title 17px (2 dòng clamp), summary 2 dòng clamp, tối đa 3 chỉ số nổi bật (`metrics`, ẩn khối khi không có; R-20), meta hàng cuối (địa điểm, năm, hiệu quả). Thẻ có ba nút **Thích**, **Danh sách rút gọn** và **Đã đọc**, cùng liên kết **Chi tiết**. Các nút có vùng chạm tối thiểu 44 px và `aria-pressed`.
 - **Filter pill:** button `role="combobox"` với `aria-expanded`/`aria-controls`, mở listbox chọn nhiều; mỗi lựa chọn có số đếm và checkbox, "Tất cả" reset nhóm; badge trên pill = số mục đã chọn; Escape/click ngoài đóng và trả focus.
 - **Date popover:** pill "Khoảng ngày"; nháp 2 input date, "Áp dụng" mới ghi URL, "Xóa" bỏ cả khoảng; Escape/click ngoài đóng và trả focus (kể cả khi focus còn ở nút mở); tự canh phải khi sát mép viewport. (CR-033) Ô Từ có `max` = hôm nay (giờ VN); ô Đến có `max` = hôm nay và `min` = Từ khi đã nhập; đổi Từ cập nhật `min` ngay. "Áp dụng" với khoảng sai (`Đến < Từ` hoặc ngày > hôm nay) không ghi URL, giữ popover mở và focus ô sai — không message riêng, không disable nút (trình duyệt chặn chọn bằng `min`/`max`). Deep link/URL có ngày tương lai hoặc khoảng ngược bị chuẩn hoá (bỏ đầu tương lai; bỏ `updatedTo` khi `updatedFrom` sau `updatedTo`); URL/API vẫn `YYYY-MM-DD`, chip vẫn `DD/MM/YYYY`.
 - **Topbar:** chỉ hiển thị tên màn hiện tại (không còn tiền tố "Không gian làm việc").
@@ -174,6 +175,7 @@
 - Đổi view giữ filter/search/sort; lưu preference vào localStorage.
 - Nút Thích và Danh sách rút gọn cập nhật tại chỗ qua `PATCH /api/solutions/:id/evaluation`. Bật Danh sách rút gọn cập nhật badge thành Khả thi ngay. Lỗi lưu hoàn lại trạng thái liên quan và hiện thông báo.
 - Mục **Đã thích** mở Thư viện với chip Đã thích có thể xóa. Khi bỏ Thích trong danh sách này, thẻ còn hiển thị đến lần tải danh sách kế tiếp.
+- **Đã đọc** cập nhật trạng thái tại chỗ và tải lại nền danh sách cùng số đếm. Bài đã đọc rời trang chủ và xem được ở mục **Đã đọc**. Đã thích và Danh sách rút gọn vẫn gồm bài đã đọc. Khi thẻ đang có focus rời danh sách, focus chuyển về vùng tìm kiếm và lọc mà không cuộn trang.
 - Phân trang server-side, `page`/`pageSize` giữ trên URL; `page` vượt tổng → trang cuối.
 
 ---

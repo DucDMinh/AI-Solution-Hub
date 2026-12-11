@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
-  Bell, Bookmark, ChartColumn, Folder, Heart, LayoutGrid, Newspaper, PanelLeftClose, RefreshCw, Sparkles, Tag,
+  Bell, Bookmark, BookOpenCheck, ChartColumn, Folder, Heart, LayoutGrid, Newspaper, PanelLeftClose, RefreshCw, Sparkles, Tag,
   type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 export interface NavCounts {
   shortlist?: number;
   liked?: number;
+  read?: number;
   portfolio?: number;
 }
 
@@ -30,6 +31,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { label: 'Thư viện giải pháp', icon: LayoutGrid, href: '/' },
       { label: 'Danh sách rút gọn', icon: Bookmark, count: 'shortlist', href: '/?shortlisted=1' },
       { label: 'Đã thích', icon: Heart, count: 'liked', href: '/?liked=1' },
+      { label: 'Đã đọc', icon: BookOpenCheck, count: 'read', href: '/?read=1' },
       { label: 'Hồ sơ giải pháp', icon: Folder, count: 'portfolio', href: '/portfolio' },
       { label: 'Tin tức', icon: Newspaper, href: '/news' },
     ],
@@ -47,9 +49,11 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
 
 const SHORTLIST_HREF = '/?shortlisted=1';
 const LIKED_HREF = '/?liked=1';
+const READ_HREF = '/?read=1';
 
 /** Các mục danh sách dùng query để chia sẻ cùng route Thư viện. */
-function isActive(href: string | undefined, pathname: string, shortlisted: boolean, liked: boolean): boolean {
+function isActive(href: string | undefined, { pathname, shortlisted, liked, read }: SidebarProps): boolean {
+  if (read && (pathname === '/' || pathname.startsWith('/solutions/'))) return href === READ_HREF;
   if (pathname === '/') {
     if (liked) return href === LIKED_HREF;
     if (shortlisted) return href === SHORTLIST_HREF;
@@ -66,6 +70,7 @@ interface SidebarProps {
   counts: NavCounts;
   shortlisted?: boolean;
   liked?: boolean;
+  read?: boolean;
 }
 
 interface SidebarContentProps extends SidebarProps {
@@ -75,15 +80,15 @@ interface SidebarContentProps extends SidebarProps {
   navCloseRef?: React.Ref<HTMLButtonElement>;
 }
 
-function NavEntry({ item, pathname, counts, shortlisted = false, liked = false }: SidebarProps & { item: NavItem }) {
+function NavEntry({ item, ...sidebar }: SidebarProps & { item: NavItem }) {
   const { icon: Icon, label, href } = item;
-  const count = item.count ? counts[item.count] : undefined;
-  const active = isActive(href, pathname, shortlisted, liked);
+  const count = item.count ? sidebar.counts[item.count] : undefined;
+  const active = isActive(href, sidebar);
   const content = (
     <>
       <Icon aria-hidden="true" className="size-5 shrink-0" />
       <span className="min-w-0 flex-1">{label}</span>
-      {count !== undefined && (count > 0 || item.count === 'liked') ? (
+      {count !== undefined && (count > 0 || item.count === 'liked' || item.count === 'read') ? (
         <span className="rounded-[var(--radius-pill)] bg-surface-sage px-2 text-xs font-semibold tabular-nums">
           {count}
           <span className="sr-only"> mục đã chọn</span>
@@ -111,7 +116,7 @@ function NavEntry({ item, pathname, counts, shortlisted = false, liked = false }
   );
 }
 
-export function SidebarContent({ pathname, counts, shortlisted, liked, onCloseNav, navCloseRef }: SidebarContentProps) {
+export function SidebarContent({ onCloseNav, navCloseRef, ...sidebar }: SidebarContentProps) {
   return (
     <div className="flex min-h-full flex-col gap-5 p-3">
       {/* gap-1 + typography gọn: giữ hàng logo 1 dòng khi có nút đóng 44px trong sidebar 232px (CR-030). */}
@@ -145,7 +150,7 @@ export function SidebarContent({ pathname, counts, shortlisted, liked, onCloseNa
           <div key={group.title} className="flex flex-col gap-1">
             <p className="px-3 text-xs font-semibold text-ink-muted">{group.title}</p>
             {group.items.map((item) => (
-              <NavEntry key={item.label} item={item} pathname={pathname} counts={counts} shortlisted={shortlisted} liked={liked} />
+              <NavEntry key={item.label} item={item} {...sidebar} />
             ))}
           </div>
         ))}

@@ -5,7 +5,7 @@ import { CalendarDays, ListFilter, Star, X } from 'lucide-react';
 import { usePicks } from '@/components/layout/picks-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useFilterCounts, type FilterCounts } from '@/lib/filter-counts';
+import type { FilterCounts } from '@/lib/filter-counts';
 import { BOOLEAN_FILTER_KEYS, clearedQuery, FILTER_KEYS, FILTER_VALUES, selectedFilterValues, todayInVietnam, type FilterKey, type LibraryQuery } from '@/lib/library-query';
 import { FEASIBILITY, SCALE_LABEL, STATUS, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, tagOptions, type TagGroup, type TagOption } from '@/lib/use-tags';
@@ -20,6 +20,7 @@ const FIELD_LABEL: Record<FilterKey, string> = {
   tags: 'Thẻ',
   shortlisted: 'Danh sách rút gọn',
   liked: 'Đã thích',
+  read: 'Đã đọc',
 };
 
 const ENUM_LABEL: Partial<Record<FilterKey, Record<string, string>>> = {
@@ -51,18 +52,23 @@ interface LibraryFiltersProps {
   onChange: (next: LibraryQuery) => void;
 }
 
-type FilterSelectProps = LibraryFiltersProps & { field: FilterKey; counts: FilterCounts };
+type FilterCountsProps = { counts: FilterCounts; countedGroups: TagGroup[] };
+type FilterSelectProps = LibraryFiltersProps & FilterCountsProps & { field: FilterKey };
 
-function FilterSelect({ field, query, groups, counts, onChange }: FilterSelectProps) {
+function FilterSelect({ field, query, groups, counts, countedGroups, onChange }: FilterSelectProps) {
   const selected = selectedFilterValues(query, field);
   const choices = new Map<string, TagOption>();
   for (const option of optionsFor(field, groups)) {
     if (option.isActive !== false && !choices.has(option.slug)) choices.set(option.slug, option);
   }
+  const tagCounts = field === 'domain' || field === 'tags'
+    ? new Map(optionsFor(field, countedGroups).map(({ slug, count }) => [slug, count]))
+    : undefined;
   const options = [
     { value: '', label: 'Tất cả' },
-    // `domain`/`tags` mang sẵn số từ `/api/tags`; filter enum lấy số đếm phía trình duyệt.
-    ...[...choices.values()].map(({ slug, displayLabel, count }) => ({ value: slug, label: displayLabel, count: counts[field]?.[slug] ?? count })),
+    ...[...choices.values()].map(({ slug, displayLabel }) => ({
+      value: slug, label: displayLabel, count: counts[field]?.[slug] ?? tagCounts?.get(slug),
+    })),
   ];
 
   return (
@@ -227,7 +233,7 @@ function dateRangeLabel(from: string | undefined, to: string | undefined): strin
 function ActiveFilters({ query, groups, onChange }: LibraryFiltersProps) {
   const chips = FILTER_KEYS.flatMap((key) =>
     selectedFilterValues(query, key).map((value) => ({
-      key, value, text: key === 'liked' ? FIELD_LABEL[key] : `${FIELD_LABEL[key]}: ${labelFor(optionsFor(key, groups), value)}`,
+      key, value, text: key === 'liked' || key === 'read' ? FIELD_LABEL[key] : `${FIELD_LABEL[key]}: ${labelFor(optionsFor(key, groups), value)}`,
     })),
   );
   const search = query.search.trim();
@@ -287,8 +293,7 @@ function ShortlistToggle({ query, onChange }: LibraryFiltersProps) {
   );
 }
 
-export function LibraryFilters(props: LibraryFiltersProps) {
-  const counts = useFilterCounts();
+export function LibraryFilters(props: LibraryFiltersProps & FilterCountsProps) {
   return (
     <div className="flex flex-col gap-3">
       <div role="group" aria-label="Bộ lọc" className="mt-3 flex flex-wrap items-center gap-2 border-t border-dashed border-line-soft pt-3">
@@ -296,7 +301,7 @@ export function LibraryFilters(props: LibraryFiltersProps) {
           <ListFilter aria-hidden="true" className="size-4" />
           Lọc
         </span>
-        {SELECT_KEYS.map((key) => <FilterSelect key={key} field={key} counts={counts} {...props} />)}
+        {SELECT_KEYS.map((key) => <FilterSelect key={key} field={key} {...props} />)}
         <ShortlistToggle {...props} />
         <DateRangeFilter {...props} />
       </div>

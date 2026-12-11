@@ -23,7 +23,8 @@ describe('PickButtons', () => {
     expect(shortlist.className).toContain('min-h-11');
     expect(shortlist.className).toContain('min-w-11');
     expect(screen.getByRole('button', { name: 'Thích: Giải pháp A', pressed: true })).toBeTruthy();
-    expect(screen.getAllByRole('button')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Đã đọc: Giải pháp A', pressed: false })).toBeTruthy();
+    expect(screen.getAllByRole('button')).toHaveLength(3);
   });
 
   it('header Chi tiết chỉ hiện Shortlist', () => {

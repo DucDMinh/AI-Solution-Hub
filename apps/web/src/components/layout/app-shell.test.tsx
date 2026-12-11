@@ -66,6 +66,16 @@ describe('AppShell', () => {
     expect(within(screen.getByRole('dialog')).getByRole('link', { name: /^Đã thích/ })).toBeTruthy();
   });
 
+  it('mục Đã đọc hiện số lượng và được chọn khi mở bộ lọc read', () => {
+    url.search = 'read=1';
+    render(<AppShell counts={{ read: 7 }}>x</AppShell>);
+    const read = screen.getByRole('link', { name: /^Đã đọc/ });
+    expect(read.getAttribute('href')).toBe('/?read=1');
+    expect(read.getAttribute('aria-current')).toBe('page');
+    expect(read.textContent).toContain('7');
+    expect(screen.getByRole('link', { name: 'Thư viện giải pháp' }).getAttribute('aria-current')).toBeNull();
+  });
+
   it('mục Tin tức trỏ /news, đánh dấu khi ở /news, drawer cũng có', () => {
     render(<AppShell>x</AppShell>);
     expect(screen.getByRole('link', { name: 'Tin tức' }).getAttribute('href')).toBe('/news');

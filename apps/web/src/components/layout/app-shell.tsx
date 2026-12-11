@@ -35,13 +35,14 @@ function QuerySidebar({
   onCloseNav?: () => void;
   navCloseRef?: React.Ref<HTMLButtonElement>;
 }) {
-  const { shortlisted, liked } = parseLibraryQuery(Object.fromEntries(useSearchParams()));
+  const { shortlisted, liked, read } = parseLibraryQuery(Object.fromEntries(useSearchParams()));
   return (
     <SidebarContent
       pathname={pathname}
       counts={counts}
       shortlisted={shortlisted === '1'}
       liked={liked === '1'}
+      read={read === '1'}
       onCloseNav={onCloseNav}
       navCloseRef={navCloseRef}
     />

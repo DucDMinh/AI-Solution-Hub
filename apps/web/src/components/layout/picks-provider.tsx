@@ -6,7 +6,7 @@ import { ErrorCallout } from '@/components/common/error-callout';
 import { useToast } from '@/components/common/toast-provider';
 import { apiEnvelope } from '@/lib/api-client';
 import { useResource } from '@/lib/use-resource';
-import { useSolutionEdits } from '@/lib/use-solution-edits';
+import { useSolutionEdits, type PickField } from '@/lib/use-solution-edits';
 
 const PORTFOLIO_KEY = 'aih.portfolioPicks';
 
@@ -18,8 +18,11 @@ interface Picks {
   failed: boolean;
   reload: () => void;
   likedCount: number | undefined;
+  readCount: number | undefined;
+  readRevision: number;
   toggleShortlist: (solution: SolutionDTO) => void;
   toggleLike: (solution: SolutionDTO) => void;
+  toggleRead: (solution: SolutionDTO) => void;
   pendingPicks: ReturnType<typeof useSolutionEdits>['pendingPicks'];
   order: ReturnType<typeof useSolutionEdits>['order'];
   withEdits: (solution: SolutionDTO, fetchedBefore: number) => SolutionDTO;
@@ -112,23 +115,40 @@ function usePortfolioPicks() {
   return { portfolio, portfolioReady, setPortfolio };
 }
 
+function usePickCount(filter: 'liked' | 'read') {
+  return useResource(`${filter}-count`, async () => {
+    const result = await apiEnvelope<{ data: SolutionDTO[]; pagination?: { total: number } }>(
+      `/api/solutions?${filter}=true&pageSize=1`,
+    );
+    return result.pagination?.total;
+  });
+}
+
+const SAVE_ERRORS: Record<PickField, string> = {
+  isLiked: 'Không lưu được trạng thái Thích. Thử lại sau.',
+  isRead: 'Không lưu được trạng thái Đã đọc. Thử lại sau.',
+  isShortlisted: 'Không lưu được danh sách rút gọn. Thử lại sau.',
+};
+
 export function PicksProvider({ children }: { children: React.ReactNode }) {
   const edits = useSolutionEdits();
   const { server, shortlist } = useShortlist(edits);
-  const liked = useResource('liked-count', async () => {
-    const result = await apiEnvelope<{ data: SolutionDTO[]; pagination?: { total: number } }>('/api/solutions?liked=true&pageSize=1');
-    return result.pagination?.total;
-  });
+  const liked = usePickCount('liked');
+  const read = usePickCount('read');
+  const [readRevision, setReadRevision] = React.useState(0);
   const portfolioPicks = usePortfolioPicks();
   const toast = useToast();
 
-  async function toggle(solution: SolutionDTO, field: 'isLiked' | 'isShortlisted') {
+  async function toggle(solution: SolutionDTO, field: PickField) {
     try {
-      if (await edits.togglePick(solution, field) && field === 'isLiked') liked.refresh();
+      if (!(await edits.togglePick(solution, field))) return;
+      if (field === 'isLiked') liked.refresh();
+      if (field === 'isRead') {
+        read.refresh();
+        setReadRevision((revision) => revision + 1);
+      }
     } catch {
-      toast(field === 'isLiked'
-        ? 'Không lưu được trạng thái Thích. Thử lại sau.'
-        : 'Không lưu được danh sách rút gọn. Thử lại sau.');
+      toast(SAVE_ERRORS[field]);
     }
   }
 
@@ -143,8 +163,11 @@ export function PicksProvider({ children }: { children: React.ReactNode }) {
     failed: server.status === 'error',
     reload: server.reload,
     likedCount: liked.status === 'ready' ? liked.data : undefined,
+    readCount: read.status === 'ready' ? read.data : undefined,
+    readRevision,
     toggleShortlist: (solution) => void toggle(solution, 'isShortlisted'),
     toggleLike: (solution) => void toggle(solution, 'isLiked'),
+    toggleRead: (solution) => void toggle(solution, 'isRead'),
   };
 
   return <PicksContext.Provider value={value}>{children}</PicksContext.Provider>;

@@ -7,7 +7,7 @@ export const SORT_OPTIONS = [
 export type Sort = (typeof SORT_OPTIONS)[number]['value'];
 export type LibraryView = 'grid' | 'list';
 
-export const BOOLEAN_FILTER_KEYS = ['shortlisted', 'liked'] as const;
+export const BOOLEAN_FILTER_KEYS = ['shortlisted', 'liked', 'read'] as const;
 const BOOLEAN_FILTERS: ReadonlySet<string> = new Set(BOOLEAN_FILTER_KEYS);
 const BOOLEAN_FILTER_VALUES = ['1', 'true'] as const;
 
@@ -54,6 +54,7 @@ export const FILTER_VALUES: Partial<Record<FilterKey, readonly string[]>> = {
   feasibility: ['feasible', 'pending', 'not_feasible'],
   shortlisted: BOOLEAN_FILTER_VALUES,
   liked: BOOLEAN_FILTER_VALUES,
+  read: BOOLEAN_FILTER_VALUES,
 };
 
 /** Chuẩn hoá một tham số filter của URL; `undefined` khi không còn giá trị hợp lệ nào. */
@@ -212,20 +213,34 @@ export function solutionsApiQueryString(query: LibraryQuery): string {
   const params = filterParams(query);
   params.set('page', String(query.page));
   params.set('pageSize', String(query.pageSize));
-  setApiBooleanFilters(params);
+  setApiBooleanFilters(params, query);
   return params.toString();
 }
 
-function setApiBooleanFilters(params: URLSearchParams) {
+type ReadContext = Pick<LibraryQuery, 'read' | 'liked' | 'shortlisted'>;
+export type ReadScope = 'true' | 'false' | undefined;
+
+/** Đã đọc chọn bài đã đọc; Đã thích và Shortlist xem mọi bài; trang chủ chỉ xem bài chưa đọc. */
+export function libraryReadScope(query: ReadContext): ReadScope {
+  if (query.read && filterValue('read', query.read)) return 'true';
+  if (query.liked && filterValue('liked', query.liked)) return undefined;
+  if (query.shortlisted && filterValue('shortlisted', query.shortlisted)) return undefined;
+  return 'false';
+}
+
+function setApiBooleanFilters(params: URLSearchParams, query: ReadContext) {
   for (const key of BOOLEAN_FILTER_KEYS) {
     if (params.get(key) === '1') params.set(key, 'true');
   }
+  const scope = libraryReadScope(query);
+  if (scope === undefined) params.delete('read');
+  else params.set('read', scope);
 }
 
 /** Query của Chi tiết giữ bộ lọc URL, đổi cờ sang định dạng API. */
 export function detailApiQueryString(query: string): string {
   const params = new URLSearchParams(query);
-  setApiBooleanFilters(params);
+  setApiBooleanFilters(params, Object.fromEntries(params));
   const text = params.toString();
   return text ? `?${text}` : '';
 }

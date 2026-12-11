@@ -16,7 +16,8 @@ describe('AnalyticsScreen', () => {
     const fetchMock = vi.fn(async (path: string) => {
       if (path.startsWith('/api/tags')) return json({ data: [] });
       const first = path.endsWith('&page=1');
-      return json({ data: first ? mockSolutions.slice(0, 5) : mockSolutions.slice(5), pagination: { totalPages: 2 } });
+      const solutions = mockSolutions.map((solution, index) => ({ ...solution, isRead: index === 0 }));
+      return json({ data: first ? solutions.slice(0, 5) : solutions.slice(5), pagination: { totalPages: 2 } });
     });
     vi.stubGlobal('fetch', fetchMock);
     render(<AnalyticsScreen />);
@@ -24,6 +25,7 @@ describe('AnalyticsScreen', () => {
     expect(bar.getAttribute('href')).toBe('/?techType=software');
     expect(screen.getByText('Tổng số giải pháp').parentElement?.textContent).toContain('8');
     expect(fetchMock.mock.calls.some(([path]) => path.endsWith('&page=2'))).toBe(true);
+    expect(fetchMock.mock.calls.every(([path]) => !new URL(path, 'http://localhost').searchParams.has('read'))).toBe(true);
   });
 
   it('empty và lỗi', async () => {
