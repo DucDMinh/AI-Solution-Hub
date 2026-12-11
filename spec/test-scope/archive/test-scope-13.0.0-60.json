@@ -1,0 +1,104 @@
+{
+  "specVersion": "13.0.0",
+  "scopeVersion": 60,
+  "generatedAt": "2026-12-11T15:20:38+07:00",
+  "trigger": "feature-update",
+  "workItem": "feature/library-status-tabs",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-20",
+    "R-21",
+    "R-22",
+    "R-25",
+    "R-37",
+    "R-51"
+  ],
+  "changeRequests": [
+    "CR-050"
+  ],
+  "supersedes": {
+    "specVersion": "12.1.0",
+    "scopeVersion": 59,
+    "workItem": "feature/news-deals-combined-filters"
+  },
+  "changed": {
+    "files": [
+      ".context/design-spec.md",
+      "SPECIFICATIONS.md",
+      "apps/api/src/__tests__/api-acceptance.test.ts",
+      "apps/api/src/__tests__/api-multi-filter.test.ts",
+      "apps/api/src/__tests__/api-mvp.test.ts",
+      "apps/api/src/modules/solutions/list-query.ts",
+      "apps/api/src/modules/tags/read.ts",
+      "apps/api/src/modules/tags/routes.ts",
+      "apps/web/src/app/(app)/solutions/[id]/page.test.tsx",
+      "apps/web/src/app/(app)/solutions/[id]/page.tsx",
+      "apps/web/src/components/library/date-range-filter.tsx",
+      "apps/web/src/components/library/library-empty-results.tsx",
+      "apps/web/src/components/library/library-filters.test.tsx",
+      "apps/web/src/components/library/library-filters.tsx",
+      "apps/web/src/components/library/library-screen.test.tsx",
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/components/library/library-tabs-state.test.tsx",
+      "apps/web/src/components/library/library-tabs.fixture.ts",
+      "apps/web/src/components/library/library-tabs.test.tsx",
+      "apps/web/src/components/library/library-tabs.tsx",
+      "apps/web/src/components/library/solution-card.tsx",
+      "apps/web/src/lib/filter-counts.ts",
+      "apps/web/src/lib/layer0-lib.test.ts",
+      "apps/web/src/lib/library-dates.ts",
+      "apps/web/src/lib/library-query.ts",
+      "apps/web/src/lib/use-tags.ts",
+      "docs/API_SPEC.md",
+      "docs/DESIGN.md",
+      "docs/PROJECT-OVERVIEW.md",
+      "packages/contracts/src/filters.ts",
+      "spec/CHANGELOG.md",
+      "spec/test-scope/archive/test-scope-12.1.0-59.json",
+      "spec/test-scope/current.json",
+      "spec/updates/2026-12-11-library-status-tabs.md"
+    ],
+    "modules": [
+      "/ · Thư viện giải pháp",
+      "/?read=1, /?liked=1, shortlisted=1",
+      "/solutions/[id] · Bài trước/Bài tiếp",
+      "GET /api/solutions",
+      "GET /api/tags"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Trang chủ chia tab Mới / Lưu trữ, phân trang riêng, badge số bài, empty state theo tab, URL status là tab.",
+      "Ba màn Đã đọc, Đã thích, Danh sách rút gọn gộp một danh sách theo sort; bỏ status khỏi URL.",
+      "Bỏ bộ lọc và chip Trạng thái ở mọi màn; số đếm trang chủ theo tab.",
+      "GET /api/tags nhận status tùy chọn; GET /api/solutions sắp chỉ theo sort."
+    ],
+    "dependents": [
+      "Bài trước/Bài tiếp ở ngữ cảnh Đã đọc, Đã thích, Danh sách rút gọn và truy cập Chi tiết trực tiếp đổi thứ tự (không còn new trước archive).",
+      "Portfolio Builder: thứ tự danh sách ứng viên và thứ tự ban đầu khi chọn bằng preset đổi theo ngày cập nhật.",
+      "Link \"Trạng thái\" ở màn Phân tích mở đúng tab Mới hoặc Lưu trữ."
+    ],
+    "regression": [
+      "Tìm kiếm, bộ lọc Lĩnh vực/Công nghệ/Quy mô/Khả thi/Thẻ, khoảng ngày, sắp xếp, số bài/trang, Xóa lọc, giữ URL khi reload và Back/Forward.",
+      "Thích, Danh sách rút gọn, Đã đọc trên thẻ; số lượng ở sidebar; bài đã đọc vẫn ẩn khỏi trang chủ.",
+      "Mang theo từ scope 59 (CR-049): GET /api/news/deals tìm không dấu và kết hợp clusterCode/group/q; position vẫn loại trừ group; menu Cụm tin và Nhóm ở /news thao tác được bằng chuột và bàn phím tại 375/768/1280px; Xem deal mở đúng một deal.",
+      "Mang theo từ scope 58: bản in A4 ở /portfolio có bìa ở trang 1, Mục lục ở trang 2, không có trang chỉ chứa chân trang."
+    ]
+  },
+  "acceptance": [
+    "Trang chủ có tab Mới (mặc định) và Lưu trữ theo status; không còn hai nhóm xếp chồng. Mỗi tab phân trang riêng phía server; request danh sách luôn gửi status=new hoặc status=archive.",
+    "Tìm kiếm, bộ lọc, khoảng ngày, sắp xếp và số bài/trang áp dụng cho cả hai tab và giữ nguyên khi đổi tab; đổi tab về trang 1.",
+    "Thiếu status, status=new,archive hoặc giá trị lạ mở tab Mới và URL chuẩn không ghi status; status=archive mở tab Lưu trữ. Reload, Back/Forward và link \"Trạng thái\" ở Phân tích mở đúng tab.",
+    "Mỗi tab có badge số bài khớp tìm kiếm/bộ lọc hiện tại, tab không mở đếm bằng pageSize=1; pill tổng ở toolbar bằng tổng của tab đang mở.",
+    "\"Xóa lọc\" và nút xóa ở trạng thái rỗng giữ tab đang mở.",
+    "Tab rỗng trong khi tab kia có kết quả thì chỉ sang tab kia; không báo \"Không còn giải pháp chưa đọc\" khi tab kia còn bài.",
+    "Chi tiết mở từ trang chủ có status=<tab> trên URL (kể cả new), vẫn còn sau khi trang Chi tiết chuẩn hóa query; Bài trước/Bài tiếp nằm trong tab và nút quay lại về đúng tab.",
+    "Đã đọc, Đã thích và Danh sách rút gọn không có tab, không có heading nhóm; một danh sách sắp chỉ theo sort đang chọn; status bị bỏ khỏi URL và request.",
+    "Không màn nào còn pill lọc \"Trạng thái\" hay chip của nó.",
+    "Trên trang chủ, số đếm cạnh mọi lựa chọn lọc (kể cả Lĩnh vực và Thẻ) tính theo tab đang mở; ba màn còn lại đếm như trước.",
+    "GET /api/tags nhận status tùy chọn, chỉ đổi count; giá trị không hợp lệ trả 400; không truyền giữ hành vi cũ.",
+    "GET /api/solutions và previousId/nextId sắp chỉ theo sort; bài new không còn tự đứng trước archive.",
+    "Tab đúng ARIA (tablist/tab/tabpanel, aria-selected), phím trái/phải đổi tab, vùng chạm ≥44px, không tràn ngang ở 375, 768 và 1280px."
+  ],
+  "risk": "medium"
+}

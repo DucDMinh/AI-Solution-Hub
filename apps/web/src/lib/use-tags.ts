@@ -2,7 +2,7 @@
 
 import { api } from './api-client';
 import type { LibraryTab, ReadScope } from './library-query';
-import { useResource } from './use-resource';
+import { useResource, type ResourceOptions } from './use-resource';
 
 export interface TagOption {
   slug: string;
@@ -20,8 +20,8 @@ export interface TagGroup {
 }
 
 /** Danh mục tag từ API. Lỗi hoặc đang tải thì trả rỗng: UI rơi về slug, không chặn màn hình. */
-export function useTagGroups(): TagGroup[] {
-  const groups = useResource('tags', () => api.get<TagGroup[]>('/api/tags'));
+export function useTagGroups(options?: ResourceOptions): TagGroup[] {
+  const groups = useResource('tags', () => api.get<TagGroup[]>('/api/tags'), options);
   return groups.status === 'ready' && Array.isArray(groups.data) ? groups.data : [];
 }
 
@@ -29,7 +29,7 @@ export function useTagGroups(): TagGroup[] {
 export function useScopedTagCounts(readScope: ReadScope, tab: LibraryTab | undefined) {
   const status = tab === undefined ? '' : `&status=${tab}`;
   const path = `/api/tags?read=${readScope}${status}`;
-  const resource = useResource(path, async () => readScope === undefined ? [] : api.get<TagGroup[]>(path));
+  const resource = useResource(path, async () => readScope === undefined ? [] : api.get<TagGroup[]>(path), { swr: true });
   return {
     groups: resource.status === 'ready' && Array.isArray(resource.data) ? resource.data : [],
     refresh: resource.refresh,

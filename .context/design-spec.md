@@ -164,7 +164,7 @@
 - **Topbar:** chỉ hiển thị tên màn hiện tại (không còn tiền tố "Không gian làm việc").
 
 #### States
-- **Loading:** skeleton 6 card; pill tổng số hiện "—" thay vì số.
+- **Loading:** skeleton 6 card; pill tổng số hiện "—" thay vì số. Quay lại tab/bộ lọc/trang đã xem thì hiện ngay dữ liệu cũ, không skeleton, và tải nền (CR-051).
 - **Empty theo tab (CR-050):** tab đang mở rỗng nhưng tab kia còn kết quả: nói rõ tab này không có bài và một action chuyển sang tab kia. Cả hai tab rỗng mới dùng các empty state bên dưới ("Không còn giải pháp chưa đọc" hoặc không khớp bộ lọc).
 - **Empty (chưa sync):** empty state dashed, icon `Sheet`, "Chưa có dữ liệu giải pháp".
 - **Empty (filter không khớp):** icon `Search`, "Không tìm thấy giải pháp phù hợp", CTA "Xóa bộ lọc" hoặc "Xóa tìm kiếm".
@@ -177,7 +177,7 @@
 - Đổi view giữ filter/search/sort; lưu preference vào localStorage.
 - Nút Thích và Danh sách rút gọn cập nhật tại chỗ qua `PATCH /api/solutions/:id/evaluation`. Bật Danh sách rút gọn cập nhật badge thành Khả thi ngay. Lỗi lưu hoàn lại trạng thái liên quan và hiện thông báo.
 - Mục **Đã thích** mở Thư viện với chip Đã thích có thể xóa. Khi bỏ Thích trong danh sách này, thẻ còn hiển thị đến lần tải danh sách kế tiếp.
-- **Đã đọc** cập nhật trạng thái tại chỗ và tải lại nền danh sách cùng số đếm. Bài đã đọc rời trang chủ và xem được ở mục **Đã đọc**. Đã thích và Danh sách rút gọn vẫn gồm bài đã đọc. Khi thẻ đang có focus rời danh sách, focus chuyển về vùng tìm kiếm và lọc mà không cuộn trang.
+- **Đã đọc** cập nhật trạng thái, đưa bài ra khỏi phạm vi màn đang xem và đổi số ở sidebar ngay trước khi API trả về, lỗi thì hoàn lại (CR-051); lưu xong thì tải lại nền danh sách cùng số đếm. Bài đã đọc rời trang chủ và xem được ở mục **Đã đọc**. Đã thích và Danh sách rút gọn vẫn gồm bài đã đọc. Khi thẻ đang có focus rời danh sách, focus chuyển về vùng tìm kiếm và lọc mà không cuộn trang.
 - Phân trang server-side, `page`/`pageSize` giữ trên URL; `page` vượt tổng → trang cuối.
 
 ---

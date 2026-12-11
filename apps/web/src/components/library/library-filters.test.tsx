@@ -575,7 +575,8 @@ describe('Đã đọc', () => {
     expect(optionCounts('Lĩnh vực')['Du lịch']).toBe('1');
     act(() => button.focus());
     fireEvent.click(button);
-    expect(button.getAttribute('aria-pressed')).toBe('true');
+    // Bài rời trang chủ ngay khi bấm, không chờ API (CR-051).
+    expect(screen.queryByRole('button', { name: `Đã đọc: ${solution.title}` })).toBeNull();
     expect((await screen.findByRole('link', { name: 'Xem mục Đã đọc' })).getAttribute('href')).toBe('/?read=1');
     expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
     expect(screen.queryByText(/Chạy lệnh seed/)).toBeNull();
@@ -612,6 +613,8 @@ describe('Đã đọc', () => {
     expect(screen.queryByRole('combobox', { name: 'Lọc theo Đã đọc' })).toBeNull();
     expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/tags?read=true');
     fireEvent.click(button);
+    // Đang ở Đã đọc: bỏ đánh dấu thì bài rời danh sách ngay, không chờ API (CR-051).
+    expect(screen.queryByRole('button', { name: `Đã đọc: ${solution.title}` })).toBeNull();
     await screen.findByText('Không tìm thấy giải pháp phù hợp');
     expect(getStored().isRead).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Bỏ điều kiện Đã đọc' }));
@@ -631,10 +634,12 @@ describe('Đã đọc', () => {
   it('lỗi lưu thì hoàn lại trạng thái, giữ thẻ và không tải lại danh sách', async () => {
     const { fetchMock } = setupRead(false, 500);
     const button = await readButton(false);
+    act(() => button.focus());
     fireEvent.click(button);
-    expect(button.getAttribute('aria-pressed')).toBe('true');
+    // Bài rời danh sách ngay khi bấm; lỗi lưu thì hiện lại (CR-051).
+    expect(screen.queryByRole('button', { name: `Đã đọc: ${solution.title}` })).toBeNull();
     await screen.findByText('Không lưu được trạng thái Đã đọc. Thử lại sau.');
-    expect(await readButton(false)).toBe(button);
+    expect(document.activeElement).toBe(await readButton(false));
     expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?page=1&pageSize=10&read=false&status=new')).toHaveLength(1);
   });
 });

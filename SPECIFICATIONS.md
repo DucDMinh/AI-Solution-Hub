@@ -1,5 +1,5 @@
 ---
-spec_version: 13.0.0
+spec_version: 13.1.0
 updated_at: 2026-12-11
 ---
 
@@ -247,6 +247,13 @@ Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`; tran
 - Liên kết "Trạng thái" ở màn Phân tích (`/?status=new|archive`) mở đúng tab tương ứng.
 - Bộ lọc **Trạng thái** và chip của nó bị bỏ ở mọi màn (R-21). Nhãn **Mới/Lưu trữ** trên thẻ và trang Chi tiết giữ nguyên.
 
+**CR-051 — Dữ liệu đã xem hiện lại ngay trong Thư viện:**
+- Áp dụng cho dữ liệu của màn Thư viện: danh sách của từng trang, số đếm cạnh bộ lọc (gồm Lĩnh vực và Thẻ), danh mục thẻ và số bài của tab kia (giữ tối đa 50 kết quả gần nhất). Dữ liệu được giữ trong bộ nhớ của phiên trang theo đúng điều kiện đã tải (tab, tìm kiếm, bộ lọc, khoảng ngày, sắp xếp, trang, số bài/trang, phạm vi màn); không lưu vào trình duyệt, tải lại trang thì mất.
+- Quay lại tab, bộ lọc hoặc trang đã xem: hiện ngay dữ liệu cũ, không skeleton, tải lại nền đúng một lần rồi thay bằng dữ liệu mới. Không bao giờ hiện dữ liệu của điều kiện khác; điều kiện chưa từng xem tải như trước.
+- Tải nền lỗi thì giữ dữ liệu đang hiện. Nút **Thử lại** bỏ qua dữ liệu đã giữ. Nếu cả trang vừa bị ẩn do Đã đọc mà lượt tải nền lỗi thì hiện thông báo lỗi kèm **Thử lại**.
+- Dữ liệu hiện lại không được đảo ngược thao tác Thích, Danh sách rút gọn hay Đã đọc đã làm trong phiên: nút giữ trạng thái mới và bài không còn thuộc phạm vi đã đọc/chưa đọc của màn thì không hiện lại. Bỏ Thích ở mục Đã thích vẫn theo R-50.
+- Ngoài phạm vi: biểu mẫu Lưu đánh giá ở Chi tiết, Quản lý thẻ và các màn khác.
+
 ### R-21 — Filter AND/OR cố định
 Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag động từ dữ liệu, status ([DEPRECATED — CR-050] không còn là bộ lọc người dùng chọn, xem cuối đoạn), feasibility, scaleTier và shortlist. AND giữa các nhóm và OR trong từng nhóm trừ Thẻ; nhóm Thẻ yêu cầu đủ tất cả giá trị đã chọn; không có toggle AND/OR toàn cục và không dùng tham số `tagMode`. Giá trị lọc domain là slug (§13 mục 10); tag chỉ có trong dữ liệu cũng thuộc "tag động từ dữ liệu" (§13 mục 11). CR-044 thêm điều kiện **Đã thích** (URL `liked=1`, R-50), AND với các nhóm khác, và điều kiện **Đã đọc** (URL `read=1`, R-51); trang chủ loại bài đã đọc. Số đếm cạnh lựa chọn lọc (CR-012) tính theo phạm vi màn đang xem: trang chủ chỉ đếm bài chưa đọc thuộc tab đang mở (CR-050); `/?read=1` chỉ đếm bài đã đọc; `/?liked=1` và lọc Danh sách rút gọn đếm mọi bài chưa archived, cả đã đọc lẫn chưa đọc (không thu hẹp theo bài đã thích hoặc đã shortlist). **CR-050:** bỏ bộ lọc và chip **Trạng thái** ở mọi màn; ở trang chủ `status` là tab Mới/Lưu trữ (R-20), ở Đã đọc, Đã thích và Danh sách rút gọn thì web bỏ qua `status`. Tham số `status` của API không đổi.
 
@@ -321,7 +328,7 @@ Mỗi giải pháp có một `internal_note` duy nhất trong phạm vi lõi. Fe
 ### R-50 — Thích giải pháp và danh sách "Đã thích" (CR-044)
 Đã chốt: thẻ có nút **Thích** và có danh sách các bài đã thích (chi tiết D1–D15 ở spec update CR-044).
 - `is_liked` (boolean, mặc định `false`) lưu trong DB, dùng chung cho mọi người như Shortlist (R-02), bật/tắt được; không đếm số lượt, không ghi người hay thời điểm thích. Đồng bộ không ghi đè (R-12).
-- Thẻ Library (lưới và danh sách) có nút **Thích**, trạng thái đọc được bằng trình đọc màn hình; lỗi lưu thì hoàn lại và hiện thông báo. Thích không đổi `feasibility`, `internal_note`, `is_shortlisted` hay `evaluated_at`.
+- Thẻ Library (lưới và danh sách) có nút **Thích**, trạng thái đọc được bằng trình đọc màn hình; lỗi lưu thì hoàn lại và hiện thông báo. Thích không đổi `feasibility`, `internal_note`, `is_shortlisted` hay `evaluated_at`. **CR-051:** số ở sidebar đổi ngay (±1) khi bấm, không chờ API; lỗi thì nút và số cùng về như cũ; lưu thành công thì số không nháy ngược về giá trị cũ.
 - Sidebar nhóm "Khám phá" có mục **Đã thích** kèm số lượng, mở Library lọc `/?liked=1`. Điều kiện này AND với search và các bộ lọc khác, hiện thành điều kiện đang lọc bỏ được, giữ trên URL và trong ngữ cảnh Chi tiết/Bài trước/Bài tiếp. Danh sách và số đếm không gồm bài archived (R-20).
 - Danh sách "Đã thích" gồm cả bài đã đọc (R-51).
 - Bỏ Thích khi đang xem `/?liked=1`: nút đổi trạng thái ngay, thẻ rời danh sách ở **lần tải kế tiếp** (như bộ lọc Shortlist hiện tại).
@@ -335,7 +342,7 @@ Mỗi giải pháp có một `internal_note` duy nhất trong phạm vi lõi. Fe
 - Thẻ Library có nút **Đã đọc**; bấm lại thì bỏ đánh dấu. Lỗi lưu thì hoàn lại và hiện thông báo. Không đổi `status`, `feasibility`, `internal_note`, `is_shortlisted`, `is_liked`, `evaluated_at`. Phân loại Mới/Lưu trữ theo `status` không đổi; cách trình bày theo CR-050 (R-20).
 - Trang chủ Library không hiện bài đã đọc. Tìm kiếm, bộ lọc, tổng số, phân trang và Bài trước/Bài tiếp của trang chủ đều bỏ bài đã đọc; số đếm cạnh bộ lọc cũng vậy.
 - Bài đã đọc xem ở mục sidebar "Đã đọc", chỉ gồm bài đã đọc. Mục này nằm trong nhóm "Khám phá", kèm số lượng, đường dẫn `/?read=1`.
-- Sau khi bật/tắt Đã đọc, danh sách tải lại nền nên bài không còn thuộc phạm vi màn đang xem rời đi **ngay** (khác nút Thích ở R-50: rời ở lần tải kế tiếp).
+- **CR-051:** bấm Đã đọc hoặc bỏ dấu, bài không còn thuộc phạm vi màn đang xem rời đi **ngay, trước khi API trả về** (khác nút Thích ở R-50: rời ở lần tải kế tiếp), và số Đã đọc ở sidebar đổi ngay (±1). API lỗi thì bài hiện lại, nút và số về như cũ, kèm thông báo. Lưu thành công thì danh sách và số đếm tải lại nền, số ở sidebar không nháy ngược về giá trị cũ.
 - Danh sách **Đã thích** và **Danh sách rút gọn** vẫn hiện bài đã đọc. Portfolio và Phân tích không đổi (vẫn gồm bài đã đọc).
 - API: `read=true|false` là tham số tùy chọn; không truyền thì không lọc, nên bên gọi không biết tham số này giữ hành vi cũ.
 - Mở Chi tiết một bài đã đọc theo ngữ cảnh trang chủ (deep-link): xem được, Bài trước/Bài tiếp bị vô hiệu.
@@ -471,7 +478,8 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 29. **CR-036 (2026-12-10, user duyệt mẫu HTML và kế hoạch):** tách danh sách deal khỏi Cụm tin sang tab Deal Giam Gia Chi Tiet. Tab Cụm tin hiển thị Bài Tổng Hợp Chi Tiết trong từng cụm và có thao tác mở tab deal với mã cụm đó đã chọn. Tab deal hỗ trợ lọc theo mã cụm hoặc nhóm. Chi tiết: `spec/updates/2026-12-10-news-deals-tab.md`.
 30. **CR-043 (2026-12-11, chờ user duyệt plan tại thời điểm phát hành):** lịch đồng bộ cho phép mỗi mốc có giờ **và phút độc lập** (thay yêu cầu "cùng một phút" của CR-028); cơ chế từ một job `15 1,7,13 * * *` chuyển sang cụm job mỗi mốc một biểu thức `M H * * *` (mốc 1 giữ tên `sheet-sync-3x`, thêm `sheet-sync-2`/`sheet-sync-3` khi cần), lịch cũ cùng phút vẫn đọc/sửa được và chuyển cụm ở lần lưu đầu tiên. Không đổi schema nghiệp vụ, nguồn Sheet, guard chống chạy trùng hay `sync_logs`. Chi tiết: `spec/updates/2026-12-11-sync-schedule-arbitrary-minutes.md`.
 31. **CR-044 (2026-12-11, đã duyệt plan):** đã chốt — thẻ Library có đúng ba nút Thích, Danh sách rút gọn, Đã đọc cùng liên kết **Chi tiết**; có danh sách bài đã thích; bài đã đọc ẩn khỏi trang chủ, xem ở mục sidebar "Đã đọc"; bật Shortlist đặt luôn `feasible`; bỏ đánh giá nhanh trên thẻ (CR-020) và nút Hồ sơ giải pháp trên thẻ. Cột `ai_solutions.is_liked`, `is_read`, mục sidebar "Đã thích", số lượng, đường dẫn `/?liked=1` và `/?read=1`, cùng các mặc định khác. Chi tiết: `spec/updates/2026-12-11-like-and-shortlist-feasible.md`.
-32. **CR-050 (2026-12-11, user duyệt kế hoạch):** trang chủ Library chia hai tab Mới/Lưu trữ theo `status` thay hai nhóm xếp chồng, mỗi tab phân trang riêng; tìm kiếm, bộ lọc, khoảng ngày, sắp xếp và số bài/trang dùng chung. Đã đọc, Đã thích và Danh sách rút gọn gộp một danh sách, không tab, không heading nhóm. Bỏ bộ lọc Trạng thái ở mọi màn; số đếm cạnh bộ lọc ở trang chủ tính theo tab. API sắp xếp chỉ theo `sort`; `GET /api/tags` thêm `status`. Không đổi DB/schema/migration. `docs/BRD.md` (mô tả hai nhóm) chưa được sửa; spec này thay thế phần đó. ** Implement ở commit `3a64ae8` (scope 60).** Chi tiết: `spec/updates/2026-12-11-library-status-tabs.md`.
+32. **CR-050 (2026-12-11, user duyệt kế hoạch):** trang chủ Library chia hai tab Mới/Lưu trữ theo `status` thay hai nhóm xếp chồng, mỗi tab phân trang riêng; tìm kiếm, bộ lọc, khoảng ngày, sắp xếp và số bài/trang dùng chung. Đã đọc, Đã thích và Danh sách rút gọn gộp một danh sách, không tab, không heading nhóm. Bỏ bộ lọc Trạng thái ở mọi màn; số đếm cạnh bộ lọc ở trang chủ tính theo tab. API sắp xếp chỉ theo `sort`; `GET /api/tags` thêm `status`. Không đổi DB/schema/migration. `docs/BRD.md` (mô tả hai nhóm) chưa được sửa; spec này thay thế phần đó. **. Implement ở commit `3a64ae8` (scope 60).** Chi tiết: `spec/updates/2026-12-11-library-status-tabs.md`.
+33. **CR-051 (2026-12-11, user chốt phương án):** Thư viện giữ dữ liệu đã tải trong bộ nhớ theo đúng điều kiện request, hiện lại ngay rồi tải nền một lần; không thêm thư viện. Thích và Đã đọc đổi số ở sidebar ngay, Đã đọc đưa bài ra khỏi danh sách trước khi API trả về, lỗi thì hoàn lại; Danh sách rút gọn giữ hành vi hiện tại; R-50 không đổi về thời điểm thẻ rời mục Đã thích. Không đổi API/DB/contract. Chi tiết: `spec/updates/2026-12-11-library-tab-cache.md`.
 
 ### Còn mở — gate
 

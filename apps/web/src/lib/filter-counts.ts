@@ -39,7 +39,11 @@ async function loadCounts(readScope: ReadScope, tab: LibraryTab | undefined): Pr
  * Số đếm theo phạm vi đã đọc của màn và tab đang mở (trang chủ), độc lập với tìm kiếm và các nhóm lọc khác.
  */
 export function useFilterCounts(readScope: ReadScope, tab: LibraryTab | undefined) {
-  const resource = useResource(`filter-counts:${readScope ?? 'all'}:${tab ?? 'all'}`, () => loadCounts(readScope, tab));
+  const resource = useResource(
+    `filter-counts:${readScope ?? 'all'}:${tab ?? 'all'}`,
+    () => loadCounts(readScope, tab),
+    { swr: true },
+  );
   return { counts: resource.status === 'ready' ? resource.data : {}, refresh: resource.refresh };
 }
 
@@ -53,7 +57,7 @@ export function useOtherTabTotal(query: LibraryQuery, tab: LibraryTab, enabled: 
   const url = `/api/solutions?${solutionsApiQueryString({ ...query, status: tab, page: 1, pageSize: 1 })}`;
   const resource = useResource(`other-tab-total:${enabled ? url : 'off'}`, async () => (
     enabled ? (await apiEnvelope<CountEnvelope>(url)).pagination.total : undefined
-  ));
+  ), { swr: true });
   return {
     status: resource.status,
     total: resource.status === 'ready' ? resource.data : undefined,

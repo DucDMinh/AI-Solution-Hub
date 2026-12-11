@@ -10,7 +10,7 @@ import { useFilterCounts, useOtherTabTotal } from '@/lib/filter-counts';
 import {
   canonicalTabQuery, clearedQuery, DEFAULT_PAGE_SIZE, homeTab, libraryQueryString, libraryReadScope, PAGE_SIZE_OPTIONS,
   parseLibraryQuery, readStoredPageSize, readView, solutionsApiQueryString, writePageSize, writeView,
-  toggleLibraryTag, type LibraryQuery, type LibraryTab, type LibraryView,
+  toggleLibraryTag, type LibraryQuery, type LibraryTab, type LibraryView, type ReadScope,
 } from '@/lib/library-query';
 import { useResource } from '@/lib/use-resource';
 import { tagOptions, useScopedTagCounts, useTagGroups, type TagOption } from '@/lib/use-tags';
@@ -20,6 +20,7 @@ import { LibraryPagination } from './library-pagination';
 import { LibraryTabs, TAB_PANEL_ID, tabId } from './library-tabs';
 import { LibraryToolbar } from './library-toolbar';
 import { SolutionGrid, SolutionGridSkeleton } from './solution-grid';
+import { keepsInReadScope } from './visible-solutions';
 
 type Page = { data: SolutionDTO[]; pagination: { total: number; totalPages: number } };
 type LoadedPage = Page & { fetchedBefore: number };
@@ -96,27 +97,35 @@ interface ResultsProps {
   onClear: () => void;
   onToggleTag: (slug: string) => void;
   otherTab?: OtherTab;
+  readScope: ReadScope;
 }
 
 /** Hiển thị một trang đã tải ở `LibraryScreen` (trang đó cũng cấp tổng số cho pill toolbar, CR-032). */
-function Results({ onClear, resource, data, otherTab, ...gridProps }: ResultsProps) {
+function Results({ onClear, resource, data, otherTab, readScope, ...gridProps }: ResultsProps) {
   const { query } = gridProps;
+  const { withEdits } = usePicks();
   const total = data?.pagination.total ?? 0;
 
   if (resource.status === 'loading') return <SolutionGridSkeleton />;
   if (resource.status === 'error') return <ErrorCallout message="Không tải được danh sách giải pháp." onRetry={resource.reload} />;
   if (!data) return <SolutionGridSkeleton />;
   if (total === 0) return <EmptyResults query={query} onClear={onClear} otherTab={otherTab} />;
-  // Trang vượt tổng chưa clamp xong: giữ skeleton thay vì báo "không có kết quả" sai.
-  if (data.data.length === 0) return <SolutionGridSkeleton />;
+  // Bài vừa đổi Đã đọc rời danh sách ngay, trước khi API trả về (CR-051).
+  const shown = data.data.filter((solution) => keepsInReadScope(withEdits(solution, data.fetchedBefore), readScope));
+  // Trang vượt tổng hoặc cả trang vừa bị ẩn: giữ skeleton tới khi tải lại xong, không báo "không có kết quả" sai.
+  if (shown.length === 0) {
+    // Cả trang bị ẩn và lượt tải nền lỗi: cho thử lại thay vì skeleton mãi; đang tải nền thì vẫn skeleton.
+    if (resource.refreshFailed) return <ErrorCallout message="Không tải được danh sách giải pháp." onRetry={resource.reload} />;
+    return <SolutionGridSkeleton />;
+  }
 
-  return <SolutionGrid solutions={data.data} fetchedBefore={data.fetchedBefore} {...gridProps} />;
+  return <SolutionGrid solutions={shown} fetchedBefore={data.fetchedBefore} {...gridProps} />;
 }
 
 export function LibraryScreen() {
   const { query, setQuery, setPage, changePageSize, view, changeView } = useLibraryState();
-  const { order, readRevision } = usePicks();
-  const groups = useTagGroups();
+  const { order, readRevision, pendingPicks } = usePicks();
+  const groups = useTagGroups({ swr: true });
   const readScope = libraryReadScope(query);
   // Tab Mới / Lưu trữ chỉ có ở trang chủ; ba màn gộp không gửi `status` (CR-050).
   const tab = readScope === 'false' ? homeTab(query) : undefined;
@@ -129,24 +138,27 @@ export function LibraryScreen() {
   // Tải đúng một trang theo `pageSize` của query (mặc định 10, CR-029) — không tải toàn bộ danh sách (CR-021).
   // Đặt fetch ở màn hình để pill tổng số trong toolbar dùng cùng `pagination.total` (CR-032).
   const apiQuery = solutionsApiQueryString(query);
+  // SWR (CR-051): quay lại tab/bộ lọc đã xem thì hiện ngay trang cũ, rồi tải nền; `fetchedBefore` đi kèm trang cache.
   const resource = useResource(`solutions?${apiQuery}`, async (): Promise<LoadedPage> => {
     const fetchedBefore = order.current;
     return { ...await apiEnvelope<Page>(`/api/solutions?${apiQuery}`), fetchedBefore };
-  });
+  }, { swr: true });
   const data = resource.status === 'ready' ? resource.data : undefined;
   const toolbarRef = React.useRef<HTMLElement>(null);
   const resultsRef = React.useRef<HTMLDivElement>(null);
   const focusedResult = React.useRef<{ element: Element; query: string; order: number } | null>(null);
   const seenReadRevision = React.useRef(readRevision);
+  // Bài rời danh sách ngay khi bấm Đã đọc (CR-051), nên lúc effect chạy focus đã mất: nhớ phần tử focus gần nhất.
+  const lastResultFocus = React.useRef<Element | null>(null);
   const refreshList = resource.refresh;
 
   React.useEffect(() => {
     if (seenReadRevision.current === readRevision) return;
     seenReadRevision.current = readRevision;
     const active = document.activeElement;
-    focusedResult.current = active && resultsRef.current?.contains(active)
-      ? { element: active, query: apiQuery, order: order.current }
-      : null;
+    const lost = lastResultFocus.current;
+    const element = active && resultsRef.current?.contains(active) ? active : lost?.isConnected === false ? lost : null;
+    focusedResult.current = element ? { element, query: apiQuery, order: order.current } : null;
     refreshList();
     if (readScope !== undefined) {
       refreshFilterCounts();
@@ -193,10 +205,27 @@ export function LibraryScreen() {
   // Trang vượt tổng (`?page=999`, filter rút ngắn danh sách) → về trang cuối; effect chạy lại
   // với trang đã hợp lệ nên không lặp vô hạn.
   React.useEffect(() => {
-    if (!data) return;
+    // Trang cache chưa tải lại có thể là trang vượt tổng cũ: không clamp theo nó (CR-051).
+    if (!data || resource.stale) return;
     const { total, totalPages } = data.pagination;
     if (total > 0 && totalPages > 0 && query.page > totalPages) setPage(totalPages);
-  }, [data, query.page, setPage]);
+  }, [data, query.page, setPage, resource.stale]);
+
+  // Thẻ ẩn lạc quan mất focus cùng lúc với DOM: chuyển về thanh lọc; lưu lỗi thì trả focus về đúng nút (CR-051).
+  React.useEffect(() => {
+    const lost = lastResultFocus.current;
+    if (!lost || lost.isConnected) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && active !== toolbarRef.current) return;
+    const label = lost.getAttribute('aria-label');
+    const same = Array.from(resultsRef.current?.querySelectorAll<HTMLElement>('[aria-label]') ?? [])
+      .find((element) => element.getAttribute('aria-label') === label);    if (same) {
+      lastResultFocus.current = same;
+      same.focus({ preventScroll: true });
+    } else {
+      toolbarRef.current?.focus({ preventScroll: true });
+    }
+  }, [pendingPicks]);
 
   // Pill tổng ở toolbar là tổng của tab đang mở; tab kia đếm riêng bằng pageSize=1 (CR-050).
   React.useEffect(() => {
@@ -233,6 +262,7 @@ export function LibraryScreen() {
       {tab ? <LibraryTabs tab={tab} counts={tabCounts} onChange={changeTab} /> : null}
       <div
         ref={resultsRef}
+        onFocus={(event) => { lastResultFocus.current = event.target; }}
         id={tab ? TAB_PANEL_ID : undefined}
         role={tab ? 'tabpanel' : undefined}
         aria-labelledby={tab ? tabId(tab) : undefined}
@@ -247,6 +277,7 @@ export function LibraryScreen() {
           onClear={() => setQuery(clearedQuery)}
           onToggleTag={(slug) => setQuery((current) => toggleLibraryTag(current, slug))}
           otherTab={otherTabHint}
+          readScope={readScope}
         />
       </div>
       {pagination ? <LibraryPagination

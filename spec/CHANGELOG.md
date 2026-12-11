@@ -4,6 +4,7 @@
 
 | Version | Ngày | Loại | Thay đổi | Scope sinh |
 |---|---|---|---|---|
+| 13.1.0 | 2026-12-11 | MINOR | CR-051: Thư viện hiện ngay dữ liệu đã xem rồi tải nền một lần; Thích và Đã đọc đổi số ở sidebar ngay, Đã đọc đưa bài ra khỏi danh sách trước khi API trả về, lỗi thì hoàn lại. SỬA R-20, R-50, R-51; THÊM §13 mục 33. Không đổi API/DB | 61 |
 | 13.0.0 | 2026-12-11 | MAJOR | CR-050: trang chủ Library chia hai tab Mới/Lưu trữ (phân trang riêng, dùng chung tìm kiếm/lọc/sắp xếp); Đã đọc, Đã thích, Danh sách rút gọn gộp một danh sách; bỏ bộ lọc Trạng thái; số đếm trang chủ theo tab; API sắp chỉ theo `sort`, `GET /api/tags` thêm `status`. SỬA R-20, R-21, R-22, R-25, R-37, R-51, §13 mục 25; THÊM §13 mục 32. | 60 |
 | 12.1.0 | 2026-12-11 | MINOR | CR-049: tìm kiếm không dấu và kết hợp đồng thời từ khóa, Cụm tin, Nhóm theo HTML v2. Thêm metadata cụm phân trang, giữ đúng lựa chọn khi danh sách cập nhật và giữ luồng mở một deal. SỬA R-43/R-48. | 59 |
 | 12.0.0 | 2026-12-11 | MAJOR | CR-048: chỉnh nội dung Cụm tin theo ảnh mẫu. Giữ hai ô tóm tắt và nút Xem deal. Bỏ Bài tổng hợp chi tiết và link ngoài trong card cụm. SỬA R-43 và R-48. Pha 1 đã nghiệm thu PASS. | 58 |
