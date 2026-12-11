@@ -1,5 +1,5 @@
 ---
-spec_version: 15.0.0
+spec_version: 15.1.0
 updated_at: 2026-12-11
 ---
 
@@ -237,6 +237,7 @@ Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`; tran
 **CR-050 — Tab Mới / Lưu trữ ở trang chủ, danh sách gộp ở ba màn còn lại:**
 - **Trang chủ** là màn Thư viện khi không chọn Đã đọc (`read=1`), Đã thích (`liked=1`) hay Danh sách rút gọn (`shortlisted=1`). Trang chủ có hai tab **Mới** và **Lưu trữ** theo `status` của giải pháp; mở mặc định tab Mới. Mỗi tab phân trang riêng phía server (R-20/CR-021).
 - Tìm kiếm, bộ lọc, khoảng ngày, sắp xếp và số bài/trang áp dụng cho cả hai tab và giữ nguyên khi đổi tab. Đổi tab đưa về trang 1.
+- **CR-054:** Hai tab dùng chung bộ lọc đã nhớ của Trang chủ theo R-22. Sắp xếp, số bài/trang, kiểu hiển thị và phân trang tiếp tục theo quy tắc hiện có.
 - **URL:** tham số `status` là tab đang mở, không thêm tham số mới. Thiếu `status`, `status=new,archive` hoặc giá trị lạ → tab Mới, và URL chuẩn của tab Mới không ghi `status`. `status=archive` → tab Lưu trữ. Request danh sách ở trang chủ luôn gửi `status=new` hoặc `status=archive`.
 - **Chi tiết:** liên kết Chi tiết từ trang chủ ghi rõ `status=new|archive` theo tab (kể cả `new`) để Bài trước/Bài tiếp nằm trong tab và nút quay lại về đúng tab (R-25). Truy cập Chi tiết trực tiếp không có `status` vẫn gồm cả hai trạng thái.
 - **Số bài trên tab:** mỗi tab có số bài khớp tìm kiếm, bộ lọc và khoảng ngày hiện tại; tab không mở đếm bằng truy vấn `pageSize=1` (CR-021). Pill tổng trên thanh lọc đếm kết quả khớp tìm kiếm, bộ lọc và khoảng ngày của cả hai tab (CR-053).
@@ -271,6 +272,8 @@ Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag đ
 ### R-22 — Full-text search và selected filters
 Tìm toàn văn trên tên giải pháp, địa điểm, hardware, software, hiệu quả và ghi chú nội bộ. Hiển thị các điều kiện đã chọn, cho bỏ từng điều kiện và reset toàn bộ. Cách tag tham gia tìm kiếm (filter/tag query hay full-text) cần được làm rõ ở Brainstorm/Design mà không mở rộng scope ngoài R-18. **CR-050:** ở trang chủ, reset toàn bộ giữ tab đang mở.  
 **CR-044:** tìm kiếm ở trang chủ không trả bài đã đọc (R-51).  
+**CR-054 — Nhớ bộ lọc theo mục:** Trang chủ, Danh sách rút gọn, Đã thích và Đã đọc lưu riêng từ khóa, bộ lọc tùy chọn và khoảng ngày cập nhật trong phiên của tab trình duyệt. Chọn một mục từ sidebar khôi phục bộ lọc lần trước của mục đó, kể cả sau khi tải lại. Khi chưa có lựa chọn đã nhớ hoặc dữ liệu lưu không dùng được, mở mục với bộ lọc mặc định. Xóa lọc trên thanh lọc hoặc tại trạng thái rỗng chỉ xóa điều kiện của mục đang mở, giữ phạm vi danh sách và tab Trang chủ hiện tại. Liên kết trực tiếp, Back/Forward và Quay lại từ Chi tiết áp dụng ngữ cảnh từ URL. Liên kết cũ có cờ phạm vi dạng `1` hoặc `true`, kể cả liên kết kết hợp nhiều cờ, tiếp tục áp dụng các điều kiện hợp lệ.
+
 **Nguồn:** `docs/BRD.md:577-584,731-739`.
 
 ### R-23 — Chọn nhanh Portfolio

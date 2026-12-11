@@ -6,7 +6,7 @@ import { BookOpenCheck, Search, Sheet } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { usePicks } from '@/components/layout/picks-provider';
 import { Button } from '@/components/ui/button';
-import { PILL_FILTER_KEYS, type LibraryQuery, type LibraryTab } from '@/lib/library-query';
+import { librarySection, PILL_FILTER_KEYS, type LibraryQuery, type LibraryTab } from '@/lib/library-query';
 import { OtherTabEmpty } from './library-tabs';
 import { SolutionGridSkeleton } from './solution-grid';
 
@@ -21,15 +21,19 @@ export interface OtherTab {
 /** Trạng thái rỗng của danh sách. Chỉ báo "đã đọc hết" khi tab kia đã đếm được đúng 0 bài. */
 export function EmptyResults({ query, onClear, otherTab }: { query: LibraryQuery; onClear: () => void; otherTab?: OtherTab }) {
   const { readCount, readRevision } = usePicks();
+  const section = librarySection(query);
   const search = query.search.trim();
   // Khoảng ngày là điều kiện đang lọc (CR-016), tính cả khi chỉ có một đầu.
-  const filtered = PILL_FILTER_KEYS.some((key) => query[key]) || Boolean(query.updatedFrom || query.updatedTo);
+  const filtered = PILL_FILTER_KEYS.some((key) => key !== section && query[key]) || Boolean(query.updatedFrom || query.updatedTo);
   if (otherTab?.status === 'loading') return <SolutionGridSkeleton />;
   if (otherTab?.status === 'error') return <OtherTabEmpty otherTab={otherTab.tab} onSwitch={otherTab.onSwitch} />;
   if (otherTab && (otherTab.total ?? 0) > 0) {
     return <OtherTabEmpty otherTab={otherTab.tab} otherTotal={otherTab.total} onSwitch={otherTab.onSwitch} />;
   }
   if (!search && !filtered) {
+    if (section !== 'home') {
+      return <EmptyState icon={Search} title="Không tìm thấy giải pháp phù hợp" description="Mục này chưa có giải pháp." />;
+    }
     if (readCount === 0 && readRevision === 0) {
       return <EmptyState icon={Sheet} title="Chưa có dữ liệu giải pháp" description="Chạy lệnh seed để nạp dữ liệu mẫu, rồi tải lại trang." />;
     }

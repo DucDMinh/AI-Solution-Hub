@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { AppShell } from './app-shell';
 
 const url = vi.hoisted(() => ({ search: '', path: '/' }));
-vi.mock('next/navigation', () => ({ usePathname: () => url.path, useSearchParams: () => new URLSearchParams(url.search) }));
+vi.mock('next/navigation', () => ({ usePathname: () => url.path, useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams(url.search) }));
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {

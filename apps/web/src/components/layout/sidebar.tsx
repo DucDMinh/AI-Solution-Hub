@@ -7,6 +7,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { librarySection, parseLibraryQuery, type LibrarySection } from '@/lib/library-query';
+import { librarySectionHref, restoreActiveLibraryFilters } from '@/lib/library-section-filters';
 import { cn } from '@/lib/utils';
 
 export interface NavCounts {
@@ -22,16 +24,17 @@ interface NavItem {
   /** Không có href = màn thuộc layer sau, hiển thị "Sắp có". */
   href?: string;
   count?: keyof NavCounts;
+  section?: LibrarySection;
 }
 
 const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Khám phá',
     items: [
-      { label: 'Thư viện giải pháp', icon: LayoutGrid, href: '/' },
-      { label: 'Danh sách rút gọn', icon: Bookmark, count: 'shortlist', href: '/?shortlisted=1' },
-      { label: 'Đã thích', icon: Heart, count: 'liked', href: '/?liked=1' },
-      { label: 'Đã đọc', icon: BookOpenCheck, count: 'read', href: '/?read=1' },
+      { label: 'Thư viện giải pháp', icon: LayoutGrid, href: '/', section: 'home' },
+      { label: 'Danh sách rút gọn', icon: Bookmark, count: 'shortlist', href: '/?shortlisted=1', section: 'shortlisted' },
+      { label: 'Đã thích', icon: Heart, count: 'liked', href: '/?liked=1', section: 'liked' },
+      { label: 'Đã đọc', icon: BookOpenCheck, count: 'read', href: '/?read=1', section: 'read' },
       { label: 'Hồ sơ giải pháp', icon: Folder, count: 'portfolio', href: '/portfolio' },
       { label: 'Tin tức', icon: Newspaper, href: '/news' },
     ],
@@ -71,6 +74,7 @@ interface SidebarProps {
   shortlisted?: boolean;
   liked?: boolean;
   read?: boolean;
+  navigate?: (href: string) => void;
 }
 
 interface SidebarContentProps extends SidebarProps {
@@ -81,7 +85,7 @@ interface SidebarContentProps extends SidebarProps {
 }
 
 function NavEntry({ item, ...sidebar }: SidebarProps & { item: NavItem }) {
-  const { icon: Icon, label, href } = item;
+  const { icon: Icon, label, href, section } = item;
   const count = item.count ? sidebar.counts[item.count] : undefined;
   const active = isActive(href, sidebar);
   const content = (
@@ -108,6 +112,22 @@ function NavEntry({ item, ...sidebar }: SidebarProps & { item: NavItem }) {
   return (
     <Link
       href={href}
+      onNavigate={(event) => {
+        if (!section || !sidebar.navigate) return;
+        const { pathname, search } = window.location;
+        const current = pathname === '/' ? parseLibraryQuery(Object.fromEntries(new URLSearchParams(search))) : undefined;
+        if (current && librarySection(current) === section) {
+          event.preventDefault();
+          const restored = restoreActiveLibraryFilters(section, current);
+          if (restored) sidebar.navigate(restored);
+          return;
+        }
+        const destination = librarySectionHref(section);
+        if (destination !== href) {
+          event.preventDefault();
+          sidebar.navigate(destination);
+        }
+      }}
       aria-current={active ? 'page' : undefined}
       className={cn(ITEM, active ? 'bg-brand-soft font-semibold text-brand' : 'hover:bg-surface-sage')}
     >

@@ -8,10 +8,11 @@ import { usePicks } from '@/components/layout/picks-provider';
 import { apiEnvelope } from '@/lib/api-client';
 import { useFilterCounts, useHomeToolbarTotal, useOtherTabTotal } from '@/lib/filter-counts';
 import {
-  canonicalTabQuery, clearedQuery, DEFAULT_PAGE_SIZE, homeTab, libraryQueryString, libraryReadScope, PAGE_SIZE_OPTIONS,
+  canonicalTabQuery, clearedQuery, DEFAULT_PAGE_SIZE, homeTab, libraryQueryString, libraryReadScope, librarySection, PAGE_SIZE_OPTIONS,
   parseLibraryQuery, readStoredPageSize, readView, solutionsApiQueryString, writePageSize, writeView,
   toggleLibraryTag, type LibraryQuery, type LibraryTab, type LibraryView, type ReadScope,
 } from '@/lib/library-query';
+import { libraryFiltersQueryString, librarySectionHref, rememberLibraryFilters } from '@/lib/library-section-filters';
 import { useResource } from '@/lib/use-resource';
 import { tagOptions, useScopedTagCounts, useTagGroups, type TagOption } from '@/lib/use-tags';
 import { EmptyResults, type OtherTab } from './library-empty-results';
@@ -29,11 +30,11 @@ const queryFrom = (search: URLSearchParams) => parseLibraryQuery(Object.fromEntr
 
 /**
  * search + sort + filter + khoảng ngày + trang đồng bộ hai chiều với URL
- * (Back khôi phục, link sidebar đặt lại).
+ * (Back và link sidebar khôi phục theo URL).
  */
 function useLibraryState() {
   const params = useSearchParams();
-  const [query, applyQuery] = React.useState(() => queryFrom(params));
+  const [{ query, allowEmpty }, applyQuery] = React.useState(() => ({ query: queryFrom(params), allowEmpty: false }));
   const [view, setView] = React.useState<LibraryView>('grid');
   React.useEffect(() => setView(readView()), []);
   // URL không có pageSize hợp lệ mới dùng lựa chọn đã nhớ. Chạy sau mount để server/client render
@@ -43,26 +44,35 @@ function useLibraryState() {
     const explicit = raw !== null && /^\d+$/.test(raw) && PAGE_SIZE_OPTIONS.includes(Number(raw));
     if (explicit) return;
     const stored = readStoredPageSize();
-    if (stored !== DEFAULT_PAGE_SIZE) applyQuery((current) => (current.pageSize === stored ? current : { ...current, pageSize: stored }));
+    if (stored !== DEFAULT_PAGE_SIZE) applyQuery((state) => (
+      state.query.pageSize === stored ? state : { ...state, query: { ...state.query, pageSize: stored } }
+    ));
   }, []);
-  React.useEffect(() => {
-    const next = `${window.location.pathname}${libraryQueryString(query)}`;
-    // State `null` để router của Next đồng bộ URL (truyền history.state thì router bỏ qua).
-    if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, '', next);
-  }, [query]);
-  // Phải đứng sau effect ghi URL. Đọc window.location vì `params` có thể trễ hơn phím đang gõ.
   const routerSearch = params.toString();
-  const firstRouterSync = React.useRef(true);
+  const lastRouterSearch = React.useRef(routerSearch);
+  const lastBrowserUrl = React.useRef<string | null>(null);
   React.useEffect(() => {
-    // Bỏ lượt đầu: state vừa khởi tạo từ URL (và có thể đã áp pageSize đã nhớ); đọc lại lúc này
-    // sẽ xoá lựa chọn đó trước khi effect ghi URL kịp cập nhật.
-    if (firstRouterSync.current) {
-      firstRouterSync.current = false;
-      return;
-    }
-    const fromUrl = queryFrom(new URLSearchParams(window.location.search));
+    // Nếu cùng lượt render có URL mới từ router, đọc URL đích trước khi ghi query cũ.
+    const { pathname, search } = window.location;
+    const browserUrl = `${pathname}${search}`;
+    if (lastRouterSearch.current !== routerSearch || (lastBrowserUrl.current && lastBrowserUrl.current !== browserUrl)) return;
+    const next = `${pathname}${libraryQueryString(query)}`;
+    // State `null` để router của Next đồng bộ URL (truyền history.state thì router bỏ qua).
+    if (next !== browserUrl) window.history.replaceState(null, '', next);
+    lastBrowserUrl.current = next;
+    rememberLibraryFilters(query, allowEmpty);
+  }, [query, allowEmpty, routerSearch]);
+  // Phải đứng sau effect ghi URL. Đọc window.location vì `params` có thể trễ hơn phím đang gõ.
+  React.useEffect(() => {
+    if (lastRouterSearch.current === routerSearch) return;
+    lastRouterSearch.current = routerSearch;
+    const { pathname, search } = window.location;
+    lastBrowserUrl.current = `${pathname}${search}`;
+    const fromUrl = queryFrom(new URLSearchParams(search));
     // So theo query string đã chuẩn hoá để không cắt dấu cách người dùng đang gõ.
-    applyQuery((current) => (libraryQueryString(current) === libraryQueryString(fromUrl) ? current : fromUrl));
+    applyQuery((state) => (
+      libraryQueryString(state.query) === libraryQueryString(fromUrl) ? state : { query: fromUrl, allowEmpty: false }
+    ));
   }, [routerSearch]);
   const changeView = (next: LibraryView) => {
     setView(next);
@@ -71,20 +81,25 @@ function useLibraryState() {
   // Đổi search/sort/filter/ngày/tab luôn về trang 1; đổi trang đi qua setPage nên không tự đưa về 1.
   // Tab chỉ tồn tại trên trang chủ nên canonicalTabQuery bỏ nó khi sang màn gộp (CR-050).
   const setQuery = React.useCallback((next: LibraryQuery | ((current: LibraryQuery) => LibraryQuery)) => {
-    applyQuery((current) => {
+    applyQuery(({ query: current, allowEmpty }) => {
       const resolved = typeof next === 'function' ? next(current) : next;
-      return canonicalTabQuery(resolved.page === 1 ? resolved : { ...resolved, page: 1 });
+      const query = canonicalTabQuery(resolved.page === 1 ? resolved : { ...resolved, page: 1 });
+      return { query, allowEmpty: allowEmpty || libraryFiltersQueryString(query) !== libraryFiltersQueryString(current) };
     });
   }, []);
+  const switchSection = React.useCallback((section: ReturnType<typeof librarySection>) => {
+    const saved = queryFrom(new URL(librarySectionHref(section), window.location.origin).searchParams);
+    applyQuery(({ query }) => ({ query: { ...saved, sort: query.sort, pageSize: query.pageSize }, allowEmpty: false }));
+  }, []);
   const setPage = React.useCallback((page: number) => {
-    applyQuery((current) => (current.page === page ? current : { ...current, page }));
+    applyQuery((state) => (state.query.page === page ? state : { ...state, query: { ...state.query, page } }));
   }, []);
   // Đổi số bài/trang: nhớ trong localStorage và đưa về trang 1 như filter/search/sort (CR-029).
   const changePageSize = React.useCallback((pageSize: number) => {
     writePageSize(pageSize);
     setQuery((current) => ({ ...current, pageSize }));
   }, [setQuery]);
-  return { query, setQuery, setPage, changePageSize, view, changeView };
+  return { query, setQuery, switchSection, setPage, changePageSize, view, changeView };
 }
 
 interface ResultsProps {
@@ -123,7 +138,7 @@ function Results({ onClear, resource, data, otherTab, readScope, ...gridProps }:
 }
 
 export function LibraryScreen() {
-  const { query, setQuery, setPage, changePageSize, view, changeView } = useLibraryState();
+  const { query, setQuery, switchSection, setPage, changePageSize, view, changeView } = useLibraryState();
   const { order, readRevision, pendingPicks } = usePicks();
   const groups = useTagGroups({ swr: true });
   const readScope = libraryReadScope(query);
@@ -257,6 +272,7 @@ export function LibraryScreen() {
         <LibraryFilters
           query={query} groups={groups} countedGroups={readScope === undefined ? groups : scopedGroups}
           counts={counts} onChange={setQuery}
+          onSectionChange={switchSection}
         />
       </section>
       <h2 className="sr-only">Danh sách giải pháp</h2>

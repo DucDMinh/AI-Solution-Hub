@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { MobileDrawer } from './mobile-drawer';
 import { OfflineBanner } from './offline-banner';
 import { SidebarContent, type NavCounts } from './sidebar';
@@ -36,6 +36,7 @@ function QuerySidebar({
   navCloseRef?: React.Ref<HTMLButtonElement>;
 }) {
   const { shortlisted, liked, read } = parseLibraryQuery(Object.fromEntries(useSearchParams()));
+  const router = useRouter();
   return (
     <SidebarContent
       pathname={pathname}
@@ -43,6 +44,7 @@ function QuerySidebar({
       shortlisted={shortlisted === '1'}
       liked={liked === '1'}
       read={read === '1'}
+      navigate={router.push}
       onCloseNav={onCloseNav}
       navCloseRef={navCloseRef}
     />

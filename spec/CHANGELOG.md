@@ -4,6 +4,7 @@
 
 | Version | Ngày | Loại | Thay đổi | Scope sinh |
 |---|---|---|---|---|
+| 15.1.0 | 2026-12-11 | MINOR | CR-054: Nhớ bộ lọc riêng của Trang chủ, Danh sách rút gọn, Đã thích và Đã đọc. Sửa R-20/R-22. | 64 |
 | 15.0.0 | 2026-12-11 | MAJOR | CR-053: gộp số đếm từng lựa chọn và pill tổng trên thanh lọc trang chủ, áp dụng cho Mới và Lưu trữ. Badge tab và phân trang theo từng tab. Sửa R-20/R-21. | 63 |
 | 14.0.0 | 2026-12-11 | MAJOR | CR-052: Bỏ shortlist tự chuyển về Cần xem xét và giữ ghi chú. Thay CR-044 D3, R-27/R-28. | 62 |
 | 13.1.0 | 2026-12-11 | MINOR | CR-051: Thư viện hiện ngay dữ liệu đã xem rồi tải nền một lần; Thích và Đã đọc đổi số ở sidebar ngay, Đã đọc đưa bài ra khỏi danh sách trước khi API trả về, lỗi thì hoàn lại. SỬA R-20, R-50, R-51; THÊM §13 mục 33. Không đổi API/DB | 61 |

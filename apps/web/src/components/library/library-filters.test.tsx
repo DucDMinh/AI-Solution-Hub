@@ -13,6 +13,7 @@ vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(u
 afterEach(() => {
   url.search = '';
   window.history.replaceState(null, '', '/');
+  window.sessionStorage.clear();
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -518,8 +519,8 @@ describe('Đã thích', () => {
     act(() => refreshResources());
     await screen.findByText('Không tìm thấy giải pháp phù hợp');
     expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Bỏ điều kiện Đã thích' }));
-    expect(window.location.search).toBe('');
+    expect(screen.queryByRole('button', { name: 'Bỏ điều kiện Đã thích' })).toBeNull();
+    expect(window.location.search).toBe('?liked=1');
   });
 
   it('Like và Shortlist giữ trạng thái riêng khi bấm liên tiếp, lỗi Like không hoàn lại Shortlist', async () => {
@@ -617,7 +618,7 @@ describe('Đã đọc', () => {
     focus.mockRestore();
   });
 
-  it('mục Đã đọc có chip xóa, bấm lần nữa trả bài về trang chủ', async () => {
+  it('bỏ đánh dấu Đã đọc trả bài về trang chủ và giữ nguyên mục đang xem', async () => {
     openAt('read=1');
     const { fetchMock, getStored } = setupRead(true);
     const button = await readButton(true);
@@ -629,8 +630,8 @@ describe('Đã đọc', () => {
     expect(screen.queryByRole('button', { name: `Đã đọc: ${solution.title}` })).toBeNull();
     await screen.findByText('Không tìm thấy giải pháp phù hợp');
     expect(getStored().isRead).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Bỏ điều kiện Đã đọc' }));
-    expect(await readButton(false)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Bỏ điều kiện Đã đọc' })).toBeNull();
+    expect(window.location.search).toBe('?read=1');
   });
 
   it.each(['liked', 'shortlisted'])('%s vẫn xem bài đã đọc, đếm trên mọi bài', async (key) => {

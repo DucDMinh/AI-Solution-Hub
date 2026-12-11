@@ -5,7 +5,7 @@ import { ListFilter, Star, X } from 'lucide-react';
 import { usePicks } from '@/components/layout/picks-provider';
 import { Button } from '@/components/ui/button';
 import type { FilterCounts } from '@/lib/filter-counts';
-import { BOOLEAN_FILTER_KEYS, clearedQuery, FILTER_VALUES, PILL_FILTER_KEYS, selectedFilterValues, type FilterKey, type LibraryQuery } from '@/lib/library-query';
+import { BOOLEAN_FILTER_KEYS, clearedQuery, FILTER_VALUES, librarySection, PILL_FILTER_KEYS, selectedFilterValues, type FilterKey, type LibraryQuery, type LibrarySection } from '@/lib/library-query';
 import { FEASIBILITY, SCALE_LABEL, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, tagOptions, type TagGroup, type TagOption } from '@/lib/use-tags';
 import { LibrarySelect } from './library-select';
@@ -96,8 +96,9 @@ function FilterSelect({ field, query, groups, counts, countedGroups, onChange }:
 }
 
 function ActiveFilters({ query, groups, onChange }: LibraryFiltersProps) {
+  const section = librarySection(query);
   const chips = PILL_FILTER_KEYS.flatMap((key) =>
-    selectedFilterValues(query, key).map((value) => ({
+    key === section ? [] : selectedFilterValues(query, key).map((value) => ({
       key, value, text: key === 'liked' || key === 'read' ? FIELD_LABEL[key] : `${FIELD_LABEL[key]}: ${labelFor(optionsFor(key, groups), value)}`,
     })),
   );
@@ -134,15 +135,26 @@ function ActiveFilters({ query, groups, onChange }: LibraryFiltersProps) {
   );
 }
 
-function ShortlistToggle({ query, onChange }: LibraryFiltersProps) {
+type SectionChangeProps = { onSectionChange: (section: LibrarySection) => void };
+
+function ShortlistToggle({ query, onChange, onSectionChange }: LibraryFiltersProps & SectionChangeProps) {
   const active = query.shortlisted === '1';
+  const section = librarySection(query);
   const picks = usePicks();
+  const label = picks.ready ? `Chỉ mục đã chọn, ${picks.shortlist.size} giải pháp` : 'Chỉ mục đã chọn';
+  const toggle = () => {
+    if (section === 'home' || section === 'shortlisted') {
+      onSectionChange(section === 'home' ? 'shortlisted' : 'home');
+    } else {
+      onChange({ ...query, shortlisted: active ? undefined : '1' });
+    }
+  };
   return (
     <button
       type="button"
       aria-pressed={active}
-      aria-label={picks.ready ? `Chỉ mục đã chọn, ${picks.shortlist.size} giải pháp` : 'Chỉ mục đã chọn'}
-      onClick={() => onChange({ ...query, shortlisted: active ? undefined : '1' })}
+      aria-label={section === 'shortlisted' ? `${label}, về Trang chủ` : label}
+      onClick={toggle}
       className={
         active
           ? 'flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius-pill)] border border-brand bg-brand-soft px-3.5 text-sm font-semibold whitespace-nowrap text-brand'
@@ -150,7 +162,7 @@ function ShortlistToggle({ query, onChange }: LibraryFiltersProps) {
       }
     >
       <Star aria-hidden="true" className="size-4 shrink-0 text-[var(--warn-ink)]" />
-      Đã chọn
+      {section === 'shortlisted' ? 'Về Trang chủ' : 'Đã chọn'}
       {picks.ready ? (
         <span aria-hidden="true" className="tabular-nums">{picks.shortlist.size}</span>
       ) : null}
@@ -158,7 +170,7 @@ function ShortlistToggle({ query, onChange }: LibraryFiltersProps) {
   );
 }
 
-export function LibraryFilters(props: LibraryFiltersProps & FilterCountsProps) {
+export function LibraryFilters(props: LibraryFiltersProps & FilterCountsProps & SectionChangeProps) {
   return (
     <div className="flex flex-col gap-3">
       <div role="group" aria-label="Bộ lọc" className="mt-3 flex flex-wrap items-center gap-2 border-t border-dashed border-line-soft pt-3">

@@ -1,75 +1,78 @@
 {
-  "specVersion": "15.0.0",
-  "scopeVersion": 63,
-  "generatedAt": "2026-12-11T17:42:59+07:00",
+  "specVersion": "15.1.0",
+  "scopeVersion": 64,
+  "generatedAt": "2026-12-11T21:01:15+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/library-cross-tab-filter-counts",
+  "workItem": "feature/library-filters-by-section",
   "implementationStatus": "implemented",
   "specRefs": [
     "R-20",
-    "R-21"
+    "R-22"
   ],
   "changeRequests": [
-    "CR-053"
+    "CR-054"
   ],
   "supersedes": {
-    "specVersion": "14.0.0",
-    "scopeVersion": 62,
-    "workItem": "feature/shortlist-reset-pending"
+    "specVersion": "15.0.0",
+    "scopeVersion": 63,
+    "workItem": "feature/library-cross-tab-filter-counts"
   },
   "changed": {
     "files": [
-      "apps/web/src/lib/library-query.ts",
-      "apps/web/src/lib/filter-counts.ts",
-      "apps/web/src/lib/use-tags.ts",
-      "apps/web/src/components/library/library-screen.tsx",
-      "apps/web/src/components/library/library-filters.test.tsx",
-      "apps/web/src/components/library/library-tabs.fixture.ts",
-      "apps/web/src/components/library/library-tabs.test.tsx",
-      "docs/DESIGN.md",
       "SPECIFICATIONS.md",
+      "apps/web/src/components/layout/app-shell-sidebar-toggle.test.tsx",
+      "apps/web/src/components/layout/app-shell.test.tsx",
+      "apps/web/src/components/layout/app-shell.tsx",
+      "apps/web/src/components/layout/sidebar.tsx",
+      "apps/web/src/components/library/library-empty-results.tsx",
+      "apps/web/src/components/library/library-filters.test.tsx",
+      "apps/web/src/components/library/library-filters.tsx",
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/components/library/library-section-filters.test.tsx",
+      "apps/web/src/lib/library-query.ts",
+      "apps/web/src/lib/library-section-filters.ts",
+      "docs/DESIGN.md",
       "spec/CHANGELOG.md",
-      "spec/updates/2026-12-11-library-cross-tab-filter-counts.md",
+      "spec/test-scope/archive/test-scope-15.0.0-63.json",
       "spec/test-scope/current.json",
-      "spec/test-scope/archive/test-scope-14.0.0-62.json"
+      "spec/updates/2026-12-11-library-filters-by-section.md"
     ],
     "modules": [
-      "Trang chủ Thư viện",
+      "Điều hướng Thư viện",
       "Thanh tìm kiếm và lọc",
-      "Số đếm và phân trang theo tab"
+      "Đồng bộ URL"
     ]
   },
   "impact": {
     "direct": [
-      "Gộp số lựa chọn lọc Lĩnh vực/Thẻ và các bộ lọc còn lại theo phạm vi chưa đọc ở cả hai tab.",
-      "Pill tổng đếm cả hai tab theo từ khóa, bộ lọc và khoảng ngày hiện tại."
+      "Ghi nhớ và khôi phục theo từng mục sidebar.",
+      "Xóa bộ lọc trên thanh lọc và tại trạng thái rỗng trong đúng phạm vi mục."
     ],
     "dependents": [
-      "Badge, danh sách và phân trang dùng số riêng theo tab.",
-      "Chi tiết giải pháp giữ ngữ cảnh tab."
+      "Phạm vi bộ lọc của danh sách, số đếm và cache theo API query.",
+      "Quay lại Thư viện từ Chi tiết."
     ],
     "regression": [
-      "Các danh sách Đã đọc, Đã thích và Danh sách rút gọn giữ phạm vi riêng.",
-      "CR-052: bỏ shortlist chuyển giải pháp về Cần xem xét, giữ ghi chú và làm mới số đếm khi lưu thành công.",
-      "Thao tác CR-052 lỗi vẫn hoàn tác cả cờ shortlist và khả thi."
+      "Mới và Lưu trữ dùng chung bộ lọc Trang chủ, có số kết quả và phân trang theo tab.",
+      "Liên kết trực tiếp, lịch sử Back/Forward và cờ phạm vi cũ tiếp tục hoạt động."
     ]
   },
   "acceptance": [
-    "Ở trang chủ, cả hai tab hiển thị cùng số đếm theo từng lựa chọn lọc trên tập giải pháp chưa đọc của Mới và Lưu trữ.",
-    "Pill tổng hiển thị tổng kết quả khớp từ khóa, bộ lọc và khoảng ngày trên cả hai tab. Đổi tab không đổi tổng khi điều kiện giữ nguyên.",
-    "Trạng thái tải/lỗi phân biệt với không có kết quả; không hiển thị tổng một phần.",
-    "Badge, danh sách, ngữ cảnh Chi tiết và phân trang vẫn riêng theo tab. Đã đọc, Đã thích và Danh sách rút gọn giữ phạm vi hiện tại.",
-    "Tình huống bỏ shortlist CR-052 tiếp tục cập nhật Cần xem xét và phản ánh trong số đếm sau khi làm mới."
+    "Lưu bốn bộ lọc khác nhau gồm từ khóa, điều kiện tùy chọn và khoảng ngày. Bấm sidebar quay lại từng mục để thấy đúng điều kiện trên UI và request, kể cả sau khi tải lại.",
+    "Xóa lọc từ thanh lọc hoặc trạng thái rỗng giữ nguyên mục và tab hiện tại. Quay lại mục đã xóa lọc không thấy điều kiện cũ, các mục khác vẫn khôi phục được.",
+    "Mở URL trực tiếp, dùng Back/Forward và Quay lại từ Chi tiết với điều kiện khác giá trị đã lưu. Danh sách và bộ lọc hiện đúng ngữ cảnh liên kết.",
+    "Kiểm tra cờ 1, true và URL có nhiều cờ kết hợp. Storage bị chặn hoặc snapshot lỗi vẫn mở được mục.",
+    "Mới và Lưu trữ dùng chung tìm kiếm, bộ lọc và khoảng ngày. Sắp xếp, số bài/trang, kiểu hiển thị và phân trang theo quy tắc hiện có."
   ],
   "risk": "medium",
   "verification": {
-    "focusedTests": "86/86 PASS",
+    "focusedTests": "CR-054: 3/3 PASS, gồm khôi phục khi bấm lại mục đang mở.",
+    "browser": "Chrome trên Next production build với API giả lập: PASS cả bốn mục, tải lại, xóa lọc, Back/Forward, URL kết hợp và bấm lại mục đang mở.",
+    "reviewer": "STRICT PASS vòng 2.",
+    "specValidator": "PASS trước triển khai và cuối pha.",
+    "test": "1015/1015 PASS, 75 tệp. Giảm đồng thời xuống 3 workers và dùng timeout 15 giây sau lượt chạy đầu quá tải.",
     "lint": "PASS",
     "typecheck": "PASS",
-    "build": "PASS",
-    "apiSmoke": "GET kiểm tra dữ liệu thật: 1 Mới + 25 Lưu trữ = 26 chung; 168 lựa chọn thẻ",
-    "reviewer": "PASS",
-    "specValidator": "PASS kiểm định pha",
-    "test": "PASS toàn bộ: 987/987 trong 69 tệp; riêng 86/86 kiểm thử Library."
+    "build": "PASS với CSS phông chữ giả lập vì môi trường chặn Google Fonts."
   }
 }

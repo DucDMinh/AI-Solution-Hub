@@ -231,6 +231,16 @@ function isHomeQuery(query: ReadContext): boolean {
 }
 
 type ReadContext = Pick<LibraryQuery, 'read' | 'liked' | 'shortlisted'>;
+export type LibrarySection = 'home' | (typeof BOOLEAN_FILTER_KEYS)[number];
+
+/** Liên kết cũ có thể chứa nhiều cờ. Thứ tự này khớp với mục đang chọn ở sidebar. */
+export function librarySection(query: ReadContext): LibrarySection {
+  if (query.read === '1') return 'read';
+  if (query.liked === '1') return 'liked';
+  if (query.shortlisted === '1') return 'shortlisted';
+  return 'home';
+}
+
 export type ReadScope = 'true' | 'false' | undefined;
 
 /** Đã đọc chọn bài đã đọc; Đã thích và Shortlist xem mọi bài; trang chủ chỉ xem bài chưa đọc. */
@@ -259,8 +269,12 @@ export function detailApiQueryString(query: string): string {
 }
 
 /** Bỏ mọi điều kiện lọc, tìm kiếm và khoảng ngày, giữ cách sắp xếp, số bài/trang và tab; về trang 1. */
-export function clearedQuery({ sort, pageSize, status }: LibraryQuery): LibraryQuery {
-  return { search: '', sort, page: 1, pageSize, ...(status ? { status } : {}) };
+export function clearedQuery(query: LibraryQuery): LibraryQuery {
+  const { sort, pageSize, status } = query;
+  const section = librarySection(query);
+  const cleared: LibraryQuery = { search: '', sort, page: 1, pageSize, ...(status ? { status } : {}) };
+  if (section !== 'home') cleared[section] = '1';
+  return cleared;
 }
 
 const VIEW_KEY = 'aih.libraryView';
