@@ -1,6 +1,6 @@
 ---
-spec_version: 9.2.0
-updated_at: 2026-12-10
+spec_version: 9.3.0
+updated_at: 2026-12-11
 ---
 
 # SPECIFICATIONS — AI Solutions Hub
@@ -327,7 +327,7 @@ Xuất PDF, HTML độc lập và Markdown. Lưu file trên Supabase Storage và
 ## 9. Tag Manager và thông báo
 
 ### R-35 — Tag Manager
-Quản lý tag động qua `tag_definitions`; tạo tag ở trang quản trị hoặc ngay trang chi tiết; sửa label không đổi slug; đổi màu, thứ tự, ẩn/hiện. Gộp tag chỉ trong cùng nhóm (Sheet với Sheet, custom với custom), lưu alias để tránh tạo trùng lại ở các lần sync sau.  
+Quản lý tag động qua `tag_definitions`; tạo tag ở trang quản trị hoặc ngay trang chi tiết; sửa label không đổi slug; đổi màu, ẩn/hiện. Giao diện quản lý thẻ không hiển thị hay cho sửa "thứ tự" của thẻ (mỗi thẻ một dòng: chấm màu nếu có, tên hiển thị, slug và nút thao tác); cột `sort_order` trong DB/API giữ nguyên cho việc sắp xếp. Gộp tag chỉ trong cùng nhóm (Sheet với Sheet, custom với custom), lưu alias để tránh tạo trùng lại ở các lần sync sau.  
 **Nguồn:** `docs/BRD.md:919-929`.
 
 ### R-36 — Thông báo tổng hợp 08:15
