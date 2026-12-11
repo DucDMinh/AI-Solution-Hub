@@ -269,14 +269,34 @@ describe('NewsScreen: luồng xem một deal từ panel cụm (F2, CR-047)', () 
     expect(screen.queryByText(/Đang xem 1 deal đã chọn/)).toBeNull();
   });
 
-  it('(c) bấm "Xem tất cả deal" → bỏ position + mã cụm + nhóm, danh sách đầy đủ trở lại', async () => {
-    const { fetchMock, dealsPanel } = await startSingleDeal();
-    fireEvent.click(screen.getByRole('button', { name: 'Xem tất cả deal' }));
+  it.each(['Xem tất cả deal', 'Xóa lọc'])('(c) %s giữ danh sách đầy đủ khi chọn lại tab Deal', async (buttonName) => {
+    const { fetchMock, dealsTab, dealsPanel } = await startSingleDeal();
+    fireEvent.click(screen.getByRole('button', { name: buttonName }));
     expect(await within(dealsPanel).findByText('Deal 9')).toBeTruthy();
     expect(within(dealsPanel).queryByText(/Đang xem 1 deal đã chọn/)).toBeNull();
+
+    fireEvent.click(dealsTab);
+    expect(within(dealsPanel).getByText('Deal 9')).toBeTruthy();
     const params = lastDealParams(fetchMock);
     expect(params.has('position')).toBe(false);
     expect(params.has('clusterCode')).toBe(false);
     expect(params.has('group')).toBe(false);
+  });
+
+  it('(d) đổi bộ lọc tay rồi quay lại tab Deal giữ nhóm đã chọn', async () => {
+    const { fetchMock, dealsTab, dealsPanel } = await startSingleDeal();
+    fireEvent.click(within(dealsPanel).getByRole('combobox', { name: 'Nhóm' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Ảnh (API)' }));
+    expect(await within(dealsPanel).findByText('Deal 9')).toBeTruthy();
+    expect(within(dealsPanel).queryByText('Deal 8')).toBeNull();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Cụm tin' }));
+    fireEvent.click(dealsTab);
+    expect(within(dealsPanel).getByText('Deal 9')).toBeTruthy();
+    expect(within(dealsPanel).queryByText('Deal 8')).toBeNull();
+    const params = lastDealParams(fetchMock);
+    expect(params.has('position')).toBe(false);
+    expect(params.has('clusterCode')).toBe(false);
+    expect(params.get('group')).toBe('image');
   });
 });

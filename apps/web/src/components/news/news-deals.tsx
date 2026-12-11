@@ -18,15 +18,14 @@ const GROUP_OPTIONS = DEAL_FILTER_ORDER.map((value) => ({ value, label: value ==
 
 interface NewsDealsProps {
   initialCode: string;
-  /** Xem đơn lẻ một deal (CR-047): remount theo `revision` của NewsScreen nên khởi tạo từ prop, không sync effect. */
-  initialPosition?: number | null;
+  position: number | null;
+  onClearPosition: () => void;
 }
 
-export function NewsDeals({ initialCode, initialPosition = null }: NewsDealsProps) {
+export function NewsDeals({ initialCode, position, onClearPosition }: NewsDealsProps) {
   const [code, setCode] = React.useState(initialCode);
   const [appliedCode, setAppliedCode] = React.useState(initialCode.trim());
   const [group, setGroup] = React.useState<DealFilter>('all');
-  const [position, setPosition] = React.useState<number | null>(initialPosition);
   const codeInput = React.useRef<HTMLInputElement>(null);
   const trimmedCode = code.trim();
 
@@ -39,7 +38,7 @@ export function NewsDeals({ initialCode, initialPosition = null }: NewsDealsProp
 
   /** Bỏ toàn bộ lọc (gồm xem đơn lẻ) về danh sách đầy đủ và focus ô mã cụm. */
   function showAllDeals() {
-    setPosition(null);
+    onClearPosition();
     setCode('');
     setAppliedCode('');
     setGroup('all');
@@ -48,7 +47,7 @@ export function NewsDeals({ initialCode, initialPosition = null }: NewsDealsProp
 
   function selectGroup(next: DealFilter) {
     // Chọn nhóm là bộ lọc tay: bỏ xem đơn lẻ trước khi áp nhóm mới.
-    setPosition(null);
+    onClearPosition();
     if (next !== 'all') {
       setCode('');
       setAppliedCode('');
@@ -65,7 +64,7 @@ export function NewsDeals({ initialCode, initialPosition = null }: NewsDealsProp
           <Input ref={codeInput} value={code} placeholder="Tất cả mã cụm" autoComplete="off" spellCheck={false} onChange={(event) => {
             setCode(event.target.value);
             // Sửa mã cụm là bộ lọc tay: bỏ xem đơn lẻ trước khi áp mã mới.
-            setPosition(null);
+            onClearPosition();
             if (event.target.value.trim()) setGroup('all');
           }} />
         </label>

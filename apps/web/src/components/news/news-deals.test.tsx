@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NewsDealDetailDTO } from '@aih/contracts';
 import { cluster, deal, json, page, requestedUrls, stubFetch } from './news-clusters-fixtures';
-import { NewsDeals } from './news-deals';
+import { NewsDeals as NewsDealsPanel } from './news-deals';
 import { NewsScreen } from './news-screen';
 
 afterEach(() => {
@@ -13,6 +13,11 @@ afterEach(() => {
 
 const currentDeal = { ...deal(1, 'image'), clusterCode: 'Cụm mới' };
 const olderDeal = { ...deal(2, 'chat'), clusterCode: 'Cụm cũ #2' };
+
+function NewsDeals({ initialCode, initialPosition = null }: { initialCode: string; initialPosition?: number | null }) {
+  const [position, setPosition] = React.useState(initialPosition);
+  return <NewsDealsPanel initialCode={initialCode} position={position} onClearPosition={() => setPosition(null)} />;
+}
 
 function dealPage(data: NewsDealDetailDTO[], total = data.length, currentPage = 1) {
   return {

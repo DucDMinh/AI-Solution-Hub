@@ -59,7 +59,9 @@ export function NewsDealCard({ deal, clusterCode, onViewDeal }: NewsDealCardProp
           <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
             <p className="min-w-0 break-words font-semibold">{dealText(deal.name)}</p>
             {/* Badge saving chỉ ở card panel (variant `info` sẵn có); tab Deal giữ dòng "Tiết kiệm …" cạnh giá. */}
-            {panelMode ? <Badge variant="info">{dealText(deal.saving)}</Badge> : null}
+            {panelMode ? (
+              <Badge variant="info" className="min-w-0 max-w-full [overflow-wrap:anywhere]">{dealText(deal.saving)}</Badge>
+            ) : null}
           </div>
           <p className="min-w-0 break-words text-sm text-ink-muted">{dealText(deal.provider)}</p>
         </div>

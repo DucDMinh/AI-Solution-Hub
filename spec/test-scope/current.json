@@ -1,52 +1,83 @@
 {
-  "specVersion": "11.0.0",
-  "scopeVersion": 56,
-  "trigger": "bug-fix",
-  "workItem": "bug/portfolio-print-blank-page",
+  "specVersion": "11.1.0",
+  "scopeVersion": 57,
+  "trigger": "feature-update",
+  "workItem": "feature/news-cluster-deal-cards",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-33"
+    "R-37",
+    "R-43",
+    "R-48",
+    "R-49"
   ],
-  "changeRequests": [],
+  "changeRequests": [
+    "CR-047"
+  ],
   "supersedes": {
     "specVersion": "11.0.0",
-    "scopeVersion": 55,
-    "workItem": "feature/like-and-shortlist-feasible"
+    "scopeVersion": 56,
+    "workItem": "bug/portfolio-print-blank-page"
   },
   "changed": {
     "files": [
-      "apps/web/src/components/portfolio/portfolio-screen.tsx",
-      "apps/web/src/components/portfolio/portfolio-screen.test.tsx"
+      "apps/api/src/__tests__/api-news-deals.test.ts",
+      "apps/api/src/modules/news/read-deals.ts",
+      "apps/web/src/components/news/news-cluster-card.tsx",
+      "apps/web/src/components/news/news-cluster-panel.tsx",
+      "apps/web/src/components/news/news-clusters-content.test.tsx",
+      "apps/web/src/components/news/news-clusters.test.tsx",
+      "apps/web/src/components/news/news-clusters.tsx",
+      "apps/web/src/components/news/news-deal-list.tsx",
+      "apps/web/src/components/news/news-deals.test.tsx",
+      "apps/web/src/components/news/news-deals.tsx",
+      "apps/web/src/components/news/news-screen.test.tsx",
+      "apps/web/src/components/news/news-screen.tsx",
+      "apps/web/src/lib/news-view.ts",
+      "docs/API_SPEC.md",
+      "docs/DESIGN.md",
+      "packages/contracts/src/news.ts"
     ],
     "modules": [
-      "/portfolio · In / Lưu PDF"
+      "/news · Cụm tin",
+      "/news · Deal Giảm Giá Chi Tiết",
+      "News API",
+      "News contracts"
     ]
   },
   "impact": {
     "direct": [
-      "Bản in Hồ sơ giải pháp: trang bìa nằm gọn trong một trang A4, trang 2 là Mục lục."
+      "Danh sách cụm, tổng số cụm, trạng thái chọn và panel tương ứng.",
+      "Panel tóm tắt, Bài tổng hợp chi tiết và card deal theo nhóm.",
+      "Mở đúng một deal bằng mã cụm và position, thoát chế độ một deal và giữ bộ lọc khi chuyển tab.",
+      "Lọc position trước khi phân trang và đếm kết quả ở GET /api/news/deals."
     ],
     "dependents": [
-      "Số trang của file PDF giảm 1 so với trước."
+      "Bộ lọc mã cụm, bộ lọc nhóm và phân trang trên tab Deal.",
+      "Hiển thị badge mức tiết kiệm và liên kết dữ liệu Sheet trên màn hẹp."
     ],
     "regression": [
-      "Màn /portfolio trên trình duyệt giữ nguyên bố cục: khoảng cách giữa phần chọn giải pháp, nút In và preview không đổi.",
-      "Scope 55 (feature/like-and-shortlist-feasible) chưa được thay thế về nội dung, vẫn cần test: Mỗi thẻ Library ở dạng lưới và danh sách có đúng ba nút Thích, Danh sách rút gọn và Đã đọc, cùng liên kết Chi tiết; không còn nút Đánh giá và nút Hồ sơ giải pháp trên thẻ. Bấm Thích bật hoặc tắt is_liked; bài xuất hiện trong mục Đã thích (/?liked=1) kèm số lượng; bấm lại thì bỏ khỏi danh sách. Bấm Danh sách rút gọn đặt is_shortlisted=true và feasibility=feasible trong một lần lưu; badge Khả thi đổi ngay; bài đang Không khả thi chuyển thành Khả thi và giữ nguyên ghi chú. Bỏ Danh sách rút gọn chỉ đổi is_shortlisted, giữ nguyên feasibility. Bấm Đã đọc đặt is_read=true; bài ẩn khỏi trang chủ và xem ở mục Đã đọc (/?read=1); bấm lại ở mục Đã đọc thì bài về trang chủ. Trang chủ, tìm kiếm, phân trang, số đếm và Bài trước/Bài tiếp không gồm bài đã đọc; Đã thích và Danh sách rút gọn vẫn hiện bài đã đọc. Đồng bộ không ghi đè is_liked và is_read; Portfolio và Phân tích không đổi. Nhãn và nút hiển thị đúng ở 375 px và 1280 px, không tràn ngang; dạng lưới và danh sách đều đúng."
+      "Tab Cụm tin tải 5 cụm mỗi trang, giữ các trạng thái tải, rỗng, lỗi và trang vượt phạm vi.",
+      "API deal không có position tiếp tục cho phép lọc mã cụm hoặc nhóm với response hiện có.",
+      "Các tab bảng giá, dữ liệu đồng bộ Sheet, thứ tự theo vị trí dòng và liên kết an toàn."
     ]
   },
   "acceptance": [
-    "Chọn ít nhất 1 giải pháp khả thi, bấm In / Lưu PDF (khổ A4, lề mặc định): không có trang nào chỉ có chân trang ngay sau bìa.",
-    "Tờ bìa gồm hero, thông tin hồ sơ, phân bổ theo lĩnh vực và chân trang, tất cả ở trang 1, không có dải trắng phía trên hero.",
-    "Cả khi bật và tắt Đồ họa nền, trang 2 là Mục lục."
+    "Tab mặc định Cụm tin xếp dọc ở 375 và 768 px, hai cột từ lg (kiểm tại 1280 px). Chuỗi mức tiết kiệm dài 170 ký tự liền xuống dòng trong card và trang không cuộn ngang ở cả ba kích thước.",
+    "Danh sách hiển thị tổng số cụm, mã, ngày DD/MM/YYYY, tiêu đề, số deal mỗi nhóm và nhãn Mới cho cụm mới nhất ở trang đầu. Chọn một cụm đổi panel tương ứng.",
+    "Panel hiển thị mã, ngày, tiêu đề, tổng số deal, hai tóm tắt kèm số deal rồi đến Bài tổng hợp chi tiết. Chữ giữ xuống dòng, liên kết http(s) theo R-49.",
+    "Hai nhóm deal hiển thị số lượng và từng card có thông tin giá, mức tiết kiệm, cách nhận, điều kiện, hạn dùng và nút Xem deal.",
+    "Xem deal chỉ hiện deal vừa chọn. Chọn tab Deal khi đang xem một deal bỏ position và giữ mã cụm. Sau khi dùng Xem tất cả deal, Xóa lọc hoặc đổi bộ lọc tay, chọn lại tab giữ bộ lọc hiện hành.",
+    "position nhận số nguyên từ 1 tới 2147483647. Lọc kết hợp clusterCode cho tối đa một deal. position ngoài khoảng, sai định dạng hoặc đi cùng group trả 400 VALIDATION_ERROR."
   ],
-  "risk": "low",
+  "risk": "medium",
   "verification": {
-    "test": "Trên nền origin/staging: 907 test; chạy cả bộ có test API timeout 5s ngẫu nhiên (không thuộc phần sửa), chạy riêng các file đó đều PASS.",
+    "test": "PASS 66 tệp, 932 test. Bộ Tin tức PASS 100/100.",
     "lint": "PASS, exit 0.",
     "typecheck": "PASS, exit 0.",
-    "build": "PASS",
-    "browser": "PASS Edge headless, page.pdf A4: 14 giải pháp còn 33 trang, không trang nào chỉ có chân trang; 5 giải pháp từ 14 còn 13 trang.",
-    "reviewer": "FAST PASS, vòng 1."
+    "browser": "PASS Chrome headless với dữ liệu API giả ở 375, 768 và 1280 px. Badge dài xuống dòng, không cuộn ngang, chuyển cụm và lọc deal đúng.",
+    "build": "PASS pnpm run build, mọi workspace và prerender /news.",
+    "reviewer": "STRICT PASS task API vòng 1 và task web vòng 3.",
+    "validation": "PASS kiểm định pha 1 vòng 2."
   },
-  "generatedAt": "2026-12-11T14:12:01+07:00"
+  "generatedAt": "2026-12-11T12:49:02+07:00"
 }

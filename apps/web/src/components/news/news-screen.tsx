@@ -97,26 +97,24 @@ function NewsPricingPanel({ group }: { group: NewsGroupKey }) {
 
 export function NewsScreen() {
   const [active, setActive] = React.useState<NewsTabKey>('clusters');
-  const [dealSelection, setDealSelection] = React.useState<{ code: string; position: number | null; revision: number }>();
+  const [dealSelection, setDealSelection] = React.useState<{ code: string; revision: number }>();
+  const [dealPosition, setDealPosition] = React.useState<number | null>(null);
   const idPrefix = React.useId();
   const tabRefs = React.useRef<Partial<Record<NewsTabKey, HTMLButtonElement | null>>>({});
   const pricingGroup = active === 'image' || active === 'chat' ? active : null;
 
   function selectTab(tab: NewsTabKey) {
     if (tab === 'deals') {
-      setDealSelection((current) => {
-        if (!current) return { code: '', position: null, revision: 0 };
-        // Bấm tay vào tab Deal khi đang xem đơn lẻ (F2): bỏ position, giữ mã cụm,
-        // bump revision để NewsDeals remount về danh sách deal của cụm đó.
-        if (current.position === null) return current;
-        return { ...current, position: null, revision: current.revision + 1 };
-      });
+      setDealSelection((current) => current ?? { code: '', revision: 0 });
+      // Bấm tab Deal giữ bộ lọc hiện tại và thoát chế độ xem một deal.
+      setDealPosition(null);
     }
     setActive(tab);
   }
 
   function openDeal(code: string, position: number) {
-    setDealSelection((current) => ({ code, position, revision: (current?.revision ?? 0) + 1 }));
+    setDealSelection((current) => ({ code, revision: (current?.revision ?? 0) + 1 }));
+    setDealPosition(position);
     setActive('deals');
     tabRefs.current.deals?.focus();
   }
@@ -130,7 +128,12 @@ export function NewsScreen() {
       </div>
       <div role="tabpanel" id={panelId(idPrefix, 'deals')} aria-labelledby={`${idPrefix}-tab-deals`} hidden={active !== 'deals'}>
         {dealSelection ? (
-          <NewsDeals key={dealSelection.revision} initialCode={dealSelection.code} initialPosition={dealSelection.position} />
+          <NewsDeals
+            key={dealSelection.revision}
+            initialCode={dealSelection.code}
+            position={dealPosition}
+            onClearPosition={() => setDealPosition(null)}
+          />
         ) : null}
       </div>
       <div role="tabpanel" id={panelId(idPrefix, 'image')} aria-labelledby={`${idPrefix}-tab-${pricingGroup ?? 'image'}`} hidden={!pricingGroup}>

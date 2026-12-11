@@ -139,6 +139,15 @@ describe('NewsClusters: độ bền hiển thị và tải lại', () => {
     Object.values(texts).forEach((text) => expectBreakable(text));
   });
 
+  it('badge tiết kiệm cho phép ngắt chuỗi dài trong giới hạn chiều rộng card', async () => {
+    stubFetch(page([cluster('Cum tin #1', '2026-12-10', [deal(1, 'image', { saving: LONG })])], 1));
+    render(<NewsClusters />);
+    const panelEl = await screen.findByRole('region', { name: 'Cụm tin Cum tin #1' });
+    const badge = within(panelEl).getByText(LONG);
+    expect(badge.className).toContain('max-w-full');
+    expect(badge.className).toContain('[overflow-wrap:anywhere]');
+  });
+
   it('lỗi ở trang 2 có nút Về trang đầu quay về trang 1', async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) =>
       String(input).includes('page=2') ? json({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, 500) : json(page([cluster('Cum tin #2', '2026-12-12', [])], 7)),
