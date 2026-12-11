@@ -1,7 +1,7 @@
 'use client';
 
 import { apiEnvelope } from './api-client';
-import { FILTER_VALUES, HOME_COUNT_STATUS, solutionsApiQueryString, type LibraryQuery, type LibraryTab, type ReadScope } from './library-query';
+import { FILTER_VALUES, HOME_COUNT_STATUS, libraryFacetParams, solutionsApiQueryString, type LibraryQuery, type LibrarySection, type LibraryTab } from './library-query';
 import { useResource } from './use-resource';
 
 /** `status` không nằm ở đây: tab trang chủ là điều kiện nền, không phải một lựa chọn để đếm (CR-050). */
@@ -13,19 +13,17 @@ export type FilterCounts = Partial<Record<string, Record<string, number>>>;
 type CountEnvelope = { data: unknown; pagination: { total: number } };
 
 /** Chỉ cần tổng số nên lấy 1 bài mỗi truy vấn, không tải toàn bộ danh sách (CR-021). */
-async function countTotal(key: string, value: string, readScope: ReadScope): Promise<number> {
-  const read = readScope === undefined ? '' : `&read=${readScope}`;
-  const status = readScope === 'false' ? `&status=${encodeURIComponent(HOME_COUNT_STATUS)}` : '';
+async function countTotal(key: string, value: string, scope: string): Promise<number> {
   const result = await apiEnvelope<CountEnvelope>(
-    `/api/solutions?${key}=${encodeURIComponent(value)}&page=1&pageSize=1${read}${status}`,
+    `/api/solutions?${key}=${encodeURIComponent(value)}&page=1&pageSize=1&${scope}`,
   );
   return result.pagination.total;
 }
 
-async function loadCounts(readScope: ReadScope): Promise<FilterCounts> {
+async function loadCounts(scope: string): Promise<FilterCounts> {
   const totals = await Promise.all(
     COUNTED_KEYS.flatMap((key) =>
-      (FILTER_VALUES[key] ?? []).map(async (value) => ({ key, value, total: await countTotal(key, value, readScope) })),
+      (FILTER_VALUES[key] ?? []).map(async (value) => ({ key, value, total: await countTotal(key, value, scope) })),
     ),
   );
   const counts: FilterCounts = {};
@@ -36,15 +34,27 @@ async function loadCounts(readScope: ReadScope): Promise<FilterCounts> {
 }
 
 /**
- * Số đếm theo phạm vi đã đọc của màn, gộp hai tab ở trang chủ. Độc lập với tìm kiếm và các nhóm lọc khác.
+ * Số đếm theo phạm vi của mục, gộp hai tab ở trang chủ. Độc lập với tìm kiếm và các nhóm lọc khác.
  */
-export function useFilterCounts(readScope: ReadScope) {
+export function useFilterCounts(section: LibrarySection, membershipRevision: number, shortlistRevision: number): FilterCounts {
+  const scope = libraryFacetParams(section);
   const resource = useResource(
-    `filter-counts:${readScope ?? 'all'}`,
-    () => loadCounts(readScope),
+    `filter-counts:${section}:${membershipRevision}:${shortlistRevision}`,
+    () => loadCounts(scope),
     { swr: true },
   );
-  return { counts: resource.status === 'ready' ? resource.data : {}, refresh: resource.refresh };
+  return resource.status === 'ready' ? resource.data : {};
+}
+
+/** Trong mục Đã thích/Đã đọc, Shortlist là điều kiện lọc trên tập của mục đang mở. */
+export function useScopedShortlistCount(section: LibrarySection, membershipRevision: number, shortlistRevision: number) {
+  const scoped = section === 'liked' || section === 'read';
+  const resource = useResource(
+    scoped ? `shortlist-facet:${section}:${membershipRevision}:${shortlistRevision}` : 'shortlist-facet:off',
+    async () => scoped ? countTotal('shortlisted', 'true', libraryFacetParams(section)) : undefined,
+    { swr: scoped },
+  );
+  return resource.status === 'ready' ? resource.data : undefined;
 }
 
 /** Tổng theo tìm kiếm và bộ lọc trên cả hai tab, cùng khóa khi đổi tab hoặc trang. */

@@ -1,78 +1,79 @@
 {
-  "specVersion": "15.1.0",
-  "scopeVersion": 64,
-  "generatedAt": "2026-12-11T21:01:15+07:00",
+  "specVersion": "15.2.0",
+  "scopeVersion": 65,
+  "generatedAt": "2026-12-11T21:33:00+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/library-filters-by-section",
+  "workItem": "feature/library-filter-list-scope",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-20",
-    "R-22"
+    "R-21",
+    "R-37"
   ],
   "changeRequests": [
-    "CR-054"
+    "CR-055"
   ],
   "supersedes": {
-    "specVersion": "15.0.0",
-    "scopeVersion": 63,
-    "workItem": "feature/library-cross-tab-filter-counts"
+    "specVersion": "15.1.0",
+    "scopeVersion": 64,
+    "workItem": "feature/library-filters-by-section"
   },
   "changed": {
     "files": [
       "SPECIFICATIONS.md",
-      "apps/web/src/components/layout/app-shell-sidebar-toggle.test.tsx",
-      "apps/web/src/components/layout/app-shell.test.tsx",
-      "apps/web/src/components/layout/app-shell.tsx",
-      "apps/web/src/components/layout/sidebar.tsx",
-      "apps/web/src/components/library/library-empty-results.tsx",
+      "apps/api/src/__tests__/api-mvp.test.ts",
+      "apps/api/src/modules/tags/read.ts",
+      "apps/api/src/modules/tags/routes.ts",
+      "apps/web/src/components/layout/picks-provider.tsx",
       "apps/web/src/components/library/library-filters.test.tsx",
       "apps/web/src/components/library/library-filters.tsx",
+      "apps/web/src/components/library/library-scoped-facets.test.tsx",
       "apps/web/src/components/library/library-screen.tsx",
-      "apps/web/src/components/library/library-section-filters.test.tsx",
+      "apps/web/src/lib/filter-counts.ts",
       "apps/web/src/lib/library-query.ts",
-      "apps/web/src/lib/library-section-filters.ts",
+      "apps/web/src/lib/use-tags.ts",
+      "docs/API_SPEC.md",
       "docs/DESIGN.md",
+      "packages/contracts/src/filters.ts",
       "spec/CHANGELOG.md",
-      "spec/test-scope/archive/test-scope-15.0.0-63.json",
+      "spec/test-scope/archive/test-scope-15.1.0-64.json",
       "spec/test-scope/current.json",
-      "spec/updates/2026-12-11-library-filters-by-section.md"
+      "spec/updates/2026-12-11-library-filter-list-scope.md"
     ],
     "modules": [
-      "Điều hướng Thư viện",
-      "Thanh tìm kiếm và lọc",
-      "Đồng bộ URL"
+      "API thẻ",
+      "Số đếm bộ lọc",
+      "Thanh tìm kiếm và lọc Thư viện"
     ]
   },
   "impact": {
     "direct": [
-      "Ghi nhớ và khôi phục theo từng mục sidebar.",
-      "Xóa bộ lọc trên thanh lọc và tại trạng thái rỗng trong đúng phạm vi mục."
+      "Phạm vi lựa chọn và số đếm của Danh sách rút gọn, Đã thích và Đã đọc.",
+      "Tham số tùy chọn giới hạn số đếm trên GET /api/tags."
     ],
     "dependents": [
-      "Phạm vi bộ lọc của danh sách, số đếm và cache theo API query.",
-      "Quay lại Thư viện từ Chi tiết."
+      "Khóa cache và việc làm mới số đếm khi đổi đánh dấu.",
+      "Hiển thị điều kiện đang chọn có số đếm bằng không để hỗ trợ bỏ lọc."
     ],
     "regression": [
-      "Mới và Lưu trữ dùng chung bộ lọc Trang chủ, có số kết quả và phân trang theo tab.",
-      "Liên kết trực tiếp, lịch sử Back/Forward và cờ phạm vi cũ tiếp tục hoạt động."
+      "Trang chủ đếm gộp Mới và Lưu trữ trên tập chưa đọc.",
+      "CR-054 khôi phục bộ lọc riêng theo mục."
     ]
   },
   "acceptance": [
-    "Lưu bốn bộ lọc khác nhau gồm từ khóa, điều kiện tùy chọn và khoảng ngày. Bấm sidebar quay lại từng mục để thấy đúng điều kiện trên UI và request, kể cả sau khi tải lại.",
-    "Xóa lọc từ thanh lọc hoặc trạng thái rỗng giữ nguyên mục và tab hiện tại. Quay lại mục đã xóa lọc không thấy điều kiện cũ, các mục khác vẫn khôi phục được.",
-    "Mở URL trực tiếp, dùng Back/Forward và Quay lại từ Chi tiết với điều kiện khác giá trị đã lưu. Danh sách và bộ lọc hiện đúng ngữ cảnh liên kết.",
-    "Kiểm tra cờ 1, true và URL có nhiều cờ kết hợp. Storage bị chặn hoặc snapshot lỗi vẫn mở được mục.",
-    "Mới và Lưu trữ dùng chung tìm kiếm, bộ lọc và khoảng ngày. Sắp xếp, số bài/trang, kiểu hiển thị và phân trang theo quy tắc hiện có."
+    "Với năm giải pháp trong Danh sách rút gọn và các giải pháp chồng lấp ở mục khác, các lựa chọn và số đếm chỉ lấy từ tập của mục trước phân trang.",
+    "Đã thích và Đã đọc có lựa chọn và số đếm theo tập của mình. Lựa chọn rỗng được ẩn, trừ điều kiện đang chọn vẫn có thể bỏ.",
+    "Từ khóa, khoảng ngày và các nhóm lọc kết hợp với phạm vi mục để lấy danh sách kết quả. Chúng không làm đổi số đếm nền của mục.",
+    "Chuyển mục hoặc đổi dấu Danh sách rút gọn, Đã thích hoặc Đã đọc làm hiển thị số đếm tương ứng.",
+    "API thẻ giới hạn count theo giao của các cờ phạm vi truyền vào và giữ kết quả mặc định khi không truyền cờ mới.",
+    "Trang chủ tiếp tục tính gộp hai tab Mới/Lưu trữ và mỗi mục vẫn nhớ bộ lọc riêng theo CR-054."
   ],
   "risk": "medium",
   "verification": {
-    "focusedTests": "CR-054: 3/3 PASS, gồm khôi phục khi bấm lại mục đang mở.",
-    "browser": "Chrome trên Next production build với API giả lập: PASS cả bốn mục, tải lại, xóa lọc, Back/Forward, URL kết hợp và bấm lại mục đang mở.",
-    "reviewer": "STRICT PASS vòng 2.",
-    "specValidator": "PASS trước triển khai và cuối pha.",
-    "test": "1015/1015 PASS, 75 tệp. Giảm đồng thời xuống 3 workers và dùng timeout 15 giây sau lượt chạy đầu quá tải.",
-    "lint": "PASS",
-    "typecheck": "PASS",
-    "build": "PASS với CSS phông chữ giả lập vì môi trường chặn Google Fonts."
+    "focusedTests": "23/23 API thẻ và 42/42 Library PASS, gồm 6 kiểm thử phạm vi và cập nhật.",
+    "reviewer": "STRICT PASS vòng 2",
+    "specValidator": "PASS trước triển khai và cuối pha",
+    "test": "PASS 1022/1022 trong 76 tệp.",
+    "lint": "PASS, exit 0.",
+    "typecheck": "PASS, exit 0."
   }
 }

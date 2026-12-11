@@ -314,6 +314,8 @@ Tham số tùy chọn `read=true|false` giới hạn `count` theo trạng thái 
 
 **CR-050:** tham số tùy chọn `status` giới hạn `count` theo trạng thái giải pháp, cùng quy tắc kiểm tra với `GET /api/solutions`: `new`, `archive`, một hoặc nhiều giá trị phân tách dấu phẩy; giá trị lạ, phần tử rỗng, tham số rỗng hoặc lặp tên tham số trả `400 VALIDATION_ERROR`. `status` kết hợp AND với `read`, chỉ đổi `count`, không đổi danh sách nhóm/thẻ trả về. Không truyền thì đếm cả hai trạng thái như trước. Trang chủ Library gửi `read=false&status=new|archive`.
 
+**CR-055:** `shortlisted=true|false` và `liked=true|false` là tham số tùy chọn. Mỗi cờ được kết hợp theo AND với cờ còn lại, `read` và `status` khi được truyền. Các cờ chỉ giới hạn trường `count`. Mỗi tham số nhận đúng một giá trị boolean; giá trị rỗng, ngoài `true|false` hoặc lặp tên tham số trả `400 VALIDATION_ERROR`.
+
 Cách đếm bỏ qua solution đã archive. Nhóm `domain`, `tech_type`, `scale_tier` dùng cột tương ứng và so khớp slug, nhãn hoặc alias. Các nhóm thẻ tự do dùng cùng quy tắc với bộ lọc Library. Slug khớp trực tiếp trên cả `tags_json` và `custom_tags`. Nhãn và alias của `device_tag` hoặc `custom_tag` chỉ mở rộng giá trị từ mảng tương ứng. So khớp không phân biệt hoa thường.
 
 Tag ngoài danh mục (`SPECIFICATIONS.md` §13 mục 11): tag có trong `tags_json`/`custom_tags` của solution chưa archived nhưng không khớp definition nào (mọi nhóm) vẫn được trả. Tag từ `tags_json` vào nhóm `device_tag`, từ `custom_tags` vào `custom_tag`. Mục có dạng `{id:null, groupKey, slug, displayLabel:slug, colorHex:null, sortOrder, isActive:true, aliases:[], count}`; `sortOrder` nối sau definition cuối của nhóm.

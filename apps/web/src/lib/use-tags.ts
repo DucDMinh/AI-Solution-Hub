@@ -1,7 +1,7 @@
 'use client';
 
 import { api } from './api-client';
-import { HOME_COUNT_STATUS, type ReadScope } from './library-query';
+import { libraryFacetParams, type LibrarySection } from './library-query';
 import { useResource, type ResourceOptions } from './use-resource';
 
 export interface TagOption {
@@ -25,15 +25,12 @@ export function useTagGroups(options?: ResourceOptions): TagGroup[] {
   return groups.status === 'ready' && Array.isArray(groups.data) ? groups.data : [];
 }
 
-/** Số đếm Lĩnh vực/Thẻ theo phạm vi đọc, gộp hai tab ở trang chủ (CR-053). */
-export function useScopedTagCounts(readScope: ReadScope) {
-  const status = readScope === 'false' ? `&status=${encodeURIComponent(HOME_COUNT_STATUS)}` : '';
-  const path = `/api/tags?read=${readScope}${status}`;
-  const resource = useResource(path, async () => readScope === undefined ? [] : api.get<TagGroup[]>(path), { swr: true });
-  return {
-    groups: resource.status === 'ready' && Array.isArray(resource.data) ? resource.data : [],
-    refresh: resource.refresh,
-  };
+/** Số đếm Lĩnh vực/Thẻ theo phạm vi của mục, gộp hai tab ở trang chủ. */
+export function useScopedTagCounts(section: LibrarySection, membershipRevision: number) {
+  const path = `/api/tags?${libraryFacetParams(section)}`;
+  const resource = useResource(`${path}:${membershipRevision}`, () => api.get<TagGroup[]>(path), { swr: true });
+  const ready = resource.status === 'ready' && Array.isArray(resource.data);
+  return { groups: ready ? resource.data : [], ready };
 }
 
 export function tagOptions(groups: TagGroup[], ...groupKeys: string[]): TagOption[] {

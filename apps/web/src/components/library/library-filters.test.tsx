@@ -634,14 +634,14 @@ describe('Đã đọc', () => {
     expect(window.location.search).toBe('?read=1');
   });
 
-  it.each(['liked', 'shortlisted'])('%s vẫn xem bài đã đọc, đếm trên mọi bài', async (key) => {
+  it.each(['liked', 'shortlisted'])('%s vẫn xem bài đã đọc, đếm trong phạm vi của mục', async (key) => {
     openAt(`${key}=1`);
     const { fetchMock } = setupRead(true);
     expect(await readButton(true)).toBeTruthy();
     const paths = fetchMock.mock.calls.map(([path]) => path);
     expect(paths).toContain(`/api/solutions?${key}=true&page=1&pageSize=10`);
-    expect(paths).toContain('/api/solutions?feasibility=pending&page=1&pageSize=1');
-    expect(paths.filter((path) => path.startsWith('/api/tags'))).toEqual(['/api/tags']);
+    expect(paths).toContain(`/api/solutions?feasibility=pending&page=1&pageSize=1&${key}=true`);
+    expect(paths.filter((path) => path.startsWith('/api/tags'))).toEqual(['/api/tags', `/api/tags?${key}=true`]);
   });
 
   it('lỗi lưu thì hoàn lại trạng thái, giữ thẻ và không tải lại danh sách', async () => {

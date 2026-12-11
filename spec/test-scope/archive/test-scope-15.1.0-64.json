@@ -1,0 +1,78 @@
+{
+  "specVersion": "15.1.0",
+  "scopeVersion": 64,
+  "generatedAt": "2026-12-11T21:01:15+07:00",
+  "trigger": "feature-update",
+  "workItem": "feature/library-filters-by-section",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-20",
+    "R-22"
+  ],
+  "changeRequests": [
+    "CR-054"
+  ],
+  "supersedes": {
+    "specVersion": "15.0.0",
+    "scopeVersion": 63,
+    "workItem": "feature/library-cross-tab-filter-counts"
+  },
+  "changed": {
+    "files": [
+      "SPECIFICATIONS.md",
+      "apps/web/src/components/layout/app-shell-sidebar-toggle.test.tsx",
+      "apps/web/src/components/layout/app-shell.test.tsx",
+      "apps/web/src/components/layout/app-shell.tsx",
+      "apps/web/src/components/layout/sidebar.tsx",
+      "apps/web/src/components/library/library-empty-results.tsx",
+      "apps/web/src/components/library/library-filters.test.tsx",
+      "apps/web/src/components/library/library-filters.tsx",
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/components/library/library-section-filters.test.tsx",
+      "apps/web/src/lib/library-query.ts",
+      "apps/web/src/lib/library-section-filters.ts",
+      "docs/DESIGN.md",
+      "spec/CHANGELOG.md",
+      "spec/test-scope/archive/test-scope-15.0.0-63.json",
+      "spec/test-scope/current.json",
+      "spec/updates/2026-12-11-library-filters-by-section.md"
+    ],
+    "modules": [
+      "Điều hướng Thư viện",
+      "Thanh tìm kiếm và lọc",
+      "Đồng bộ URL"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Ghi nhớ và khôi phục theo từng mục sidebar.",
+      "Xóa bộ lọc trên thanh lọc và tại trạng thái rỗng trong đúng phạm vi mục."
+    ],
+    "dependents": [
+      "Phạm vi bộ lọc của danh sách, số đếm và cache theo API query.",
+      "Quay lại Thư viện từ Chi tiết."
+    ],
+    "regression": [
+      "Mới và Lưu trữ dùng chung bộ lọc Trang chủ, có số kết quả và phân trang theo tab.",
+      "Liên kết trực tiếp, lịch sử Back/Forward và cờ phạm vi cũ tiếp tục hoạt động."
+    ]
+  },
+  "acceptance": [
+    "Lưu bốn bộ lọc khác nhau gồm từ khóa, điều kiện tùy chọn và khoảng ngày. Bấm sidebar quay lại từng mục để thấy đúng điều kiện trên UI và request, kể cả sau khi tải lại.",
+    "Xóa lọc từ thanh lọc hoặc trạng thái rỗng giữ nguyên mục và tab hiện tại. Quay lại mục đã xóa lọc không thấy điều kiện cũ, các mục khác vẫn khôi phục được.",
+    "Mở URL trực tiếp, dùng Back/Forward và Quay lại từ Chi tiết với điều kiện khác giá trị đã lưu. Danh sách và bộ lọc hiện đúng ngữ cảnh liên kết.",
+    "Kiểm tra cờ 1, true và URL có nhiều cờ kết hợp. Storage bị chặn hoặc snapshot lỗi vẫn mở được mục.",
+    "Mới và Lưu trữ dùng chung tìm kiếm, bộ lọc và khoảng ngày. Sắp xếp, số bài/trang, kiểu hiển thị và phân trang theo quy tắc hiện có."
+  ],
+  "risk": "medium",
+  "verification": {
+    "focusedTests": "CR-054: 3/3 PASS, gồm khôi phục khi bấm lại mục đang mở.",
+    "browser": "Chrome trên Next production build với API giả lập: PASS cả bốn mục, tải lại, xóa lọc, Back/Forward, URL kết hợp và bấm lại mục đang mở.",
+    "reviewer": "STRICT PASS vòng 2.",
+    "specValidator": "PASS trước triển khai và cuối pha.",
+    "test": "1015/1015 PASS, 75 tệp. Giảm đồng thời xuống 3 workers và dùng timeout 15 giây sau lượt chạy đầu quá tải.",
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "build": "PASS với CSS phông chữ giả lập vì môi trường chặn Google Fonts."
+  }
+}

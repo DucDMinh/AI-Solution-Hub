@@ -244,6 +244,44 @@ describe('GET /api/tags — tag chỉ có trong dữ liệu', () => {
       await app.close();
     }
   });
+
+  it('CR-055: đếm riêng Shortlist và Đã thích, kết hợp đọc và trạng thái theo AND', async () => {
+    const definitions = [
+      { id: 1, group_key: 'domain', slug: 'tourism', display_label: 'Tourism', color_hex: null, sort_order: 1, is_active: true, aliases: [] },
+    ];
+    const rows = [
+      ...Array.from({ length: 5 }, (_, index) => row({
+        id: `short-${index}`, is_shortlisted: true, is_liked: index < 2, is_read: index % 2 === 0,
+        status: index === 0 ? 'archive' : 'new', tags_json: ['camera'],
+      })),
+      row({ id: 'liked-only', is_liked: true, tags_json: ['kiosk'] }),
+      row({ id: 'read-only', is_read: true, tags_json: ['kiosk'] }),
+      row({ id: 'archived', is_shortlisted: true, is_liked: true, is_read: true, is_archived: true, tags_json: ['hidden'] }),
+    ];
+    const { app } = await appWith(solutionsHandler(rows, definitions));
+    try {
+      for (const [query, tourism, camera, kiosk] of [
+        ['', 7, 5, 2],
+        ['shortlisted=true', 5, 5, 0],
+        ['liked=true', 3, 2, 1],
+        ['read=true', 4, 3, 1],
+        ['shortlisted=true&liked=true&read=true&status=archive', 1, 1, 0],
+        ['shortlisted=false&liked=false&read=false', 0, 0, 0],
+      ] as const) {
+        const response = await app.inject(`/api/tags?${query}`);
+        expect(response.statusCode).toBe(200);
+        expect(response.json().data).toMatchObject([
+          { groupKey: 'domain', tags: [{ slug: 'tourism', count: tourism }] },
+          { groupKey: 'device_tag', tags: [{ slug: 'camera', count: camera }, { slug: 'kiosk', count: kiosk }] },
+        ]);
+      }
+      for (const query of ['liked=1', 'liked=', 'shortlisted=yes', 'shortlisted=true&shortlisted=false']) {
+        expect((await app.inject(`/api/tags?${query}`)).statusCode).toBe(400);
+      }
+    } finally {
+      await app.close();
+    }
+  });
 });
 
 describe('CR-050: sort chung cho cả hai trạng thái', () => {

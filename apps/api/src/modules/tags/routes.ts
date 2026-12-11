@@ -9,8 +9,8 @@ const routes: FastifyPluginAsync = async (app) => {
   const pool = (app as typeof app & { pool: Pool }).pool;
 
   app.get('/api/tags', async (request) => {
-    const { read, status } = TagCountQuerySchema.parse(request.query);
-    return ok(await readTagGroups(pool, { read, statuses: status }));
+    const { read, status, shortlisted, liked } = TagCountQuerySchema.parse(request.query);
+    return ok(await readTagGroups(pool, { read, statuses: status, shortlisted, liked }));
   });
 
   app.post('/api/tags', async (request, reply) => {

@@ -139,14 +139,18 @@ function Results({ onClear, resource, data, otherTab, readScope, ...gridProps }:
 
 export function LibraryScreen() {
   const { query, setQuery, switchSection, setPage, changePageSize, view, changeView } = useLibraryState();
-  const { order, readRevision, pendingPicks } = usePicks();
+  const { order, readRevision, pickRevisions, pendingPicks } = usePicks();
   const groups = useTagGroups({ swr: true });
   const readScope = libraryReadScope(query);
+  const section = librarySection(query);
   // Tab Mới / Lưu trữ chỉ có ở trang chủ; ba màn gộp không gửi `status` (CR-050).
   const tab = readScope === 'false' ? homeTab(query) : undefined;
   const otherTab: LibraryTab = tab === 'archive' ? 'new' : 'archive';
-  const { counts, refresh: refreshFilterCounts } = useFilterCounts(readScope);
-  const { groups: scopedGroups, refresh: refreshTagCounts } = useScopedTagCounts(readScope);
+  const membershipRevision = section === 'liked' ? pickRevisions.isLiked
+    : section === 'shortlisted' ? pickRevisions.isShortlisted : readRevision;
+  // Shortlist còn đổi Khả thi. Tách lần ghi này khỏi revision thành viên của mục để cả số đếm enum được cập nhật.
+  const counts = useFilterCounts(section, membershipRevision, pickRevisions.isShortlisted);
+  const { groups: scopedGroups, ready: scopedTagsReady } = useScopedTagCounts(section, membershipRevision);
   const { status: otherStatus, total: otherTotal, refresh: refreshOtherTotal } = useOtherTabTotal(query, otherTab, tab !== undefined);
   const { total: homeTotal, refresh: refreshHomeTotal } = useHomeToolbarTotal(query, tab !== undefined);
   // Tổng của tab đang mở vẫn hiện khi chỉ đổi trang/sắp xếp/lọc đang tải, cùng tab (CR-050): không nháy "—".
@@ -175,13 +179,11 @@ export function LibraryScreen() {
     const element = active && resultsRef.current?.contains(active) ? active : lost?.isConnected === false ? lost : null;
     focusedResult.current = element ? { element, query: apiQuery, order: order.current } : null;
     refreshList();
-    if (readScope !== undefined) {
-      refreshFilterCounts();
-      refreshTagCounts();
+    if (tab !== undefined) {
       refreshOtherTotal();
+      refreshHomeTotal();
     }
-    if (tab !== undefined) refreshHomeTotal();
-  }, [apiQuery, order, readRevision, readScope, tab, refreshList, refreshFilterCounts, refreshTagCounts, refreshOtherTotal, refreshHomeTotal]);
+  }, [apiQuery, order, readRevision, tab, refreshList, refreshOtherTotal, refreshHomeTotal]);
 
   React.useLayoutEffect(() => {
     const focus = focusedResult.current;
@@ -270,7 +272,7 @@ export function LibraryScreen() {
           onView={changeView}
         />
         <LibraryFilters
-          query={query} groups={groups} countedGroups={readScope === undefined ? groups : scopedGroups}
+          query={query} groups={groups} countedGroups={scopedGroups} tagCountsReady={scopedTagsReady}
           counts={counts} onChange={setQuery}
           onSectionChange={switchSection}
         />

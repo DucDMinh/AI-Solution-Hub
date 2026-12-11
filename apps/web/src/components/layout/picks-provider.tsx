@@ -21,6 +21,7 @@ interface Picks {
   likedCount: number | undefined;
   readCount: number | undefined;
   readRevision: number;
+  pickRevisions: Record<PickField, number>;
   toggleShortlist: (solution: SolutionDTO) => void;
   toggleLike: (solution: SolutionDTO) => void;
   toggleRead: (solution: SolutionDTO) => void;
@@ -143,7 +144,7 @@ export function PicksProvider({ children }: { children: React.ReactNode }) {
   const read = usePickCount('read', edits.order);
   const likeCount = useOptimisticCount(liked.status === 'ready' ? liked.data : undefined);
   const readCount = useOptimisticCount(read.status === 'ready' ? read.data : undefined);
-  const [readRevision, setReadRevision] = React.useState(0);
+  const [pickRevisions, setPickRevisions] = React.useState({ isLiked: 0, isRead: 0, isShortlisted: 0 });
   const portfolioPicks = usePortfolioPicks();
   const toast = useToast();
 
@@ -158,10 +159,8 @@ export function PicksProvider({ children }: { children: React.ReactNode }) {
       }
       counter?.settle(delta, edits.order.current);
       if (field === 'isLiked') liked.refresh();
-      if (field === 'isRead') {
-        read.refresh();
-        setReadRevision((revision) => revision + 1);
-      }
+      if (field === 'isRead') read.refresh();
+      setPickRevisions((revisions) => ({ ...revisions, [field]: revisions[field] + 1 }));
     } catch {
       counter?.cancel(delta);
       toast(SAVE_ERRORS[field]);
@@ -180,7 +179,8 @@ export function PicksProvider({ children }: { children: React.ReactNode }) {
     reload: server.reload,
     likedCount: likeCount.displayed,
     readCount: readCount.displayed,
-    readRevision,
+    readRevision: pickRevisions.isRead,
+    pickRevisions,
     toggleShortlist: (solution) => void toggle(solution, 'isShortlisted'),
     toggleLike: (solution) => void toggle(solution, 'isLiked'),
     toggleRead: (solution) => void toggle(solution, 'isRead'),

@@ -241,6 +241,12 @@ export function librarySection(query: ReadContext): LibrarySection {
   return 'home';
 }
 
+/** Điều kiện nền để đếm lựa chọn lọc cho từng mục (CR-055). */
+export function libraryFacetParams(section: LibrarySection): string {
+  if (section === 'home') return `read=false&status=${encodeURIComponent(HOME_COUNT_STATUS)}`;
+  return `${section}=true`;
+}
+
 export type ReadScope = 'true' | 'false' | undefined;
 
 /** Đã đọc chọn bài đã đọc; Đã thích và Shortlist xem mọi bài; trang chủ chỉ xem bài chưa đọc. */

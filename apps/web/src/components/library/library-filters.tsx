@@ -4,7 +4,7 @@ import * as React from 'react';
 import { ListFilter, Star, X } from 'lucide-react';
 import { usePicks } from '@/components/layout/picks-provider';
 import { Button } from '@/components/ui/button';
-import type { FilterCounts } from '@/lib/filter-counts';
+import { useScopedShortlistCount, type FilterCounts } from '@/lib/filter-counts';
 import { BOOLEAN_FILTER_KEYS, clearedQuery, FILTER_VALUES, librarySection, PILL_FILTER_KEYS, selectedFilterValues, type FilterKey, type LibraryQuery, type LibrarySection } from '@/lib/library-query';
 import { FEASIBILITY, SCALE_LABEL, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, tagOptions, type TagGroup, type TagOption } from '@/lib/use-tags';
@@ -54,24 +54,34 @@ interface LibraryFiltersProps {
   onChange: (next: LibraryQuery) => void;
 }
 
-type FilterCountsProps = { counts: FilterCounts; countedGroups: TagGroup[] };
+type FilterCountsProps = { counts: FilterCounts; countedGroups: TagGroup[]; tagCountsReady: boolean };
 type FilterSelectProps = LibraryFiltersProps & FilterCountsProps & { field: PillKey };
 
-function FilterSelect({ field, query, groups, counts, countedGroups, onChange }: FilterSelectProps) {
+function FilterSelect({ field, query, groups, counts, countedGroups, tagCountsReady, onChange }: FilterSelectProps) {
   const selected = selectedFilterValues(query, field);
+  const scoped = librarySection(query) !== 'home';
+  const catalog = optionsFor(field, groups);
+  const counted = field === 'domain' || field === 'tags' ? optionsFor(field, countedGroups) : [];
+  const tagCounts = new Map(counted.map(({ slug, count }) => [slug, count]));
   const choices = new Map<string, TagOption>();
-  for (const option of optionsFor(field, groups)) {
-    if (option.isActive !== false && !choices.has(option.slug)) choices.set(option.slug, option);
+  for (const option of scoped ? [...counted, ...catalog] : catalog) {
+    if (option.isActive !== false || (scoped && selected.includes(option.slug))) {
+      if (!choices.has(option.slug)) choices.set(option.slug, option);
+    }
   }
-  const tagCounts = field === 'domain' || field === 'tags'
-    ? new Map(optionsFor(field, countedGroups).map(({ slug, count }) => [slug, count]))
-    : undefined;
-  const options = [
+  if (scoped) {
+    for (const slug of selected) {
+      if (!choices.has(slug)) choices.set(slug, { slug, displayLabel: slug });
+    }
+  }
+  const options: { value: string; label: string; count?: number }[] = [
     { value: '', label: 'Tất cả' },
-    ...[...choices.values()].map(({ slug, displayLabel }) => ({
-      value: slug, label: displayLabel, count: counts[field]?.[slug] ?? tagCounts?.get(slug),
-    })),
   ];
+  const missingTagCount = scoped && tagCountsReady && (field === 'domain' || field === 'tags') ? 0 : undefined;
+  for (const { slug, displayLabel } of choices.values()) {
+    const count = counts[field]?.[slug] ?? tagCounts.get(slug) ?? missingTagCount;
+    if (!scoped || (count ?? 0) > 0 || selected.includes(slug)) options.push({ value: slug, label: displayLabel, count });
+  }
 
   return (
     <LibrarySelect
@@ -141,9 +151,16 @@ function ShortlistToggle({ query, onChange, onSectionChange }: LibraryFiltersPro
   const active = query.shortlisted === '1';
   const section = librarySection(query);
   const picks = usePicks();
-  const label = picks.ready ? `Chỉ mục đã chọn, ${picks.shortlist.size} giải pháp` : 'Chỉ mục đã chọn';
+  const shortcut = section === 'home' || section === 'shortlisted';
+  const scopedCount = useScopedShortlistCount(
+    section, section === 'liked' ? picks.pickRevisions.isLiked : picks.readRevision, picks.pickRevisions.isShortlisted,
+  );
+  const count = shortcut ? (picks.ready ? picks.shortlist.size : undefined) : scopedCount;
+  if (!shortcut && !active && !count) return null;
+
+  const label = count === undefined ? 'Chỉ mục đã chọn' : `Chỉ mục đã chọn, ${count} giải pháp`;
   const toggle = () => {
-    if (section === 'home' || section === 'shortlisted') {
+    if (shortcut) {
       onSectionChange(section === 'home' ? 'shortlisted' : 'home');
     } else {
       onChange({ ...query, shortlisted: active ? undefined : '1' });
@@ -163,8 +180,8 @@ function ShortlistToggle({ query, onChange, onSectionChange }: LibraryFiltersPro
     >
       <Star aria-hidden="true" className="size-4 shrink-0 text-[var(--warn-ink)]" />
       {section === 'shortlisted' ? 'Về Trang chủ' : 'Đã chọn'}
-      {picks.ready ? (
-        <span aria-hidden="true" className="tabular-nums">{picks.shortlist.size}</span>
+      {count !== undefined ? (
+        <span aria-hidden="true" className="tabular-nums">{count}</span>
       ) : null}
     </button>
   );
