@@ -11,7 +11,7 @@ export const FEASIBILITY = {
 export const SCALE_LABEL: Record<NonNullable<SolutionDTO['scaleTier']>, string> = { small: 'Nhỏ', medium: 'Vừa', large: 'Lớn' };
 
 export const STATUS = {
-  new: { label: 'Mới', variant: 'info' },
+  new: { label: 'Mới', variant: 'info-strong' },
   archive: { label: 'Lưu trữ', variant: 'outline' },
 } as const;
 

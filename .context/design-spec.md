@@ -151,7 +151,7 @@
   - Hàng 1: search (flex 1, icon trái, phím `/`), pill tổng số "N giải pháp" (lấy `pagination.total` theo bộ lọc, `aria-live="polite"`), nút sắp xếp dạng pill, view toggle grid/list.
   - Hàng 2: nhãn "Lọc" + pill filter (Lĩnh vực, Công nghệ, Quy mô, Trạng thái, Khả thi, Thẻ) có badge số mục đã chọn; toggle shortlist "Đã chọn N"; pill "Khoảng ngày" mở popover 2 input date + "Xóa"/"Áp dụng".
 - Chip điều kiện đang lọc (search, khoảng ngày, từng giá trị filter) + "Xóa lọc" hiện dưới panel khi có điều kiện; chip khoảng ngày hiển thị `DD/MM/YYYY` khớp định dạng ô chọn ngày (URL/API vẫn `YYYY-MM-DD`).
-- Heading nhóm "Mới" / "Lưu trữ" kèm số đếm trong trang hiện tại và chấm màu; grid/list giữ như cũ; meta phân trang dưới danh sách.
+- Tiêu đề nhóm **Mới** có nền xanh nhạt, vạch nhấn xanh đậm và số đếm trong trang hiện tại. Nhóm **Lưu trữ** dùng chấm màu trung tính. Nhãn **Mới** trên thẻ ở cả lưới và danh sách, cũng như đầu trang Chi tiết, dùng nền xanh đậm với chữ trắng đậm. Thông tin phân trang nằm dưới danh sách.
 - Mobile: panel wrap, popover filter/ngày thành bottom-sheet; grid 1 cột, list ảnh thu nhỏ.
 
 #### Components

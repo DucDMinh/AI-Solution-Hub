@@ -1,54 +1,58 @@
 {
-  "specVersion": "10.2.0",
-  "scopeVersion": 52,
+  "specVersion": "11.0.0",
+  "scopeVersion": 53,
   "trigger": "feature-update",
-  "workItem": "feature/card-click-detail-only",
+  "workItem": "feature/highlight-new-solutions",
   "implementationStatus": "implemented",
   "specRefs": [
     "R-20"
   ],
   "changeRequests": [
-    "CR-045"
+    "CR-046"
   ],
   "supersedes": {
-    "specVersion": "10.0.0",
-    "scopeVersion": 51,
-    "workItem": "feature/library-page-size-options"
+    "specVersion": "10.2.0",
+    "scopeVersion": 52,
+    "workItem": "feature/card-click-detail-only"
   },
   "changed": {
     "files": [
-      "apps/web/src/components/library/solution-card.tsx",
-      "apps/web/src/components/library/library-screen.test.tsx"
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/components/ui/badge.tsx",
+      "apps/web/src/lib/solution-view.ts"
     ],
     "modules": [
-      "Library"
+      "Library",
+      "Solution Detail",
+      "Badge"
     ]
   },
   "impact": {
     "direct": [
-      "Thẻ giải pháp ở Library (lưới và danh sách)"
+      "Nhãn Mới trên thẻ giải pháp ở dạng lưới và danh sách",
+      "Dải tiêu đề và số đếm nhóm Mới trong trang hiện tại"
     ],
     "dependents": [
-      "Liên kết Chi tiết với ngữ cảnh bộ lọc",
-      "Vùng bấm của các nút trên thẻ (Đánh giá, Danh sách rút gọn/Hồ sơ, thẻ lọc)"
+      "Nhãn Mới ở trang Chi tiết"
     ],
     "regression": [
-      "Mở Chi tiết bằng liên kết/bàn phím",
-      "Các nút chức năng và thẻ lọc trên thẻ không bị vùng bấm nào phủ lên",
-      "Hành vi CR-044 (Like/Shortlist) khi build sau vẫn dùng liên kết Chi tiết"
+      "Kiểu hiển thị của nhóm Lưu trữ và các badge khác",
+      "Liên kết Chi tiết và bộ lọc Thư viện",
+      "Bố cục ở màn hình hẹp và rộng"
     ]
   },
   "acceptance": [
-    "Bấm ảnh, tiêu đề, mô tả, khoảng trống, badge, chỉ số hay địa điểm trên thẻ không mở trang Chi tiết.",
-    "Chỉ liên kết \"Chi tiết\" mở trang Chi tiết, giữ nguyên ngữ cảnh bộ lọc như trước.",
-    "Liên kết Chi tiết vẫn dùng được bằng bàn phím (Tab + Enter).",
-    "Thẻ không còn con trỏ pointer ngoài các nút/liên kết thật."
+    "Nhãn Mới có chữ đậm trên nền xanh đậm ở cả hai dạng hiển thị của Thư viện và trên trang Chi tiết.",
+    "Nhóm Mới có dải nền xanh nhạt, vạch nhấn và số đếm trong trang hiện tại.",
+    "Nhãn Mới và tiêu đề nhóm đạt độ tương phản tối thiểu 4,5:1 và giao diện không tràn ngang ở 375 px và 1280 px."
   ],
   "risk": "low",
   "verification": {
-    "browser": "Không chạy lại browser local; thay đổi là bỏ lớp phủ CSS, verify bằng test DOM + staging",
-    "test": "library-screen.test.tsx (scoped) PASS",
-    "build": "Chưa chạy ở máy; CI chạy khi push staging"
+    "test": "892/892 PASS (lượt chạy lại với 2 worker)",
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "build": "PASS",
+    "browser": "Chrome PASS ở 375 px và 1280 px với dữ liệu mẫu, dạng lưới, danh sách, Chi tiết và không tràn ngang."
   },
-  "generatedAt": "2026-12-11T10:15:00+07:00"
+  "generatedAt": "2026-12-11T10:30:24+07:00"
 }

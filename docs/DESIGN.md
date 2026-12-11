@@ -105,6 +105,8 @@ Email provider/recipients/secrets là quyết định mở duy nhất, phải ch
 
 Ở chế độ List của Library, thẻ đặt thumbnail hoặc placeholder 16:9 cạnh tiêu đề và mô tả. Chỉ số, địa điểm và thao tác nằm bên dưới và dùng toàn chiều ngang. Grid hiển thị ảnh toàn chiều ngang ở đầu thẻ.
 
+**Giải pháp mới (CR-046).** Thư viện dùng dải tiêu đề nền xanh nhạt và vạch nhấn xanh đậm cho nhóm **Mới**, kèm số giải pháp trong trang hiện tại. Nhãn **Mới** trên thẻ lưới, thẻ danh sách và đầu trang Chi tiết dùng nền xanh đậm với chữ trắng đậm. `LibraryScreen` hiển thị dải tiêu đề theo trạng thái `new`, còn `STATUS.new` trong `solution-view.ts` chọn biến thể nhãn dùng chung.
+
 Trong lưới và danh sách, chỉ liên kết **Chi tiết** trên thẻ mở trang Chi tiết; thân thẻ (ảnh hoặc ảnh thay thế, tiêu đề, mô tả, khoảng trống, badge, chỉ số, địa điểm) không còn là vùng bấm (CR-045). Liên kết dùng URL Chi tiết hiện có, giữ ngữ cảnh bộ lọc và hỗ trợ bàn phím. Các nút Danh sách rút gọn, Hồ sơ giải pháp, Đánh giá và thẻ lọc nhận thao tác riêng. Nguồn triển khai là `apps/web/src/components/library/solution-card.tsx`.
 
 **Thẻ gắn với giải pháp trong Library (CR-022, CR-024):** Trong Grid và List, mỗi thẻ giải pháp hiển thị toàn bộ thẻ thiết bị và thẻ tùy chỉnh, gộp theo mã và dùng cùng tên như ở Chi tiết. Bấm thẻ để thêm hoặc bỏ mã trong bộ lọc Thẻ. URL giữ lựa chọn, từ khóa, sắp xếp và các bộ lọc khác. Giải pháp phải có đủ mọi thẻ đã chọn, tính gộp thẻ thiết bị và thẻ tùy chỉnh. Điều kiện Thẻ kết hợp AND với các nhóm lọc khác. Bốn badge Lĩnh vực, Khả thi, Công nghệ và Trạng thái hiển thị thông tin. Nguồn triển khai gồm `apps/web/src/components/library/solution-card.tsx` và `apps/web/src/components/library/library-screen.tsx`.

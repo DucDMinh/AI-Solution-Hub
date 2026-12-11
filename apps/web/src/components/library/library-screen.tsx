@@ -15,6 +15,7 @@ import {
 import { STATUS } from '@/lib/solution-view';
 import { useResource } from '@/lib/use-resource';
 import { tagOptions, useTagGroups, type TagOption } from '@/lib/use-tags';
+import { cn } from '@/lib/utils';
 import { LibraryFilters } from './library-filters';
 import { LibraryPagination } from './library-pagination';
 import { LibraryToolbar } from './library-toolbar';
@@ -131,10 +132,17 @@ function Results({ onClear, resource, data, ...gridProps }: ResultsProps) {
       {STATUS_GROUPS.map((status) => {
         const group = solutions.filter((solution) => solution.status === status);
         if (group.length === 0) return null;
+        const isNew = status === 'new';
         return (
           <section key={status} aria-labelledby={`group-${status}`} className="mb-6">
-            <h2 id={`group-${status}`} className="mb-3 flex items-center gap-2 text-lg font-bold">
-              <span aria-hidden="true" className={status === 'new' ? 'size-2 rounded-[var(--radius-pill)] bg-[var(--info-ink)]' : 'size-2 rounded-[var(--radius-pill)] bg-ink-faint'} />
+            <h2
+              id={`group-${status}`}
+              className={cn(
+                'mb-3 flex items-center gap-2 text-lg font-bold',
+                isNew && 'rounded-[var(--radius-md)] border-s-4 border-s-[var(--info-ink)] bg-[var(--info-bg)] px-3 py-2 text-[var(--info-ink)]',
+              )}
+            >
+              {!isNew ? <span aria-hidden="true" className="size-2 rounded-[var(--radius-pill)] bg-ink-faint" /> : null}
               {STATUS[status].label}{' '}
               <span className="inline-flex h-[22px] min-w-7 items-center justify-center rounded-[var(--radius-pill)] bg-surface-sunken px-2 text-xs font-bold text-ink-muted tabular-nums">
                 ({group.length})
