@@ -3,6 +3,7 @@
 import * as React from 'react';
 import type { EvaluationPatch, SolutionDTO } from '@aih/contracts';
 import { api } from './api-client';
+import { refreshResources } from './use-resource';
 
 type MutableField = 'feasibility' | 'internalNote' | 'isShortlisted' | 'isLiked' | 'isRead';
 type Saved<T> = { value: T; order: number };
@@ -65,10 +66,12 @@ export function useSolutionEdits() {
     const next = !solution[field];
     const patch: EvaluationPatch = field === 'isLiked' ? { is_liked: next } :
       field === 'isRead' ? { is_read: next } :
-      next ? { is_shortlisted: true, feasibility: 'feasible' } : { is_shortlisted: false };
+      { is_shortlisted: next, feasibility: next ? 'feasible' : 'pending' };
     setPick(id, field, next);
     try {
       await saveEvaluation(id, patch);
+      // A removal can change both shortlist membership and the result of a feasibility filter.
+      if (field === 'isShortlisted' && !next) refreshResources();
       return true;
     } finally {
       setPick(id, field, undefined);
@@ -79,11 +82,14 @@ export function useSolutionEdits() {
     const fields = saved.get(solution.id);
     const picks = pendingPicks.get(solution.id);
     if (!fields && !picks) return solution;
+    const pendingShortlist = picks?.isShortlisted;
     return {
       ...solution,
-      feasibility: picks?.isShortlisted === true ? 'feasible' : latest(fields?.feasibility, fetchedBefore, solution.feasibility),
+      feasibility: pendingShortlist === undefined
+        ? latest(fields?.feasibility, fetchedBefore, solution.feasibility)
+        : pendingShortlist ? 'feasible' : 'pending',
       internalNote: latest(fields?.internalNote, fetchedBefore, solution.internalNote),
-      isShortlisted: picks?.isShortlisted ?? latest(fields?.isShortlisted, fetchedBefore, solution.isShortlisted),
+      isShortlisted: pendingShortlist ?? latest(fields?.isShortlisted, fetchedBefore, solution.isShortlisted),
       isLiked: picks?.isLiked ?? latest(fields?.isLiked, fetchedBefore, solution.isLiked),
       isRead: picks?.isRead ?? latest(fields?.isRead, fetchedBefore, solution.isRead),
     };

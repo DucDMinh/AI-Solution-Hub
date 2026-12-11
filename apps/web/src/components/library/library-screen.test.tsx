@@ -344,7 +344,7 @@ describe('LibraryScreen', () => {
     ]);
   });
 
-  it('bật Shortlist đổi badge ngay, tắt Shortlist giữ Khả thi và thẻ không tải lại', async () => {
+  it('bật Shortlist đặt Khả thi, tắt đặt Cần xem xét ngay và tải lại nền sau khi lưu', async () => {
     const solution = { ...mockSolutions[0], feasibility: 'not_feasible' as const, internalNote: 'Thiếu dữ liệu' };
     openAt('feasibility=not_feasible');
     const fetchMock = stubShortlist(solution);
@@ -359,16 +359,17 @@ describe('LibraryScreen', () => {
     expect(card.getByText('Khả thi')).toBeTruthy();
     await waitFor(() => expect(button.disabled).toBe(false));
     fireEvent.click(button);
-    await waitFor(() => expect(button.disabled).toBe(false));
     expect(button.getAttribute('aria-pressed')).toBe('false');
-    expect(card.getByText('Khả thi')).toBeTruthy();
+    expect(card.getByText('Cần xem xét')).toBeTruthy();
+    await waitFor(() => expect(button.disabled).toBe(false));
+    expect(card.getByText('Cần xem xét')).toBeTruthy();
 
     const patches = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH');
     expect(patches.map(([path, init]) => [path, JSON.parse(String(init?.body))])).toEqual([
       [`/api/solutions/${solution.id}/evaluation`, { is_shortlisted: true, feasibility: 'feasible' }],
-      [`/api/solutions/${solution.id}/evaluation`, { is_shortlisted: false }],
+      [`/api/solutions/${solution.id}/evaluation`, { is_shortlisted: false, feasibility: 'pending' }],
     ]);
-    expect(listCallsOf(fetchMock)).toBe(listCallsBefore);
+    expect(listCallsOf(fetchMock)).toBe(listCallsBefore + 1);
   });
 
   it('đánh giá mới ở Chi tiết thắng GET Thư viện cũ và nhường cho lần tải sau', async () => {

@@ -1,86 +1,71 @@
 {
-  "specVersion": "13.1.0",
-  "scopeVersion": 61,
-  "generatedAt": "2026-12-11T16:44:11+07:00",
+  "specVersion": "14.0.0",
+  "scopeVersion": 62,
+  "generatedAt": "2026-12-11T17:42:27+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/library-tab-cache",
+  "workItem": "feature/shortlist-reset-pending",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-20",
-    "R-50",
-    "R-51"
+    "R-27",
+    "R-28"
   ],
   "changeRequests": [
-    "CR-051"
+    "CR-052"
   ],
   "supersedes": {
-    "specVersion": "13.0.0",
-    "scopeVersion": 60,
-    "workItem": "feature/library-status-tabs"
+    "specVersion": "13.1.0",
+    "scopeVersion": 61,
+    "workItem": "feature/library-tab-cache"
   },
   "changed": {
     "files": [
-      ".context/design-spec.md",
-      "SPECIFICATIONS.md",
-      "apps/web/src/components/layout/optimistic-count.test.ts",
-      "apps/web/src/components/layout/optimistic-count.ts",
-      "apps/web/src/components/layout/picks-provider.test.tsx",
-      "apps/web/src/components/layout/picks-provider.tsx",
-      "apps/web/src/components/library/library-cache.test.tsx",
-      "apps/web/src/components/library/library-filters.test.tsx",
-      "apps/web/src/components/library/library-screen.tsx",
-      "apps/web/src/components/library/visible-solutions.test.ts",
-      "apps/web/src/components/library/visible-solutions.ts",
-      "apps/web/src/lib/filter-counts.ts",
-      "apps/web/src/lib/use-resource.test.tsx",
-      "apps/web/src/lib/use-resource.ts",
-      "apps/web/src/lib/use-solution-edits.test.ts",
-      "apps/web/src/lib/use-tags.ts",
+      "apps/web/src/lib/use-solution-edits.ts",
+      "apps/web/src/components/library/library-screen.test.tsx",
+      "apps/web/src/components/detail/detail-screen.test.tsx",
       "docs/DESIGN.md",
+      "SPECIFICATIONS.md",
       "spec/CHANGELOG.md",
-      "spec/test-scope/archive/test-scope-13.0.0-60.json",
+      "spec/updates/2026-12-11-shortlist-reset-pending.md",
       "spec/test-scope/current.json",
-      "spec/updates/2026-12-11-library-tab-cache.md",
-      "vitest.config.ts",
-      "vitest.setup.ts"
+      "spec/test-scope/archive/test-scope-13.1.0-61.json"
     ],
     "modules": [
-      "/ · Thư viện giải pháp",
-      "/?read=1, /?liked=1, shortlisted=1",
-      "Sidebar Đã thích / Đã đọc",
-      "useResource"
+      "Thư viện",
+      "Danh sách rút gọn",
+      "Chi tiết giải pháp",
+      "Hồ sơ giải pháp",
+      "Đánh giá và tính khả thi"
     ]
   },
   "impact": {
     "direct": [
-      "Quay lại tab, bộ lọc, trang đã xem hiện ngay dữ liệu cũ rồi tải nền một lần.",
-      "Thích và Đã đọc đổi số ở sidebar ngay; Đã đọc đưa bài ra khỏi danh sách trước khi API trả về; lỗi thì hoàn lại."
+      "Thao tác bỏ shortlist trên Library và Chi tiết lưu đồng thời cờ shortlist và feasibility.",
+      "Cờ và tính khả thi đổi ngay; cả hai hoàn tác khi API lỗi."
     ],
     "dependents": [
-      "Mọi nơi dùng useResource: cache chỉ bật cho Thư viện, các màn khác giữ hành vi cũ.",
-      "Làm mới sau đồng bộ và sau khi lưu đánh giá: quay lại Thư viện phải nhận dữ liệu mới sau lượt tải nền."
+      "Danh sách và số đếm làm mới nền sau khi bỏ shortlist thành công.",
+      "Portfolio tiếp tục áp điều kiện Khả thi khi tải danh sách."
     ],
     "regression": [
-      "Mang theo từ scope 60 (CR-050): Trang chủ chia tab Mới / Lưu trữ, phân trang riêng, badge số bài, empty state theo tab, URL status là tab.",
-      "Mang theo từ scope 60 (CR-050): Ba màn Đã đọc, Đã thích, Danh sách rút gọn gộp một danh sách theo sort; bỏ status khỏi URL.",
-      "Mang theo từ scope 60 (CR-050): Bỏ bộ lọc và chip Trạng thái ở mọi màn; số đếm trang chủ theo tab.",
-      "Mang theo từ scope 60 (CR-050): GET /api/tags nhận status tùy chọn; GET /api/solutions sắp chỉ theo sort.",
-      "Tìm kiếm, bộ lọc Lĩnh vực/Công nghệ/Quy mô/Khả thi/Thẻ, khoảng ngày, sắp xếp, số bài/trang, Xóa lọc, giữ URL khi reload và Back/Forward.",
-      "Thích, Danh sách rút gọn, Đã đọc trên thẻ; số lượng ở sidebar; bài đã đọc vẫn ẩn khỏi trang chủ.",
-      "Mang theo từ scope 59 (CR-049): GET /api/news/deals tìm không dấu và kết hợp clusterCode/group/q; position vẫn loại trừ group; menu Cụm tin và Nhóm ở /news thao tác được bằng chuột và bàn phím tại 375/768/1280px; Xem deal mở đúng một deal.",
-      "Mang theo từ scope 58: bản in A4 ở /portfolio có bìa ở trang 1, Mục lục ở trang 2, không có trang chỉ chứa chân trang."
+      "Thêm shortlist vẫn đặt Khả thi.",
+      "Giữ ghi chú đã lưu và bản nháp đánh giá chưa lưu.",
+      "Phản hồi cũ không ghi đè thao tác vừa lưu."
     ]
   },
   "acceptance": [
-    "Quay lại tab, bộ lọc hoặc trang đã xem: dữ liệu cũ hiện ngay, không skeleton; có đúng một lượt tải lại nền cho mỗi request và dữ liệu mới thay vào.",
-    "Không bao giờ hiện dữ liệu của key khác; key chưa từng xem tải như trước.",
-    "Tải nền lỗi thì giữ dữ liệu đang hiện; nút \"Thử lại\" bỏ qua cache.",
-    "Cache chỉ bật cho request của Thư viện (danh sách, số đếm bộ lọc, số đếm Lĩnh vực/Thẻ, số bài tab kia); các màn khác giữ hành vi cũ.",
-    "Bấm Đã đọc: bài rời trang chủ (hoặc rời mục Đã đọc khi bỏ dấu) ngay, trước khi API trả về; API lỗi thì bài hiện lại và có thông báo.",
-    "Bấm Thích hoặc Đã đọc: số ở sidebar đổi ngay (±1); lỗi thì về số cũ; lưu thành công thì không nháy ngược về số cũ.",
-    "Dữ liệu hiện lại từ cache không đảo ngược thao tác Thích, Danh sách rút gọn, Đã đọc đã làm trong phiên.",
-    "Bỏ Thích ở mục Đã thích: bài vẫn rời ở lần tải kế tiếp (R-50).",
-    "Danh sách rút gọn giữ hành vi hiện tại: đổi ngay cả Khả thi và số đếm; lỗi hoàn lại."
+    "Bỏ shortlist gửi đúng một PATCH chứa is_shortlisted=false và feasibility=pending, không đổi ghi chú.",
+    "Giao diện hiển thị Cần xem xét ngay; khi lưu lỗi khôi phục cả hai trạng thái.",
+    "Tải lại xác nhận giá trị Cần xem xét. Danh sách và số đếm phản ánh trạng thái mới sau khi làm mới.",
+    "Giải pháp Cần xem xét không còn đủ điều kiện vào Hồ sơ giải pháp."
   ],
-  "risk": "medium"
+  "risk": "medium",
+  "verification": {
+    "isolatedTests": "123/123 PASS",
+    "combinedRelevantTests": "157/157 PASS",
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "reviewer": "STRICT PASS vòng 1",
+    "specValidator": "PASS kiểm định pha 1 vòng 1",
+    "build": "PASS, bản sao cách ly trên cùng ổ với dependency."
+  }
 }
