@@ -54,7 +54,7 @@ Vercel proxy `/api/*` giữ web và API same-origin; không có cookie hay phiê
 | Timestamp | Naive timestamp theo Asia/Ho_Chi_Minh → UTC; hòa giữ DB |
 | Search | Full-text 6 trường BRD OR tag slug/display_label predicate |
 | Filter | AND giữa các nhóm, AND giữa các giá trị Thẻ, OR giữa các giá trị trong từng nhóm còn lại. Không có `tagMode`. |
-| Quản lý thẻ (CR-034) | Sidebar mở `/tags`. API ghi danh mục và liên kết trong PostgreSQL. Gộp thẻ và đồng bộ Solutions dùng chung khóa giao dịch để lần đồng bộ sau nhận diện alias mới. |
+| Quản lý thẻ (CR-034, CR-041) | Sidebar mở `/tags`. API ghi danh mục và liên kết trong PostgreSQL. Gộp thẻ và đồng bộ Solutions dùng chung khóa giao dịch để lần đồng bộ sau nhận diện alias mới. Mỗi thẻ một dòng: chấm màu (nếu có), tên hiển thị, slug và nút Hiện/Ẩn – Sửa – Gộp; không hiển thị số giải pháp, thứ tự hay mã màu. Form tạo/sửa thẻ không còn trường Thứ tự; `sort_order` vẫn do API dùng để sắp xếp. |
 | Sort | `sheet_updated_at` → `added_date` → `id`; feasibility rank khi chọn Khả thi trước |
 | Archived | Xem/evaluate/shortlist/tag được; khóa status, cấm Portfolio mới |
 | Cron | pg_cron 3 mốc/ngày (08:15/14:15/20:15 VN) + advisory lock; **không catch-up** mốc bị lỡ (R-44) |

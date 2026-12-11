@@ -923,7 +923,7 @@ Thiết kế trung tính, rõ ràng, phù hợp mục đích nội bộ.
 -   Quản lý danh mục tag động qua `tag_definitions`.
 -   Tạo tag tại trang quản trị hoặc ngay tại trang chi tiết giải pháp.
 -   Đổi `display_label` không làm thay đổi `slug`.
--   Đổi màu badge, thứ tự, ẩn/hiện tag (ẩn tag chỉ ẩn khỏi UI chọn lọc).
+-   Đổi màu badge, ẩn/hiện tag (ẩn tag chỉ ẩn khỏi UI chọn lọc); thứ tự thẻ do hệ thống sắp xếp, giao diện không cho chỉnh (CR-041).
 -   Gộp tag trùng: **chỉ gộp trong cùng nhóm** (tag Sheet với tag Sheet,
     tag tùy chỉnh với tag tùy chỉnh) và lưu alias để ánh xạ các lần đồng
     bộ sau.
