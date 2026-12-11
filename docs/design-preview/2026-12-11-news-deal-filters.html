@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tin tức · Bộ lọc deal — Bản duyệt CR-049 v2</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.5 Inter, "Segoe UI", system-ui, sans-serif;
+      --canvas: #f7f8f3;
+      --card: #ffffff;
+      --ink: #1c2922;
+      --muted: #4e5e55;
+      --brand: #234e39;
+      --green: #e8efe4;
+      --line: #dfe6dc;
+      --control: #c2cfc3;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    button, input { color: inherit; font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid #397653; outline-offset: 3px; }
+    .masthead { border-bottom: 1px solid var(--line); background: #fbfcf8; }
+    .masthead-inner {
+      max-width: 1260px; margin: auto; padding: 15px clamp(16px, 4vw, 36px);
+      display: flex; align-items: center; gap: 11px; font-size: .92rem;
+    }
+    .masthead strong { color: var(--brand); }
+    .masthead .separator { color: var(--muted); }
+    main { max-width: 1260px; margin: auto; padding: clamp(20px, 4vw, 44px) clamp(16px, 4vw, 36px) 48px; }
+    h1 { font-size: clamp(1.9rem, 3vw, 2.65rem); letter-spacing: -.04em; margin: 0; line-height: 1.12; }
+    .intro { margin: 8px 0 22px; color: var(--muted); }
+    .tab-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+    .tab { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 14px; font-size: .875rem; }
+    .tab[aria-current="page"] { border-color: var(--brand); background: var(--green); color: var(--brand); font-weight: 650; }
+    .tab[aria-current="page"]::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; vertical-align: 2px; background: var(--brand); border-radius: 50%; }
+    .filter-panel { border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 16px; }
+    .filter-grid { display: grid; align-items: end; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.15fr) minmax(0, .83fr) auto; gap: 12px; }
+    .field { display: grid; min-width: 0; gap: 6px; font-size: .875rem; font-weight: 650; }
+    .field-slot { display: block; min-width: 0; position: relative; }
+    input, .select-trigger, .clear, .pager button { width: 100%; min-height: 44px; border: 1px solid var(--control); border-radius: 9px; background: var(--card); }
+    input, .select-trigger { display: block; font-size: .9rem; font-weight: 400; }
+    input { padding: 0 11px 0 37px; }
+    input::placeholder { color: #56655c; }
+    .select-trigger { position: relative; padding: 0 32px 0 11px; text-align: left; }
+    .select-trigger [data-value] { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .select-trigger:hover { border-color: #849b8b; }
+    .select-trigger[aria-expanded="true"] { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+    .search-icon, .select-arrow { position: absolute; pointer-events: none; color: var(--muted); }
+    .search-icon { top: 15px; left: 13px; width: 12px; height: 12px; border: 1.5px solid; border-radius: 50%; }
+    .search-icon::after { content: ""; position: absolute; width: 6px; height: 1.5px; background: currentColor; top: 9px; left: 8px; transform: rotate(45deg); }
+    .select-arrow { width: 7px; height: 7px; top: 17px; right: 14px; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: rotate(45deg); }
+    .select-trigger[aria-expanded="true"] .select-arrow { transform: translateY(3px) rotate(225deg); }
+    .options {
+      position: absolute; z-index: 2; inset: calc(100% + 6px) 0 auto;
+      max-height: min(275px, 48vh); margin: 0; padding: 5px; overflow-y: auto;
+      list-style: none; background: var(--card); border: 1px solid var(--control);
+      border-radius: 11px; box-shadow: 0 8px 22px #234e392b;
+    }
+    .options[hidden] { display: none; }
+    .option {
+      display: grid; grid-template-columns: minmax(0, 1fr) 16px; align-items: center;
+      min-height: 44px; padding: 7px 9px; gap: 8px; border-radius: 7px; cursor: pointer;
+      font-weight: 550; overflow-wrap: anywhere;
+    }
+    .option small { display: block; color: var(--muted); font-size: .77rem; font-weight: 400; }
+    .option[aria-selected="true"] { color: var(--brand); background: var(--green); }
+    .option[data-active] { outline: 1px solid #97b09c; outline-offset: -1px; background: #f0f5ef; }
+    .option[aria-selected="true"]::after {
+      content: ""; width: 9px; height: 5px; border-left: 2px solid currentColor;
+      border-bottom: 2px solid currentColor; transform: rotate(-45deg);
+    }
+    .clear, .pager button { width: auto; padding: 0 14px; white-space: nowrap; font-size: .875rem; font-weight: 600; }
+    .clear:hover:enabled, .pager button:hover:enabled { background: var(--green); }
+    button:disabled { color: #596960; background: #f5f7f3; cursor: default; }
+    .result-bar { min-height: 32px; margin: 18px 0 8px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 14px; }
+    .result-bar h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+    .result-bar p { margin: 0; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+    .deal-list { list-style: none; display: grid; gap: 8px; margin: 0; padding: 0; }
+    .deal {
+      min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+      align-items: center; gap: 10px 20px; border: 1px solid var(--line); border-radius: 11px;
+      padding: 11px 14px; background: var(--card); box-shadow: 0 1px 2px #234e3910; overflow-wrap: anywhere;
+    }
+    .deal-title { margin: 0; font-size: .98rem; line-height: 1.4; letter-spacing: -.012em; }
+    .deal-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; margin: 4px 0 0; color: var(--muted); font-size: .77rem; }
+    .deal-description { margin: 5px 0 0; color: var(--muted); font-size: .845rem; }
+    .pill { border-radius: 999px; padding: 1px 8px; background: #edf1eb; color: var(--brand); font-weight: 600; }
+    .pill-chat { background: #e9eff3; color: #284760; }
+    .pricing { display: grid; gap: 4px; justify-items: end; text-align: right; font-size: .86rem; font-variant-numeric: tabular-nums; }
+    .pricing p { margin: 0; }
+    .pricing s { color: var(--muted); }
+    .pricing .pill { background: var(--green); font-size: .77rem; }
+    .empty { border: 1px dashed var(--control); border-radius: 12px; padding: 28px 16px; text-align: center; background: var(--card); color: var(--muted); }
+    .empty strong { display: block; color: var(--ink); }
+    .empty p { margin: 3px 0 0; }
+    .pager { margin: 12px 0 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .86rem; color: var(--muted); }
+    .pager[hidden], .empty[hidden] { display: none; }
+    .sample { color: var(--muted); margin: 23px 0 0; font-size: .8rem; }
+    @media (max-width: 890px) {
+      .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .search-field { grid-column: 1 / -1; }
+      .clear { justify-self: start; }
+    }
+    @media (max-width: 500px) {
+      .masthead-inner { padding-block: 12px; }
+      .tab { padding: 7px 10px; }
+      .filter-panel { padding: 12px; }
+      .filter-grid, .deal { grid-template-columns: minmax(0, 1fr); }
+      .pricing { justify-items: start; text-align: left; }
+      .pager button { padding-inline: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner"><b>Deal AI · Bảng giá API</b><span class="separator" aria-hidden="true">›</span><strong>Tin tức</strong></div>
+  </header>
+  <main>
+    <h1>Tin tức</h1>
+    <p class="intro">Deal và bảng giá API, đồng bộ từ Google Sheet.</p>
+    <div class="tab-strip" aria-label="Các mục Tin tức">
+      <span class="tab">Cụm tin</span><span class="tab" aria-current="page">Deal Giảm Giá Chi Tiết</span>
+      <span class="tab">Mô hình ảnh</span><span class="tab">Chat &amp; Gói thuê bao</span>
+    </div>
+
+    <form class="filter-panel" aria-label="Tìm và lọc deal">
+      <div class="filter-grid">
+        <div class="field search-field">
+          <label for="keyword">Tìm kiếm deal</label>
+          <span class="field-slot"><span class="search-icon" aria-hidden="true"></span><input id="keyword" type="search" placeholder="Tên deal, nhà cung cấp hoặc nội dung…" autocomplete="off"></span>
+        </div>
+        <div class="field">
+          <span id="cluster-label">Cụm tin</span>
+          <div class="field-slot">
+            <button id="cluster" class="select-trigger" type="button" role="combobox" aria-labelledby="cluster-label" aria-describedby="cluster-current" aria-controls="cluster-options" aria-expanded="false"><span id="cluster-current" data-value>Tất cả cụm tin</span><span class="select-arrow" aria-hidden="true"></span></button>
+            <ul id="cluster-options" class="options" role="listbox" aria-labelledby="cluster-label" hidden></ul>
+          </div>
+        </div>
+        <div class="field">
+          <span id="group-label">Nhóm</span>
+          <div class="field-slot">
+            <button id="group" class="select-trigger" type="button" role="combobox" aria-labelledby="group-label" aria-describedby="group-current" aria-controls="group-options" aria-expanded="false"><span id="group-current" data-value>Tất cả nhóm</span><span class="select-arrow" aria-hidden="true"></span></button>
+            <ul id="group-options" class="options" role="listbox" aria-labelledby="group-label" hidden></ul>
+          </div>
+        </div>
+        <button class="clear" type="button" disabled>Xóa lọc</button>
+      </div>
+    </form>
+    <section aria-labelledby="results-heading">
+      <div class="result-bar">
+        <h2 id="results-heading" aria-live="polite"></h2>
+        <p id="filter-summary"></p>
+      </div>
+      <ol class="deal-list"></ol>
+      <div class="empty" hidden>
+        <strong>Không có deal khớp</strong>
+        <p>Thử từ khóa khác hoặc mở rộng bộ lọc.</p>
+      </div>
+      <nav class="pager" aria-label="Phân trang deal" hidden>
+        <button type="button" id="previous">Trang trước</button><span id="page-label"></span><button type="button" id="next">Trang sau</button>
+      </nav>
+    </section>
+    <p class="sample">Bản duyệt CR-049 v2 · Dữ liệu mẫu</p>
+  </main>
+  <template id="deal-template">
+    <li class="deal">
+      <div>
+        <h3 class="deal-title"></h3>
+        <p class="deal-meta"><span data-role="group" class="pill"></span><span data-role="cluster"></span><span data-role="provider"></span></p>
+        <p class="deal-description"></p>
+      </div>
+      <div class="pricing"><p><s data-role="before"></s> <span aria-hidden="true">→</span> <strong data-role="after"></strong></p><span class="pill" data-role="saving"></span></div>
+    </li>
+  </template>
+  <script>
+    const clusters = new Map([
+      ['3', 'Cập nhật 8 Deal API & Model Mới'],
+      ['2', 'Tổng hợp 12 Deal & API AI Mới'],
+      ['1', 'Deal Black Friday & Cyber Week'],
+      ['0', 'Bảng giá API Ảnh & Chat Đầu Tháng 12'],
+    ]);
+    const groups = { image: 'Ảnh (API)', chat: 'Chat & Gói thuê bao' };
+    const deals = [
+      { title: 'fal.ai Startup Program', provider: 'fal.ai', cluster: '3', group: 'image', description: 'Ưu đãi tín dụng API cho nhóm khởi nghiệp đủ điều kiện.', before: '$1,000', after: '$0', saving: 'Miễn phí 100%' },
+      { title: 'GitHub Copilot Fusion', provider: 'GitHub', cluster: '3', group: 'chat', description: 'Giảm phí sử dụng model Copilot Fusion đến hết tháng 12.', before: '$10', after: '$7', saving: 'Tiết kiệm 30%' },
+      { title: 'Together AI FLUX.1-schnell', provider: 'Together AI', cluster: '2', group: 'image', description: 'API tạo ảnh tương thích OpenAI, miễn phí trong ba tháng.', before: '$0.0027', after: '$0.00 / ảnh', saving: 'Miễn phí 3 tháng' },
+      { title: 'Google AI Pro Sinh viên', provider: 'Google', cluster: '2', group: 'chat', description: 'Miễn phí một năm cho sinh viên đủ điều kiện.', before: '$239.88', after: '$0 / năm', saving: 'Miễn phí 1 năm' },
+      { title: 'Fireworks AI FLUX.1 Dev', provider: 'Fireworks AI', cluster: '2', group: 'image', description: 'Mức giá tạo ảnh FLUX khi chạy theo lô.', before: '$0.025', after: '$0.014 / ảnh', saving: 'Tiết kiệm 44%' },
+      { title: 'Otter.ai Pro', provider: 'Otter.ai', cluster: '2', group: 'chat', description: 'Giảm giá gói ghi chép cuộc họp theo tháng.', before: '$8.33', after: '$4.17 / tháng', saving: 'Tiết kiệm 50%' },
+      { title: 'TypingMind Lifetime', provider: 'TypingMind', cluster: '1', group: 'chat', description: 'Ưu đãi giấy phép trọn đời dịp Cyber Week.', before: '$198', after: '$99', saving: 'Tiết kiệm 50%' },
+      { title: 'Novita AI Qwen-Image', provider: 'Novita AI', cluster: '1', group: 'image', description: 'Tạo ảnh qua API, có hỗ trợ xử lý theo lô.', before: '$0.035', after: '$0.020 / ảnh', saving: 'Tiết kiệm 42.9%' },
+      { title: 'ChatLLM', provider: 'Abacus.AI', cluster: '0', group: 'chat', description: 'Ưu đãi tháng đầu cho gói truy cập nhiều mô hình chat.', before: '$59.99', after: '$7 / tháng đầu', saving: 'Ưu đãi tháng đầu' },
+    ];
+
+    const keyword = document.querySelector('#keyword');
+    const cluster = createDropdown('cluster', [
+      ['', 'Tất cả cụm tin'],
+      ...Array.from(clusters, ([code, name]) => [code, `Cụm tin #${code}`, name]),
+    ]);
+    const group = createDropdown('group', [['', 'Tất cả nhóm'], ...Object.entries(groups)]);
+    const clear = document.querySelector('.clear');
+    const list = document.querySelector('.deal-list');
+    const title = document.querySelector('#results-heading');
+    const summary = document.querySelector('#filter-summary');
+    const empty = document.querySelector('.empty');
+    const pager = document.querySelector('.pager');
+    const previous = document.querySelector('#previous');
+    const next = document.querySelector('#next');
+    const pageLabel = document.querySelector('#page-label');
+    const cardTemplate = document.querySelector('#deal-template');
+    const pageSize = 5;
+    let currentPage = 1;
+
+    function createDropdown(id, items) {
+      const trigger = document.getElementById(id);
+      const display = trigger.querySelector('[data-value]');
+      const popup = document.getElementById(`${id}-options`);
+      let selected = 0;
+      let active = 0;
+
+      const options = items.map(([, label, detail], index) => {
+        const option = document.createElement('li');
+        option.id = `${id}-option-${index}`;
+        option.className = 'option';
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', String(index === selected));
+        const copy = document.createElement('span');
+        copy.textContent = label;
+        if (detail) {
+          const subtitle = document.createElement('small');
+          subtitle.textContent = detail;
+          copy.append(subtitle);
+        }
+        option.append(copy);
+        option.addEventListener('mousedown', event => event.preventDefault());
+        option.addEventListener('click', () => select(index));
+        return option;
+      });
+      popup.append(...options);
+
+      function markActive(index) {
+        options[active].removeAttribute('data-active');
+        active = index;
+        options[active].setAttribute('data-active', '');
+        trigger.setAttribute('aria-activedescendant', options[active].id);
+        options[active].scrollIntoView({ block: 'nearest' });
+      }
+
+      function close() {
+        popup.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.removeAttribute('aria-activedescendant');
+        options[active].removeAttribute('data-active');
+      }
+
+      function open() {
+        popup.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        markActive(selected);
+      }
+
+      function setSelection(index) {
+        options[selected].setAttribute('aria-selected', 'false');
+        selected = index;
+        options[selected].setAttribute('aria-selected', 'true');
+        const [, label, detail] = items[selected];
+        display.textContent = detail ? `${label} · ${detail}` : label;
+      }
+
+      function select(index) {
+        setSelection(index);
+        close();
+        trigger.focus({ preventScroll: true });
+        applyFilters();
+      }
+
+      trigger.addEventListener('click', () => { if (popup.hidden) open(); else close(); });
+      trigger.addEventListener('keydown', event => {
+        if (event.key === 'Tab') close();
+        if (event.key === 'Escape' && !popup.hidden) { event.preventDefault(); close(); }
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          if (popup.hidden) open();
+          else markActive(Math.max(0, Math.min(items.length - 1, active + (event.key === 'ArrowDown' ? 1 : -1))));
+        }
+        if (!popup.hidden && (event.key === 'Home' || event.key === 'End')) {
+          event.preventDefault();
+          markActive(event.key === 'Home' ? 0 : items.length - 1);
+        }
+        if (!popup.hidden && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          select(active);
+        }
+      });
+      document.addEventListener('pointerdown', event => {
+        if (!trigger.parentElement.contains(event.target)) close();
+      });
+      document.addEventListener('focusin', event => {
+        if (event.target !== trigger) close();
+      });
+
+      return {
+        get value() { return items[selected][0]; },
+        reset() { setSelection(0); close(); },
+      };
+    }
+
+    function normalize(text) {
+      return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
+    }
+
+    function createCard(deal) {
+      const card = cardTemplate.content.cloneNode(true);
+      card.querySelector('.deal-title').textContent = deal.title;
+      card.querySelector('.deal-description').textContent = deal.description;
+      const groupLabel = card.querySelector('[data-role="group"]');
+      groupLabel.textContent = groups[deal.group];
+      groupLabel.classList.toggle('pill-chat', deal.group === 'chat');
+      card.querySelector('[data-role="cluster"]').textContent = `Cụm tin #${deal.cluster}`;
+      card.querySelector('[data-role="provider"]').textContent = deal.provider;
+      for (const value of ['before', 'after', 'saving']) {
+        card.querySelector(`[data-role="${value}"]`).textContent = deal[value];
+      }
+      return card;
+    }
+
+    function render() {
+      const query = keyword.value.trim();
+      const terms = normalize(query).split(/\s+/).filter(Boolean);
+      const matched = deals.filter(deal => {
+        const content = normalize([deal.title, deal.provider, deal.description].join(' '));
+        return (!cluster.value || deal.cluster === cluster.value)
+          && (!group.value || deal.group === group.value)
+          && terms.every(term => content.includes(term));
+      });
+      const filters = [
+        query && `“${query}”`,
+        cluster.value && `Cụm tin #${cluster.value}`,
+        group.value && groups[group.value],
+      ].filter(Boolean);
+      const pages = Math.max(1, Math.ceil(matched.length / pageSize));
+      const start = (currentPage - 1) * pageSize;
+      list.replaceChildren(...matched.slice(start, start + pageSize).map(createCard));
+      title.textContent = `${matched.length} deal`;
+      summary.textContent = filters.join(' · ');
+      clear.disabled = filters.length === 0;
+      empty.hidden = matched.length > 0;
+      pager.hidden = pages === 1;
+      previous.disabled = currentPage === 1;
+      next.disabled = currentPage >= pages;
+      pageLabel.textContent = `Trang ${currentPage} / ${pages}`;
+    }
+
+    function applyFilters() {
+      currentPage = 1;
+      render();
+    }
+
+    keyword.addEventListener('input', applyFilters);
+    document.querySelector('form').addEventListener('submit', event => event.preventDefault());
+    clear.addEventListener('click', () => {
+      keyword.value = '';
+      cluster.reset();
+      group.reset();
+      applyFilters();
+      keyword.focus();
+    });
+    previous.addEventListener('click', () => { currentPage -= 1; render(); });
+    next.addEventListener('click', () => { currentPage += 1; render(); });
+    render();
+  </script>
+</body>
+</html>

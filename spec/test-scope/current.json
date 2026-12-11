@@ -1,71 +1,85 @@
 {
-  "specVersion": "12.0.0",
-  "scopeVersion": 58,
+  "specVersion": "12.1.0",
+  "scopeVersion": 59,
   "trigger": "feature-update",
-  "workItem": "feature/news-cluster-compact-layout",
+  "workItem": "feature/news-deals-combined-filters",
   "implementationStatus": "implemented",
   "specRefs": [
     "R-43",
-    "R-47",
-    "R-48",
-    "R-49"
+    "R-48"
   ],
   "changeRequests": [
-    "CR-048"
+    "CR-049"
   ],
   "supersedes": {
-    "specVersion": "11.1.0",
-    "scopeVersion": 57,
-    "workItem": "feature/news-cluster-deal-cards"
+    "specVersion": "12.0.0",
+    "scopeVersion": 58,
+    "workItem": "feature/news-cluster-compact-layout"
   },
   "changed": {
     "files": [
-      "apps/web/src/components/news/news-cluster-card.tsx",
-      "apps/web/src/components/news/news-cluster-deal-card.tsx",
-      "apps/web/src/components/news/news-cluster-panel.tsx",
-      "apps/web/src/components/news/news-clusters-content.test.tsx",
-      "apps/web/src/components/news/news-clusters.tsx",
-      "apps/web/src/components/news/news-deal-list.tsx",
+      ".context/design-spec.md",
+      "SPECIFICATIONS.md",
+      "apps/api/src/__tests__/api-news-clusters.test.ts",
+      "apps/api/src/__tests__/api-news-deals.test.ts",
+      "apps/api/src/modules/news/read-clusters.ts",
+      "apps/api/src/modules/news/read-deals.ts",
+      "apps/api/src/modules/news/routes.ts",
+      "apps/web/src/components/library/library-select.tsx",
+      "apps/web/src/components/news/news-deal-filters.tsx",
+      "apps/web/src/components/news/news-deals.test.tsx",
+      "apps/web/src/components/news/news-deals.tsx",
+      "apps/web/src/components/news/news-screen.test.tsx",
+      "docs/API_SPEC.md",
       "docs/DESIGN.md",
-      "docs/ERD.md",
-      "docs/PROJECT-OVERVIEW.md"
+      "docs/PROJECT-OVERVIEW.md",
+      "docs/design-preview/2026-12-11-news-deal-filters.html",
+      "packages/contracts/src/news.ts",
+      "spec/CHANGELOG.md",
+      "spec/test-scope/current.json",
+      "spec/updates/2026-12-11-news-deals-combined-filters.md"
     ],
     "modules": [
-      "/news · Cụm tin",
-      "/news · Deal Giảm Giá Chi Tiết (hồi quy)"
+      "/news · Deal Giảm Giá Chi Tiết",
+      "GET /api/news/deals",
+      "GET /api/news/cluster-options",
+      "LibrarySelect"
     ]
   },
   "impact": {
     "direct": [
-      "Danh sách cụm và panel cụm đang chọn. Kiểm tra tỷ lệ cột, tiêu đề, các badge, vạch xanh ở cụm đang chọn và khoảng cách theo ảnh mẫu.",
-      "Hai khối tóm tắt Ảnh (API) và Chat & Sub đứng trước hai nhóm deal. Phần bài tổng hợp và link mở ngoài của card cụm đã được bỏ.",
-      "Card deal dạng hàng có tên, mức giảm, giá, phần mô tả và nút Xem deal. Hai nhóm đặt cạnh nhau khi đủ chỗ, rồi xếp dọc trên màn hẹp."
+      "Tìm kiếm và kết hợp bộ lọc trên tab Deal. Đếm và phân trang trên kết quả đã lọc.",
+      "Menu Cụm tin lấy metadata qua nhiều trang. Nhãn có mã và tiêu đề. Menu Nhóm và Cụm tin hiển thị trong trang với dấu chọn.",
+      "Mục đang trỏ bằng bàn phím giữ theo mã cụm khi metadata tải muộn hoặc đổi thứ tự."
     ],
     "dependents": [
-      "Luồng Xem deal từ cụm sang tab chi tiết theo mã cụm và position.",
-      "Link nguồn của deal chỉ xuất hiện trong tab chi tiết khi hợp lệ theo R-49."
+      "LibrarySelect dùng chung giữ cách hiển thị và thao tác của màn gọi cũ.",
+      "Luồng Xem deal từ tab Cụm tin và liên kết nguồn trong tab Deal chi tiết."
     ],
     "regression": [
-      "Cụm tin vẫn tải 5 cụm một trang với các trạng thái đang tải, rỗng, lỗi hoặc ngoài phạm vi.",
-      "Tab chi tiết giữ bộ lọc mã cụm và nhóm cùng hành vi bỏ lọc.",
-      "Các tab khác, phần đầu trang, API, dữ liệu đồng bộ và schema tiếp tục hoạt động như trước."
+      "GET /api/news/deals có các bộ lọc tùy chọn. Position tiếp tục xác định đúng một deal, lọc kèm mã cụm và vẫn loại trừ group.",
+      "CR-048: panel Cụm tin có hai ô tóm tắt và hai nhóm deal. Nút Xem deal mở đúng một deal. Link ngoài chỉ xuất hiện ở tab chi tiết.",
+      "Scope 58 (bug/portfolio-print-blank-page) vẫn áp dụng cho /portfolio. Bản in A4 có trang bìa ở trang 1 và Mục lục ở trang 2, không có trang chỉ chứa chân trang."
     ]
   },
   "acceptance": [
-    "Ở desktop, danh sách cụm ở trái, panel ở phải. Hai nhóm deal đứng cạnh nhau ở viewport 1650 px với fixture so sánh ảnh mẫu.",
-    "Panel có đủ hai ô tóm tắt theo nhóm. Không hiển thị Bài tổng hợp chi tiết và không có liên kết mở ngoài trên card cụm.",
-    "Bấm Xem deal mở đúng deal vừa chọn. Tab chi tiết còn liên kết nguồn an toàn và tiếp tục dùng mã cụm + position.",
-    "Ở 375, 768 và 1280 px, trang không tràn ngang với fixture mặc định và với chuỗi 170 ký tự liền. Nút Xem deal đạt vùng chạm tối thiểu 44 px trên màn hẹp và thiết bị cảm ứng."
+    "Ở 375, 768 và 1280 px, hai menu Cụm tin và Nhóm mở trong trang, có dấu chọn và thao tác chuột/bàn phím. Trang và menu không tràn ngang.",
+    "Chọn được cụm cũ ngoài trang metadata đầu. Mục đã chọn giữ nguyên khi danh sách tải. Nếu cụm biến mất, mã đã chọn vẫn hiển thị và người dùng có thể chọn mục khác hoặc xóa lọc.",
+    "Mở menu lúc metadata chưa về rồi nhấn Enter khi danh sách vừa cập nhật vẫn xác nhận đúng mục đang trỏ. Xác nhận lại cùng cụm hoặc nhóm giữ nguyên chế độ xem một deal.",
+    "Nhập từ khóa và chọn cả cụm lẫn nhóm. Kết quả đáp ứng đồng thời ba điều kiện. Đổi một điều kiện giữ hai điều kiện kia và về trang đầu. Xóa lọc đặt lại cả ba.",
+    "Tìm theo tên, nhà cung cấp, cách nhận và điều kiện. Mỗi từ phải khớp, không phân biệt chữ hoa/thường và dấu tiếng Việt. Ký tự % và _ được so khớp theo nghĩa đen. Đếm và phân trang sau khi lọc.",
+    "Xem deal mở đúng một deal qua mã cụm và position. Khi đổi từ khóa, cụm hoặc nhóm, trở về danh sách có bộ lọc. Mở link deal trong tab chi tiết vẫn hoạt động."
   ],
   "risk": "medium",
   "verification": {
-    "test": "PASS 931/931 trong 66 tệp; kiểm thử Tin tức PASS 57/57 trong 5 tệp.",
+    "test": "PASS 940/940 kiểm thử trong 66 tệp. Bộ kiểm thử tập trung PASS 68/68.",
     "lint": "PASS, exit 0.",
     "typecheck": "PASS, exit 0.",
-    "build": "PASS mọi workspace, prerender /news thành công, exit 0.",
-    "browser": "PASS Chrome headless với API giả. Desktop 1650 px hai nhóm cùng hàng. 375/768/1280 px không tràn ngang kể cả chuỗi 170 ký tự liền; nút 44 px tại 375/768 px. Hai tóm tắt được giữ, bài tổng hợp và link bị loại khỏi card cụm. Xem deal mở đúng deal và tab chi tiết giữ link.",
-    "reviewer": "STRICT PASS task 01, vòng 1.",
-    "validation": "PASS kiểm định pha 1, vòng 1."
+    "browser": "PASS Chrome ở 375, 768 và 1280 px. Đã thử cụm ngoài trang đầu, lọc gộp, xóa lọc, liên kết nguồn và phím Enter khi metadata tải muộn.",
+    "postgres": "PASS API localhost đọc PostgreSQL: metadata chỉ có mã, tiêu đề và ngày; lọc AND không dấu; ký tự đặc biệt theo nghĩa đen; position và group trả 400.",
+    "build": "PASS pnpm run build trong bản sao cách ly, mọi workspace và prerender /news.",
+    "reviewer": "STRICT PASS vòng 2.",
+    "validation": "PASS kiểm định pha 1 vòng 1."
   },
-  "generatedAt": "2026-12-11T13:47:17+07:00"
+  "generatedAt": "2026-12-11T14:21:56+07:00"
 }

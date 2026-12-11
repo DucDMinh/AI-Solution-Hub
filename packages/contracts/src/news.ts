@@ -107,20 +107,24 @@ export const NewsClustersResponseSchema = makePaginatedEnvelope(NewsClusterSchem
 });
 export type NewsClustersResponse = z.infer<typeof NewsClustersResponseSchema>;
 
+/** Metadata cho bộ chọn cụm tin, không tải bài tổng hợp hoặc các deal. */
+export const NewsClusterOptionSchema = NewsClusterSchema.pick({ code: true, title: true, updatedOn: true });
+export const NewsClusterOptionsResponseSchema = makePaginatedEnvelope(NewsClusterOptionSchema);
+export type NewsClusterOptionsResponse = z.infer<typeof NewsClusterOptionsResponseSchema>;
+export const NEWS_DEALS_SEARCH_MAX_LENGTH = 200;
+
 /**
- * Query `GET /api/news/deals` (CR-036, CR-047 thêm `position`).
+ * Query `GET /api/news/deals` (CR-036, CR-047, CR-049).
  * `position` là số dòng trên Sheet, duy nhất toàn bảng `news_deals` nên lọc theo `position`
  * xác định đúng một deal; trần 2147483647 (int4) chặn giá trị vượt cột Postgres thành 500.
- * `position` + `clusterCode` kết hợp AND; `group` loại trừ cả `clusterCode` lẫn `position`.
+ * Mã cụm, nhóm và từ khóa kết hợp AND. `group` và `position` vẫn loại trừ nhau.
  */
 export const NewsDealsQuerySchema = PaginationQuerySchema.extend({
   page: NewsClustersQuerySchema.shape.page,
   clusterCode: z.string().trim().min(1).refine((code) => !code.includes('\u0000')).optional(),
   position: z.coerce.number().int().min(1).max(2147483647).optional(),
   group: NewsGroupKeySchema.optional(),
-}).refine(({ clusterCode, group }) => clusterCode === undefined || group === undefined, {
-  path: ['group'],
-  message: 'Chỉ lọc theo mã cụm tin hoặc nhóm.',
+  q: z.string().trim().max(NEWS_DEALS_SEARCH_MAX_LENGTH).refine((value) => !value.includes('\u0000')).optional(),
 }).refine(({ position, group }) => position === undefined || group === undefined, {
   path: ['group'],
   message: 'Chỉ lọc theo vị trí dòng hoặc nhóm.',

@@ -166,7 +166,7 @@ Monorepo dùng **pnpm workspace**. Lệnh kiểm chứng tại root:
 - Hiển thị thời điểm đồng bộ gần nhất.
 - Trạng thái loading / empty / error / retry.
 - **Cụm tin** mở mặc định, với 5 cụm mỗi trang. Panel cụm đã chọn hiển thị hai ô tóm tắt Ảnh (API) và Chat & Sub, rồi card deal theo nhóm. Nút **Xem deal** mở đúng deal trong tab chi tiết.
-- **Deal Giam Gia Chi Tiet** hiển thị danh sách deal phân trang. Người dùng có thể lọc theo mã cụm hoặc nhóm Ảnh (API) / Chat & Sub trên toàn bộ dữ liệu đã đồng bộ (CR-036).
+- **Deal Giam Gia Chi Tiet** hiển thị danh sách deal phân trang. Từ khóa, cụm và nhóm kết hợp đồng thời trên toàn bộ dữ liệu đã đồng bộ. Bộ chọn cụm hiển thị mã và tiêu đề (CR-049).
 
 ### 5.4. Hồ sơ giải pháp / Portfolio (`/portfolio`)
 

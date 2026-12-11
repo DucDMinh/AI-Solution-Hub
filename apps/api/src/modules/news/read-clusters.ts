@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import type {
   NewsClusterDTO,
+  NewsClusterOptionsResponse,
   NewsClustersQuery,
   NewsClustersResponse,
 } from '@aih/contracts';
@@ -94,4 +95,28 @@ export async function readNewsClusters(pool: Pool, query: NewsClustersQuery): Pr
     },
     lastSyncedAt: toIsoOrNull(row?.last_synced_at ?? null),
   };
+}
+
+interface ClusterOptionsPageRow {
+  total: number;
+  options: NewsClusterOptionsResponse['data'];
+}
+
+const CLUSTER_OPTIONS_QUERY = `SELECT
+  (SELECT count(*) FROM news_clusters)::int AS total,
+  COALESCE((
+    SELECT json_agg(json_build_object(
+      'code', c.code, 'title', c.title, 'updatedOn', to_char(c.updated_on, 'YYYY-MM-DD')
+    ) ORDER BY c.updated_on DESC, c.position DESC)
+    FROM (
+      SELECT code, title, updated_on, position
+      FROM news_clusters ORDER BY updated_on DESC, position DESC LIMIT $1 OFFSET $2
+    ) c
+  ), '[]'::json) AS options`;
+
+/** Một snapshot cho metadata và tổng, không đọc bảng deal. */
+export async function readNewsClusterOptions(pool: Pool, { page, pageSize }: NewsClustersQuery): Promise<NewsClusterOptionsResponse> {
+  const { rows: [row] } = await pool.query<ClusterOptionsPageRow>(CLUSTER_OPTIONS_QUERY, [pageSize, (page - 1) * pageSize]);
+  const total = row?.total ?? 0;
+  return { data: row?.options ?? [], pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } };
 }

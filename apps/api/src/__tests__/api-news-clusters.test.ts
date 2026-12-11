@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NewsClustersResponseSchema } from '@aih/contracts';
+import { NewsClusterOptionsResponseSchema, NewsClustersResponseSchema } from '@aih/contracts';
 import { buildApp } from '../app.ts';
 import { createMockPool, emptyResult, rowsResult, type MockHandler } from './mock-pool.ts';
 
@@ -235,5 +235,27 @@ describe('GET /api/news/clusters', () => {
     const body = response.json() as { error: { code: string } };
     expect(body.error.code).toBe('INTERNAL_ERROR');
     expect(response.body).not.toContain('news_clusters');
+  });
+});
+
+describe('GET /api/news/cluster-options', () => {
+  it('trang metadata cũ giữ cùng thứ tự, LIMIT/OFFSET và không đọc bài tổng hợp hoặc deal', async () => {
+    const option = { code: 'Cụm tin #1', title: 'Cụm cũ', updatedOn: '2026-12-09' };
+    const { response, calls } = await getClusters('/api/news/cluster-options?page=2&pageSize=5', handlerFor({ total: 6, options: [option] }));
+    expect(response.statusCode).toBe(200);
+    expect(NewsClusterOptionsResponseSchema.parse(response.json())).toEqual({
+      data: [option],
+      pagination: { page: 2, pageSize: 5, total: 6, totalPages: 2 },
+    });
+    const [query] = clusterQueries(calls);
+    expect(query?.params).toEqual([5, 5]);
+    expect(query?.sql).toContain('ORDER BY updated_on DESC, position DESC LIMIT $1 OFFSET $2');
+    expect(query?.sql).not.toMatch(/news_deals|digest|summary/);
+  });
+
+  it('bác pageSize quá lớn trước truy vấn', async () => {
+    const { response, calls } = await getClusters('/api/news/cluster-options?pageSize=101', handlerFor({ total: 0, options: [] }));
+    expect(response.statusCode).toBe(400);
+    expect(clusterQueries(calls)).toHaveLength(0);
   });
 });

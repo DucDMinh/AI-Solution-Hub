@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { NewsClustersQuerySchema, NewsDealsQuerySchema } from '@aih/contracts';
 import { ok } from '../../plugins/errors.ts';
 import { readNews } from './read.ts';
-import { readNewsClusters } from './read-clusters.ts';
+import { readNewsClusterOptions, readNewsClusters } from './read-clusters.ts';
 import { readNewsDeals } from './read-deals.ts';
 
 const routes: FastifyPluginAsync = async (app) => {
@@ -23,6 +23,12 @@ const routes: FastifyPluginAsync = async (app) => {
     const query = NewsDealsQuerySchema.parse(request.query);
     const pool = (app as typeof app & { pool: Pool }).pool;
     return readNewsDeals(pool, query);
+  });
+
+  app.get('/api/news/cluster-options', async (request) => {
+    const query = NewsClustersQuerySchema.parse(request.query);
+    const pool = (app as typeof app & { pool: Pool }).pool;
+    return readNewsClusterOptions(pool, query);
   });
 };
 

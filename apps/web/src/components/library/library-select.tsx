@@ -8,7 +8,7 @@ interface LibrarySelectProps<Value extends string> {
   label: string;
   displayValue: string;
   /** `count` hiển thị cạnh nhãn nhưng không thuộc tên lựa chọn (typeahead và nhãn nút chỉ dùng `label`). */
-  options: readonly { value: Value; label: string; count?: number }[];
+  options: readonly { value: Value; label: string; description?: string; count?: number }[];
   selected: readonly Value[];
   onSelect: (value: Value) => void;
   multiple?: boolean;
@@ -54,8 +54,11 @@ export function LibrarySelect<Value extends string>({
   const typeahead = React.useRef({ text: '', at: 0 });
   const [open, setOpen] = React.useState(false);
   const [placement, setPlacement] = React.useState({ above: false, maxHeight: 0, alignRight: false });
-  const [activeIndex, setActiveIndex] = React.useState(0);
-  const active = Math.min(activeIndex, options.length - 1);
+  const [activeValue, setActiveValue] = React.useState<Value>();
+  // Metadata can insert or reorder options while the menu is open.
+  const activeIndex = options.findIndex((option) => option.value === activeValue);
+  const selectedIndex = options.findIndex((option) => selected.includes(option.value));
+  const active = activeIndex >= 0 ? activeIndex : Math.min(Math.max(0, selectedIndex), options.length - 1);
   const activeId = active >= 0 ? `${id}-option-${active}` : undefined;
 
   React.useEffect(() => {
@@ -86,9 +89,13 @@ export function LibrarySelect<Value extends string>({
     if (open && activeId) document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' });
   }, [open, activeId]);
 
-  function show(index = Math.max(0, options.findIndex((option) => selected.includes(option.value)))) {
+  function activate(index: number) {
+    setActiveValue(options[index]?.value);
+  }
+
+  function show(index = Math.max(0, selectedIndex)) {
     if (!inline && trigger.current) setPlacement(panelPlacement(trigger.current));
-    setActiveIndex(index);
+    activate(index);
     setOpen(true);
   }
 
@@ -112,7 +119,7 @@ export function LibrarySelect<Value extends string>({
     for (let offset = 0; offset < options.length; offset++) {
       const index = (start + offset) % options.length;
       if (!options[index]?.label.toLocaleLowerCase('vi').startsWith(prefix)) continue;
-      if (open) setActiveIndex(index);
+      if (open) activate(index);
       else show(index);
       break;
     }
@@ -126,7 +133,7 @@ export function LibrarySelect<Value extends string>({
         event.preventDefault();
         if (open) {
           const step = event.key === 'ArrowDown' ? 1 : -1;
-          setActiveIndex(Math.min(options.length - 1, Math.max(0, active + step)));
+          activate(Math.min(options.length - 1, Math.max(0, active + step)));
         } else {
           show();
         }
@@ -135,7 +142,7 @@ export function LibrarySelect<Value extends string>({
       case 'Home':
       case 'End':
         event.preventDefault();
-        if (open) setActiveIndex(event.key === 'Home' ? 0 : options.length - 1);
+        if (open) activate(event.key === 'Home' ? 0 : options.length - 1);
         else show(event.key === 'Home' ? 0 : options.length - 1);
         return;
       case 'Escape':
@@ -225,13 +232,14 @@ export function LibrarySelect<Value extends string>({
           {options.map((option, index) => {
             const checked = selected.includes(option.value);
             const countId = option.count === undefined ? undefined : `${id}-count-${index}`;
+            const descriptionId = option.description ? `${id}-description-${index}` : undefined;
             return (
               <div
                 key={option.value}
                 id={`${id}-option-${index}`}
                 role="option"
                 aria-selected={checked}
-                aria-describedby={countId}
+                aria-describedby={[descriptionId, countId].filter(Boolean).join(' ') || undefined}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => choose(option.value)}
                 className={cn(
@@ -246,7 +254,12 @@ export function LibrarySelect<Value extends string>({
                     <Check aria-hidden="true" className="size-3" />
                   </span>
                 ) : null}
-                <span className="min-w-0 flex-1">{option.label}</span>
+                {descriptionId ? (
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{option.label}</span>
+                    <span id={descriptionId} className="block text-xs font-normal text-ink-muted">{option.description}</span>
+                  </span>
+                ) : <span className="min-w-0 flex-1">{option.label}</span>}
                 {countId ? (
                   <span id={countId} aria-hidden="true" className={cn('shrink-0 tabular-nums', !checked && 'text-ink-muted')}>
                     {option.count}

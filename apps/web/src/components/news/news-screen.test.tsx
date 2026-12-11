@@ -58,6 +58,10 @@ function stubFetch({
   const fetchMock = vi.fn(async (input: string | URL | Request) => {
     const url = String(input);
     if (url.startsWith('/api/news/clusters')) return clustersStatus === 200 ? json(clusters) : json({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, clustersStatus);
+    if (url.startsWith('/api/news/cluster-options')) {
+      const options = (clusters as typeof emptyClusters).data;
+      return json({ data: options, pagination: { page: 1, pageSize: 100, total: options.length, totalPages: 1 } });
+    }
     if (url.startsWith('/api/news/deals')) {
       const { searchParams } = new URL(url, 'https://example.com');
       const position = searchParams.get('position');
@@ -77,7 +81,7 @@ function stubFetch({
 
 /** Query của request `/api/news/deals` gần nhất. */
 function lastDealParams(fetchMock: ReturnType<typeof vi.fn>) {
-  const last = String(fetchMock.mock.calls.at(-1)![0]);
+  const last = fetchMock.mock.calls.map(([input]) => String(input)).filter((url) => url.startsWith('/api/news/deals?')).at(-1)!;
   return new URL(last, 'https://example.com').searchParams;
 }
 
@@ -283,20 +287,21 @@ describe('NewsScreen: luồng xem một deal từ panel cụm (F2, CR-047)', () 
     expect(params.has('group')).toBe(false);
   });
 
-  it('(d) đổi bộ lọc tay rồi quay lại tab Deal giữ nhóm đã chọn', async () => {
+  it('(d) đổi bộ lọc tay rồi quay lại tab Deal giữ cả nhóm và cụm đã chọn', async () => {
     const { fetchMock, dealsTab, dealsPanel } = await startSingleDeal();
     fireEvent.click(within(dealsPanel).getByRole('combobox', { name: 'Nhóm' }));
     fireEvent.click(screen.getByRole('option', { name: 'Ảnh (API)' }));
-    expect(await within(dealsPanel).findByText('Deal 9')).toBeTruthy();
+    expect(await within(dealsPanel).findByText('Deal 7')).toBeTruthy();
     expect(within(dealsPanel).queryByText('Deal 8')).toBeNull();
+    expect(within(dealsPanel).queryByText('Deal 9')).toBeNull();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Cụm tin' }));
     fireEvent.click(dealsTab);
-    expect(within(dealsPanel).getByText('Deal 9')).toBeTruthy();
+    expect(within(dealsPanel).getByText('Deal 7')).toBeTruthy();
     expect(within(dealsPanel).queryByText('Deal 8')).toBeNull();
     const params = lastDealParams(fetchMock);
     expect(params.has('position')).toBe(false);
-    expect(params.has('clusterCode')).toBe(false);
+    expect(params.get('clusterCode')).toBe('Cum tin #1');
     expect(params.get('group')).toBe('image');
   });
 });

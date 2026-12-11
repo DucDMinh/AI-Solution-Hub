@@ -281,7 +281,11 @@ Không xác thực. Chỉ đọc, phân trang. Query: `page` (mặc định `1`,
 - Giá, `saving` và các ô mô tả là chữ hiển thị nguyên văn trên Sheet; web định dạng khi hiển thị. `linkUrl` chỉ là `http(s)`, `null` khi không có link hợp lệ.
 - Migration 0006 chưa áp → `500 INTERNAL_ERROR` (không che bằng dữ liệu rỗng). Truy vấn: `apps/api/src/modules/news/read-clusters.ts`; route: `apps/api/src/modules/news/routes.ts`.
 
-### GET `/api/news/deals` (CR-036, R-48, CR-047 thêm `position`)
+### GET `/api/news/cluster-options` (CR-049)
+
+Endpoint công khai cấp danh sách chọn cụm. Query dùng cùng phân trang với `/api/news/clusters` (trang mặc định 1, 5 mục/trang, tối đa 100 mục/trang). Response `{data:[{code,title,updatedOn}], pagination:{page,pageSize,total,totalPages}}`. Thứ tự theo ngày giảm dần, rồi vị trí dòng giảm dần. Trang vượt phạm vi trả danh sách rỗng và tổng số cụm. Payload chỉ gồm metadata của cụm.
+
+### GET `/api/news/deals` (CR-036, CR-047, CR-049, R-48)
 
 Đọc danh sách từ `news_deals` và `news_clusters`, phân trang theo thứ tự dòng trên Sheet. Endpoint công khai. Tham số truy vấn gồm:
 
@@ -291,9 +295,10 @@ Không xác thực. Chỉ đọc, phân trang. Query: `page` (mặc định `1`,
 | `pageSize` | Số nguyên 1–100, mặc định 20 |
 | `clusterCode` | Tùy chọn, mã cụm. So khớp bằng cùng khóa chuẩn hóa mã khi đồng bộ theo R-47 |
 | `position` | Tùy chọn, số dòng trên Sheet — số nguyên 1–2147483647 (CR-047). `position` duy nhất toàn bảng `news_deals` nên lọc theo `position` trả đúng một deal |
-| `group` | Tùy chọn, `image` hoặc `chat` |
+| group | Tùy chọn, image hoặc chat |
+| `q` | Tùy chọn, tối đa 200 ký tự sau khi trim. Chuỗi rỗng tương đương không lọc. Tất cả từ phải khớp trên tên, nhà cung cấp, cách nhận hoặc điều kiện. So khớp không phân biệt hoa thường và dấu tiếng Việt. |
 
-Bộ lọc `clusterCode` và `group` loại trừ nhau; `position` và `group` cũng loại trừ nhau — gửi đồng thời một trong hai cặp đó trả `400 VALIDATION_ERROR`. `position` kết hợp AND với `clusterCode` (ví dụ `?clusterCode=Cụm%20Tin%20%232&position=4`): khớp cả hai mới trả deal, lệch cụm trả `data:[]`, `total:0` (vẫn `200`). `position` sai định dạng hoặc vượt trần (0, số âm, chữ, thập phân như `1.5`, `2147483648`, `1e20`) cũng trả `400 VALIDATION_ERROR`. Bỏ hết bộ lọc để xem mọi deal đã đồng bộ.
+`clusterCode`, `group` và `q` kết hợp AND, ví dụ `?clusterCode=Cụm%20tin%20%232&group=chat&q=sinh%20vien`. Gửi đồng thời `position` và `group` trả `400 VALIDATION_ERROR`. `position` kết hợp AND với `clusterCode` (ví dụ `?clusterCode=Cụm%20Tin%20%232&position=4`): khớp cả hai mới trả deal, lệch cụm trả `data:[]`, `total:0` (vẫn `200`). `position` sai định dạng hoặc vượt trần (0, số âm, chữ, thập phân như `1.5`, `2147483648`, `1e20`) cũng trả `400 VALIDATION_ERROR`. Bỏ hết bộ lọc để xem mọi deal đã đồng bộ.
 
 - `200` trả `{data:NewsDealDetail[], pagination:{page,pageSize,total,totalPages}, lastSyncedAt:string|null}`. `NewsDealDetail` có các trường của `NewsDeal` cộng thêm `clusterCode` (mã hiển thị của cụm). Hợp đồng là `NewsDealsResponseSchema` trong `packages/contracts/src/news.ts`.
 - Lọc trước khi phân trang. Deal sắp theo `position` tăng dần. Tổng số dòng đã lọc và dữ liệu trang lấy trong một câu SQL. Mã không khớp trả `data:[]`, `total:0` và `totalPages:0`. Trang vượt phạm vi trả `data:[]` với tổng của bộ lọc hiện tại.

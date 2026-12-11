@@ -3,18 +3,16 @@
 import * as React from 'react';
 import type { NewsDealsResponse } from '@aih/contracts';
 import { ErrorCallout } from '@/components/common/error-callout';
-import { LibrarySelect } from '@/components/library/library-select';
 import { formatVnDateTime } from '@/components/sync/sync-status-data';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiEnvelope } from '@/lib/api-client';
-import { DEAL_FILTER_LABELS, DEAL_FILTER_ORDER, type DealFilter } from '@/lib/news-view';
+import type { DealFilter } from '@/lib/news-view';
 import { useResource } from '@/lib/use-resource';
+import { NEWS_DEAL_GROUP_LABELS, NewsDealFilters } from './news-deal-filters';
 import { NewsDealList } from './news-deal-list';
 
-const CODE_FILTER_DELAY_MS = 250;
-const GROUP_OPTIONS = DEAL_FILTER_ORDER.map((value) => ({ value, label: value === 'all' ? 'Tất cả nhóm' : DEAL_FILTER_LABELS[value] }));
+const SEARCH_DELAY_MS = 250;
 
 interface NewsDealsProps {
   initialCode: string;
@@ -24,59 +22,43 @@ interface NewsDealsProps {
 
 export function NewsDeals({ initialCode, position, onClearPosition }: NewsDealsProps) {
   const [code, setCode] = React.useState(initialCode);
-  const [appliedCode, setAppliedCode] = React.useState(initialCode.trim());
   const [group, setGroup] = React.useState<DealFilter>('all');
-  const codeInput = React.useRef<HTMLInputElement>(null);
-  const trimmedCode = code.trim();
+  const [keyword, setKeyword] = React.useState('');
+  const [appliedKeyword, setAppliedKeyword] = React.useState('');
+  const searchInput = React.useRef<HTMLInputElement>(null);
+  const trimmedKeyword = keyword.trim();
 
   React.useEffect(() => {
-    if (trimmedCode === appliedCode) return;
-    // Avoid issuing a request for each keystroke while entering a full code.
-    const timeout = window.setTimeout(() => setAppliedCode(trimmedCode), CODE_FILTER_DELAY_MS);
+    if (trimmedKeyword === appliedKeyword) return;
+    const timeout = window.setTimeout(() => setAppliedKeyword(trimmedKeyword), SEARCH_DELAY_MS);
     return () => window.clearTimeout(timeout);
-  }, [trimmedCode, appliedCode]);
+  }, [trimmedKeyword, appliedKeyword]);
 
-  /** Bỏ toàn bộ lọc (gồm xem đơn lẻ) về danh sách đầy đủ và focus ô mã cụm. */
   function showAllDeals() {
     onClearPosition();
     setCode('');
-    setAppliedCode('');
     setGroup('all');
-    codeInput.current?.focus();
-  }
-
-  function selectGroup(next: DealFilter) {
-    // Chọn nhóm là bộ lọc tay: bỏ xem đơn lẻ trước khi áp nhóm mới.
-    onClearPosition();
-    if (next !== 'all') {
-      setCode('');
-      setAppliedCode('');
-    }
-    setGroup(next);
+    setKeyword('');
+    setAppliedKeyword('');
+    searchInput.current?.focus();
   }
 
   const single = position !== null;
   return (
     <>
-      <div role="group" aria-label="Lọc deal" className="grid min-w-0 items-end gap-3 rounded-[var(--radius-xl)] border border-line bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-        <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
-          Mã cụm tin
-          <Input ref={codeInput} value={code} placeholder="Tất cả mã cụm" autoComplete="off" spellCheck={false} onChange={(event) => {
-            setCode(event.target.value);
-            // Sửa mã cụm là bộ lọc tay: bỏ xem đơn lẻ trước khi áp mã mới.
-            onClearPosition();
-            if (event.target.value.trim()) setGroup('all');
-          }} />
-        </label>
-        <div className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
-          <span>Nhóm</span>
-          <LibrarySelect label="Nhóm" displayValue={group === 'all' ? GROUP_OPTIONS[0].label : DEAL_FILTER_LABELS[group]}
-            options={GROUP_OPTIONS} selected={[group]} onSelect={selectGroup} className="font-normal" />
-        </div>
-        <Button variant="outline" className="justify-self-start" disabled={!code && group === 'all' && !single} onClick={showAllDeals}>
-          Xóa lọc
-        </Button>
-      </div>
+      <NewsDealFilters keyword={keyword} code={code} group={group} canClear={Boolean(keyword || code || group !== 'all' || single)}
+        searchInput={searchInput} onClear={showAllDeals}
+        onKeywordChange={(next) => { onClearPosition(); setKeyword(next); }}
+        onClusterChange={(next) => {
+          if (next === code) return;
+          onClearPosition();
+          setCode(next);
+        }}
+        onGroupChange={(next) => {
+          if (next === group) return;
+          onClearPosition();
+          setGroup(next);
+        }} />
       {single ? (
         <div className="mt-3 flex min-w-0 flex-wrap items-center gap-3">
           <p role="status" className="min-w-0 break-words text-sm text-ink-muted">
@@ -85,8 +67,9 @@ export function NewsDeals({ initialCode, position, onClearPosition }: NewsDealsP
           <Button variant="outline" onClick={showAllDeals}>Xem tất cả deal</Button>
         </div>
       ) : null}
-      {trimmedCode === appliedCode
-        ? <DealResults key={JSON.stringify([appliedCode, group, position])} code={appliedCode} group={group} position={position} />
+      {trimmedKeyword === appliedKeyword
+        ? <DealResults key={JSON.stringify([code, group, appliedKeyword, position])} code={code} group={group}
+          keyword={appliedKeyword} position={position} />
         : <DealsLoading />}
     </>
   );
@@ -101,13 +84,14 @@ function DealsLoading() {
   );
 }
 
-function DealResults({ code, group, position }: { code: string; group: DealFilter; position: number | null }) {
+function DealResults({ code, group, keyword, position }: { code: string; group: DealFilter; keyword: string; position: number | null }) {
   const [page, setPage] = React.useState(1);
   const query = new URLSearchParams({ page: String(page) });
   if (code) query.set('clusterCode', code);
   // `position` + `clusterCode` kết hợp AND; `group` loại trừ position nên giữ `group='all'` khi xem đơn lẻ.
   if (position !== null) query.set('position', String(position));
   if (group !== 'all') query.set('group', group);
+  if (keyword) query.set('q', keyword);
   const url = `/api/news/deals?${query}`;
   const results = useResource(url, () => apiEnvelope<NewsDealsResponse>(url));
   if (results.status === 'loading') return <DealsLoading />;
@@ -116,17 +100,18 @@ function DealResults({ code, group, position }: { code: string; group: DealFilte
   }
 
   const { data, pagination, lastSyncedAt } = results.data;
-  const filterLabel = code ? `Mã cụm ${code}` : DEAL_FILTER_LABELS[group];
+  const filters = [keyword && `“${keyword}”`, code, group !== 'all' && NEWS_DEAL_GROUP_LABELS[group]].filter(Boolean);
   return (
     <div className="mt-4 min-w-0">
-      <p role="status" className="mb-2 break-words text-sm text-ink-muted">
-        {pagination.total} deal{code || group !== 'all' ? ` · ${filterLabel}` : ''}
+      <p role="status" className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 break-words text-sm text-ink-muted">
+        <strong className="text-base text-ink">{pagination.total} deal</strong>
+        {filters.length > 0 ? <span className="min-w-0 [overflow-wrap:anywhere]">{filters.join(' · ')}</span> : null}
       </p>
       {data.length > 0 ? <NewsDealList deals={data} /> : (
         <p className="rounded-[var(--radius-xl)] border border-dashed border-line-strong p-6 text-center text-ink-muted">
           {position !== null
             ? 'Deal đã chọn không còn trong dữ liệu đồng bộ.'
-            : pagination.total > 0 ? 'Không còn deal ở trang này.' : code || group !== 'all' ? 'Không có deal khớp với bộ lọc.' : 'Chưa có dữ liệu deal.'}
+            : pagination.total > 0 ? 'Không còn deal ở trang này.' : filters.length > 0 ? 'Không có deal khớp với bộ lọc.' : 'Chưa có dữ liệu deal.'}
         </p>
       )}
       {pagination.totalPages > 1 || page > 1 ? (
