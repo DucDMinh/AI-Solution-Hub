@@ -72,7 +72,7 @@ describe('Lọc thư viện', () => {
     await select('Khả thi', 'Khả thi');
     expect(window.location.search).toBe('?domain=tourism&feasibility=feasible&tags=camera');
     await waitFor(() =>
-      expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/solutions?domain=tourism&feasibility=feasible&tags=camera&page=1&pageSize=10&read=false'),
+      expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/solutions?domain=tourism&feasibility=feasible&tags=camera&page=1&pageSize=10&read=false&status=new'),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Bỏ điều kiện Lĩnh vực: Du lịch' }));
     expect(window.location.search).toBe('?feasibility=feasible&tags=camera');
@@ -136,13 +136,15 @@ describe('Lọc thư viện', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^Chỉ mục đã chọn/ }));
     expect(window.location.search).toBe('');
-    await waitFor(() => expect(fetchMock.mock.calls.map(([path]) => path).at(-1)).toBe('/api/solutions?page=1&pageSize=10&read=false'));
+    await waitFor(() => expect(fetchMock.mock.calls.map(([path]) => path).at(-1)).toBe('/api/solutions?page=1&pageSize=10&read=false&status=new'));
     expect(await cards()).toHaveLength(2);
   });
 
-  it('card: nhãn domain, tối đa 3 metrics, nhóm theo status', async () => {
+  it('card: nhãn domain, tối đa 3 metrics; trang chủ có tab Mới thay cho nhóm xếp chồng', async () => {
     renderLibrary();
-    expect(await screen.findByRole('heading', { name: /^Mới \(\d+\)$/, level: 2 })).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: /^Mới/ })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /^Mới/ }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByRole('heading', { name: /^Mới \(\d+\)$/ })).toBeNull();
     expect(screen.queryByRole('heading', { name: /^Lưu trữ/ })).toBeNull();
     expect(screen.getByRole('list', { name: 'Chỉ số' }).children).toHaveLength(3);
     await waitFor(() => expect(screen.getByText('Du lịch')).toBeTruthy());
@@ -177,7 +179,6 @@ function openAt(search: string) {
 describe('Lọc nhiều giá trị', () => {
   it.each([
     ['Công nghệ', 'Kết hợp', 'Phần mềm', 'techType=hybrid%2Csoftware'],
-    ['Trạng thái', 'Mới', 'Lưu trữ', 'status=new%2Carchive'],
     ['Khả thi', 'Khả thi', 'Cần xem xét', 'feasibility=feasible%2Cpending'],
     ['Quy mô', 'Nhỏ', 'Lớn', 'scaleTier=small%2Clarge'],
   ])('%s: chọn hai giá trị, badge theo số đã chọn, chip bỏ từng giá trị', async (group, first, second, expected) => {
@@ -193,7 +194,7 @@ describe('Lọc nhiều giá trị', () => {
     expect(screen.getAllByRole('option', { selected: true })).toHaveLength(2);
     fireEvent.click(combo(group));
     await waitFor(() =>
-      expect(fetchMock.mock.calls.map(([path]) => path)).toContain(`/api/solutions?${expected}&page=1&pageSize=10&read=false`),
+      expect(fetchMock.mock.calls.map(([path]) => path)).toContain(`/api/solutions?${expected}&page=1&pageSize=10&read=false&status=new`),
     );
     fireEvent.click(screen.getByRole('button', { name: `Bỏ điều kiện ${group}: ${first}` }));
     expect(combo(group).getAttribute('aria-label')).toBe(`Lọc theo ${group}, 1 đã chọn`);
@@ -221,16 +222,16 @@ describe('Lọc nhiều giá trị', () => {
     expect(combo('Khả thi').getAttribute('aria-label')).toBe('Lọc theo Khả thi, 1 đã chọn');
     expect(window.location.search).toBe('?feasibility=feasible');
     await waitFor(() =>
-      expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/solutions?feasibility=feasible&page=1&pageSize=10&read=false'),
+      expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/solutions?feasibility=feasible&page=1&pageSize=10&read=false&status=new'),
     );
   });
 });
 
 describe('Số bài cạnh lựa chọn lọc', () => {
   /** Tổng theo từng giá trị của 4 filter enum — mỗi giá trị là một request `page=1&pageSize=1`. */
+  // `status` không đếm như một bộ lọc (CR-050): tab chỉ là điều kiện nền của request.
   const totals: Record<string, Record<string, number>> = {
     techType: { hybrid: 1, software: 2 },
-    status: { new: 2, archive: 1 },
     feasibility: { feasible: 1, pending: 2, not_feasible: 0 },
     scaleTier: { small: 2, medium: 0, large: 0 },
   };
@@ -260,18 +261,27 @@ describe('Số bài cạnh lựa chọn lọc', () => {
   }
 
   it('đếm trên toàn bộ, không đổi theo tìm kiếm hay bộ lọc đang chọn; giá trị trống hiện 0', async () => {
-    openAt('search=zzz&status=archive');
+    openAt('search=zzz');
     renderCounts();
     await waitForEnumCounts();
     await waitFor(() => expect(shortlistToggle().getAttribute('aria-label')).toBe('Chỉ mục đã chọn, 2 giải pháp'));
     expect(optionCounts('Công nghệ')).toEqual({ 'Tất cả': null, 'Kết hợp': '1', 'Phần mềm': '2' });
-    expect(optionCounts('Trạng thái')).toEqual({ 'Tất cả': null, Mới: '2', 'Lưu trữ': '1' });
     expect(optionCounts('Khả thi')).toEqual({ 'Tất cả': null, 'Khả thi': '1', 'Cần xem xét': '2', 'Không khả thi': '0' });
     expect(optionCounts('Quy mô')).toEqual({ 'Tất cả': null, Nhỏ: '2', Vừa: '0', Lớn: '0' });
     expect(optionCounts('Lĩnh vực')).toEqual({ 'Tất cả': null, 'Du lịch': '1', 'Di sản': '1' });
     expect(optionCounts('Thẻ')).toEqual({ 'Tất cả': null, Camera: '1' });
-    expect(combo('Trạng thái').getAttribute('aria-label')).toBe('Lọc theo Trạng thái, 1 đã chọn');
-    expect(screen.getByRole('button', { name: 'Bỏ điều kiện Trạng thái: Lưu trữ' })).toBeTruthy();
+  });
+
+  it('pill Trạng thái đã bỏ; số đếm trên trang chủ tính theo tab đang mở', async () => {
+    openAt('search=zzz&status=archive');
+    const fetchMock = renderCounts();
+    await waitForEnumCounts();
+    expect(screen.queryByRole('combobox', { name: /^Lọc theo Trạng thái/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Bỏ điều kiện Trạng thái/ })).toBeNull();
+    // Số đếm theo bộ lọc enum (không có search) dùng đúng tab đang mở là Lưu trữ.
+    const enumCountPaths = () => fetchMock.mock.calls.map(([path]) => String(path)).filter((path) => /^\/api\/solutions\?(techType|feasibility|scaleTier)=/.test(path));
+    await waitFor(() => expect(enumCountPaths().length).toBeGreaterThan(0));
+    expect(enumCountPaths().every((path) => path.endsWith('&status=archive'))).toBe(true);
   });
 
   it('chưa tải được số thì ẩn số, bộ lọc vẫn dùng được', async () => {
@@ -316,7 +326,7 @@ describe('Khoảng ngày cập nhật', () => {
     applyDates('2026-01-01', '');
     expect(window.location.search).toBe('?updatedFrom=2026-01-01');
     await waitFor(() =>
-      expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/solutions?updatedFrom=2026-01-01&page=1&pageSize=10&read=false'),
+      expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/solutions?updatedFrom=2026-01-01&page=1&pageSize=10&read=false&status=new'),
     );
     expect(screen.getByRole('button', { name: 'Bỏ điều kiện Cập nhật: từ 01/01/2026' })).toBeTruthy();
 
@@ -325,14 +335,14 @@ describe('Khoảng ngày cập nhật', () => {
     expect(window.location.search).toBe('?updatedFrom=2026-01-01&updatedTo=2026-01-31');
     await waitFor(() =>
       expect(fetchMock.mock.calls.map(([path]) => path)).toContain(
-        '/api/solutions?updatedFrom=2026-01-01&updatedTo=2026-01-31&page=1&pageSize=10&read=false',
+        '/api/solutions?updatedFrom=2026-01-01&updatedTo=2026-01-31&page=1&pageSize=10&read=false&status=new',
       ),
     );
     expect(screen.getByRole('button', { name: 'Bỏ điều kiện Cập nhật: từ 01/01/2026 đến 31/01/2026' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Xóa lọc' }));
     expect(window.location.search).toBe('');
-    await waitFor(() => expect(fetchMock.mock.calls.map(([path]) => path).at(-1)).toBe('/api/solutions?page=1&pageSize=10&read=false'));
+    await waitFor(() => expect(fetchMock.mock.calls.map(([path]) => path).at(-1)).toBe('/api/solutions?page=1&pageSize=10&read=false&status=new'));
   });
 
   it('chip hiển thị DD/MM/YYYY trong khi URL/API vẫn giữ YYYY-MM-DD', async () => {
@@ -343,7 +353,7 @@ describe('Khoảng ngày cập nhật', () => {
     expect(screen.getByRole('button', { name: 'Bỏ điều kiện Cập nhật: từ 10/01/2026 đến 01/02/2026' })).toBeTruthy();
     await waitFor(() =>
       expect(fetchMock.mock.calls.map(([path]) => path)).toContain(
-        '/api/solutions?updatedFrom=2026-01-10&updatedTo=2026-02-01&page=1&pageSize=10&read=false',
+        '/api/solutions?updatedFrom=2026-01-10&updatedTo=2026-02-01&page=1&pageSize=10&read=false&status=new',
       ),
     );
   });
@@ -434,7 +444,7 @@ describe('Khoảng ngày cập nhật', () => {
     openDates();
     expect((screen.getByLabelText('Từ ngày') as HTMLInputElement).value).toBe('');
     fireEvent.keyDown(screen.getByLabelText('Từ ngày'), { key: 'Escape' });
-    await waitFor(() => expect(fetchMock.mock.calls.map(([path]) => path).at(-1)).toBe('/api/solutions?page=1&pageSize=10&read=false'));
+    await waitFor(() => expect(fetchMock.mock.calls.map(([path]) => path).at(-1)).toBe('/api/solutions?page=1&pageSize=10&read=false&status=new'));
   });
 });
 
@@ -573,8 +583,8 @@ describe('Đã đọc', () => {
     expect(screen.getByTestId('library-total').textContent).toBe('0');
     fireEvent.click(combo('Lĩnh vực'));
     await waitFor(() => expect(countOf(screen.getByRole('option', { name: 'Du lịch' }))).toBe('0'));
-    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/tags?read=false')).toHaveLength(2);
-    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?feasibility=pending&page=1&pageSize=1&read=false')).toHaveLength(2);
+    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/tags?read=false&status=new')).toHaveLength(2);
+    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?feasibility=pending&page=1&pageSize=1&read=false&status=new')).toHaveLength(2);
     expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?read=true&pageSize=1')).toHaveLength(2);
     expect(JSON.parse(String(fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')?.[1]?.body))).toEqual({ is_read: true });
     expect(getStored()).toMatchObject({ ...solution, isRead: true, isLiked: true, isShortlisted: true });
@@ -625,6 +635,6 @@ describe('Đã đọc', () => {
     expect(button.getAttribute('aria-pressed')).toBe('true');
     await screen.findByText('Không lưu được trạng thái Đã đọc. Thử lại sau.');
     expect(await readButton(false)).toBe(button);
-    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?page=1&pageSize=10&read=false')).toHaveLength(1);
+    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?page=1&pageSize=10&read=false&status=new')).toHaveLength(1);
   });
 });

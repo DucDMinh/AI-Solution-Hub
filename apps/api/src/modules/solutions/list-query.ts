@@ -130,10 +130,6 @@ function baseCompare(a: RawSolutionRow, b: RawSolutionRow): number {
   return idCompare(a.id, b.id);
 }
 
-function statusRank(status: string): number {
-  return status === 'archive' ? 1 : 0;
-}
-
 function oldestCompare(a: RawSolutionRow, b: RawSolutionRow): number {
   const updated = time(a.sheet_updated_at) - time(b.sheet_updated_at);
   if (updated !== 0) return updated;
@@ -222,9 +218,8 @@ export function filterAndSortSolutions<T extends RawSolutionRow>(
     return true;
   });
 
-  const compare = comparatorFor(query.sort);
-  // Status `new` luôn đứng trước `archive`; sort đang chọn chỉ áp dụng trong từng nhóm.
-  return [...filtered].sort((a, b) => statusRank(a.status) - statusRank(b.status) || compare(a, b));
+  // Một danh sách duy nhất theo sort đang chọn (CR-050): trạng thái không đẩy bài xuống cuối.
+  return [...filtered].sort(comparatorFor(query.sort));
 }
 
 export function paginate<T>(items: T[], page: number, pageSize: number): { items: T[]; total: number; totalPages: number } {

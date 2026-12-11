@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { DetailScreen } from '@/components/detail/detail-screen';
-import { libraryQueryString, parseLibraryQuery } from '@/lib/library-query';
+import { detailContextQueryString, parseLibraryQuery, tabFromUrl } from '@/lib/library-query';
 
 interface DetailPageProps {
   params: Promise<{ id: string }>;
@@ -9,6 +9,8 @@ interface DetailPageProps {
 
 export default async function DetailPage({ params, searchParams }: DetailPageProps) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  // `includePage: false`: link quay lại/bài trước/bài tiếp giữ filter ngày nhưng không mang trang.
-  return <DetailScreen id={decodeURIComponent(id)} query={libraryQueryString(parseLibraryQuery(query), { includePage: false })} />;
+  // Không mang trang: link quay lại/bài trước/bài tiếp giữ filter ngày nhưng không mang trang.
+  // Giữ `status=<tab>` từ URL (kể cả `new`) để ngữ cảnh tab không bị chuẩn hoá mất (CR-050).
+  const detailQuery = detailContextQueryString(parseLibraryQuery(query), tabFromUrl(query.status));
+  return <DetailScreen id={decodeURIComponent(id)} query={detailQuery} />;
 }

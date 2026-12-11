@@ -210,9 +210,43 @@ describe('GET /api/tags — tag chỉ có trong dữ liệu', () => {
       await app.close();
     }
   });
+
+  it('status (CR-050) chỉ đổi số đếm, không đổi danh sách nhóm và tag', async () => {
+    const rows = [
+      row({ id: 'a', status: 'new', tags_json: ['kiosk'] }),
+      row({ id: 'b', status: 'archive', tags_json: ['camera'] }),
+      row({ id: 'c', status: 'archive', is_archived: true, tags_json: ['hidden'] }),
+    ];
+    const definitions = [
+      { id: 1, group_key: 'domain', slug: 'tourism', display_label: 'Tourism', color_hex: null, sort_order: 1, is_active: true, aliases: [] },
+    ];
+    const { app } = await appWith(solutionsHandler(rows, definitions));
+    try {
+      const countCases = [
+        ['', 2, 1, 1],
+        ['status=new', 1, 0, 1],
+        ['status=archive', 1, 1, 0],
+        ['status=new,archive', 2, 1, 1],
+        ['read=false&status=archive', 1, 1, 0],
+      ] as const;
+      for (const [query, tourism, camera, kiosk] of countCases) {
+        const response = await app.inject(`/api/tags?${query}`);
+        expect(response.statusCode).toBe(200);
+        expect(response.json().data).toMatchObject([
+          { groupKey: 'domain', tags: [{ slug: 'tourism', count: tourism }] },
+          { groupKey: 'device_tag', tags: [{ slug: 'camera', count: camera }, { slug: 'kiosk', count: kiosk }] },
+        ]);
+      }
+      for (const query of ['status=draft', 'status=', 'status=new,draft']) {
+        expect((await app.inject(`/api/tags?${query}`)).statusCode).toBe(400);
+      }
+    } finally {
+      await app.close();
+    }
+  });
 });
 
-describe('thứ tự new trước archive', () => {
+describe('CR-050: sort chung cho cả hai trạng thái', () => {
   const rows = [
     row({ id: 'arch-newest', status: 'archive', sheet_updated_at: '2026-03-01T00:00:00Z', feasibility: 'feasible' }),
     row({ id: 'new-old', sheet_updated_at: '2026-01-01T00:00:00Z' }),
@@ -220,10 +254,10 @@ describe('thứ tự new trước archive', () => {
   ];
 
   it.each([
-    ['newest', ['new-recent', 'new-old', 'arch-newest']],
+    ['newest', ['arch-newest', 'new-recent', 'new-old']],
     ['oldest', ['new-old', 'new-recent', 'arch-newest']],
-    ['feasible_first', ['new-recent', 'new-old', 'arch-newest']],
-  ])('sort=%s; previous/next cùng thứ tự', async (sort, expected) => {
+    ['feasible_first', ['arch-newest', 'new-recent', 'new-old']],
+  ])('sort=%s; danh sách và previous/next cùng một thứ tự', async (sort, expected) => {
     const { app } = await appWith(solutionsHandler(rows));
     const list = await app.inject({ method: 'GET', url: `/api/solutions?sort=${sort}` });
     expect((list.json().data as Array<{ id: string }>).map((item) => item.id)).toEqual(expected);

@@ -70,8 +70,8 @@ function acceptanceHandler(rows: SolutionRow[], options: AcceptanceOptions = {})
     if (sql.includes('WHERE is_active = TRUE')) return rowsResult([]);
     if (sql.includes('tags_json, custom_tags, is_archived')) {
       return rowsResult(
-        rows.map(({ domain, tech_type, scale_tier, tags_json, custom_tags, is_archived }) => ({
-          domain, tech_type, scale_tier, tags_json, custom_tags, is_archived,
+        rows.map(({ domain, tech_type, scale_tier, tags_json, custom_tags, is_archived, status }) => ({
+          domain, tech_type, scale_tier, tags_json, custom_tags, is_archived, status,
         })),
       );
     }

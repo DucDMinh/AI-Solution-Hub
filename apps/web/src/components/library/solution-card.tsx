@@ -6,7 +6,7 @@ import { ArrowRight, Cpu, MapPin } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { libraryQueryString, selectedFilterValues, type LibraryQuery, type LibraryView } from '@/lib/library-query';
+import { detailContextQueryString, homeTab, selectedFilterValues, type LibraryQuery, type LibraryView } from '@/lib/library-query';
 import { FEASIBILITY, imageUrls, solutionTagSlugs, splitPipe, STATUS, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, type TagOption } from '@/lib/use-tags';
 import { cn } from '@/lib/utils';
@@ -55,7 +55,8 @@ export function SolutionCard({ solution, view, query, domains, tagLabels, onTogg
   const isList = view === 'list';
   const src = imageUrls(solution)[0];
   // Không truyền `page`: quay lại từ Chi tiết luôn về trang 1 với nguyên bộ lọc (CR-021).
-  const href = `/solutions/${encodeURIComponent(solution.id)}${libraryQueryString(query, { includePage: false })}`;
+  // Trên trang chủ ghi rõ tab (kể cả Mới) để Bài trước/Bài tiếp nằm trong tab (CR-050).
+  const href = `/solutions/${encodeURIComponent(solution.id)}${detailContextQueryString(query, homeTab(query))}`;
 
   // flex-1: Card là flex child của <li> grid — kéo giãn hết chiều cao hàng để mt-auto đẩy footer bám đáy.
   return (

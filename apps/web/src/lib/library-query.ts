@@ -1,3 +1,6 @@
+import { calendarDate, normalizeDateRange } from './library-dates';
+export { normalizeDateRange, todayInVietnam } from './library-dates';
+
 export const SORT_OPTIONS = [
   { value: 'newest', label: 'Mới nhất' },
   { value: 'oldest', label: 'Cũ nhất' },
@@ -13,6 +16,13 @@ const BOOLEAN_FILTER_VALUES = ['1', 'true'] as const;
 
 export const FILTER_KEYS = ['domain', 'techType', 'scaleTier', 'status', 'feasibility', 'tags', ...BOOLEAN_FILTER_KEYS] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
+/** Tab trang chủ (CR-050): `new` là mặc định, `archive` là Lưu trữ. */
+export const TAB_VALUES = ['new', 'archive'] as const;
+export type LibraryTab = (typeof TAB_VALUES)[number];
+/** Bộ lọc hiện thành pill và chip; `status` là tab, không phải bộ lọc nên không có pill hay chip (CR-050). */
+export const PILL_FILTER_KEYS = FILTER_KEYS.filter(
+  (key): key is Exclude<FilterKey, 'status'> => key !== 'status',
+);
 /** Các nhóm đa giá trị dùng dấu phẩy. Nhóm tags khớp tất cả, các nhóm đa giá trị khác dùng OR. */
 export type LibraryFilters = Partial<Record<FilterKey, string>>;
 
@@ -50,7 +60,7 @@ export function toggleLibraryTag(query: LibraryQuery, slug: string): LibraryQuer
 export const FILTER_VALUES: Partial<Record<FilterKey, readonly string[]>> = {
   techType: ['hybrid', 'software'],
   scaleTier: ['small', 'medium', 'large'],
-  status: ['new', 'archive'],
+  status: TAB_VALUES,
   feasibility: ['feasible', 'pending', 'not_feasible'],
   shortlisted: BOOLEAN_FILTER_VALUES,
   liked: BOOLEAN_FILTER_VALUES,
@@ -64,52 +74,6 @@ function filterValue(key: FilterKey, raw: string): string | undefined {
   if (BOOLEAN_FILTERS.has(key)) return allowed.includes(raw) ? '1' : undefined;
   const kept = new Set(raw.split(',').filter((item) => allowed.includes(item)));
   return [...kept].join(',') || undefined;
-}
-
-/** `YYYY-MM-DD` đúng ngày lịch thật (30/02 → bỏ) — API trả 400 nên web loại trước khi gửi. */
-function calendarDate(raw: string | string[] | undefined): string | undefined {
-  if (typeof raw !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return undefined;
-  const [year, month, day] = raw.split('-').map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  const isReal =
-    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-  return isReal ? raw : undefined;
-}
-
-/** Định dạng ngày lịch `Asia/Ho_Chi_Minh`; tạo một lần vì `new Intl.DateTimeFormat` tốn kém. */
-const VIETNAM_DATE_FORMAT = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Ho_Chi_Minh',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
-/**
- * Hôm nay theo ngày lịch giờ Việt Nam → `YYYY-MM-DD` (CR-033).
- * Dùng `formatToParts` thay vì cắt `toISOString()` vì mốc UTC có thể lệch ngày so với VN.
- */
-export function todayInVietnam(now: Date = new Date()): string {
-  const parts = VIETNAM_DATE_FORMAT.formatToParts(now);
-  const value = (type: 'year' | 'month' | 'day') => parts.find((part) => part.type === type)?.value ?? '';
-  return `${value('year')}-${value('month')}-${value('day')}`;
-}
-
-/**
- * Chuẩn hoá khoảng ngày (CR-033): bỏ đầu ở tương lai so với `today`;
- * khi còn cả hai mà `from` sau `to` thì bỏ `to`, giữ `from`. Trả object chỉ có key còn giá trị.
- */
-export function normalizeDateRange(
-  from?: string,
-  to?: string,
-  today: string = todayInVietnam(),
-): { updatedFrom?: string; updatedTo?: string } {
-  const keptFrom = from && from <= today ? from : undefined;
-  const keptTo = to && to <= today ? to : undefined;
-  if (keptFrom && keptTo && keptFrom > keptTo) return { updatedFrom: keptFrom };
-  const range: { updatedFrom?: string; updatedTo?: string } = {};
-  if (keptFrom) range.updatedFrom = keptFrom;
-  if (keptTo) range.updatedTo = keptTo;
-  return range;
 }
 
 /** `page` không hợp lệ (rỗng, 0, âm, chữ, phẩy) → trang 1; vượt tổng trang do màn hình clamp. */
@@ -151,6 +115,11 @@ function pageSizeNumber(raw: string | string[] | undefined): number {
   return DEFAULT_PAGE_SIZE;
 }
 
+/** `archive`, `archive,archive`… là Lưu trữ; rỗng, giá trị lạ và `new,archive` không phải. */
+function isArchiveParam(raw: string | string[] | undefined): boolean {
+  return typeof raw === 'string' && raw.split(',').every((item) => item === 'archive');
+}
+
 export function parseLibraryQuery(params: Record<string, string | string[] | undefined>): LibraryQuery {
   const sort = SORT_OPTIONS.find((option) => option.value === params.sort)?.value ?? 'newest';
   const query: LibraryQuery = {
@@ -159,11 +128,13 @@ export function parseLibraryQuery(params: Record<string, string | string[] | und
     page: pageNumber(params.page),
     pageSize: pageSizeNumber(params.pageSize),
   };
-  for (const key of FILTER_KEYS) {
+  for (const key of PILL_FILTER_KEYS) {
     const raw = params[key];
     const value = typeof raw === 'string' ? filterValue(key, raw) : undefined;
     if (value) query[key] = value;
   }
+  // Tab: chỉ `archive` (lặp được) là Lưu trữ; giá trị lạ hoặc `new,archive` đều rơi về Mới (CR-050).
+  if (isArchiveParam(params.status)) query.status = 'archive';
   // Chuẩn hoá khoảng ngày (CR-033): deep link có ngày tương lai hoặc khoảng ngược bị bỏ trước khi dùng.
   const { updatedFrom, updatedTo } = normalizeDateRange(
     calendarDate(params.updatedFrom),
@@ -171,14 +142,34 @@ export function parseLibraryQuery(params: Record<string, string | string[] | und
   );
   if (updatedFrom) query.updatedFrom = updatedFrom;
   if (updatedTo) query.updatedTo = updatedTo;
-  return query;
+  return canonicalTabQuery(query);
+}
+
+/**
+ * Tab chỉ có nghĩa trên trang chủ và chỉ `archive` được giữ trong state: `new` là mặc định nên không cần,
+ * và khi đã sang Đã đọc/Đã thích/Danh sách rút gọn thì tab bị bỏ để quay lại trang chủ mở tab Mới (CR-050).
+ */
+export function canonicalTabQuery(query: LibraryQuery): LibraryQuery {
+  const next: LibraryQuery = { ...query };
+  if (next.status !== 'archive' || !isHomeQuery(next)) delete next.status;
+  return next;
+}
+
+/** Tab đang mở của trang chủ; thiếu hoặc giá trị khác đều là Mới. */
+export function homeTab(query: Pick<LibraryQuery, 'status'>): LibraryTab {
+  return query.status === 'archive' ? 'archive' : 'new';
+}
+
+/** Tab từ tham số `status` của URL Chi tiết: chỉ `new` hoặc `archive` đơn, còn lại coi như không có tab. */
+export function tabFromUrl(raw: string | string[] | undefined): LibraryTab | undefined {
+  return raw === 'new' || raw === 'archive' ? raw : undefined;
 }
 
 function filterParams(query: LibraryQuery): URLSearchParams {
   const params = new URLSearchParams();
   if (query.search.trim()) params.set('search', query.search.trim());
   if (query.sort !== 'newest') params.set('sort', query.sort);
-  for (const key of FILTER_KEYS) {
+  for (const key of PILL_FILTER_KEYS) {
     const value = query[key];
     if (value) params.set(key, BOOLEAN_FILTERS.has(key) ? '1' : value);
   }
@@ -200,6 +191,8 @@ function filterParams(query: LibraryQuery): URLSearchParams {
  */
 export function libraryQueryString(query: LibraryQuery, options: { includePage?: boolean } = {}): string {
   const params = filterParams(query);
+  // Tab Mới là mặc định nên không ghi; chỉ Lưu trữ lên URL (CR-050).
+  if (query.status === 'archive' && isHomeQuery(query)) params.set('status', 'archive');
   if (options.includePage !== false) {
     if (query.page > 1) params.set('page', String(query.page));
     if (query.pageSize !== DEFAULT_PAGE_SIZE) params.set('pageSize', String(query.pageSize));
@@ -208,13 +201,32 @@ export function libraryQueryString(query: LibraryQuery, options: { includePage?:
   return text ? `?${text}` : '';
 }
 
+/**
+ * Ngữ cảnh Chi tiết: trên trang chủ ghi rõ `status=<tab>` kể cả `new` để Bài trước/Bài tiếp nằm trong tab
+ * (CR-050). Màn gộp, và Chi tiết mở trực tiếp không có tab (`tab` undefined), không ghi `status`.
+ */
+export function detailContextQueryString(query: LibraryQuery, tab: LibraryTab | undefined): string {
+  const base = libraryQueryString(query, { includePage: false });
+  if (!tab || !isHomeQuery(query)) return base;
+  const params = new URLSearchParams(base);
+  params.set('status', tab);
+  return `?${params.toString()}`;
+}
+
 /** Query cho `GET /api/solutions` (không có `?`); luôn mang trang hiện tại + `pageSize` của query. */
 export function solutionsApiQueryString(query: LibraryQuery): string {
   const params = filterParams(query);
   params.set('page', String(query.page));
   params.set('pageSize', String(query.pageSize));
   setApiBooleanFilters(params, query);
+  // Trang chủ luôn gửi tab, kể cả Mới, để danh sách và phân trang nằm trong đúng một tab (CR-050).
+  if (isHomeQuery(query)) params.set('status', homeTab(query));
   return params.toString();
+}
+
+/** Trang chủ là màn không chọn Đã đọc, Đã thích hay Danh sách rút gọn; chỉ trang chủ có tab (CR-050). */
+function isHomeQuery(query: ReadContext): boolean {
+  return libraryReadScope(query) === 'false';
 }
 
 type ReadContext = Pick<LibraryQuery, 'read' | 'liked' | 'shortlisted'>;
@@ -245,9 +257,9 @@ export function detailApiQueryString(query: string): string {
   return text ? `?${text}` : '';
 }
 
-/** Bỏ mọi điều kiện lọc, tìm kiếm và khoảng ngày, giữ cách sắp xếp và số bài/trang; về trang 1. */
-export function clearedQuery({ sort, pageSize }: LibraryQuery): LibraryQuery {
-  return { search: '', sort, page: 1, pageSize };
+/** Bỏ mọi điều kiện lọc, tìm kiếm và khoảng ngày, giữ cách sắp xếp, số bài/trang và tab; về trang 1. */
+export function clearedQuery({ sort, pageSize, status }: LibraryQuery): LibraryQuery {
+  return { search: '', sort, page: 1, pageSize, ...(status ? { status } : {}) };
 }
 
 const VIEW_KEY = 'aih.libraryView';

@@ -28,7 +28,8 @@ function stubApi(list: () => Response) {
     if (path.startsWith('/api/tags')) return json({ data: [{ tags: [{}, {}] }] });
     if (path.includes('shortlisted=true')) return json({ data: [] });
     if (path === '/api/solutions?read=true&pageSize=1') return json({ data: [], pagination: { total: 0 } });
-    if (/pageSize=1(&|$)/.test(path)) return json({ data: [], pagination: { total: 8 } });
+    // Tab Lưu trữ trống để các ca "rỗng" của tab Mới không gợi ý sang tab kia (CR-050).
+    if (/pageSize=1(&|$)/.test(path)) return json({ data: [], pagination: { total: path.includes('status=archive') ? 0 : 8 } });
     return list();
   }));
 }
@@ -188,8 +189,8 @@ describe('LibraryScreen', () => {
     await waitFor(() => expect(screen.getByText('Trang 2/6')).toBeTruthy());
     expect(window.location.search).toBe('?page=2');
 
-    await selectFilter('Trạng thái', 'Mới');
-    expect(window.location.search).toBe('?status=new');
+    await selectFilter('Khả thi', 'Khả thi');
+    expect(window.location.search).toBe('?feasibility=feasible');
     await waitFor(() => expect(screen.getByText('Trang 1/6')).toBeTruthy());
   });
 
@@ -204,7 +205,7 @@ describe('LibraryScreen', () => {
     expect(window.location.search).toBe('?updatedFrom=2026-01-01&updatedTo=2026-01-31');
     await waitFor(() =>
       expect(fetchMock.mock.calls.map(([path]) => path)).toContain(
-        '/api/solutions?updatedFrom=2026-01-01&updatedTo=2026-01-31&page=1&pageSize=10&read=false',
+        '/api/solutions?updatedFrom=2026-01-01&updatedTo=2026-01-31&page=1&pageSize=10&read=false&status=new',
       ),
     );
   });
@@ -239,7 +240,8 @@ describe('LibraryScreen', () => {
     expect(await screen.findByText('Trang 2/4', {}, { timeout: 3000 })).toBeTruthy(); // ceil(60/15)
 
     fireEvent.click(screen.getByRole('button', { name: 'Trang trước' }));
-    expect(window.location.search).toBe('?status=new&pageSize=15');
+    // Tab Mới là mặc định nên URL chuẩn không ghi status, còn pageSize giữ nguyên (CR-050).
+    expect(window.location.search).toBe('?pageSize=15');
     await waitFor(() => expect(screen.getByText('Trang 1/4')).toBeTruthy());
   });
 

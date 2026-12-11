@@ -151,9 +151,10 @@
 - Không có page head riêng: vào thẳng vùng điều khiển; `<h1>` "Thư viện giải pháp" là sr-only để giữ cấu trúc heading.
 - Panel điều khiển (card surface, radius 16px, padding 12–14px, border + `shadow-xs`) gồm 2 hàng:
   - Hàng 1: search (flex 1, icon trái, phím `/`), pill tổng số "N giải pháp" (lấy `pagination.total` theo bộ lọc, `aria-live="polite"`), nút sắp xếp dạng pill, view toggle grid/list.
-  - Hàng 2: nhãn "Lọc" + pill filter (Lĩnh vực, Công nghệ, Quy mô, Trạng thái, Khả thi, Thẻ) có badge số mục đã chọn; toggle shortlist "Đã chọn N"; pill "Khoảng ngày" mở popover 2 input date + "Xóa"/"Áp dụng".
+  - Hàng 2: nhãn "Lọc" + pill filter (Lĩnh vực, Công nghệ, Quy mô, Khả thi, Thẻ; CR-050 bỏ pill Trạng thái) có badge số mục đã chọn; toggle shortlist "Đã chọn N"; pill "Khoảng ngày" mở popover 2 input date + "Xóa"/"Áp dụng".
 - Chip điều kiện đang lọc (search, khoảng ngày, từng giá trị filter) + "Xóa lọc" hiện dưới panel khi có điều kiện; chip khoảng ngày hiển thị `DD/MM/YYYY` khớp định dạng ô chọn ngày (URL/API vẫn `YYYY-MM-DD`).
-- Tiêu đề nhóm **Mới** có nền xanh nhạt, vạch nhấn xanh đậm và số đếm trong trang hiện tại. Nhóm **Lưu trữ** dùng chấm màu trung tính. Nhãn **Mới** trên thẻ ở cả lưới và danh sách, cũng như đầu trang Chi tiết, dùng nền xanh đậm với chữ trắng đậm. Thông tin phân trang nằm dưới danh sách.
+- **Tab Mới / Lưu trữ (CR-050, chỉ trang chủ):** hàng tab nằm giữa panel điều khiển/chip điều kiện và danh sách; mỗi tab có nhãn và badge số bài khớp điều kiện hiện tại ("—" khi đang tải hoặc lỗi đếm). Tab đang chọn phân biệt bằng nền/viền token `--brand-soft`/`--brand` và chữ đậm, không chỉ bằng màu. `role="tablist"/"tab"/"tabpanel"`, `aria-selected`, phím trái/phải đổi tab và giữ focus trên tab được chọn, vùng chạm ≥44px. Đã đọc, Đã thích, Danh sách rút gọn không có tab và không có heading nhóm. Dải tiêu đề nhóm Mới/Lưu trữ (CR-046) bị bỏ.
+- Nhãn **Mới** trên thẻ ở cả lưới và danh sách, cũng như đầu trang Chi tiết, dùng nền xanh đậm với chữ trắng đậm. Thông tin phân trang nằm dưới danh sách.
 - Mobile: panel wrap, popover filter/ngày thành bottom-sheet; grid 1 cột, list ảnh thu nhỏ.
 
 #### Components
@@ -164,6 +165,7 @@
 
 #### States
 - **Loading:** skeleton 6 card; pill tổng số hiện "—" thay vì số.
+- **Empty theo tab (CR-050):** tab đang mở rỗng nhưng tab kia còn kết quả: nói rõ tab này không có bài và một action chuyển sang tab kia. Cả hai tab rỗng mới dùng các empty state bên dưới ("Không còn giải pháp chưa đọc" hoặc không khớp bộ lọc).
 - **Empty (chưa sync):** empty state dashed, icon `Sheet`, "Chưa có dữ liệu giải pháp".
 - **Empty (filter không khớp):** icon `Search`, "Không tìm thấy giải pháp phù hợp", CTA "Xóa bộ lọc" hoặc "Xóa tìm kiếm".
 - **Error:** error callout trong vùng kết quả, giữ toolbar/filter; nút "Thử lại".
@@ -576,7 +578,7 @@
 | Screen | 375px | 768px | 1280px |
 |---|---|---|---|
 | Shell | Drawer + topbar 2 hàng | Drawer | Sidebar pin 232/244px + nút đóng trong sidebar hàng logo khi mở / nút mở ở topbar khi đóng (CR-026, CR-030) |
-| Library | 1 cột card, panel điều khiển wrap, popover filter/ngày thành bottom-sheet | 2 cột card, filter wrap, toolbar 1 hàng | 3 cột card, toolbar 1 hàng |
+| Library | 1 cột card, panel điều khiển wrap, popover filter/ngày thành bottom-sheet; 2 tab Mới/Lưu trữ cùng một hàng (CR-050) | 2 cột card, filter wrap, toolbar 1 hàng | 3 cột card, toolbar 1 hàng |
 | Detail | 1 cột, rail cuối trang | 1 cột rộng | 2 cột 1.68/1, rail sticky |
 | Compare | Matrix cuộn ngang, label sticky 120px | 2 cột + label | 3 cột + label |
 | Portfolio | Form → preview, preview mở dialog | 1 cột | 2 cột form/preview |

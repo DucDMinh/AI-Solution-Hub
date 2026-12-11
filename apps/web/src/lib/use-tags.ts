@@ -1,7 +1,7 @@
 'use client';
 
 import { api } from './api-client';
-import type { ReadScope } from './library-query';
+import type { LibraryTab, ReadScope } from './library-query';
 import { useResource } from './use-resource';
 
 export interface TagOption {
@@ -25,9 +25,10 @@ export function useTagGroups(): TagGroup[] {
   return groups.status === 'ready' && Array.isArray(groups.data) ? groups.data : [];
 }
 
-/** Chỉ dùng để đếm trong Library; tên và danh mục tiếp tục đọc từ API không có phạm vi. */
-export function useScopedTagCounts(readScope: ReadScope) {
-  const path = `/api/tags?read=${readScope}`;
+/** Chỉ dùng để đếm trong Library; tên và danh mục tiếp tục đọc từ API không có phạm vi. `tab` chỉ có ở trang chủ (CR-050). */
+export function useScopedTagCounts(readScope: ReadScope, tab: LibraryTab | undefined) {
+  const status = tab === undefined ? '' : `&status=${tab}`;
+  const path = `/api/tags?read=${readScope}${status}`;
   const resource = useResource(path, async () => readScope === undefined ? [] : api.get<TagGroup[]>(path));
   return {
     groups: resource.status === 'ready' && Array.isArray(resource.data) ? resource.data : [],

@@ -14,7 +14,15 @@ type SolutionTagRow = Record<(typeof COLUMN_GROUPS)[number], string | null> & {
   custom_tags: unknown;
   is_archived: boolean;
   is_read?: boolean;
+  status: string;
 };
+
+/** Phạm vi đếm số bài; `undefined` ở mỗi trường nghĩa là không lọc theo trường đó. */
+export interface TagCountScope {
+  read?: boolean;
+  /** Chỉ đếm bài có một trong các trạng thái (CR-050); không đổi danh sách nhóm và thẻ. */
+  statuses?: readonly string[];
+}
 
 type CountedSolution = SolutionTagRow & { filterTags: Set<string> };
 
@@ -58,10 +66,10 @@ function appendUndefinedTags(
   }
 }
 
-export async function readTagGroups(pool: Pool, read?: boolean): Promise<TagGroupDTO[]> {
+export async function readTagGroups(pool: Pool, scope: TagCountScope = {}): Promise<TagGroupDTO[]> {
   const [tagResult, solutionResult] = await Promise.all([
     pool.query<TagDefinitionDTO>('SELECT * FROM tag_definitions ORDER BY group_key, sort_order, display_label'),
-    pool.query<SolutionTagRow>('SELECT domain, tech_type, scale_tier, tags_json, custom_tags, is_archived, is_read FROM ai_solutions'),
+    pool.query<SolutionTagRow>('SELECT domain, tech_type, scale_tier, tags_json, custom_tags, is_archived, is_read, status FROM ai_solutions'),
   ]);
 
   const labels = solutionTagLabels([...tagResult.rows].sort((a, b) => a.id - b.id));
@@ -70,9 +78,9 @@ export async function readTagGroups(pool: Pool, read?: boolean): Promise<TagGrou
     if (row.is_archived) continue;
     liveSolutions.push({ ...row, filterTags: new Set(tagSlugs(row, labels).map(lower)) });
   }
-  const countedSolutions = read === undefined
-    ? liveSolutions
-    : liveSolutions.filter((row) => (row.is_read ?? false) === read);
+  const countedSolutions = liveSolutions
+    .filter((row) => scope.read === undefined || (row.is_read ?? false) === scope.read)
+    .filter((row) => !scope.statuses || scope.statuses.includes(row.status));
 
   const groups = new Map<TagGroupKey, TagItemDTO[]>();
   for (const tag of tagResult.rows) {

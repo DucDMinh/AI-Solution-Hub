@@ -46,6 +46,11 @@ const optionalBooleanQuery = z.preprocess((value) => {
 
 export const ReadFilterQuerySchema = z.object({ read: optionalBooleanQuery });
 
+/** `GET /api/tags`: `status` (CR-050) chỉ thu hẹp số đếm, không đổi danh sách nhóm/thẻ. */
+export const TagCountQuerySchema = ReadFilterQuerySchema.extend({
+  status: commaList(StatusSchema).optional(),
+});
+
 /**
  * Filter-search-sort-pagination query cho GET /api/solutions (API_SPEC §5).
  *

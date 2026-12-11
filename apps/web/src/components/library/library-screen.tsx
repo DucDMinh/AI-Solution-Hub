@@ -1,26 +1,23 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
-import { BookOpenCheck, Search, Sheet } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import type { SolutionDTO } from '@aih/contracts';
-import { EmptyState } from '@/components/common/empty-state';
 import { ErrorCallout } from '@/components/common/error-callout';
 import { usePicks } from '@/components/layout/picks-provider';
-import { Button } from '@/components/ui/button';
 import { apiEnvelope } from '@/lib/api-client';
-import { useFilterCounts } from '@/lib/filter-counts';
+import { useFilterCounts, useOtherTabTotal } from '@/lib/filter-counts';
 import {
-  clearedQuery, DEFAULT_PAGE_SIZE, FILTER_KEYS, libraryQueryString, libraryReadScope, PAGE_SIZE_OPTIONS, parseLibraryQuery, readStoredPageSize, readView,
-  solutionsApiQueryString, writePageSize, writeView, toggleLibraryTag, type LibraryQuery, type LibraryView,
+  canonicalTabQuery, clearedQuery, DEFAULT_PAGE_SIZE, homeTab, libraryQueryString, libraryReadScope, PAGE_SIZE_OPTIONS,
+  parseLibraryQuery, readStoredPageSize, readView, solutionsApiQueryString, writePageSize, writeView,
+  toggleLibraryTag, type LibraryQuery, type LibraryTab, type LibraryView,
 } from '@/lib/library-query';
-import { STATUS } from '@/lib/solution-view';
 import { useResource } from '@/lib/use-resource';
 import { tagOptions, useScopedTagCounts, useTagGroups, type TagOption } from '@/lib/use-tags';
-import { cn } from '@/lib/utils';
+import { EmptyResults, type OtherTab } from './library-empty-results';
 import { LibraryFilters } from './library-filters';
 import { LibraryPagination } from './library-pagination';
+import { LibraryTabs, TAB_PANEL_ID, tabId } from './library-tabs';
 import { LibraryToolbar } from './library-toolbar';
 import { SolutionGrid, SolutionGridSkeleton } from './solution-grid';
 
@@ -70,11 +67,12 @@ function useLibraryState() {
     setView(next);
     writeView(next);
   };
-  // Đổi search/sort/filter/ngày luôn về trang 1; đổi trang đi qua setPage nên không tự đưa về 1.
+  // Đổi search/sort/filter/ngày/tab luôn về trang 1; đổi trang đi qua setPage nên không tự đưa về 1.
+  // Tab chỉ tồn tại trên trang chủ nên canonicalTabQuery bỏ nó khi sang màn gộp (CR-050).
   const setQuery = React.useCallback((next: LibraryQuery | ((current: LibraryQuery) => LibraryQuery)) => {
     applyQuery((current) => {
       const resolved = typeof next === 'function' ? next(current) : next;
-      return resolved.page === 1 ? resolved : { ...resolved, page: 1 };
+      return canonicalTabQuery(resolved.page === 1 ? resolved : { ...resolved, page: 1 });
     });
   }, []);
   const setPage = React.useCallback((page: number) => {
@@ -97,78 +95,22 @@ interface ResultsProps {
   data: LoadedPage | undefined;
   onClear: () => void;
   onToggleTag: (slug: string) => void;
+  otherTab?: OtherTab;
 }
-
-function EmptyResults({ query, onClear }: { query: LibraryQuery; onClear: () => void }) {
-  const { readCount, readRevision } = usePicks();
-  const search = query.search.trim();
-  // Khoảng ngày là điều kiện đang lọc (CR-016), tính cả khi chỉ có một đầu.
-  const filtered = FILTER_KEYS.some((key) => query[key]) || Boolean(query.updatedFrom || query.updatedTo);
-  if (!search && !filtered) {
-    if (readCount === 0 && readRevision === 0) {
-      return <EmptyState icon={Sheet} title="Chưa có dữ liệu giải pháp" description="Chạy lệnh seed để nạp dữ liệu mẫu, rồi tải lại trang." />;
-    }
-    return (
-      <EmptyState
-        icon={BookOpenCheck}
-        title="Không còn giải pháp chưa đọc"
-        description="Bạn có thể mở mục Đã đọc để xem lại các giải pháp."
-        action={<Link href="/?read=1" className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-brand-hover">Xem mục Đã đọc</Link>}
-      />
-    );
-  }
-  return (
-    <EmptyState
-      icon={Search}
-      title="Không tìm thấy giải pháp phù hợp"
-      description={filtered ? 'Không có kết quả cho các điều kiện đang lọc.' : `Không có kết quả cho "${search}".`}
-      action={<Button onClick={onClear}>{filtered ? 'Xoá bộ lọc' : 'Xoá tìm kiếm'}</Button>}
-    />
-  );
-}
-
-const STATUS_GROUPS = ['new', 'archive'] as const;
 
 /** Hiển thị một trang đã tải ở `LibraryScreen` (trang đó cũng cấp tổng số cho pill toolbar, CR-032). */
-function Results({ onClear, resource, data, ...gridProps }: ResultsProps) {
+function Results({ onClear, resource, data, otherTab, ...gridProps }: ResultsProps) {
   const { query } = gridProps;
   const total = data?.pagination.total ?? 0;
 
   if (resource.status === 'loading') return <SolutionGridSkeleton />;
   if (resource.status === 'error') return <ErrorCallout message="Không tải được danh sách giải pháp." onRetry={resource.reload} />;
   if (!data) return <SolutionGridSkeleton />;
-  if (total === 0) return <EmptyResults query={query} onClear={onClear} />;
-  const solutions = data.data;
+  if (total === 0) return <EmptyResults query={query} onClear={onClear} otherTab={otherTab} />;
   // Trang vượt tổng chưa clamp xong: giữ skeleton thay vì báo "không có kết quả" sai.
-  if (solutions.length === 0) return <SolutionGridSkeleton />;
+  if (data.data.length === 0) return <SolutionGridSkeleton />;
 
-  return (
-    <>
-      {STATUS_GROUPS.map((status) => {
-        const group = solutions.filter((solution) => solution.status === status);
-        if (group.length === 0) return null;
-        const isNew = status === 'new';
-        return (
-          <section key={status} aria-labelledby={`group-${status}`} className="mb-6">
-            <h2
-              id={`group-${status}`}
-              className={cn(
-                'mb-3 flex items-center gap-2 text-lg font-bold',
-                isNew && 'rounded-[var(--radius-md)] border-s-4 border-s-[var(--info-ink)] bg-[var(--info-bg)] px-3 py-2 text-[var(--info-ink)]',
-              )}
-            >
-              {!isNew ? <span aria-hidden="true" className="size-2 rounded-[var(--radius-pill)] bg-ink-faint" /> : null}
-              {STATUS[status].label}{' '}
-              <span className="inline-flex h-[22px] min-w-7 items-center justify-center rounded-[var(--radius-pill)] bg-surface-sunken px-2 text-xs font-bold text-ink-muted tabular-nums">
-                ({group.length})
-              </span>
-            </h2>
-            <SolutionGrid solutions={group} fetchedBefore={data.fetchedBefore} {...gridProps} />
-          </section>
-        );
-      })}
-    </>
-  );
+  return <SolutionGrid solutions={data.data} fetchedBefore={data.fetchedBefore} {...gridProps} />;
 }
 
 export function LibraryScreen() {
@@ -176,8 +118,14 @@ export function LibraryScreen() {
   const { order, readRevision } = usePicks();
   const groups = useTagGroups();
   const readScope = libraryReadScope(query);
-  const { counts, refresh: refreshFilterCounts } = useFilterCounts(readScope);
-  const { groups: scopedGroups, refresh: refreshTagCounts } = useScopedTagCounts(readScope);
+  // Tab Mới / Lưu trữ chỉ có ở trang chủ; ba màn gộp không gửi `status` (CR-050).
+  const tab = readScope === 'false' ? homeTab(query) : undefined;
+  const otherTab: LibraryTab = tab === 'archive' ? 'new' : 'archive';
+  const { counts, refresh: refreshFilterCounts } = useFilterCounts(readScope, tab);
+  const { groups: scopedGroups, refresh: refreshTagCounts } = useScopedTagCounts(readScope, tab);
+  const { status: otherStatus, total: otherTotal, refresh: refreshOtherTotal } = useOtherTabTotal(query, otherTab, tab !== undefined);
+  // Tổng của tab đang mở vẫn hiện khi chỉ đổi trang/sắp xếp/lọc đang tải, cùng tab (CR-050): không nháy "—".
+  const lastOpenTotal = React.useRef<{ tab: LibraryTab; total: number } | undefined>(undefined);
   // Tải đúng một trang theo `pageSize` của query (mặc định 10, CR-029) — không tải toàn bộ danh sách (CR-021).
   // Đặt fetch ở màn hình để pill tổng số trong toolbar dùng cùng `pagination.total` (CR-032).
   const apiQuery = solutionsApiQueryString(query);
@@ -203,8 +151,9 @@ export function LibraryScreen() {
     if (readScope !== undefined) {
       refreshFilterCounts();
       refreshTagCounts();
+      refreshOtherTotal();
     }
-  }, [apiQuery, order, readRevision, readScope, refreshList, refreshFilterCounts, refreshTagCounts]);
+  }, [apiQuery, order, readRevision, readScope, refreshList, refreshFilterCounts, refreshTagCounts, refreshOtherTotal]);
 
   React.useLayoutEffect(() => {
     const focus = focusedResult.current;
@@ -249,6 +198,19 @@ export function LibraryScreen() {
     if (total > 0 && totalPages > 0 && query.page > totalPages) setPage(totalPages);
   }, [data, query.page, setPage]);
 
+  // Pill tổng ở toolbar là tổng của tab đang mở; tab kia đếm riêng bằng pageSize=1 (CR-050).
+  React.useEffect(() => {
+    if (data && tab) lastOpenTotal.current = { tab, total: data.pagination.total };
+  }, [data, tab]);
+  const openTotal = data?.pagination.total ?? (lastOpenTotal.current?.tab === tab ? lastOpenTotal.current?.total : undefined);
+  const tabCounts: Record<LibraryTab, number | undefined> = tab === 'archive'
+    ? { new: otherTotal, archive: openTotal }
+    : { new: openTotal, archive: otherTotal };
+  const changeTab = (next: LibraryTab) => setQuery((current) => ({ ...current, status: next }));
+  const otherTabHint: OtherTab | undefined = tab === undefined
+    ? undefined
+    : { tab: otherTab, status: otherStatus, total: otherTotal, onSwitch: changeTab };
+
   return (
     <>
       <section ref={toolbarRef} tabIndex={-1} aria-label="Tìm kiếm và lọc giải pháp" className="mb-5 rounded-[var(--radius-2xl)] border border-line bg-surface p-3 shadow-xs sm:p-3.5">
@@ -267,7 +229,14 @@ export function LibraryScreen() {
           counts={counts} onChange={setQuery}
         />
       </section>
-      <div ref={resultsRef}>
+      <h2 className="sr-only">Danh sách giải pháp</h2>
+      {tab ? <LibraryTabs tab={tab} counts={tabCounts} onChange={changeTab} /> : null}
+      <div
+        ref={resultsRef}
+        id={tab ? TAB_PANEL_ID : undefined}
+        role={tab ? 'tabpanel' : undefined}
+        aria-labelledby={tab ? tabId(tab) : undefined}
+      >
         <Results
           query={query}
           view={view}
@@ -277,6 +246,7 @@ export function LibraryScreen() {
           tagLabels={tagOptions(groups, 'device_tag', 'custom_tag')}
           onClear={() => setQuery(clearedQuery)}
           onToggleTag={(slug) => setQuery((current) => toggleLibraryTag(current, slug))}
+          otherTab={otherTabHint}
         />
       </div>
       {pagination ? <LibraryPagination

@@ -89,7 +89,36 @@ describe('feasibility NULL được coi là pending', () => {
   });
 
   it('feasible_first xếp NULL cùng hạng pending, trước not_feasible', async () => {
-    expect(await ids('sort=feasible_first')).toEqual(['yes', 'unrated', 'pending', 'no', 'old']);
+    expect(await ids('sort=feasible_first')).toEqual(['yes', 'old', 'unrated', 'pending', 'no']);
+  });
+});
+
+describe('CR-050: sort chung cho cả hai trạng thái', () => {
+  const mixed = [
+    solutionRow({ id: 'new-old', sheet_updated_at: updated(5) }),
+    solutionRow({ id: 'archive-newest', status: 'archive', sheet_updated_at: updated(9) }),
+    solutionRow({ id: 'new-middle', sheet_updated_at: updated(7) }),
+  ];
+  const mixedHandler: MockHandler = (sql, params) => {
+    if (sql === 'SELECT * FROM ai_solutions') return rowsResult(mixed);
+    if (sql === 'SELECT * FROM ai_solutions WHERE id = $1 LIMIT 1') return rowsResult(mixed.filter((row) => row.id === params[0]));
+    return emptyResult();
+  };
+
+  it('không status: một danh sách theo sort, bài archive không bị đẩy xuống cuối', async () => {
+    expect((await get('/api/solutions', mixedHandler)).body).toMatchObject({
+      data: [{ id: 'archive-newest' }, { id: 'new-middle' }, { id: 'new-old' }],
+    });
+  });
+
+  it('chi tiết không status: previous/next đi qua cả hai trạng thái', async () => {
+    const { body } = await get('/api/solutions/new-middle', mixedHandler);
+    expect(body).toMatchObject({ previousId: 'archive-newest', nextId: 'new-old' });
+  });
+
+  it('chi tiết với status=new: previous/next chỉ trong tab Mới', async () => {
+    const { body } = await get('/api/solutions/new-middle?status=new', mixedHandler);
+    expect(body).toMatchObject({ previousId: null, nextId: 'new-old' });
   });
 });
 

@@ -126,17 +126,16 @@ Monorepo dùng **pnpm workspace**. Lệnh kiểm chứng tại root:
   - Lĩnh vực (động theo dữ liệu)
   - Công nghệ
   - Thẻ: **AND, phải có đủ tất cả thẻ đã chọn** (CR-024)
-  - Trạng thái
   - Khả thi
   - Quy mô
   - Shortlist
   - **Khoảng ngày cập nhật** `Từ ngày` - `Đến ngày` (CR-016)
-- **Số đếm cạnh mỗi lựa chọn lọc**, tính trên toàn bộ giải pháp chưa archive, không phụ thuộc
+- **Số đếm cạnh mỗi lựa chọn lọc**, tính trên giải pháp chưa archive trong phạm vi màn đang xem (trang chủ: theo tab đang mở), không phụ thuộc
   bộ lọc khác.
 - **Sắp xếp**: Mới nhất / Cũ nhất / Khả thi trước.
 - **Phân trang server-side 24 bài/trang** (CR-021): nút Trước/Sau, dòng "Trang X/Y", giữ `?page` trên URL.
 - **Đồng bộ trạng thái với URL**: search, sort, filter, ngày, trang đều giữ khi reload/back/forward.
-- Hai nhóm hiển thị: **Mới** và **Lưu trữ**.
+- Trang chủ có hai tab **Mới** và **Lưu trữ**; Đã đọc, Đã thích và Danh sách rút gọn hiện một danh sách (CR-050).
 - Thẻ thống kê đầu trang.
 - Đầy đủ trạng thái loading / empty / error / retry.
 - Shortlist dùng filter `?shortlisted=1` trong chính Library, không có màn riêng.

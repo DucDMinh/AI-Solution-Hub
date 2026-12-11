@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clearedQuery, detailApiQueryString, libraryQueryString, normalizeDateRange, parseLibraryQuery, readStoredPageSize, solutionsApiQueryString, todayInVietnam } from './library-query';
+import {
+  canonicalTabQuery, clearedQuery, detailApiQueryString, detailContextQueryString, homeTab, libraryQueryString, normalizeDateRange,
+  parseLibraryQuery, PILL_FILTER_KEYS, readStoredPageSize, solutionsApiQueryString, tabFromUrl, todayInVietnam,
+} from './library-query';
 import { parseSources, safeHttpUrl, videoEmbed } from './solution-view';
 
 // Giờ hệ thống chỉ mock trong vài test CR-033; trả lại đồng hồ thật cho các test khác.
@@ -56,7 +59,7 @@ describe('library-query', () => {
     });
     expect(query).toMatchObject({ techType: 'software,hybrid', status: 'archive', feasibility: 'pending,feasible' });
     expect(query.scaleTier).toBeUndefined();
-    expect(solutionsApiQueryString(query)).toBe('techType=software%2Chybrid&status=archive&feasibility=pending%2Cfeasible&page=1&pageSize=10&read=false');
+    expect(solutionsApiQueryString(query)).toBe('techType=software%2Chybrid&feasibility=pending%2Cfeasible&page=1&pageSize=10&read=false&status=archive');
   });
 
   it('link cũ một giá trị giữ nguyên; shortlisted không nhận danh sách', () => {
@@ -73,8 +76,8 @@ describe('library-query', () => {
     expect(parseLibraryQuery({ page: '1.5' }).page).toBe(1);
     expect(parseLibraryQuery({ page: '999' }).page).toBe(999);
     expect(libraryQueryString(parseLibraryQuery({ page: '3' }))).toBe('?page=3');
-    expect(solutionsApiQueryString(parseLibraryQuery({ page: '3' }))).toBe('page=3&pageSize=10&read=false');
-    expect(solutionsApiQueryString(parseLibraryQuery({}))).toBe('page=1&pageSize=10&read=false');
+    expect(solutionsApiQueryString(parseLibraryQuery({ page: '3' }))).toBe('page=3&pageSize=10&read=false&status=new');
+    expect(solutionsApiQueryString(parseLibraryQuery({}))).toBe('page=1&pageSize=10&read=false&status=new');
   });
 
   it('pageSize URL hợp lệ 5/10/15/20/25/30; sai/rỗng/ngoài danh sách (7) về mặc định; parse không đọc localStorage (SSR-safe)', () => {
@@ -106,14 +109,14 @@ describe('library-query', () => {
     expect(libraryQueryString({ ...base, pageSize: 5 })).toBe('?pageSize=5');
     expect(libraryQueryString({ ...base, page: 3, pageSize: 15 })).toBe('?page=3&pageSize=15');
     expect(libraryQueryString({ ...base, page: 3, pageSize: 15 }, { includePage: false })).toBe('');
-    expect(solutionsApiQueryString({ ...base, page: 2, pageSize: 5 })).toBe('page=2&pageSize=5&read=false');
+    expect(solutionsApiQueryString({ ...base, page: 2, pageSize: 5 })).toBe('page=2&pageSize=5&read=false&status=new');
   });
 
   it('link Chi tiết bỏ page và pageSize nhưng giữ filter và khoảng ngày', () => {
     const query = parseLibraryQuery({ search: 'Huế', page: '4', updatedFrom: '2026-01-01', updatedTo: '2026-01-31' });
     expect(libraryQueryString(query, { includePage: false })).toBe('?search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31');
     expect(libraryQueryString(query)).toBe('?search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31&page=4');
-    expect(solutionsApiQueryString(query)).toBe('search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31&page=4&pageSize=10&read=false');
+    expect(solutionsApiQueryString(query)).toBe('search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31&page=4&pageSize=10&read=false&status=new');
   });
 
   it('ngày rác bị bỏ, ngày thật giữ nguyên', () => {
@@ -140,6 +143,86 @@ describe('library-query', () => {
   it('Xoá hết giữ sort và số bài/trang, bỏ ngày và đưa về trang 1', () => {
     const query = parseLibraryQuery({ search: 'Huế', sort: 'oldest', page: '7', status: 'new', updatedTo: '2026-01-31', pageSize: '15' });
     expect(clearedQuery(query)).toEqual({ search: '', sort: 'oldest', page: 1, pageSize: 15 });
+  });
+
+  it('Xoá hết giữ tab Lưu trữ đang mở (CR-050)', () => {
+    const query = parseLibraryQuery({ search: 'Huế', sort: 'oldest', status: 'archive', updatedTo: '2026-01-31' });
+    expect(clearedQuery(query)).toEqual({ search: '', sort: 'oldest', page: 1, pageSize: 10, status: 'archive' });
+  });
+});
+
+describe('tab Mới / Lưu trữ (CR-050)', () => {
+  it.each([
+    [{}, undefined],
+    [{ status: 'new' }, undefined],
+    [{ status: 'archive' }, 'archive'],
+    [{ status: 'new,archive' }, undefined],
+    [{ status: 'bogus,archive' }, undefined],
+    [{ status: 'archive,archive' }, 'archive'],
+    [{ status: 'draft' }, undefined],
+    [{ status: 'archive', read: '1' }, undefined],
+    [{ status: 'archive', liked: '1' }, undefined],
+    [{ status: 'archive', shortlisted: '1' }, undefined],
+  ])('parse %j → tab trạng thái %s', (params, expected) => {
+    expect(parseLibraryQuery(params).status).toBe(expected);
+  });
+
+  it('URL trang chủ không ghi status cho tab Mới, ghi status=archive cho Lưu trữ', () => {
+    expect(libraryQueryString(parseLibraryQuery({ status: 'new' }))).toBe('');
+    expect(libraryQueryString(parseLibraryQuery({ status: 'archive', sort: 'oldest' }))).toBe('?sort=oldest&status=archive');
+  });
+
+  it('ba màn còn lại không ghi status ở URL và không gửi status lên API', () => {
+    const merged = parseLibraryQuery({ read: '1', status: 'archive' });
+    expect(libraryQueryString(merged)).toBe('?read=1');
+    expect(solutionsApiQueryString(merged)).toBe('read=true&page=1&pageSize=10');
+  });
+
+  it('API trang chủ luôn gửi status theo tab', () => {
+    expect(solutionsApiQueryString(parseLibraryQuery({}))).toBe('page=1&pageSize=10&read=false&status=new');
+    expect(solutionsApiQueryString(parseLibraryQuery({ status: 'archive' }))).toBe('page=1&pageSize=10&read=false&status=archive');
+  });
+
+  it('đếm tab không mở: pageSize=1 giữ tìm kiếm và bộ lọc, đổi tab', () => {
+    const query = parseLibraryQuery({ search: 'Huế', techType: 'software', status: 'archive', page: '4' });
+    expect(solutionsApiQueryString({ ...query, status: 'new', page: 1, pageSize: 1 }))
+      .toBe('search=Hu%E1%BA%BF&techType=software&page=1&pageSize=1&read=false&status=new');
+  });
+
+  it('đổi tab hoặc bộ lọc giữ tab; bật rồi tắt Đã chọn từ Lưu trữ về tab Mới', () => {
+    const onArchive = parseLibraryQuery({ status: 'archive' });
+    expect(homeTab(canonicalTabQuery({ ...onArchive, techType: 'hybrid' }))).toBe('archive');
+    const onShortlist = canonicalTabQuery({ ...onArchive, shortlisted: '1' });
+    expect(onShortlist.status).toBeUndefined();
+    const backHome = canonicalTabQuery({ ...onShortlist, shortlisted: undefined });
+    expect(homeTab(backHome)).toBe('new');
+  });
+
+  it('Chi tiết từ trang chủ ghi status=<tab> kể cả new; Chi tiết trực tiếp và màn gộp không ghi', () => {
+    const home = parseLibraryQuery({ search: 'Huế', page: '3' });
+    expect(detailContextQueryString(home, homeTab(home))).toBe('?search=Hu%E1%BA%BF&status=new');
+    expect(detailContextQueryString(parseLibraryQuery({ status: 'archive' }), 'archive')).toBe('?status=archive');
+    expect(detailContextQueryString(home, undefined)).toBe('?search=Hu%E1%BA%BF');
+    expect(detailContextQueryString(parseLibraryQuery({ liked: '1' }), 'new')).toBe('?liked=1');
+  });
+
+  it('Chi tiết nhận status=new từ URL và gửi nguyên lên API để Bài trước/Bài tiếp trong tab', () => {
+    const detailQuery = detailContextQueryString(parseLibraryQuery({ sort: 'oldest' }), tabFromUrl('new'));
+    expect(detailQuery).toBe('?sort=oldest&status=new');
+    expect(new URLSearchParams(detailApiQueryString(detailQuery)).get('status')).toBe('new');
+    expect(new URLSearchParams(detailApiQueryString('?sort=oldest')).get('status')).toBeNull();
+  });
+
+  it('tabFromUrl chỉ nhận new/archive đơn', () => {
+    expect(tabFromUrl('new')).toBe('new');
+    expect(tabFromUrl('archive')).toBe('archive');
+    expect(tabFromUrl('new,archive')).toBeUndefined();
+    expect(tabFromUrl(undefined)).toBeUndefined();
+  });
+
+  it('PILL_FILTER_KEYS không chứa status: không có pill hay chip Trạng thái', () => {
+    expect(PILL_FILTER_KEYS).not.toContain('status');
+    expect(PILL_FILTER_KEYS).toContain('techType');
   });
 });
 

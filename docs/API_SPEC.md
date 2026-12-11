@@ -131,7 +131,7 @@ Query parameters:
 - Danh sách luôn loại `is_archived=true`; không có `includeArchived` và không có chế độ quản trị riêng. Archived chỉ truy cập qua `GET /api/solutions/:id` từ deep-link.
 - Search full-text: `title`, `location`, `hardware`, `software`, `impact`, `internal_note`; tag predicate match `slug`/`display_label`.
 - Sort tie-break bắt buộc theo Design §9 để previous/next ổn định.
-- Status `new` luôn đứng trước `archive`; `sort` áp dụng trong từng nhóm. `previousId`/`nextId` dùng cùng thứ tự.
+- **CR-050:** danh sách chỉ sắp theo `sort` đang chọn, kèm tie-break ở trên; bỏ quy tắc `status=new` luôn đứng trước `archive`. `previousId`/`nextId` dùng cùng thứ tự. Trang chủ Library gửi `status=new` hoặc `status=archive` theo tab nên mỗi tab chỉ có một trạng thái.
 
 ### GET `/api/solutions/:id`
 
@@ -311,6 +311,8 @@ Endpoint công khai cấp danh sách chọn cụm. Query dùng cùng phân trang
 Không xác thực. Trả tag definitions và solution counts, nhóm theo `group_key`.
 
 Tham số tùy chọn `read=true|false` giới hạn `count` theo trạng thái đọc. Các nhóm và thẻ vẫn lấy từ định nghĩa thẻ và toàn bộ giải pháp chưa archived, kể cả thẻ có số đếm bằng 0 trong phạm vi đã lọc.
+
+**CR-050:** tham số tùy chọn `status` giới hạn `count` theo trạng thái giải pháp, cùng quy tắc kiểm tra với `GET /api/solutions`: `new`, `archive`, một hoặc nhiều giá trị phân tách dấu phẩy; giá trị lạ, phần tử rỗng, tham số rỗng hoặc lặp tên tham số trả `400 VALIDATION_ERROR`. `status` kết hợp AND với `read`, chỉ đổi `count`, không đổi danh sách nhóm/thẻ trả về. Không truyền thì đếm cả hai trạng thái như trước. Trang chủ Library gửi `read=false&status=new|archive`.
 
 Cách đếm bỏ qua solution đã archive. Nhóm `domain`, `tech_type`, `scale_tier` dùng cột tương ứng và so khớp slug, nhãn hoặc alias. Các nhóm thẻ tự do dùng cùng quy tắc với bộ lọc Library. Slug khớp trực tiếp trên cả `tags_json` và `custom_tags`. Nhãn và alias của `device_tag` hoặc `custom_tag` chỉ mở rộng giá trị từ mảng tương ứng. So khớp không phân biệt hoa thường.
 

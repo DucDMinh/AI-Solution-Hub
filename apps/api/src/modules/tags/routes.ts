@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { Pool } from 'pg';
-import { ReadFilterQuerySchema, TagCreateSchema, TagMergeSchema, TagPatchSchema, TagPathIdSchema } from '@aih/contracts';
+import { TagCountQuerySchema, TagCreateSchema, TagMergeSchema, TagPatchSchema, TagPathIdSchema } from '@aih/contracts';
 import { ok } from '../../plugins/errors.ts';
 import { readTagGroups } from './read.ts';
 import { createTag, mergeTags, patchTag } from './write.ts';
@@ -9,8 +9,8 @@ const routes: FastifyPluginAsync = async (app) => {
   const pool = (app as typeof app & { pool: Pool }).pool;
 
   app.get('/api/tags', async (request) => {
-    const { read } = ReadFilterQuerySchema.parse(request.query);
-    return ok(await readTagGroups(pool, read));
+    const { read, status } = TagCountQuerySchema.parse(request.query);
+    return ok(await readTagGroups(pool, { read, statuses: status }));
   });
 
   app.post('/api/tags', async (request, reply) => {
