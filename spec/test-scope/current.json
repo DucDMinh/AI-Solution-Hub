@@ -1,113 +1,52 @@
 {
   "specVersion": "11.0.0",
-  "scopeVersion": 55,
-  "trigger": "feature-update",
-  "workItem": "feature/like-and-shortlist-feasible",
+  "scopeVersion": 56,
+  "trigger": "bug-fix",
+  "workItem": "bug/portfolio-print-blank-page",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-50",
-    "R-51",
-    "R-12",
-    "R-17",
-    "R-20",
-    "R-21",
-    "R-22",
-    "R-23",
-    "R-25",
-    "R-27",
-    "R-28",
-    "R-29",
-    "R-32",
-    "R-37"
+    "R-33"
   ],
-  "changeRequests": [
-    "CR-044"
-  ],
+  "changeRequests": [],
   "supersedes": {
     "specVersion": "11.0.0",
-    "scopeVersion": 54,
-    "workItem": "bug/library-page-scroll-top"
+    "scopeVersion": 55,
+    "workItem": "feature/like-and-shortlist-feasible"
   },
   "changed": {
     "files": [
-      "packages/db/drizzle/0007_solution_like_read.sql",
-      "packages/db/drizzle/meta/_journal.json",
-      "packages/db/drizzle/meta/0007_snapshot.json",
-      "packages/db/src/schema/solutions.ts",
-      "packages/db/src/seed.ts",
-      "packages/contracts/src/evaluation.ts",
-      "packages/contracts/src/filters.ts",
-      "packages/contracts/src/solution.ts",
-      "apps/api/src/modules/solutions/evaluation.ts",
-      "apps/api/src/modules/solutions/list-query.ts",
-      "apps/api/src/modules/solutions/serialize.ts",
-      "apps/api/src/modules/sync/service.ts",
-      "apps/api/src/modules/tags/read.ts",
-      "apps/api/src/modules/tags/routes.ts",
-      "apps/web/src/components/library/library-screen.tsx",
-      "apps/web/src/components/library/solution-card.tsx",
-      "apps/web/src/components/library/pick-buttons.tsx",
-      "apps/web/src/components/library/library-filters.tsx",
-      "apps/web/src/components/layout/sidebar.tsx",
-      "apps/web/src/components/layout/picks-provider.tsx",
-      "apps/web/src/components/layout/app-shell.tsx",
-      "apps/web/src/components/detail/detail-screen.tsx",
-      "apps/web/src/components/detail/evaluation-panel.tsx",
-      "apps/web/src/lib/library-query.ts",
-      "apps/web/src/lib/use-solution-edits.ts",
-      "apps/web/src/lib/use-tags.ts",
-      "apps/web/src/lib/filter-counts.ts"
+      "apps/web/src/components/portfolio/portfolio-screen.tsx",
+      "apps/web/src/components/portfolio/portfolio-screen.test.tsx"
     ],
     "modules": [
-      "Library",
-      "Sidebar",
-      "Solution Detail",
-      "Solutions API",
-      "Tags API",
-      "Sync",
-      "DB schema"
+      "/portfolio · In / Lưu PDF"
     ]
   },
   "impact": {
     "direct": [
-      "Nút Thích, Danh sách rút gọn và Đã đọc trên thẻ Library (lưới và danh sách), kèm liên kết Chi tiết",
-      "Mục sidebar Đã thích (/?liked=1) và Đã đọc (/?read=1) kèm số lượng",
-      "Bật Shortlist đặt đồng thời is_shortlisted=true và feasibility=feasible (thẻ Library và nút Shortlist ở đầu trang Chi tiết)",
-      "Trang chủ ẩn bài đã đọc; tìm kiếm, phân trang, số đếm và Bài trước/Bài tiếp của trang chủ không gồm bài đã đọc",
-      "API GET /api/solutions (liked, read), GET /api/tags (read, chỉ đổi count), PATCH /api/solutions/:id/evaluation (is_liked, is_read)"
+      "Bản in Hồ sơ giải pháp: trang bìa nằm gọn trong một trang A4, trang 2 là Mục lục."
     ],
     "dependents": [
-      "Danh sách Đã thích và Danh sách rút gọn vẫn hiện bài đã đọc",
-      "Bài trước/Bài tiếp khi mở Chi tiết từ deep-link bài đã đọc (vô hiệu hóa)",
-      "Portfolio Builder nhận bài vừa shortlist làm đủ điều kiện (feasible, chưa archived)"
+      "Số trang của file PDF giảm 1 so với trước."
     ],
     "regression": [
-      "Nút Đánh giá và dialog nhanh CR-020 đã bỏ khỏi thẻ; đánh giá đầy đủ vẫn ở trang Chi tiết (Lưu đánh giá)",
-      "Đồng bộ Google Sheet không ghi đè is_liked, is_read, feasibility, internal_note, is_shortlisted",
-      "Portfolio, Phân tích và Quản lý thẻ không đổi (không truyền read thì không lọc)",
-      "Liên kết Chi tiết, bộ lọc Thư viện, Bài trước/Bài tiếp không có Đã đọc, bố cục 375 px và 1280 px",
-      "Từ scope 54 (bug/library-page-scroll-top): Cuộn xuống cuối Thư viện rồi bấm Sau hoặc Trước: trang được chọn hiện từ đầu trang, ở cả dạng lưới và danh sách."
+      "Màn /portfolio trên trình duyệt giữ nguyên bố cục: khoảng cách giữa phần chọn giải pháp, nút In và preview không đổi.",
+      "Scope 55 (feature/like-and-shortlist-feasible) chưa được thay thế về nội dung, vẫn cần test: Mỗi thẻ Library ở dạng lưới và danh sách có đúng ba nút Thích, Danh sách rút gọn và Đã đọc, cùng liên kết Chi tiết; không còn nút Đánh giá và nút Hồ sơ giải pháp trên thẻ. Bấm Thích bật hoặc tắt is_liked; bài xuất hiện trong mục Đã thích (/?liked=1) kèm số lượng; bấm lại thì bỏ khỏi danh sách. Bấm Danh sách rút gọn đặt is_shortlisted=true và feasibility=feasible trong một lần lưu; badge Khả thi đổi ngay; bài đang Không khả thi chuyển thành Khả thi và giữ nguyên ghi chú. Bỏ Danh sách rút gọn chỉ đổi is_shortlisted, giữ nguyên feasibility. Bấm Đã đọc đặt is_read=true; bài ẩn khỏi trang chủ và xem ở mục Đã đọc (/?read=1); bấm lại ở mục Đã đọc thì bài về trang chủ. Trang chủ, tìm kiếm, phân trang, số đếm và Bài trước/Bài tiếp không gồm bài đã đọc; Đã thích và Danh sách rút gọn vẫn hiện bài đã đọc. Đồng bộ không ghi đè is_liked và is_read; Portfolio và Phân tích không đổi. Nhãn và nút hiển thị đúng ở 375 px và 1280 px, không tràn ngang; dạng lưới và danh sách đều đúng."
     ]
   },
   "acceptance": [
-    "Mỗi thẻ Library ở dạng lưới và danh sách có đúng ba nút Thích, Danh sách rút gọn và Đã đọc, cùng liên kết Chi tiết; không còn nút Đánh giá và nút Hồ sơ giải pháp trên thẻ.",
-    "Bấm Thích bật hoặc tắt is_liked; bài xuất hiện trong mục Đã thích (/?liked=1) kèm số lượng; bấm lại thì bỏ khỏi danh sách.",
-    "Bấm Danh sách rút gọn đặt is_shortlisted=true và feasibility=feasible trong một lần lưu; badge Khả thi đổi ngay; bài đang Không khả thi chuyển thành Khả thi và giữ nguyên ghi chú.",
-    "Bỏ Danh sách rút gọn chỉ đổi is_shortlisted, giữ nguyên feasibility.",
-    "Bấm Đã đọc đặt is_read=true; bài ẩn khỏi trang chủ và xem ở mục Đã đọc (/?read=1); bấm lại ở mục Đã đọc thì bài về trang chủ.",
-    "Trang chủ, tìm kiếm, phân trang, số đếm và Bài trước/Bài tiếp không gồm bài đã đọc; Đã thích và Danh sách rút gọn vẫn hiện bài đã đọc.",
-    "Đồng bộ không ghi đè is_liked và is_read; Portfolio và Phân tích không đổi.",
-    "Nhãn và nút hiển thị đúng ở 375 px và 1280 px, không tràn ngang; dạng lưới và danh sách đều đúng."
+    "Chọn ít nhất 1 giải pháp khả thi, bấm In / Lưu PDF (khổ A4, lề mặc định): không có trang nào chỉ có chân trang ngay sau bìa.",
+    "Tờ bìa gồm hero, thông tin hồ sơ, phân bổ theo lĩnh vực và chân trang, tất cả ở trang 1, không có dải trắng phía trên hero.",
+    "Cả khi bật và tắt Đồ họa nền, trang 2 là Mục lục."
   ],
-  "risk": "medium",
-  "deployPrecondition": "Migration 0007 (cột is_liked, is_read) phải áp lên DB dùng chung trước khi push staging; nếu chưa áp, PATCH /api/solutions/:id/evaluation trả 500 (validation residual R-A).",
+  "risk": "low",
   "verification": {
-    "test": "Trên nền origin/staging + CR-044: 66 file, 906 test PASS. app-shell.test.tsx có một test poll chập chờn có sẵn từ trước (fail 1/15 cả khi chưa có CR-044).",
-    "lint": "PASS",
-    "typecheck": "PASS",
-    "browser": "Mock 375 px, 768 px và 1280 px PASS (bằng chứng reviewer)",
-    "validation": "spec-validator phase 1 PASS round 2 (.context/review-reports/feature-like-and-shortlist-feasible-phase-validation.md)",
-    "build": "PASS"
+    "test": "Trên nền origin/staging: 907 test; chạy cả bộ có test API timeout 5s ngẫu nhiên (không thuộc phần sửa), chạy riêng các file đó đều PASS.",
+    "lint": "PASS, exit 0.",
+    "typecheck": "PASS, exit 0.",
+    "build": "PASS",
+    "browser": "PASS Edge headless, page.pdf A4: 14 giải pháp còn 33 trang, không trang nào chỉ có chân trang; 5 giải pháp từ 14 còn 13 trang.",
+    "reviewer": "FAST PASS, vòng 1."
   },
-  "generatedAt": "2026-12-11T12:00:00+07:00"
+  "generatedAt": "2026-12-11T14:12:01+07:00"
 }

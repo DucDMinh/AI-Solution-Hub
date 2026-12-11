@@ -219,6 +219,18 @@ describe('PortfolioScreen: in', () => {
     expect(preview().querySelectorAll('article.portfolio-sheet')).toHaveLength(2);
   });
 
+  it('mọi khối đứng trước preview đều print:hidden', async () => {
+    // Lề của khối không ẩn vẫn đẩy bìa (cao 296.8mm trên A4 297mm) sang trang 2; jsdom không đo layout nên kiểm tra cấu trúc.
+    window.localStorage.setItem(KEY, JSON.stringify(['alpha']));
+    stubList([alpha]);
+    renderScreen();
+    await ready();
+    const earlier: Element[] = [];
+    for (let el = preview().previousElementSibling; el; el = el.previousElementSibling) earlier.push(el);
+    expect(earlier.length).toBeGreaterThan(0);
+    for (const el of earlier) expect(el.className).toContain('print:hidden');
+  });
+
   it('bật ảnh thì chờ ảnh tải xong hoặc lỗi rồi mới in', async () => {
     const print = stubPrint();
     window.localStorage.setItem(KEY, JSON.stringify(['alpha']));

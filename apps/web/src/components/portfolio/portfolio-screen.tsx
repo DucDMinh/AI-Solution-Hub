@@ -84,7 +84,7 @@ function PortfolioBuilder({ eligible }: { eligible: SolutionDTO[] }) {
   return (
     <>
       <PortfolioSettingsForm settings={settings} onChange={setSettings} />
-      <div className="mb-6">
+      <div className="mb-6 print:hidden">
         <PortfolioSelection eligible={eligible} domains={domains} selectedIds={portfolio} onChange={setPortfolio} />
       </div>
       <div className="mb-6 print:hidden">
