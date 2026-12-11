@@ -1,0 +1,57 @@
+{
+  "specVersion": "9.3.0",
+  "scopeVersion": 50,
+  "trigger": "feature-update",
+  "workItem": "feature/tag-card-compact",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-35"
+  ],
+  "changeRequests": [
+    "CR-041"
+  ],
+  "supersedes": {
+    "specVersion": "9.2.0",
+    "scopeVersion": 49,
+    "workItem": "bug/native-dropdowns"
+  },
+  "changed": {
+    "files": [
+      "apps/web/src/components/tags/tag-editor.tsx",
+      "apps/web/src/components/tags/tag-manager-screen.tsx",
+      "apps/web/src/components/tags/tag-manager-screen.test.tsx",
+      "apps/web/src/components/tags/tag-merge-dialog.tsx"
+    ],
+    "modules": [
+      "Quản lý thẻ",
+      "Chi tiết giải pháp"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Màn Quản lý thẻ (/tags): mỗi thẻ một dòng (chấm màu nếu có, tên hiển thị, slug cùng dòng cắt gọn, nút Hiện/Ẩn, Sửa, Gộp), bỏ dòng ghi chú số giải pháp/thứ tự/mã màu",
+      "Form tạo/sửa thẻ (cả tạo từ Chi tiết giải pháp): bỏ trường Thứ tự; payload POST/PATCH không còn sort_order"
+    ],
+    "dependents": [
+      "Tạo thẻ tùy chỉnh từ Chi tiết giải pháp (TagEditor solutionId)",
+      "Lọc/tìm kiếm/ẩn hiện/gộp thẻ trong Quản lý thẻ (hành vi giữ nguyên)"
+    ],
+    "regression": [
+      "API/DB contract không đổi: TagCreateSchema/TagPatchSchema giữ sort_order tùy chọn, server tạo mới mặc định 0 và sửa giữ nguyên sort_order cũ; GET /api/tags vẫn sắp xếp theo sort_order, display_label",
+      "role=switch và nhãn truy cập của nút Hiện/Ẩn, Sửa, Gộp giữ nguyên; touch target nút ≥44px"
+    ]
+  },
+  "acceptance": [
+    "Mỗi dòng thẻ chỉ còn chấm màu (nếu có), tên hiển thị, slug và nút thao tác; không còn dòng 'N giải pháp · Thứ tự N · #hex'.",
+    "Tên hiển thị và slug cùng một dòng ở màn ≥640px, dài thì cắt gọn; màn hẹp không tràn ngang.",
+    "Form tạo/sửa thẻ không còn trường 'Thứ tự'; payload không còn sort_order (server dùng mặc định).",
+    "Không đổi API contract, schema DB hay hành vi lọc/nhóm/gộp/tạo thẻ; test liên quan PASS."
+  ],
+  "risk": "low",
+  "verification": {
+    "browser": "Chưa chạy browser thật cho CR-041 (kiểm chứng qua DOM test + class responsive); khuyến nghị kiểm 375/≥640px khi review độc lập hoặc CI",
+    "test": "890/890 PASS full suite; 7/7 scoped tag-manager-screen.test.tsx; lint PASS; typecheck PASS",
+    "build": "Để CI chạy khi push staging (không chạy local)"
+  },
+  "generatedAt": "2026-12-11T02:32:00.422Z"
+}

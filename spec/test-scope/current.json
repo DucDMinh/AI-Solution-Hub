@@ -1,57 +1,58 @@
 {
-  "specVersion": "9.3.0",
-  "scopeVersion": 50,
+  "specVersion": "10.0.0",
+  "scopeVersion": 51,
   "trigger": "feature-update",
-  "workItem": "feature/tag-card-compact",
+  "workItem": "feature/library-page-size-options",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-35"
+    "R-20"
   ],
   "changeRequests": [
-    "CR-041"
+    "CR-042"
   ],
   "supersedes": {
-    "specVersion": "9.2.0",
-    "scopeVersion": 49,
-    "workItem": "bug/native-dropdowns"
+    "specVersion": "9.3.0",
+    "scopeVersion": 50,
+    "workItem": "feature/tag-card-compact"
   },
   "changed": {
     "files": [
-      "apps/web/src/components/tags/tag-editor.tsx",
-      "apps/web/src/components/tags/tag-manager-screen.tsx",
-      "apps/web/src/components/tags/tag-manager-screen.test.tsx",
-      "apps/web/src/components/tags/tag-merge-dialog.tsx"
+      "apps/web/src/lib/library-query.ts",
+      "apps/web/src/lib/layer0-lib.test.ts",
+      "apps/web/src/components/library/library-pagination.tsx",
+      "apps/web/src/components/library/library-select.tsx",
+      "apps/web/src/components/library/library-select.test.tsx",
+      "apps/web/src/components/library/library-screen.test.tsx"
     ],
     "modules": [
-      "Quản lý thẻ",
-      "Chi tiết giải pháp"
+      "Library"
     ]
   },
   "impact": {
     "direct": [
-      "Màn Quản lý thẻ (/tags): mỗi thẻ một dòng (chấm màu nếu có, tên hiển thị, slug cùng dòng cắt gọn, nút Hiện/Ẩn, Sửa, Gộp), bỏ dòng ghi chú số giải pháp/thứ tự/mã màu",
-      "Form tạo/sửa thẻ (cả tạo từ Chi tiết giải pháp): bỏ trường Thứ tự; payload POST/PATCH không còn sort_order"
+      "Bộ chọn Số bài/trang của Library"
     ],
     "dependents": [
-      "Tạo thẻ tùy chỉnh từ Chi tiết giải pháp (TagEditor solutionId)",
-      "Lọc/tìm kiếm/ẩn hiện/gộp thẻ trong Quản lý thẻ (hành vi giữ nguyên)"
+      "Phân trang, URL và localStorage của Library",
+      "Chiều cao tối đa của bộ chọn dùng chung LibrarySelect (bộ lọc Library, Nhóm thẻ, Nhóm deal)"
     ],
     "regression": [
-      "API/DB contract không đổi: TagCreateSchema/TagPatchSchema giữ sort_order tùy chọn, server tạo mới mặc định 0 và sửa giữ nguyên sort_order cũ; GET /api/tags vẫn sắp xếp theo sort_order, display_label",
-      "role=switch và nhãn truy cập của nút Hiện/Ẩn, Sửa, Gộp giữ nguyên; touch target nút ≥44px"
+      "Tìm/lọc/sắp xếp và Trước/Sau của Library",
+      "Mở và đóng các bộ lọc trên viewport thấp và điện thoại"
     ]
   },
   "acceptance": [
-    "Mỗi dòng thẻ chỉ còn chấm màu (nếu có), tên hiển thị, slug và nút thao tác; không còn dòng 'N giải pháp · Thứ tự N · #hex'.",
-    "Tên hiển thị và slug cùng một dòng ở màn ≥640px, dài thì cắt gọn; màn hẹp không tràn ngang.",
-    "Form tạo/sửa thẻ không còn trường 'Thứ tự'; payload không còn sort_order (server dùng mặc định).",
-    "Không đổi API contract, schema DB hay hành vi lọc/nhóm/gộp/tạo thẻ; test liên quan PASS."
+    "Danh sách Số bài/trang có đúng 5, 10, 15, 20, 25, 30 và mặc định 10.",
+    "Chọn giá trị mới thì về trang 1, ghi pageSize lên URL (10 thì bỏ khỏi URL) và localStorage; tải lại vẫn giữ.",
+    "pageSize ngoài danh sách (ví dụ 7) trên URL hoặc đã nhớ thì dùng giá trị đã nhớ hợp lệ hoặc 10.",
+    "Số hai chữ số nằm trên một dòng ở nút và trong danh sách, kể cả khi danh sách có thanh cuộn.",
+    "Ở 1280x800 và 375x812 danh sách hiện đủ sáu mục, không cần cuộn."
   ],
   "risk": "low",
   "verification": {
-    "browser": "Chưa chạy browser thật cho CR-041 (kiểm chứng qua DOM test + class responsive); khuyến nghị kiểm 375/≥640px khi review độc lập hoặc CI",
-    "test": "890/890 PASS full suite; 7/7 scoped tag-manager-screen.test.tsx; lint PASS; typecheck PASS",
-    "build": "Để CI chạy khi push staging (không chạy local)"
+    "browser": "Chrome trên dev server localhost: 1280x800 và 375x812 PASS",
+    "test": "198/198 test Library và lib PASS; typecheck web và eslint PASS",
+    "build": "Chưa chạy ở máy; CI chạy khi push staging"
   },
-  "generatedAt": "2026-12-11T02:32:00.422Z"
+  "generatedAt": "2026-12-11T09:38:07+07:00"
 }
