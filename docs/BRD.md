@@ -756,11 +756,19 @@ Mỗi thẻ hiển thị: Ảnh thumbnail 16:9 (hoặc placeholder), Badge lĩnh
 loại công nghệ, `status`, `feasibility`, **biểu tượng đánh dấu
 shortlist**, Tên giải pháp, Địa điểm, Tóm tắt, tối đa 3 chỉ số nổi bật.
 
-**FR-LIST-004 --- Chọn nhanh**
+**FR-LIST-004 --- Thao tác trên thẻ**
 
-Cho phép chọn giải pháp để đưa vào Compare Mode hoặc Portfolio. Chỉ giải
-pháp có `feasibility = feasible` và `is_archived = FALSE` mới được chọn
-để đưa vào Portfolio.
+Ở chế độ lưới và danh sách, thẻ có nút **Thích** và **Danh sách rút gọn**
+cùng liên kết **Chi tiết** (CR-044, Task 02). Người dùng đánh giá trong
+trang Chi tiết và chọn giải pháp làm hồ sơ trong Portfolio Builder.
+
+**FR-LIST-005 --- Danh sách Đã thích**
+
+Nút **Thích** bật hoặc tắt trạng thái dùng chung, được lưu sau khi tải
+lại trang và bảo toàn qua đồng bộ. Mục **Đã thích** trong thanh điều hướng
+hiển thị số lượng và mở danh sách giải pháp đã thích. Người dùng có thể
+kết hợp điều kiện này với tìm kiếm và các bộ lọc đang dùng. Nếu bỏ Thích
+khi đang xem danh sách này, thẻ rời danh sách ở lần tải kế tiếp.
 
 ## 7.4. Trang chi tiết giải pháp
 
@@ -821,6 +829,10 @@ Bỏ cơ chế autosave đối với thao tác thay đổi đánh giá. Sử d�
 đánh giá** rõ ràng; việc cập nhật trạng thái và ghi chú phải thành công
 cùng nhau trong một lần lưu.
 
+Bật **Danh sách rút gọn** đặt Khả thi ngay như quy định ở FR-EVAL-007.
+Nếu người dùng chỉ sửa ghi chú trước khi bật Danh sách rút gọn, lần
+**Lưu đánh giá** kế tiếp giữ trạng thái Khả thi vừa cập nhật.
+
 **FR-EVAL-005 --- Không có quy trình phê duyệt**
 
 Đánh giá được áp dụng trực tiếp.
@@ -834,6 +846,12 @@ Sheet.
 
 Hỗ trợ `is_shortlisted` (mặc định `FALSE`), thao tác bật/tắt trên danh
 sách và trang chi tiết, bảo toàn khi sync.
+
+Bật **Danh sách rút gọn** đặt `is_shortlisted = TRUE` và
+`feasibility = feasible` trong một lần lưu, kể cả với giải pháp đang
+Không khả thi. Ghi chú hiện có được giữ lại. Khi tắt, chỉ bỏ trạng
+thái danh sách rút gọn. Các giải pháp đã có trong danh sách trước khi
+áp dụng quy tắc này giữ nguyên đánh giá.
 
 ## 7.6. Compare Mode
 
@@ -863,8 +881,10 @@ phép đưa vào Portfolio mới. Backend phải kiểm tra điều kiện này.
 
 **FR-PORT-002 --- Chọn giải pháp**
 
-Hỗ trợ chọn từ danh sách hoặc trong Portfolio Builder, chọn tất cả / bỏ
-chọn, không giới hạn số lượng.
+Người dùng chọn giải pháp trong Portfolio Builder. Hỗ trợ chọn tất cả
+hoặc bỏ chọn và không giới hạn số lượng. Khi bật Danh sách rút gọn cho
+giải pháp có `is_archived = FALSE`, giải pháp đó đủ điều kiện theo
+FR-PORT-001.
 
 **FR-PORT-003 --- Sáu preset Portfolio**
 

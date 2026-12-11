@@ -1,11 +1,12 @@
 'use client';
 
 import * as React from 'react';
-import type { SolutionDTO } from '@aih/contracts';
+import type { EvaluationPatch, SolutionDTO } from '@aih/contracts';
 import { ErrorCallout } from '@/components/common/error-callout';
 import { useToast } from '@/components/common/toast-provider';
-import { api, apiEnvelope } from '@/lib/api-client';
+import { apiEnvelope } from '@/lib/api-client';
 import { useResource } from '@/lib/use-resource';
+import { useSolutionEdits } from '@/lib/use-solution-edits';
 
 const PORTFOLIO_KEY = 'aih.portfolioPicks';
 
@@ -16,12 +17,17 @@ interface Picks {
   /** true khi tải shortlist thất bại; gọi `reload` để thử lại. */
   failed: boolean;
   reload: () => void;
-  toggleShortlist: (id: string) => void;
+  likedCount: number | undefined;
+  toggleShortlist: (solution: SolutionDTO) => void;
+  toggleLike: (solution: SolutionDTO) => void;
+  pendingPicks: ReturnType<typeof useSolutionEdits>['pendingPicks'];
+  order: ReturnType<typeof useSolutionEdits>['order'];
+  withEdits: (solution: SolutionDTO, fetchedBefore: number) => SolutionDTO;
+  saveEvaluation: (id: string, patch: EvaluationPatch) => Promise<SolutionDTO>;
   /** Id theo thứ tự chọn. */
   portfolio: readonly string[];
   /** false khi chưa đọc xong localStorage; chỉ đổi lựa chọn sau khi true, nếu không lần đọc sẽ đè mất. */
   portfolioReady: boolean;
-  togglePortfolio: (id: string) => void;
   setPortfolio: (ids: readonly string[]) => void;
 }
 
@@ -43,44 +49,30 @@ export function ShortlistErrorNotice() {
   );
 }
 
-/** Shortlist: tải từ DB, bật/tắt lạc quan rồi PATCH; lỗi thì hoàn lại đúng mục đó. */
-function useShortlist() {
-  const toast = useToast();
+/** Danh sách tối đa 100 mục chỉ dùng cho số đếm, không quyết định nút trên một thẻ. */
+function useShortlist({ order, saved, pendingPicks }: ReturnType<typeof useSolutionEdits>) {
   const server = useResource('shortlist', async () => {
+    const fetchedBefore = order.current;
     const page = await apiEnvelope<{ data: SolutionDTO[] }>('/api/solutions?shortlisted=true&pageSize=100');
-    return page.data.map((solution) => solution.id);
+    return { ids: page.data.map((solution) => solution.id), fetchedBefore };
   });
-  const [changes, setChanges] = React.useState<ReadonlyMap<string, boolean>>(new Map());
-  const pending = React.useRef(new Set<string>());
-  const serverIds = server.status === 'ready' ? server.data : undefined;
+  const data = server.status === 'ready' ? server.data : undefined;
   const shortlist = React.useMemo(() => {
-    const ids = new Set(serverIds);
-    for (const [id, picked] of changes) {
+    const ids = new Set(data?.ids);
+    const setPicked = (id: string, picked: boolean) => {
       if (picked) ids.add(id);
       else ids.delete(id);
+    };
+    for (const [id, fields] of saved) {
+      const field = fields.isShortlisted;
+      if (field && field.order > (data?.fetchedBefore ?? 0)) setPicked(id, field.value);
+    }
+    for (const [id, picks] of pendingPicks) {
+      if (picks.isShortlisted !== undefined) setPicked(id, picks.isShortlisted);
     }
     return ids;
-  }, [changes, serverIds]);
-
-  const setPicked = (id: string, picked: boolean) => setChanges((current) => new Map(current).set(id, picked));
-
-  async function toggleShortlist(id: string) {
-    // Một request mỗi mục tại một thời điểm, tránh hai PATCH về sai thứ tự.
-    if (pending.current.has(id)) return;
-    pending.current.add(id);
-    const picked = !shortlist.has(id);
-    setPicked(id, picked);
-    try {
-      await api.patch(`/api/solutions/${encodeURIComponent(id)}/evaluation`, { is_shortlisted: picked });
-    } catch {
-      setPicked(id, !picked);
-      toast('Không lưu được danh sách rút gọn. Thử lại sau.');
-    } finally {
-      pending.current.delete(id);
-    }
-  }
-
-  return { server, shortlist, toggleShortlist };
+  }, [data, pendingPicks, saved]);
+  return { server, shortlist };
 }
 
 /** Storage bị chặn hoặc giá trị hỏng thì coi như chưa chọn gì. */
@@ -115,25 +107,44 @@ function usePortfolioPicks() {
     }
   }, [portfolio, portfolioReady]);
 
-  const togglePortfolio = React.useCallback((id: string) => {
-    setIds((current) => (current.includes(id) ? current.filter((picked) => picked !== id) : [...current, id]));
-  }, []);
   const setPortfolio = React.useCallback((ids: readonly string[]) => setIds([...new Set(ids)]), []);
 
-  return { portfolio, portfolioReady, togglePortfolio, setPortfolio };
+  return { portfolio, portfolioReady, setPortfolio };
 }
 
 export function PicksProvider({ children }: { children: React.ReactNode }) {
-  const { server, shortlist, toggleShortlist } = useShortlist();
+  const edits = useSolutionEdits();
+  const { server, shortlist } = useShortlist(edits);
+  const liked = useResource('liked-count', async () => {
+    const result = await apiEnvelope<{ data: SolutionDTO[]; pagination?: { total: number } }>('/api/solutions?liked=true&pageSize=1');
+    return result.pagination?.total;
+  });
   const portfolioPicks = usePortfolioPicks();
+  const toast = useToast();
+
+  async function toggle(solution: SolutionDTO, field: 'isLiked' | 'isShortlisted') {
+    try {
+      if (await edits.togglePick(solution, field) && field === 'isLiked') liked.refresh();
+    } catch {
+      toast(field === 'isLiked'
+        ? 'Không lưu được trạng thái Thích. Thử lại sau.'
+        : 'Không lưu được danh sách rút gọn. Thử lại sau.');
+    }
+  }
 
   const value: Picks = {
     ...portfolioPicks,
+    order: edits.order,
+    pendingPicks: edits.pendingPicks,
+    withEdits: edits.withEdits,
+    saveEvaluation: edits.saveEvaluation,
     shortlist,
     ready: server.status === 'ready',
     failed: server.status === 'error',
     reload: server.reload,
-    toggleShortlist: (id) => void toggleShortlist(id),
+    likedCount: liked.status === 'ready' ? liked.data : undefined,
+    toggleShortlist: (solution) => void toggle(solution, 'isShortlisted'),
+    toggleLike: (solution) => void toggle(solution, 'isLiked'),
   };
 
   return <PicksContext.Provider value={value}>{children}</PicksContext.Provider>;

@@ -6,8 +6,10 @@ import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorCallout } from '@/components/common/error-callout';
+import { usePicks } from '@/components/layout/picks-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, apiEnvelope } from '@/lib/api-client';
+import { detailApiQueryString } from '@/lib/library-query';
 import { imageUrls } from '@/lib/solution-view';
 import { useResource } from '@/lib/use-resource';
 import { ContentSections } from './content-sections';
@@ -44,45 +46,14 @@ function DetailSkeleton() {
   );
 }
 
-/** URL trang dùng `shortlisted=1`, còn API chỉ nhận `true|false`. */
-function apiQuery(query: string): string {
-  const params = new URLSearchParams(query);
-  if (params.get('shortlisted') !== '1') return query;
-  params.set('shortlisted', 'true');
-  return `?${params.toString()}`;
-}
-
-type LoadedDetail = Detail & { savesBefore: number };
-type Saved = { order: number; solution: SolutionDTO };
-
-/**
- * Đánh giá vừa lưu qua PATCH hiện ngay mà không tải lại (tránh nháy skeleton). Nó chỉ đè phần đánh giá,
- * và chỉ lên dữ liệu của request gửi TRƯỚC khi PATCH xong: request gửi sau (vd làm mới sau đồng bộ)
- * đã chứa nó, nên không bị che.
- */
-function withSaved({ data, savesBefore }: LoadedDetail, saved: Saved | undefined): SolutionDTO {
-  if (saved?.solution.id !== data.id || savesBefore >= saved.order) return data;
-  return { ...data, feasibility: saved.solution.feasibility, internalNote: saved.solution.internalNote };
-}
-
-function useDetail(url: string) {
-  const saveCount = React.useRef(0);
-  const [saved, setSaved] = React.useState<Saved>();
-  const detail = useResource(url, async (): Promise<LoadedDetail> => {
-    const savesBefore = saveCount.current;
-    return { ...(await apiEnvelope<Detail>(url)), savesBefore };
-  });
-  const onSaved = React.useCallback((solution: SolutionDTO) => {
-    saveCount.current += 1;
-    setSaved({ order: saveCount.current, solution });
-  }, []);
-  return { detail, saved, onSaved };
-}
-
 /** `query` là ngữ cảnh search + sort của Thư viện, giữ cho prev/next và nút quay lại. */
 export function DetailScreen({ id, query }: { id: string; query: string }) {
-  const url = `/api/solutions/${encodeURIComponent(id)}${apiQuery(query)}`;
-  const { detail, saved, onSaved } = useDetail(url);
+  const url = `/api/solutions/${encodeURIComponent(id)}${detailApiQueryString(query)}`;
+  const { order, withEdits } = usePicks();
+  const detail = useResource(url, async () => {
+    const fetchedBefore = order.current;
+    return { ...await apiEnvelope<Detail>(url), fetchedBefore };
+  });
 
   if (detail.status === 'loading') return <DetailSkeleton />;
   if (detail.status === 'error') {
@@ -101,7 +72,7 @@ export function DetailScreen({ id, query }: { id: string; query: string }) {
   }
 
   const { previousId, nextId } = detail.data;
-  const solution = withSaved(detail.data, saved);
+  const solution = withEdits(detail.data.data, detail.data.fetchedBefore);
   return (
     <article className="text-left [overflow-wrap:anywhere]">
       <DetailHeader solution={solution} backHref={`/${query}`} />
@@ -115,7 +86,7 @@ export function DetailScreen({ id, query }: { id: string; query: string }) {
           </nav>
         </div>
         <aside className="flex min-w-0 flex-col gap-4 lg:self-start">
-          <EvaluationPanel key={solution.id} solution={solution} onSaved={onSaved} />
+          <EvaluationPanel key={solution.id} solution={solution} />
         </aside>
       </div>
     </article>

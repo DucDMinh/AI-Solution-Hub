@@ -7,7 +7,6 @@ import { ToastProvider } from '@/components/common/toast-provider';
 import { PicksProvider, usePicks } from '@/components/layout/picks-provider';
 import { isPortfolioEligible } from '@/lib/portfolio-eligibility';
 import { mockSolutions } from '@/lib/solutions-fixture';
-import { SolutionCard } from './solution-card';
 import { SolutionGrid } from './solution-grid';
 
 const KEY = 'aih.portfolioPicks';
@@ -38,21 +37,10 @@ function Probe() {
   );
 }
 
-function renderCards(solutions: SolutionDTO[], view: 'grid' | 'list' = 'grid') {
-  return render(
-    <ToastProvider>
-      <PicksProvider>
-        <Probe />
-        {solutions.map((solution) => (
-          <SolutionCard key={solution.id} solution={solution} onSaved={() => undefined} view={view} query={{ search: '', sort: 'newest', page: 1, pageSize: 10 }} domains={[]} tagLabels={[]} onToggleTag={() => undefined} />
-        ))}
-      </PicksProvider>
-    </ToastProvider>,
-  );
+function renderPortfolio() {
+  return render(<ToastProvider><PicksProvider><Probe /></PicksProvider></ToastProvider>);
 }
 
-const portfolioButton = (solution: SolutionDTO) => screen.getByRole('button', { name: `Hồ sơ giải pháp: ${solution.title}` });
-const pressed = (button: HTMLElement) => button.getAttribute('aria-pressed');
 const picked = () => screen.getByTestId('portfolio').textContent;
 
 describe('isPortfolioEligible', () => {
@@ -73,87 +61,48 @@ describe('isPortfolioEligible', () => {
   });
 });
 
-describe('chọn vào Portfolio trên thẻ', () => {
-  it.each(['grid', 'list'] as const)('view %s: chỉ bài đủ điều kiện có nút', (view) => {
-    const pending: SolutionDTO = { ...mockSolutions[0], feasibility: 'pending' };
-    const rejected: SolutionDTO = { ...mockSolutions[1], feasibility: 'not_feasible' };
-    const missing: SolutionDTO = { ...mockSolutions[6], feasibility: 'feasible', isArchived: true };
-    renderCards([eligible, second, pending, rejected, missing], view);
-
-    expect(screen.getAllByRole('button', { name: /^Hồ sơ giải pháp:/ })).toHaveLength(2);
-    expect(pressed(portfolioButton(eligible))).toBe('false');
-    expect(pressed(portfolioButton(second))).toBe('false');
-  });
-
-  it('bật/tắt giữ thứ tự chọn và lưu vào localStorage', () => {
-    renderCards([eligible, second]);
-
-    fireEvent.click(portfolioButton(second));
-    fireEvent.click(portfolioButton(eligible));
-    expect(pressed(portfolioButton(eligible))).toBe('true');
-    expect(portfolioButton(eligible).getAttribute('title')).toBe('Bỏ khỏi Hồ sơ giải pháp');
-    expect(picked()).toBe(JSON.stringify([second.id, eligible.id]));
-    expect(window.localStorage.getItem(KEY)).toBe(JSON.stringify([second.id, eligible.id]));
-
-    fireEvent.click(portfolioButton(second));
-    expect(pressed(portfolioButton(second))).toBe('false');
-    expect(window.localStorage.getItem(KEY)).toBe(JSON.stringify([eligible.id]));
-  });
-
-  it('tải lại trang vẫn còn lựa chọn', () => {
-    const first = renderCards([eligible]);
-    fireEvent.click(portfolioButton(eligible));
+describe('Lựa chọn Portfolio', () => {
+  it('setPortfolio bỏ id trùng, giữ thứ tự và khôi phục sau khi tải lại', () => {
+    const first = renderPortfolio();
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt lại' }));
+    const expected = JSON.stringify([second.id, eligible.id]);
+    expect(picked()).toBe(expected);
+    expect(window.localStorage.getItem(KEY)).toBe(expected);
     first.unmount();
 
-    renderCards([eligible]);
-    expect(pressed(portfolioButton(eligible))).toBe('true');
+    renderPortfolio();
+    expect(picked()).toBe(expected);
   });
 
   it('không ghi đè storage trước khi đọc xong', () => {
     window.localStorage.setItem(KEY, JSON.stringify([eligible.id]));
     const write = vi.spyOn(Storage.prototype, 'setItem');
-    renderCards([eligible]);
+    renderPortfolio();
 
     expect(write).not.toHaveBeenCalledWith(KEY, '[]');
-    expect(window.localStorage.getItem(KEY)).toBe(JSON.stringify([eligible.id]));
-    expect(pressed(portfolioButton(eligible))).toBe('true');
+    expect(picked()).toBe(JSON.stringify([eligible.id]));
   });
 
-  it('render phía server không đọc storage (tránh lệch hydrate)', () => {
+  it('render phía server không đọc storage', () => {
     const read = vi.spyOn(Storage.prototype, 'getItem');
-    const html = renderToString(
-      <ToastProvider>
-        <PicksProvider>
-          <Probe />
-        </PicksProvider>
-      </ToastProvider>,
-    );
+    const html = renderToString(<ToastProvider><PicksProvider><Probe /></PicksProvider></ToastProvider>);
 
     expect(read).not.toHaveBeenCalled();
     expect(html).toContain('loading');
   });
 
-  it('setPortfolio thay toàn bộ danh sách, bỏ id trùng, và được lưu', () => {
-    renderCards([eligible, second]);
-    fireEvent.click(screen.getByRole('button', { name: 'Đặt lại' }));
-
-    expect(picked()).toBe(JSON.stringify([second.id, eligible.id]));
-    expect(window.localStorage.getItem(KEY)).toBe(JSON.stringify([second.id, eligible.id]));
-  });
-
   it.each(['{bad', '"x"', 'null', '{"a":1}'])('storage hỏng (%s) → danh sách rỗng, vẫn chọn được', (raw) => {
     window.localStorage.setItem(KEY, raw);
-    renderCards([eligible]);
+    renderPortfolio();
 
     expect(picked()).toBe('[]');
-    fireEvent.click(portfolioButton(eligible));
-    expect(window.localStorage.getItem(KEY)).toBe(JSON.stringify([eligible.id]));
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt lại' }));
+    expect(picked()).toBe(JSON.stringify([second.id, eligible.id]));
   });
 
   it('bỏ phần tử không phải chuỗi và id trùng trong storage', () => {
     window.localStorage.setItem(KEY, JSON.stringify([eligible.id, 1, null, eligible.id, second.id]));
-    renderCards([eligible]);
-
+    renderPortfolio();
     expect(picked()).toBe(JSON.stringify([eligible.id, second.id]));
   });
 
@@ -163,25 +112,11 @@ describe('chọn vào Portfolio trên thẻ', () => {
     };
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
-    renderCards([eligible]);
+    renderPortfolio();
 
     expect(picked()).toBe('[]');
-    fireEvent.click(portfolioButton(eligible));
-    expect(pressed(portfolioButton(eligible))).toBe('true');
-    fireEvent.click(portfolioButton(eligible));
-    expect(pressed(portfolioButton(eligible))).toBe('false');
-  });
-
-  it('Shortlist bật được, không đụng lựa chọn Portfolio', async () => {
-    renderCards([eligible]);
-    const shortlist = await screen.findByRole('button', { name: `Danh sách rút gọn: ${eligible.title}` });
-    await vi.waitFor(() => expect((shortlist as HTMLButtonElement).disabled).toBe(false));
-
-    fireEvent.click(shortlist);
-
-    expect(pressed(shortlist)).toBe('true');
-    expect(pressed(portfolioButton(eligible))).toBe('false');
-    expect(picked()).toBe('[]');
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt lại' }));
+    expect(picked()).toBe(JSON.stringify([second.id, eligible.id]));
   });
 });
 
@@ -196,7 +131,7 @@ describe('CR-015 · thẻ trong hàng giữ chiều cao bằng nhau', () => {
     return render(
       <ToastProvider>
         <PicksProvider>
-          <SolutionGrid solutions={solutions} view={view} query={{ search: '', sort: 'newest', page: 1, pageSize: 10 }} domains={[]} tagLabels={[]} onToggleTag={() => undefined} />
+          <SolutionGrid solutions={solutions} fetchedBefore={0} view={view} query={{ search: '', sort: 'newest', page: 1, pageSize: 10 }} domains={[]} tagLabels={[]} onToggleTag={() => undefined} />
         </PicksProvider>
       </ToastProvider>,
     );

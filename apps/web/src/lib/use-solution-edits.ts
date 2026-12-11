@@ -1,0 +1,90 @@
+'use client';
+
+import * as React from 'react';
+import type { EvaluationPatch, SolutionDTO } from '@aih/contracts';
+import { api } from './api-client';
+
+type MutableField = 'feasibility' | 'internalNote' | 'isShortlisted' | 'isLiked';
+type Saved<T> = { value: T; order: number };
+type SavedFields = { [K in MutableField]?: Saved<SolutionDTO[K]> };
+type PickField = Extract<MutableField, 'isShortlisted' | 'isLiked'>;
+type PendingPicks = Partial<Record<PickField, boolean>>;
+
+function latest<T>(saved: Saved<T> | undefined, fetchedBefore: number, fromServer: T): T {
+  return saved && saved.order > fetchedBefore ? saved.value : fromServer;
+}
+
+export function useSolutionEdits() {
+  const order = React.useRef(0);
+  const [saved, setSaved] = React.useState(new Map<string, SavedFields>());
+  const pending = React.useRef(new Map<string, PendingPicks>());
+  const [pendingPicks, setPendingPicks] = React.useState<ReadonlyMap<string, PendingPicks>>(pending.current);
+  const writes = React.useRef(new Map<string, Promise<SolutionDTO>>());
+
+  function setPick(id: string, field: PickField, value: boolean | undefined) {
+    const next = new Map(pending.current);
+    const picks = { ...next.get(id), [field]: value };
+    if (picks.isLiked === undefined && picks.isShortlisted === undefined) next.delete(id);
+    else next.set(id, picks);
+    pending.current = next;
+    setPendingPicks(next);
+  }
+
+  function publish(id: string, patch: EvaluationPatch, solution: SolutionDTO) {
+    const revision = ++order.current;
+    // A full response may include fields last written by another action; publish only what this PATCH changed.
+    const changes: SavedFields = {};
+    if (patch.feasibility !== undefined) changes.feasibility = { order: revision, value: solution.feasibility };
+    if (patch.internal_note !== undefined) changes.internalNote = { order: revision, value: solution.internalNote };
+    if (patch.is_shortlisted !== undefined) changes.isShortlisted = { order: revision, value: solution.isShortlisted };
+    if (patch.is_liked !== undefined) changes.isLiked = { order: revision, value: solution.isLiked };
+    setSaved((current) => new Map(current).set(id, { ...current.get(id), ...changes }));
+  }
+
+  async function saveEvaluation(id: string, patch: EvaluationPatch) {
+    const send = async () => {
+      const solution = await api.patch<SolutionDTO>(`/api/solutions/${encodeURIComponent(id)}/evaluation`, patch);
+      publish(id, patch, solution);
+      return solution;
+    };
+    const previous = writes.current.get(id);
+    // Shortlist and the form can both change feasibility. Preserve the order of actions for this record.
+    const request = previous ? previous.then(send, send) : send();
+    writes.current.set(id, request);
+    try {
+      return await request;
+    } finally {
+      if (writes.current.get(id) === request) writes.current.delete(id);
+    }
+  }
+
+  async function togglePick(solution: SolutionDTO, field: PickField) {
+    const { id } = solution;
+    if (pending.current.get(id)?.[field] !== undefined) return false;
+    const next = !solution[field];
+    const patch = field === 'isLiked' ? { is_liked: next } :
+      next ? { is_shortlisted: true, feasibility: 'feasible' } as const : { is_shortlisted: false };
+    setPick(id, field, next);
+    try {
+      await saveEvaluation(id, patch);
+      return true;
+    } finally {
+      setPick(id, field, undefined);
+    }
+  }
+
+  function withEdits(solution: SolutionDTO, fetchedBefore: number): SolutionDTO {
+    const fields = saved.get(solution.id);
+    const picks = pendingPicks.get(solution.id);
+    if (!fields && !picks) return solution;
+    return {
+      ...solution,
+      feasibility: picks?.isShortlisted === true ? 'feasible' : latest(fields?.feasibility, fetchedBefore, solution.feasibility),
+      internalNote: latest(fields?.internalNote, fetchedBefore, solution.internalNote),
+      isShortlisted: picks?.isShortlisted ?? latest(fields?.isShortlisted, fetchedBefore, solution.isShortlisted),
+      isLiked: picks?.isLiked ?? latest(fields?.isLiked, fetchedBefore, solution.isLiked),
+    };
+  }
+
+  return { order, saved, pendingPicks, saveEvaluation, togglePick, withEdits };
+}

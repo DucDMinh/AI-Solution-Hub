@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import type { SolutionDTO } from '@aih/contracts';
+import { usePicks } from '@/components/layout/picks-provider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -10,14 +11,10 @@ import { FEASIBILITY } from '@/lib/solution-view';
 import { EVALUATION_LEVELS, NOTE_MAX_LENGTH, useEvaluation } from '@/lib/use-evaluation';
 import { useUnsavedWarning } from './use-unsaved-warning';
 
-interface EvaluationPanelProps {
-  solution: SolutionDTO;
-  onSaved: (solution: SolutionDTO) => void;
-}
-
-/** Không autosave: feasibility và ghi chú chỉ được gửi cùng nhau khi bấm Lưu (quy tắc R-28). */
-export function EvaluationPanel(props: EvaluationPanelProps) {
-  const form = useEvaluation(props);
+/** Lưu các trường người dùng đã sửa khi bấm Lưu (R-28). */
+export function EvaluationPanel({ solution }: { solution: SolutionDTO }) {
+  const { saveEvaluation } = usePicks();
+  const form = useEvaluation({ solution, saveEvaluation });
   useUnsavedWarning(form.dirty);
   return (
     <Card className="p-4">
@@ -52,7 +49,7 @@ export function EvaluationPanel(props: EvaluationPanelProps) {
             onChange={(event) => form.setNote(event.target.value)}
           />
         </div>
-        <Button type="submit" disabled={form.saving}>{form.saving ? 'Đang lưu' : 'Lưu đánh giá'}</Button>
+        <Button type="submit" disabled={form.saving || !form.dirty}>{form.saving ? 'Đang lưu' : 'Lưu đánh giá'}</Button>
         {form.notice?.kind === 'error' ? (
           <p role="alert" className="rounded-[var(--radius-md)] bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger-ink)]">{form.notice.text}</p>
         ) : null}

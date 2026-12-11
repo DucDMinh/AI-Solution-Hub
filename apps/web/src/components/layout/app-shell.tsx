@@ -8,6 +8,7 @@ import { SidebarContent, type NavCounts } from './sidebar';
 import { SkipLink } from './skip-link';
 import { SyncStatus } from './sync-status';
 import { Topbar } from './topbar';
+import { parseLibraryQuery } from '@/lib/library-query';
 import { cn } from '@/lib/utils';
 
 const SCREEN_TITLES: Record<string, string> = {
@@ -34,14 +35,13 @@ function QuerySidebar({
   onCloseNav?: () => void;
   navCloseRef?: React.Ref<HTMLButtonElement>;
 }) {
-  // URL canonical dùng `shortlisted=1`; nhận cả `true` của link cũ.
-  const value = useSearchParams().get('shortlisted');
-  const shortlisted = value === '1' || value === 'true';
+  const { shortlisted, liked } = parseLibraryQuery(Object.fromEntries(useSearchParams()));
   return (
     <SidebarContent
       pathname={pathname}
       counts={counts}
-      shortlisted={shortlisted}
+      shortlisted={shortlisted === '1'}
+      liked={liked === '1'}
       onCloseNav={onCloseNav}
       navCloseRef={navCloseRef}
     />

@@ -164,11 +164,11 @@ describe('DetailScreen', () => {
     expect(screen.getByRole('link', { name: 'Về Thư viện' }).getAttribute('href')).toBe('/?sort=oldest');
   });
 
-  // CR-012 mục 7: mở Chi tiết từ Shortlist. API chỉ nhận `shortlisted=true|false`.
-  it('?shortlisted=1: gọi API bằng true, link vẫn giữ dạng 1', async () => {
+  it.each(['shortlisted', 'liked'])('?%s=1: gọi API bằng true, link vẫn giữ dạng 1', async (key) => {
+    const query = `?sort=oldest&${key}=1`;
     const fetcher = vi.fn(async (path: string) => {
       if (path.startsWith('/api/solutions/s1')) {
-        return path.includes('shortlisted=1')
+        return path.includes(`${key}=1`)
           ? json({ error: { code: 'VALIDATION_ERROR', message: 'x' } }, 400)
           : json({ data: mockSolutions[0], previousId: 's0', nextId: 's2' });
       }
@@ -177,14 +177,14 @@ describe('DetailScreen', () => {
     vi.stubGlobal('fetch', fetcher);
     render(
       <PicksProvider>
-        <DetailScreen id="s1" query="?sort=oldest&shortlisted=1" />
+        <DetailScreen id="s1" query={query} />
       </PicksProvider>,
     );
 
-    expect((await screen.findByRole('link', { name: 'Giải pháp sau' })).getAttribute('href')).toBe('/solutions/s2?sort=oldest&shortlisted=1');
-    expect(screen.getByRole('link', { name: 'Giải pháp trước' }).getAttribute('href')).toBe('/solutions/s0?sort=oldest&shortlisted=1');
-    expect(screen.getByRole('link', { name: 'Về Thư viện' }).getAttribute('href')).toBe('/?sort=oldest&shortlisted=1');
-    expect(fetcher.mock.calls.map(([path]) => path)).toContain('/api/solutions/s1?sort=oldest&shortlisted=true');
+    expect((await screen.findByRole('link', { name: 'Giải pháp sau' })).getAttribute('href')).toBe(`/solutions/s2${query}`);
+    expect(screen.getByRole('link', { name: 'Giải pháp trước' }).getAttribute('href')).toBe(`/solutions/s0${query}`);
+    expect(screen.getByRole('link', { name: 'Về Thư viện' }).getAttribute('href')).toBe(`/${query}`);
+    expect(fetcher.mock.calls.map(([path]) => path)).toContain(`/api/solutions/s1?sort=oldest&${key}=true`);
   });
 
   it('ảnh lỗi → fallback', async () => {
@@ -283,11 +283,21 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
 
   /** `server.data` là bản đang nằm ở DB; `holdNextGet` giữ phản hồi của GET kế tiếp để dựng race. */
   function renderLive() {
-    const server = { data: base as typeof mockSolutions[number], holdNextGet: false, release: () => {} };
+    const server = { data: base as typeof mockSolutions[number], patches: [] as unknown[], holdNextGet: false, release: () => {} };
     vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
       if (init?.method === 'PATCH') {
-        const patch = JSON.parse(String(init.body)) as { feasibility: 'feasible'; internal_note: string };
-        server.data = { ...server.data, feasibility: patch.feasibility, internalNote: patch.internal_note };
+        const patch = JSON.parse(String(init.body)) as {
+          feasibility?: typeof base.feasibility | 'feasible' | 'not_feasible';
+          internal_note?: string;
+          is_shortlisted?: boolean;
+        };
+        server.patches.push(patch);
+        server.data = {
+          ...server.data,
+          feasibility: patch.feasibility ?? server.data.feasibility,
+          internalNote: patch.internal_note ?? server.data.internalNote,
+          isShortlisted: patch.is_shortlisted ?? server.data.isShortlisted,
+        };
         return json({ data: server.data });
       }
       if (!path.startsWith('/api/solutions/s1')) return json({ data: [] });
@@ -349,6 +359,24 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
     expect(note().value).toBe('ghi chú cũ');
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Khả thi' }).checked).toBe(true);
     expect(screen.queryByText('Có thay đổi chưa lưu.')).toBeNull();
+  });
+
+  it('nháp ghi chú rồi bật Shortlist và Lưu chỉ cập nhật note, giữ Khả thi', async () => {
+    const server = renderLive();
+    const shortlist = await screen.findByRole('button', { name: `Danh sách rút gọn: ${base.title}` });
+    expect(screen.queryByRole('button', { name: `Thích: ${base.title}` })).toBeNull();
+    type('ghi chú nháp');
+    fireEvent.click(shortlist);
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Khả thi' }).checked).toBe(true);
+    expect(note().value).toBe('ghi chú nháp');
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu đánh giá' }));
+    await screen.findByText('Đã lưu đánh giá.');
+
+    expect(server.patches).toEqual([
+      { is_shortlisted: true, feasibility: 'feasible' },
+      { internal_note: 'ghi chú nháp' },
+    ]);
+    expect(server.data).toMatchObject({ feasibility: 'feasible', isShortlisted: true, internalNote: 'ghi chú nháp' });
   });
 
   it('GET gửi trước khi lưu, về sau khi lưu: không lùi đánh giá vừa lưu', async () => {

@@ -6,9 +6,9 @@ import { AppShell } from '@/components/layout/app-shell';
 import { PicksProvider, ShortlistErrorNotice, usePicks } from '@/components/layout/picks-provider';
 
 function Shell({ children }: { children: React.ReactNode }) {
-  const { shortlist, portfolio } = usePicks();
+  const { shortlist, portfolio, likedCount } = usePicks();
   return (
-    <AppShell counts={{ shortlist: shortlist.size, portfolio: portfolio.length }}>
+    <AppShell counts={{ shortlist: shortlist.size, portfolio: portfolio.length, liked: likedCount }}>
       <div className="print:hidden">
         <ShortlistErrorNotice />
       </div>

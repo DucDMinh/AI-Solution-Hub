@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import type { SolutionDTO } from '@aih/contracts';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorCallout } from '@/components/common/error-callout';
+import { usePicks } from '@/components/layout/picks-provider';
 import { Button } from '@/components/ui/button';
 import { apiEnvelope } from '@/lib/api-client';
 import {
@@ -22,6 +23,7 @@ import { LibraryToolbar } from './library-toolbar';
 import { SolutionGrid, SolutionGridSkeleton } from './solution-grid';
 
 type Page = { data: SolutionDTO[]; pagination: { total: number; totalPages: number } };
+type LoadedPage = Page & { fetchedBefore: number };
 
 const queryFrom = (search: URLSearchParams) => parseLibraryQuery(Object.fromEntries(search));
 
@@ -89,8 +91,8 @@ interface ResultsProps {
   view: LibraryView;
   domains: TagOption[];
   tagLabels: TagOption[];
-  resource: ReturnType<typeof useResource<Page>>;
-  data: Page | undefined;
+  resource: ReturnType<typeof useResource<LoadedPage>>;
+  data: LoadedPage | undefined;
   onClear: () => void;
   onToggleTag: (slug: string) => void;
 }
@@ -148,7 +150,7 @@ function Results({ onClear, resource, data, ...gridProps }: ResultsProps) {
                 ({group.length})
               </span>
             </h2>
-            <SolutionGrid solutions={group} {...gridProps} />
+            <SolutionGrid solutions={group} fetchedBefore={data.fetchedBefore} {...gridProps} />
           </section>
         );
       })}
@@ -158,11 +160,15 @@ function Results({ onClear, resource, data, ...gridProps }: ResultsProps) {
 
 export function LibraryScreen() {
   const { query, setQuery, setPage, changePageSize, view, changeView } = useLibraryState();
+  const { order } = usePicks();
   const groups = useTagGroups();
   // Tải đúng một trang theo `pageSize` của query (mặc định 10, CR-029) — không tải toàn bộ danh sách (CR-021).
   // Đặt fetch ở màn hình để pill tổng số trong toolbar dùng cùng `pagination.total` (CR-032).
   const apiQuery = solutionsApiQueryString(query);
-  const resource = useResource(`solutions?${apiQuery}`, () => apiEnvelope<Page>(`/api/solutions?${apiQuery}`));
+  const resource = useResource(`solutions?${apiQuery}`, async (): Promise<LoadedPage> => {
+    const fetchedBefore = order.current;
+    return { ...await apiEnvelope<Page>(`/api/solutions?${apiQuery}`), fetchedBefore };
+  });
   const data = resource.status === 'ready' ? resource.data : undefined;
   const sizeRequest = React.useRef<{ apiQuery: string; total: number } | undefined>(undefined);
   const pendingSize = resource.status === 'loading' && sizeRequest.current?.apiQuery === apiQuery ? sizeRequest.current : undefined;

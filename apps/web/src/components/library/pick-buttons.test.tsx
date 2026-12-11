@@ -1,15 +1,12 @@
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
-import type { SolutionDTO } from '@aih/contracts';
-import { ToastProvider } from '@/components/common/toast-provider';
 import { PicksProvider } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { PickButtons } from './pick-buttons';
-import { SolutionCard } from './solution-card';
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: [] }), { status: 200 })));
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: [], pagination: { total: 0 } }))));
 });
 
 afterEach(() => {
@@ -17,47 +14,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderPicks(node: React.ReactNode) {
-  return render(
-    <ToastProvider>
-      <PicksProvider>{node}</PicksProvider>
-    </ToastProvider>,
-  );
-}
+const solution = { ...mockSolutions[0], title: 'Giải pháp A', isShortlisted: true, isLiked: true };
 
-// CR-017 — bỏ hoàn toàn So sánh: nút chỉ còn Shortlist + Portfolio.
-describe('PickButtons sau CR-017', () => {
-  it('chỉ hiện Shortlist; không có nút So sánh', async () => {
-    renderPicks(<PickButtons id="s1" title="Giải pháp A" showLabel />);
-
-    expect(await screen.findByRole('button', { name: 'Danh sách rút gọn: Giải pháp A' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'So sánh: Giải pháp A' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Hồ sơ giải pháp:/ })).toBeNull();
+describe('PickButtons', () => {
+  it('lấy trạng thái từ bài ngoài danh sách 100 mục tải cho số đếm', async () => {
+    render(<PicksProvider><PickButtons solution={solution} showLabel /></PicksProvider>);
+    const shortlist = await screen.findByRole('button', { name: 'Danh sách rút gọn: Giải pháp A', pressed: true });
+    expect(shortlist.className).toContain('min-h-11');
+    expect(shortlist.className).toContain('min-w-11');
+    expect(screen.getByRole('button', { name: 'Thích: Giải pháp A', pressed: true })).toBeTruthy();
+    expect(screen.getAllByRole('button')).toHaveLength(2);
   });
 
-  it('đủ điều kiện Portfolio thì thêm nút Portfolio, vẫn không có So sánh', async () => {
-    renderPicks(<PickButtons id="s1" title="Giải pháp A" portfolioEligible showLabel />);
-
-    expect(await screen.findByRole('button', { name: 'Danh sách rút gọn: Giải pháp A' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Hồ sơ giải pháp: Giải pháp A' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'So sánh: Giải pháp A' })).toBeNull();
-  });
-
-  it('thẻ Library không render nút So sánh', async () => {
-    const solution: SolutionDTO = { ...mockSolutions[0] };
-    renderPicks(
-      <SolutionCard
-        solution={solution}
-        onSaved={() => undefined}
-        view="grid"
-        query={{ search: '', sort: 'newest', page: 1, pageSize: 10 }}
-        domains={[]}
-        tagLabels={[]}
-        onToggleTag={() => undefined}
-      />,
-    );
-
-    expect(await screen.findByRole('button', { name: `Danh sách rút gọn: ${solution.title}` })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: `So sánh: ${solution.title}` })).toBeNull();
+  it('header Chi tiết chỉ hiện Shortlist', () => {
+    render(<PicksProvider><PickButtons solution={solution} only="shortlist" showLabel /></PicksProvider>);
+    expect(screen.getByRole('button', { name: 'Danh sách rút gọn: Giải pháp A', pressed: true })).toBeTruthy();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 });

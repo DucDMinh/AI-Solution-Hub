@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { PicksProvider } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { EvaluationPanel } from './evaluation-panel';
 
@@ -14,11 +15,12 @@ const solution = { ...mockSolutions[0], feasibility: 'pending' as const, interna
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 function setup(respond: () => Response) {
-  const fetchMock = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(async () => respond());
+  const fetchMock = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(async (_path, init) => {
+    return init?.method === 'PATCH' ? respond() : json({ data: [], pagination: { total: 0 } });
+  });
   vi.stubGlobal('fetch', fetchMock);
-  const onSaved = vi.fn();
-  render(<EvaluationPanel solution={solution} onSaved={onSaved} />);
-  return { fetchMock, onSaved };
+  render(<PicksProvider><EvaluationPanel solution={solution} /></PicksProvider>);
+  return { patches: () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH') };
 }
 
 const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
@@ -27,27 +29,26 @@ const save = () => fireEvent.click(screen.getByRole('button', { name: 'Lưu đá
 
 describe('EvaluationPanel', () => {
   it('không autosave; not_feasible thiếu ghi chú thì không gửi', () => {
-    const { fetchMock } = setup(() => json({ data: solution }));
+    const { patches } = setup(() => json({ data: solution }));
     choose('Không khả thi');
     typeNote('   ');
     save();
     expect(screen.getByRole('alert').textContent).toContain('phải ghi lý do');
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(patches()).toHaveLength(0);
   });
 
   it('gửi feasibility + note cùng nhau, báo đã lưu', async () => {
     const saved = { ...solution, feasibility: 'not_feasible' as const, internalNote: 'Chi phí cao' };
-    const { fetchMock, onSaved } = setup(() => json({ data: saved }));
+    const { patches } = setup(() => json({ data: saved }));
     choose('Không khả thi');
     typeNote('Chi phí cao');
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(patches()).toHaveLength(0);
     save();
-    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
-    const [path, init] = fetchMock.mock.calls[0]!;
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Đã lưu đánh giá.'));
+    const [path, init] = patches()[0]!;
     expect(path).toBe(`/api/solutions/${solution.id}/evaluation`);
     expect(init?.method).toBe('PATCH');
     expect(JSON.parse(String(init?.body))).toEqual({ feasibility: 'not_feasible', internal_note: 'Chi phí cao' });
-    expect(screen.getByRole('status').textContent).toBe('Đã lưu đánh giá.');
   });
 
   it('lỗi server: hiện message, giữ nội dung đang nhập', async () => {

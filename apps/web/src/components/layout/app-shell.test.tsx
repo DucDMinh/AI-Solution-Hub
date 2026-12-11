@@ -54,6 +54,18 @@ describe('AppShell', () => {
     expect(screen.getByRole('link', { name: 'Nhật ký đồng bộ' }).getAttribute('href')).toBe('/sync');
   });
 
+  it('?liked=1 tô Đã thích, hiện số đếm và có trong drawer', () => {
+    url.search = 'liked=1';
+    render(<AppShell counts={{ liked: 143 }}>x</AppShell>);
+    const liked = screen.getByRole('link', { name: /^Đã thích/ });
+    expect(liked.getAttribute('href')).toBe('/?liked=1');
+    expect(liked.getAttribute('aria-current')).toBe('page');
+    expect(liked.textContent).toContain('143');
+    expect(screen.getByRole('link', { name: 'Thư viện giải pháp' }).getAttribute('aria-current')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mở điều hướng' }));
+    expect(within(screen.getByRole('dialog')).getByRole('link', { name: /^Đã thích/ })).toBeTruthy();
+  });
+
   it('mục Tin tức trỏ /news, đánh dấu khi ở /news, drawer cũng có', () => {
     render(<AppShell>x</AppShell>);
     expect(screen.getByRole('link', { name: 'Tin tức' }).getAttribute('href')).toBe('/news');

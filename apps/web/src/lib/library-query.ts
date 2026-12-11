@@ -7,7 +7,11 @@ export const SORT_OPTIONS = [
 export type Sort = (typeof SORT_OPTIONS)[number]['value'];
 export type LibraryView = 'grid' | 'list';
 
-export const FILTER_KEYS = ['domain', 'techType', 'scaleTier', 'status', 'feasibility', 'tags', 'shortlisted'] as const;
+export const BOOLEAN_FILTER_KEYS = ['shortlisted', 'liked'] as const;
+const BOOLEAN_FILTERS: ReadonlySet<string> = new Set(BOOLEAN_FILTER_KEYS);
+const BOOLEAN_FILTER_VALUES = ['1', 'true'] as const;
+
+export const FILTER_KEYS = ['domain', 'techType', 'scaleTier', 'status', 'feasibility', 'tags', ...BOOLEAN_FILTER_KEYS] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
 /** Các nhóm đa giá trị dùng dấu phẩy. Nhóm tags khớp tất cả, các nhóm đa giá trị khác dùng OR. */
 export type LibraryFilters = Partial<Record<FilterKey, string>>;
@@ -41,21 +45,22 @@ export function toggleLibraryTag(query: LibraryQuery, slug: string): LibraryQuer
 
 /**
  * Giá trị hợp lệ của filter enum; giá trị lạ trên URL bị bỏ (từng phần tử) để API không trả 400.
- * `shortlisted` nhận `1` (URL canonical, spec 1.0.3) và `true` (link cũ) — luôn chuẩn hoá về `1`.
+ * Các cờ nhận `1` hoặc `true` và chuẩn hoá thành `1` trên URL.
  */
 export const FILTER_VALUES: Partial<Record<FilterKey, readonly string[]>> = {
   techType: ['hybrid', 'software'],
   scaleTier: ['small', 'medium', 'large'],
   status: ['new', 'archive'],
   feasibility: ['feasible', 'pending', 'not_feasible'],
-  shortlisted: ['1', 'true'],
+  shortlisted: BOOLEAN_FILTER_VALUES,
+  liked: BOOLEAN_FILTER_VALUES,
 };
 
 /** Chuẩn hoá một tham số filter của URL; `undefined` khi không còn giá trị hợp lệ nào. */
 function filterValue(key: FilterKey, raw: string): string | undefined {
   const allowed = FILTER_VALUES[key];
   if (!allowed) return raw || undefined;
-  if (key === 'shortlisted') return allowed.includes(raw) ? '1' : undefined;
+  if (BOOLEAN_FILTERS.has(key)) return allowed.includes(raw) ? '1' : undefined;
   const kept = new Set(raw.split(',').filter((item) => allowed.includes(item)));
   return [...kept].join(',') || undefined;
 }
@@ -174,8 +179,7 @@ function filterParams(query: LibraryQuery): URLSearchParams {
   if (query.sort !== 'newest') params.set('sort', query.sort);
   for (const key of FILTER_KEYS) {
     const value = query[key];
-    // URL dùng `shortlisted=1`; API dùng `shortlisted=true` (xem `solutionsApiQueryString`).
-    if (value) params.set(key, key === 'shortlisted' ? '1' : value);
+    if (value) params.set(key, BOOLEAN_FILTERS.has(key) ? '1' : value);
   }
   // Kiểm lại ngày: query dựng tay (test, link cũ) cũng không gửi ngày rác/khoảng sai đi API (CR-033).
   const { updatedFrom, updatedTo } = normalizeDateRange(
@@ -208,8 +212,22 @@ export function solutionsApiQueryString(query: LibraryQuery): string {
   const params = filterParams(query);
   params.set('page', String(query.page));
   params.set('pageSize', String(query.pageSize));
-  if (params.has('shortlisted')) params.set('shortlisted', 'true');
+  setApiBooleanFilters(params);
   return params.toString();
+}
+
+function setApiBooleanFilters(params: URLSearchParams) {
+  for (const key of BOOLEAN_FILTER_KEYS) {
+    if (params.get(key) === '1') params.set(key, 'true');
+  }
+}
+
+/** Query của Chi tiết giữ bộ lọc URL, đổi cờ sang định dạng API. */
+export function detailApiQueryString(query: string): string {
+  const params = new URLSearchParams(query);
+  setApiBooleanFilters(params);
+  const text = params.toString();
+  return text ? `?${text}` : '';
 }
 
 /** Bỏ mọi điều kiện lọc, tìm kiếm và khoảng ngày, giữ cách sắp xếp và số bài/trang; về trang 1. */

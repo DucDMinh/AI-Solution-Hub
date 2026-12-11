@@ -23,8 +23,8 @@
 
 Web Vercel và API Render công khai trên internet (`SPECIFICATIONS.md` §13 mục 14):
 
-- Ai có link web, hoặc gọi thẳng API, đều xem được mọi giải pháp, đánh giá, ghi chú nội bộ, shortlist và nhật ký đồng bộ (kể cả thông báo lỗi dòng Sheet).
-- Ai cũng sửa/ghi đè được feasibility, ghi chú, shortlist. Không biết ai sửa, không có lịch sử đánh giá và app không có backup/restore, nên giá trị bị ghi đè không khôi phục được từ app.
+- Ai có link web, hoặc gọi thẳng API, đều xem được mọi giải pháp, đánh giá, ghi chú nội bộ, shortlist, trạng thái Thích và nhật ký đồng bộ (kể cả thông báo lỗi dòng Sheet).
+- Ai cũng sửa/ghi đè được feasibility, ghi chú, shortlist và trạng thái Thích. Không biết ai sửa, không có lịch sử đánh giá và app không có backup/restore, nên giá trị bị ghi đè không khôi phục được từ app.
 - Ai cũng chạy được đồng bộ Google Sheet, gồm cả việc lưu trữ (archive) mục không còn trong Sheet. Khóa chống chạy đồng thời và guard 30% dòng lỗi (R-14) vẫn còn.
 - Không endpoint nào giới hạn tần suất gọi; có thể bị gọi lặp, tốn quota Google Sheets và tài nguyên hosting.
 - Ai cũng đổi được giờ sync tự động qua `POST /api/sync/schedule` (CR-028) — hỏng lịch chỉ làm lượt chạy sai giờ, sửa lại được; sync một chiều Sheets → DB, guard chống chạy trùng và guard 30% dòng lỗi (R-14) vẫn còn nên không mất dữ liệu.
@@ -61,12 +61,13 @@ Không có session guard, role guard, ownership guard hoặc throttle.
 
 Các invariant này áp dụng cho mọi caller. Mục 5.2, 5.5, 5.6 gồm phần thiết kế đang hoãn (CR-002).
 
-### 5.1 Evaluation và shortlist
+### 5.1 Đánh giá, Danh sách rút gọn và Thích
 
-- Được đổi `feasibility`, `internal_note`, `is_shortlisted`, kể cả trên archived solution.
+- Được đổi `feasibility`, `internal_note`, `is_shortlisted` và `is_liked`, kể cả trên archived solution. Trạng thái Thích dùng chung cho mọi người.
 - Custom tags được tạo/gán theo Tag rules.
 - `not_feasible` bắt buộc note nêu lý do.
-- Feasibility + note lưu cùng một transaction qua nút **Lưu đánh giá**; không autosave.
+- Trong biểu mẫu đánh giá, nút **Lưu đánh giá** lưu khả thi và ghi chú trong một transaction.
+- Bật **Danh sách rút gọn** lưu ngay lựa chọn và trạng thái Khả thi trong cùng một transaction, giữ ghi chú. Tắt chỉ bỏ lựa chọn.
 
 ### 5.2 Status changes
 

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
-  Bell, Bookmark, ChartColumn, Folder, LayoutGrid, Newspaper, PanelLeftClose, RefreshCw, Sparkles, Tag,
+  Bell, Bookmark, ChartColumn, Folder, Heart, LayoutGrid, Newspaper, PanelLeftClose, RefreshCw, Sparkles, Tag,
   type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 
 export interface NavCounts {
   shortlist?: number;
+  liked?: number;
   portfolio?: number;
 }
 
@@ -28,6 +29,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { label: 'Thư viện giải pháp', icon: LayoutGrid, href: '/' },
       { label: 'Danh sách rút gọn', icon: Bookmark, count: 'shortlist', href: '/?shortlisted=1' },
+      { label: 'Đã thích', icon: Heart, count: 'liked', href: '/?liked=1' },
       { label: 'Hồ sơ giải pháp', icon: Folder, count: 'portfolio', href: '/portfolio' },
       { label: 'Tin tức', icon: Newspaper, href: '/news' },
     ],
@@ -44,11 +46,16 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
 ];
 
 const SHORTLIST_HREF = '/?shortlisted=1';
+const LIKED_HREF = '/?liked=1';
 
-/** Thư viện và Shortlist cùng pathname `/`, phân biệt bằng query `shortlisted`. */
-function isActive(href: string | undefined, pathname: string, shortlisted: boolean): boolean {
-  if (href === SHORTLIST_HREF) return pathname === '/' && shortlisted;
-  if (href === '/') return (pathname === '/' && !shortlisted) || pathname.startsWith('/solutions');
+/** Các mục danh sách dùng query để chia sẻ cùng route Thư viện. */
+function isActive(href: string | undefined, pathname: string, shortlisted: boolean, liked: boolean): boolean {
+  if (pathname === '/') {
+    if (liked) return href === LIKED_HREF;
+    if (shortlisted) return href === SHORTLIST_HREF;
+    return href === '/';
+  }
+  if (pathname.startsWith('/solutions/')) return href === (liked ? LIKED_HREF : '/');
   return href === pathname;
 }
 
@@ -58,6 +65,7 @@ interface SidebarProps {
   pathname: string;
   counts: NavCounts;
   shortlisted?: boolean;
+  liked?: boolean;
 }
 
 interface SidebarContentProps extends SidebarProps {
@@ -67,15 +75,15 @@ interface SidebarContentProps extends SidebarProps {
   navCloseRef?: React.Ref<HTMLButtonElement>;
 }
 
-function NavEntry({ item, pathname, counts, shortlisted = false }: SidebarProps & { item: NavItem }) {
+function NavEntry({ item, pathname, counts, shortlisted = false, liked = false }: SidebarProps & { item: NavItem }) {
   const { icon: Icon, label, href } = item;
-  const count = item.count ? (counts[item.count] ?? 0) : 0;
-  const active = isActive(href, pathname, shortlisted);
+  const count = item.count ? counts[item.count] : undefined;
+  const active = isActive(href, pathname, shortlisted, liked);
   const content = (
     <>
       <Icon aria-hidden="true" className="size-5 shrink-0" />
       <span className="min-w-0 flex-1">{label}</span>
-      {count > 0 ? (
+      {count !== undefined && (count > 0 || item.count === 'liked') ? (
         <span className="rounded-[var(--radius-pill)] bg-surface-sage px-2 text-xs font-semibold tabular-nums">
           {count}
           <span className="sr-only"> mục đã chọn</span>
@@ -103,7 +111,7 @@ function NavEntry({ item, pathname, counts, shortlisted = false }: SidebarProps 
   );
 }
 
-export function SidebarContent({ pathname, counts, shortlisted, onCloseNav, navCloseRef }: SidebarContentProps) {
+export function SidebarContent({ pathname, counts, shortlisted, liked, onCloseNav, navCloseRef }: SidebarContentProps) {
   return (
     <div className="flex min-h-full flex-col gap-5 p-3">
       {/* gap-1 + typography gọn: giữ hàng logo 1 dòng khi có nút đóng 44px trong sidebar 232px (CR-030). */}
@@ -137,7 +145,7 @@ export function SidebarContent({ pathname, counts, shortlisted, onCloseNav, navC
           <div key={group.title} className="flex flex-col gap-1">
             <p className="px-3 text-xs font-semibold text-ink-muted">{group.title}</p>
             {group.items.map((item) => (
-              <NavEntry key={item.label} item={item} pathname={pathname} counts={counts} shortlisted={shortlisted} />
+              <NavEntry key={item.label} item={item} pathname={pathname} counts={counts} shortlisted={shortlisted} liked={liked} />
             ))}
           </div>
         ))}

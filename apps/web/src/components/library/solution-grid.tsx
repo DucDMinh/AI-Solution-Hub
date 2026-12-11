@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { SolutionDTO } from '@aih/contracts';
+import { usePicks } from '@/components/layout/picks-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { LibraryQuery, LibraryView } from '@/lib/library-query';
 import type { TagOption } from '@/lib/use-tags';
@@ -27,6 +28,7 @@ export function SolutionGridSkeleton() {
 
 interface SolutionGridProps {
   solutions: SolutionDTO[];
+  fetchedBefore: number;
   view: LibraryView;
   query: LibraryQuery;
   domains: TagOption[];
@@ -34,16 +36,13 @@ interface SolutionGridProps {
   onToggleTag: (slug: string) => void;
 }
 
-export function SolutionGrid({ solutions, ...cardProps }: SolutionGridProps) {
-  // CR-020: giữ bản đánh giá đã lưu theo id — badge/Portfolio đổi ngay sau Lưu và
-  // lần tải nền về muộn (giá trị cũ) không kéo thẻ về giá trị trước khi lưu.
-  const [evaluations, setEvaluations] = React.useState<Record<string, SolutionDTO>>({});
-  const onSaved = (saved: SolutionDTO) => setEvaluations((all) => ({ ...all, [saved.id]: saved }));
+export function SolutionGrid({ solutions, fetchedBefore, ...cardProps }: SolutionGridProps) {
+  const { withEdits } = usePicks();
   return (
     <ul className={gridClass(cardProps.view)}>
       {solutions.map((solution) => (
         <li key={solution.id} className="flex min-w-0 flex-col">
-          <SolutionCard solution={evaluations[solution.id] ?? solution} onSaved={onSaved} {...cardProps} />
+          <SolutionCard solution={withEdits(solution, fetchedBefore)} {...cardProps} />
         </li>
       ))}
     </ul>

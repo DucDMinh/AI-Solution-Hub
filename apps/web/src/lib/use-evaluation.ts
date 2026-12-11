@@ -1,8 +1,7 @@
 import * as React from 'react';
-import type { SolutionDTO } from '@aih/contracts';
-import { api, ApiError } from './api-client';
+import type { EvaluationPatch, SolutionDTO } from '@aih/contracts';
+import { ApiError } from './api-client';
 
-/** Giới hạn ghi chú nội bộ — dùng chung cho dialog Library và trang Chi tiết. */
 export const NOTE_MAX_LENGTH = 10_000;
 
 export const EVALUATION_LEVELS = ['pending', 'feasible', 'not_feasible'] as const;
@@ -17,60 +16,46 @@ type Draft = { feasibility: SolutionDTO['feasibility']; note: string };
 
 interface UseEvaluationOptions {
   solution: SolutionDTO;
-  onSaved: (solution: SolutionDTO) => void;
+  saveEvaluation: (id: string, patch: EvaluationPatch) => Promise<SolutionDTO>;
 }
 
 /**
- * Quy tắc R-28 dùng chung (trang Chi tiết + đánh giá nhanh trên thẻ Library):
- * không autosave — feasibility và ghi chú chỉ gửi cùng nhau khi bấm Lưu;
- * `not_feasible` bắt buộc ghi chú; lỗi API giữ nguyên bản nháp đang nhập.
+ * Bản nháp chỉ lưu trường đã sửa, để thay đổi Shortlist vẫn cập nhật trường chưa sửa.
  */
-export function useEvaluation({ solution, onSaved }: UseEvaluationOptions) {
+export function useEvaluation({ solution, saveEvaluation }: UseEvaluationOptions) {
   const server: Draft = { feasibility: solution.feasibility, note: solution.internalNote ?? '' };
-  // Chỉ giữ bản nháp khi người dùng đã sửa; chưa sửa thì form đi theo dữ liệu mới nhất.
-  const [draft, setDraft] = React.useState<Draft>();
+  const [draft, setDraft] = React.useState<Partial<Draft>>({});
   const [saving, setSaving] = React.useState(false);
   const [notice, setNotice] = React.useState<EvaluationNotice>();
-  const { feasibility, note } = draft ?? server;
-  const dirty = feasibility !== server.feasibility || note !== server.note;
+  const feasibility = draft.feasibility ?? server.feasibility;
+  const note = draft.note ?? server.note;
+  const dirty = draft.feasibility !== undefined || draft.note !== undefined;
 
-  /** Trả `true` khi lưu thành công để component tự đóng dialog (panel chỉ cần onSubmit). */
-  async function save(event: React.FormEvent): Promise<boolean> {
+  async function save(event: React.FormEvent) {
     event.preventDefault();
-    if (saving) return false;
+    if (saving || !dirty) return;
     if (feasibility === 'not_feasible' && !note.trim()) {
       setNotice({ kind: 'error', text: NOTE_REQUIRED_MESSAGE });
-      return false;
+      return;
     }
     setSaving(true);
     setNotice(undefined);
     try {
-      const url = `/api/solutions/${encodeURIComponent(solution.id)}/evaluation`;
-      const saved = await api.patch<SolutionDTO>(url, { feasibility, internal_note: note });
-      onSaved(saved);
-      setDraft(undefined);
+      await saveEvaluation(solution.id, { feasibility: draft.feasibility, internal_note: draft.note });
+      setDraft({});
       setNotice({ kind: 'saved', text: SAVED_EVALUATION_MESSAGE });
-      return true;
     } catch (error) {
       setNotice({
         kind: 'error',
         text: error instanceof ApiError ? error.message : SAVE_FAILED_MESSAGE,
       });
-      return false;
     } finally {
       setSaving(false);
     }
   }
 
-  function edit(change: Partial<Draft>) {
-    const next = { feasibility, note, ...change };
-    setDraft(next.feasibility === server.feasibility && next.note === server.note ? undefined : next);
-    setNotice(undefined);
-  }
-
-  /** Bỏ bản nháp + thông báo — dialog gọi khi đóng trước khi lưu xong. */
-  function reset() {
-    setDraft(undefined);
+  function edit<Field extends keyof Draft>(field: Field, value: Draft[Field]) {
+    setDraft((current) => ({ ...current, [field]: value === server[field] ? undefined : value }));
     setNotice(undefined);
   }
 
@@ -80,9 +65,8 @@ export function useEvaluation({ solution, onSaved }: UseEvaluationOptions) {
     saving,
     notice,
     dirty,
-    setFeasibility: (value: Draft['feasibility']) => edit({ feasibility: value }),
-    setNote: (value: string) => edit({ note: value }),
+    setFeasibility: (value: Draft['feasibility']) => edit('feasibility', value),
+    setNote: (value: string) => edit('note', value),
     save,
-    reset,
   };
 }

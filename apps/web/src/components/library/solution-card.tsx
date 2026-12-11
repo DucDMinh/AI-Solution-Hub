@@ -7,18 +7,14 @@ import type { SolutionDTO } from '@aih/contracts';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { libraryQueryString, selectedFilterValues, type LibraryQuery, type LibraryView } from '@/lib/library-query';
-import { isPortfolioEligible } from '@/lib/portfolio-eligibility';
 import { FEASIBILITY, imageUrls, solutionTagSlugs, splitPipe, STATUS, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, type TagOption } from '@/lib/use-tags';
 import { cn } from '@/lib/utils';
 import { CoverImage } from './cover-image';
-import { EvaluationDialog } from './evaluation-dialog';
 import { PickButtons } from './pick-buttons';
 
 interface SolutionCardProps {
   solution: SolutionDTO;
-  /** Báo grid gộp kết quả đánh giá vừa lưu (badge + eligibility đổi ngay, không reload). */
-  onSaved: (solution: SolutionDTO) => void;
   view: LibraryView;
   query: LibraryQuery;
   domains: TagOption[];
@@ -50,9 +46,7 @@ function TagButton({ pressed, onClick, children }: TagButtonProps) {
   );
 }
 
-export function SolutionCard({ solution, onSaved, view, query, domains, tagLabels, onToggleTag }: SolutionCardProps) {
-  // `solution` đã qua gộp của SolutionGrid (bản lưu đánh giá mới nhất theo id) nên badge,
-  // dialog prefill và eligibility Portfolio luôn theo đúng giá trị vừa lưu — không cần state cục bộ.
+export function SolutionCard({ solution, view, query, domains, tagLabels, onToggleTag }: SolutionCardProps) {
   const metrics = splitPipe(solution.metrics).slice(0, 3);
   const tags = solutionTagSlugs(solution);
   const selectedTags = selectedFilterValues(query, 'tags');
@@ -115,17 +109,14 @@ export function SolutionCard({ solution, onSaved, view, query, domains, tagLabel
           ) : null}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-          <PickButtons id={solution.id} title={solution.title} portfolioEligible={isPortfolioEligible(solution)} />
-          <div className="flex flex-wrap items-center gap-2">
-            <EvaluationDialog solution={solution} onSaved={onSaved} />
-            <Link
-              href={href}
-              aria-label={`Chi tiết: ${solution.title}`}
-              className="flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-3 text-sm font-semibold text-brand hover:bg-brand-soft"
-            >
-              Chi tiết <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-          </div>
+          <PickButtons solution={solution} />
+          <Link
+            href={href}
+            aria-label={`Chi tiết: ${solution.title}`}
+            className="flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-3 text-sm font-semibold text-brand hover:bg-brand-soft"
+          >
+            Chi tiết <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
         </div>
       </div>
     </Card>

@@ -1,9 +1,10 @@
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ToastProvider } from '@/components/common/toast-provider';
-import { PicksProvider } from '@/components/layout/picks-provider';
+import { PicksProvider, usePicks } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
+import { refreshResources } from '@/lib/use-resource';
 import { LibraryScreen } from './library-screen';
 
 const url = vi.hoisted(() => ({ search: '' }));
@@ -42,7 +43,9 @@ function renderWith(fetchMock: ReturnType<typeof vi.fn>) {
 function renderLibrary(patchStatus = 200) {
   const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
     if (init?.method === 'PATCH') {
-      return patchStatus === 200 ? json({ data: solution }) : json({ error: { code: 'INTERNAL', message: 'x' } }, patchStatus);
+      return patchStatus === 200
+        ? json({ data: { ...solution, isShortlisted: true, feasibility: 'feasible' } })
+        : json({ error: { code: 'INTERNAL', message: 'x' } }, patchStatus);
     }
     if (path.startsWith('/api/tags')) return json({ data: groups });
     if (path.includes('shortlisted=true&pageSize=100')) return json({ data: [] });
@@ -436,7 +439,7 @@ describe('Khoảng ngày cập nhật', () => {
 });
 
 describe('Shortlist', () => {
-  it('PATCH is_shortlisted', async () => {
+  it('gửi Shortlist và Khả thi trong cùng PATCH', async () => {
     const fetchMock = renderLibrary();
     const button = await bookmark();
     await waitFor(() => expect(button.disabled).toBe(false));
@@ -444,7 +447,7 @@ describe('Shortlist', () => {
     expect(button.getAttribute('aria-pressed')).toBe('true');
     const call = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')!;
     expect(call[0]).toBe(`/api/solutions/${solution.id}/evaluation`);
-    expect(JSON.parse(String(call[1]?.body))).toEqual({ is_shortlisted: true });
+    expect(JSON.parse(String(call[1]?.body))).toEqual({ is_shortlisted: true, feasibility: 'feasible' });
   });
 
   it('lỗi thì hoàn lại và báo', async () => {
@@ -454,5 +457,77 @@ describe('Shortlist', () => {
     fireEvent.click(button);
     expect(await screen.findByText('Không lưu được danh sách rút gọn. Thử lại sau.')).toBeTruthy();
     expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(within(button.closest('li')!).getByText('Cần xem xét')).toBeTruthy();
+  });
+});
+
+function LikeCount() {
+  return <output aria-label="Số bài đã thích">{usePicks().likedCount}</output>;
+}
+
+describe('Đã thích', () => {
+  it('lọc theo URL, bỏ thích giữ thẻ đến lần tải sau và cập nhật số đếm riêng', async () => {
+    openAt('liked=true');
+    let stored = { ...solution, isLiked: true };
+    const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
+      if (path.startsWith('/api/tags') || path.endsWith('pageSize=100')) return json({ data: [] });
+      if (init?.method === 'PATCH') {
+        const patch = JSON.parse(String(init.body)) as { is_liked: boolean };
+        stored = { ...stored, isLiked: patch.is_liked };
+        return json({ data: stored });
+      }
+      const data = path.includes('liked=true') && !stored.isLiked ? [] : [stored];
+      return json({ data, pagination: { total: data.length } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<PicksProvider><LikeCount /><LibraryScreen /></PicksProvider>);
+
+    const link = await screen.findByRole('link', { name: `Chi tiết: ${solution.title}` });
+    expect(link.getAttribute('href')).toBe(`/solutions/${solution.id}?liked=1`);
+    expect(window.location.search).toBe('?liked=1');
+    expect(screen.queryByRole('combobox', { name: 'Lọc theo Đã thích' })).toBeNull();
+    expect(screen.getByLabelText('Số bài đã thích').textContent).toBe('1');
+    const button = screen.getByRole('button', { name: `Thích: ${solution.title}`, pressed: true });
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    await waitFor(() => expect(screen.getByLabelText('Số bài đã thích').textContent).toBe('0'));
+    expect(screen.getByRole('link', { name: `Chi tiết: ${solution.title}` })).toBe(link);
+    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?liked=true&page=1&pageSize=10')).toHaveLength(1);
+
+    act(() => refreshResources());
+    await screen.findByText('Không tìm thấy giải pháp phù hợp');
+    expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ điều kiện Đã thích' }));
+    expect(window.location.search).toBe('');
+  });
+
+  it('Like và Shortlist giữ trạng thái riêng khi bấm liên tiếp, lỗi Like không hoàn lại Shortlist', async () => {
+    let releaseLike = () => {};
+    const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
+      if (path.startsWith('/api/tags') || path.endsWith('pageSize=100')) return json({ data: [] });
+      if (init?.method !== 'PATCH') return json({ data: [solution], pagination: { total: 1 } });
+      const patch = JSON.parse(String(init.body)) as { is_liked?: boolean };
+      if (patch.is_liked !== undefined) {
+        return new Promise<Response>((resolve) => {
+          releaseLike = () => resolve(json({ error: { message: 'x' } }, 500));
+        });
+      }
+      return json({ data: { ...solution, isShortlisted: true, feasibility: 'feasible' } });
+    });
+    renderWith(fetchMock);
+    const like = await screen.findByRole<HTMLButtonElement>('button', { name: `Thích: ${solution.title}` });
+    const shortlist = await bookmark();
+    fireEvent.click(like);
+    fireEvent.click(shortlist);
+    fireEvent.click(like);
+    expect(like.disabled).toBe(true);
+    expect(like.getAttribute('aria-pressed')).toBe('true');
+    expect(shortlist.getAttribute('aria-pressed')).toBe('true');
+    await act(async () => releaseLike());
+    await screen.findByText('Không lưu được trạng thái Thích. Thử lại sau.');
+    await waitFor(() => expect(shortlist.disabled).toBe(false));
+    expect(like.getAttribute('aria-pressed')).toBe('false');
+    expect(shortlist.getAttribute('aria-pressed')).toBe('true');
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')).toHaveLength(2);
   });
 });

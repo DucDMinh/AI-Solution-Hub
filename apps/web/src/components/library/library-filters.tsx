@@ -6,7 +6,7 @@ import { usePicks } from '@/components/layout/picks-provider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useFilterCounts, type FilterCounts } from '@/lib/filter-counts';
-import { clearedQuery, FILTER_KEYS, FILTER_VALUES, selectedFilterValues, todayInVietnam, type FilterKey, type LibraryQuery } from '@/lib/library-query';
+import { BOOLEAN_FILTER_KEYS, clearedQuery, FILTER_KEYS, FILTER_VALUES, selectedFilterValues, todayInVietnam, type FilterKey, type LibraryQuery } from '@/lib/library-query';
 import { FEASIBILITY, SCALE_LABEL, STATUS, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, tagOptions, type TagGroup, type TagOption } from '@/lib/use-tags';
 import { LibrarySelect } from './library-select';
@@ -19,6 +19,7 @@ const FIELD_LABEL: Record<FilterKey, string> = {
   feasibility: 'Khả thi',
   tags: 'Thẻ',
   shortlisted: 'Danh sách rút gọn',
+  liked: 'Đã thích',
 };
 
 const ENUM_LABEL: Partial<Record<FilterKey, Record<string, string>>> = {
@@ -33,9 +34,8 @@ const ENUM_LABEL: Partial<Record<FilterKey, Record<string, string>>> = {
   shortlisted: { '1': 'Chỉ mục đã chọn' },
 };
 
-/** Shortlist là toggle một chạm, không phải select như các filter enum khác. */
-const SHORTLIST_KEY: FilterKey = 'shortlisted';
-const SELECT_KEYS = FILTER_KEYS.filter((key) => key !== SHORTLIST_KEY);
+const booleanFilters: ReadonlySet<FilterKey> = new Set(BOOLEAN_FILTER_KEYS);
+const SELECT_KEYS = FILTER_KEYS.filter((key) => !booleanFilters.has(key));
 
 function optionsFor(key: FilterKey, groups: TagGroup[]): TagOption[] {
   if (key === 'domain') return tagOptions(groups, 'domain');
@@ -226,7 +226,9 @@ function dateRangeLabel(from: string | undefined, to: string | undefined): strin
 
 function ActiveFilters({ query, groups, onChange }: LibraryFiltersProps) {
   const chips = FILTER_KEYS.flatMap((key) =>
-    selectedFilterValues(query, key).map((value) => ({ key, value, text: `${FIELD_LABEL[key]}: ${labelFor(optionsFor(key, groups), value)}` })),
+    selectedFilterValues(query, key).map((value) => ({
+      key, value, text: key === 'liked' ? FIELD_LABEL[key] : `${FIELD_LABEL[key]}: ${labelFor(optionsFor(key, groups), value)}`,
+    })),
   );
   const search = query.search.trim();
   const dates = dateRangeLabel(query.updatedFrom, query.updatedTo);
