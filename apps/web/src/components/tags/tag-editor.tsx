@@ -71,7 +71,6 @@ async function saveTag(form: FormData, { tag, solutionId }: TagEditorProps, grou
   const metadata = {
     display_label: String(form.get('label') ?? ''),
     color_hex: String(form.get('color') ?? '').trim() || null,
-    sort_order: Number(form.get('order') ?? 0),
     is_active: form.has('visible'),
   };
   if (tag && tag.id !== null) {
@@ -107,10 +106,6 @@ function TagEditorFields({ tag, solutionId, group, selectGroup }: TagEditorProps
         </div>
       ) : null}
       <TagColorField initial={tag?.colorHex ?? ''} />
-      <label className="grid min-w-0 gap-1 text-sm font-medium">
-        Thứ tự
-        <Input name="order" type="number" min={0} max={999} defaultValue={tag?.sortOrder ?? 0} required />
-      </label>
       <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
         <input name="visible" type="checkbox" className="size-4 accent-primary" defaultChecked={tag?.isActive ?? true} />
         Hiện trong bộ lọc
@@ -155,7 +150,7 @@ export function TagEditor(props: TagEditorProps) {
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger
         className={tag || props.solutionId
-          ? 'rounded-[var(--radius-md)] border border-input bg-surface px-3 text-sm font-medium hover:bg-muted'
+          ? 'inline-flex min-h-11 items-center rounded-[var(--radius-md)] border border-input bg-surface px-3 text-sm font-medium hover:bg-muted'
           : 'rounded-[var(--radius-md)] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-brand-hover'}
         aria-label={tag ? `Sửa thẻ ${tag.displayLabel}` : undefined}
       >

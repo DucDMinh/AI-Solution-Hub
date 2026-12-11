@@ -43,6 +43,25 @@ describe('Quản lý thẻ', () => {
     }));
   });
 
+  it('dòng thẻ một dòng không còn ghi chú số giải pháp hay Thứ tự, tên và slug cùng dòng', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json([{ groupKey: fixture.groupKey, tags: [fixture] }])));
+    render(<TagManagerScreen />);
+
+    const label = await screen.findByText('Thí điểm');
+    const slug = screen.getByText('pilot');
+    expect(label.parentElement).toBe(slug.parentElement);
+    const row = label.closest('li');
+    expect(row?.textContent).not.toContain('giải pháp');
+    expect(row?.textContent).not.toContain('Thứ tự');
+    expect(screen.getByRole('switch', { name: 'Hiện Thí điểm trong bộ lọc' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sửa thẻ Thí điểm' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa thẻ Thí điểm' }));
+    const dialog = screen.getByRole('dialog', { name: 'Sửa thẻ' });
+    expect(within(dialog).queryByLabelText('Thứ tự')).toBeNull();
+    expect(within(dialog).queryByText('Thứ tự')).toBeNull();
+  });
+
   it('form ở chi tiết gửi yêu cầu tạo thẻ tùy chỉnh và gắn với giải pháp', async () => {
     const fetch = vi.fn(async () => json({ id: 42, slug: 'the-moi' }));
     vi.stubGlobal('fetch', fetch);
@@ -57,7 +76,7 @@ describe('Quản lý thẻ', () => {
     expect(fetch).toHaveBeenCalledWith('/api/tags', expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({
-        display_label: 'Thẻ mới', color_hex: null, sort_order: 0, is_active: true,
+        display_label: 'Thẻ mới', color_hex: null, is_active: true,
         group_key: 'custom_tag', solution_id: 'solution-a',
       }),
     }));
@@ -90,7 +109,7 @@ describe('Quản lý thẻ', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Tạo thẻ' })).toBeNull());
     expect(fetch).toHaveBeenCalledWith('/api/tags', expect.objectContaining({
       method: 'POST', body: JSON.stringify({
-        display_label: 'Thẻ mới', color_hex: null, sort_order: 0, is_active: true, group_key: 'domain',
+        display_label: 'Thẻ mới', color_hex: null, is_active: true, group_key: 'domain',
       }),
     }));
 

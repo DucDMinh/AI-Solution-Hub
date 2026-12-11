@@ -52,18 +52,13 @@ function TagRow({ tag, group, notify }: {
     ? group.tags.filter((item) => item.id !== null && item.id !== tag.id)
     : [];
   return (
-    <li className="grid min-w-0 items-center gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-      <div className="min-w-0">
-        <p className="flex items-center gap-2 font-semibold [overflow-wrap:anywhere]">
-          {tag.colorHex ? <span aria-hidden="true" className="size-3 shrink-0 rounded-sm border border-line" style={{ backgroundColor: tag.colorHex }} /> : null}
-          {tag.displayLabel}
-        </p>
-        <p className="mt-0.5 font-mono text-xs text-ink-muted [overflow-wrap:anywhere]">{tag.slug}</p>
-      </div>
-      <p className="text-sm tabular-nums text-ink-muted">
-        {tag.count} giải pháp · Thứ tự {tag.sortOrder}{tag.colorHex ? ` · ${tag.colorHex}` : ''}
+    <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 sm:flex-nowrap">
+      <p className="flex min-w-0 flex-1 items-center gap-2">
+        {tag.colorHex ? <span aria-hidden="true" className="size-3 shrink-0 rounded-sm border border-line" style={{ backgroundColor: tag.colorHex }} /> : null}
+        <span className="min-w-0 truncate font-semibold">{tag.displayLabel}</span>
+        <span className="min-w-0 truncate font-mono text-xs text-ink-muted">{tag.slug}</span>
       </p>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         <VisibilityButton key={String(tag.isActive)} tag={tag} notify={notify} />
         <TagEditor tag={tag} onSaved={() => notify('Đã lưu thẻ.')} />
         {candidates.length > 0 ? <TagMergeDialog source={tag} candidates={candidates} onSaved={() => notify('Đã gộp thẻ.')} /> : null}

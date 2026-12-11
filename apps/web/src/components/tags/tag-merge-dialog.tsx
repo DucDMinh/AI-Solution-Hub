@@ -50,7 +50,7 @@ export function TagMergeDialog({ source, candidates, onSaved }: TagMergeDialogPr
 
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogTrigger className="rounded-[var(--radius-md)] border border-input bg-surface px-3 text-sm font-medium hover:bg-muted" aria-label={`Gộp thẻ ${source.displayLabel}`}>
+      <DialogTrigger className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] border border-input bg-surface px-3 text-sm font-medium hover:bg-muted" aria-label={`Gộp thẻ ${source.displayLabel}`}>
         Gộp
       </DialogTrigger>
       <DialogContent>
