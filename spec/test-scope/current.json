@@ -1,27 +1,23 @@
 {
-  "specVersion": "10.0.0",
-  "scopeVersion": 51,
+  "specVersion": "10.2.0",
+  "scopeVersion": 52,
   "trigger": "feature-update",
-  "workItem": "feature/library-page-size-options",
+  "workItem": "feature/card-click-detail-only",
   "implementationStatus": "implemented",
   "specRefs": [
     "R-20"
   ],
   "changeRequests": [
-    "CR-042"
+    "CR-045"
   ],
   "supersedes": {
-    "specVersion": "9.3.0",
-    "scopeVersion": 50,
-    "workItem": "feature/tag-card-compact"
+    "specVersion": "10.0.0",
+    "scopeVersion": 51,
+    "workItem": "feature/library-page-size-options"
   },
   "changed": {
     "files": [
-      "apps/web/src/lib/library-query.ts",
-      "apps/web/src/lib/layer0-lib.test.ts",
-      "apps/web/src/components/library/library-pagination.tsx",
-      "apps/web/src/components/library/library-select.tsx",
-      "apps/web/src/components/library/library-select.test.tsx",
+      "apps/web/src/components/library/solution-card.tsx",
       "apps/web/src/components/library/library-screen.test.tsx"
     ],
     "modules": [
@@ -30,29 +26,29 @@
   },
   "impact": {
     "direct": [
-      "Bộ chọn Số bài/trang của Library"
+      "Thẻ giải pháp ở Library (lưới và danh sách)"
     ],
     "dependents": [
-      "Phân trang, URL và localStorage của Library",
-      "Chiều cao tối đa của bộ chọn dùng chung LibrarySelect (bộ lọc Library, Nhóm thẻ, Nhóm deal)"
+      "Liên kết Chi tiết với ngữ cảnh bộ lọc",
+      "Vùng bấm của các nút trên thẻ (Đánh giá, Danh sách rút gọn/Hồ sơ, thẻ lọc)"
     ],
     "regression": [
-      "Tìm/lọc/sắp xếp và Trước/Sau của Library",
-      "Mở và đóng các bộ lọc trên viewport thấp và điện thoại"
+      "Mở Chi tiết bằng liên kết/bàn phím",
+      "Các nút chức năng và thẻ lọc trên thẻ không bị vùng bấm nào phủ lên",
+      "Hành vi CR-044 (Like/Shortlist) khi build sau vẫn dùng liên kết Chi tiết"
     ]
   },
   "acceptance": [
-    "Danh sách Số bài/trang có đúng 5, 10, 15, 20, 25, 30 và mặc định 10.",
-    "Chọn giá trị mới thì về trang 1, ghi pageSize lên URL (10 thì bỏ khỏi URL) và localStorage; tải lại vẫn giữ.",
-    "pageSize ngoài danh sách (ví dụ 7) trên URL hoặc đã nhớ thì dùng giá trị đã nhớ hợp lệ hoặc 10.",
-    "Số hai chữ số nằm trên một dòng ở nút và trong danh sách, kể cả khi danh sách có thanh cuộn.",
-    "Ở 1280x800 và 375x812 danh sách hiện đủ sáu mục, không cần cuộn."
+    "Bấm ảnh, tiêu đề, mô tả, khoảng trống, badge, chỉ số hay địa điểm trên thẻ không mở trang Chi tiết.",
+    "Chỉ liên kết \"Chi tiết\" mở trang Chi tiết, giữ nguyên ngữ cảnh bộ lọc như trước.",
+    "Liên kết Chi tiết vẫn dùng được bằng bàn phím (Tab + Enter).",
+    "Thẻ không còn con trỏ pointer ngoài các nút/liên kết thật."
   ],
   "risk": "low",
   "verification": {
-    "browser": "Chrome trên dev server localhost: 1280x800 và 375x812 PASS",
-    "test": "198/198 test Library và lib PASS; typecheck web và eslint PASS",
+    "browser": "Không chạy lại browser local; thay đổi là bỏ lớp phủ CSS, verify bằng test DOM + staging",
+    "test": "library-screen.test.tsx (scoped) PASS",
     "build": "Chưa chạy ở máy; CI chạy khi push staging"
   },
-  "generatedAt": "2026-12-11T09:38:07+07:00"
+  "generatedAt": "2026-12-11T10:15:00+07:00"
 }

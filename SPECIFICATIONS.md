@@ -1,5 +1,5 @@
 ---
-spec_version: 10.0.0
+spec_version: 11.0.0
 updated_at: 2026-12-11
 ---
 
@@ -85,7 +85,7 @@ Lịch tự động chạy lúc 08:15, 14:15, 20:15 theo `Asia/Ho_Chi_Minh` (UTC
 **Nguồn:** `docs/BRD.md:382-394`.
 
 ### R-12 — Bảo toàn dữ liệu nội bộ
-Đồng bộ tuyệt đối không ghi đè `feasibility`, `internal_note`, `is_shortlisted`, `custom_tags`.  
+Đồng bộ tuyệt đối không ghi đè `feasibility`, `internal_note`, `is_shortlisted`, `custom_tags`, `is_liked`, `is_read` (CR-044).  
 **Nguồn:** `docs/BRD.md:396-405`.
 
 ### R-13 — Đồng bộ `status` hai chiều
@@ -129,30 +129,31 @@ Sidebar nhóm "Khám phá" có mục **Tin tức** (`/news`). Trang có bốn ta
 
 **Nguồn:** `spec/changes/2026-12-09-news-tab.md` (CR-023); `spec/changes/2026-12-10-news-digest-clusters.md` (CR-035); `spec/updates/2026-12-10-news-deals-tab.md` (CR-036).
 
-### R-44 — Tự động đồng bộ bằng Supabase pg_cron (CR-027)
-Lịch tự động chạy **trong database Supabase** bằng `pg_cron` + `pg_net` (không phát sinh chi phí), không dùng Render Cron Job, worker trả phí hay dịch vụ lập lịch khác. Một cron job duy nhất (`15 1,7,13 * * *` UTC = 08:15 / 14:15 / 20:15 giờ Việt Nam; Việt Nam không DST) gọi `POST /api/sync/cron` bằng `net.http_post` kèm header `x-sync-token`.
+### R-44 — Tự động đồng bộ bằng Supabase pg_cron (CR-027, sửa bởi CR-043)
+Lịch tự động chạy **trong database Supabase** bằng `pg_cron` + `pg_net` (không phát sinh chi phí), không dùng Render Cron Job, worker trả phí hay dịch vụ lập lịch khác. **Mỗi mốc giờ là một cron job riêng** (CR-043 — biểu thức cron 5 trường của một job không biểu diễn được nhiều cặp giờ:phút khác phút): cụm job theo vị trí mốc đã sắp xếp trong ngày — mốc 1 là `sheet-sync-3x` (tên job cũ giữ nguyên để không phải đổi tên job đang chạy), mốc 2 là `sheet-sync-2`, mốc 3 là `sheet-sync-3`; mỗi job một biểu thức `M H * * *` UTC và gọi `POST /api/sync/cron` bằng `net.http_post` kèm header `x-sync-token`. Cài mới mặc định 08:15 / 14:15 / 20:15 giờ Việt Nam (`15 1 * * *`, `15 7 * * *`, `15 13 * * *`; Việt Nam không DST). Tổng tối đa 3 job đồng bộ + 1 job dọn lịch sử = 4 job, dưới ngưỡng khuyến nghị ≤ 8 của Supabase free.
 
 - **Token:** token chỉ nằm trong Supabase Vault và biến môi trường API `SYNC_CRON_TOKEN`; không hardcode, không đưa vào bundle web. Thiếu header → `401 SYNC_CRON_UNAUTHORIZED`; sai token → `403 SYNC_CRON_FORBIDDEN`; API chưa cấu hình token → `503 SYNC_CRON_NOT_CONFIGURED` (fail-closed, không chạy sync). So sánh token theo thời gian hằng; không log giá trị token.
 - **Dùng chung luồng:** lượt tự động gọi đúng `runSync` như lượt gọi tay — chung advisory lock, chung dòng `sync_logs` với `trigger_type='cron'`, chung `409 SYNC_RUNNING`, chung guard 30% dòng lỗi (R-14) và chung kết quả Solutions + Tin tức (R-43). Không có retry tự động: lượt hỏng chờ mốc sau hoặc chạy tay; guard chống chạy trùng và guard dữ liệu không đổi.
 - **`POST /api/sync` gọi tay giữ nguyên:** không cần token, hành vi và contract không đổi (đường dự phòng).
-- **Lịch nằm trong script SQL versioned** trong repo: bật `pg_cron` + `pg_net`, đọc URL API và token từ Vault, tạo job **chỉ khi chưa có** job cùng tên, nên chạy lại khi deploy không ghi đè lịch đã sửa. Không cài cron ở DB local/dev; README ghi cách chạy script.
+- **Lịch nằm trong script SQL versioned** trong repo: bật `pg_cron` + `pg_net`, đọc URL API và token từ Vault, tạo **cụm job mặc định chỉ khi cài mới** (chưa có bất kỳ job nào trong cụm `sheet-sync-3x`/`sheet-sync-2`/`sheet-sync-3`), nên chạy lại khi deploy không ghi đè lịch đã sửa và không tạo thêm job cho DB cũ — DB cũ chỉ có `sheet-sync-3x` dạng `M H1,H2,H3 * * *` của CR-028 được giữ nguyên tại chỗ, chuyển sang mỗi mốc một job ở lần lưu lịch đầu tiên qua API sau nâng cấp (xem R-45). Không cài cron ở DB local/dev; README ghi cách chạy script.
 - **Timeout:** lời gọi HTTP đặt timeout đủ dài cho cold start của Render free (khuyến nghị 120 giây). Nếu phía database timeout, lượt đã chạy trong API vẫn tiếp tục và kết quả vẫn xem được ở `sync_logs`, nên không mất dữ liệu.
-- **Kiểm chứng vận hành:** `cron.job` (lịch hiện tại), `cron.job_run_details` (lịch sử chạy), `net._http_response` (mã HTTP/phản hồi) và `sync_logs`/màn Đồng bộ. README ghi lệnh kiểm tra và cách đổi giờ.
+- **Kiểm chứng vận hành:** `cron.job` (cụm lịch hiện tại theo từng job), `cron.job_run_details` (lịch sử chạy), `net._http_response` (mã HTTP/phản hồi) và `sync_logs`/màn Đồng bộ. README ghi lệnh kiểm tra và cách đổi giờ.
 - **Pinger ngoài miễn phí (chống Supabase pause):** dùng một dịch vụ free (cron-job.org hoặc UptimeRobot) gọi `GET /health` của API **1 lần/ngày** để project Supabase không bị pause sau ~7 ngày ít hoạt động. Đây là **bước vận hành, không phải cron trong DB**, không code app và **không tốn phí**; nếu chưa cấu hình pinger thì rủi ro pause + cron không chạy/không chạy bù vẫn còn (ghi trong README).
 - **Quyền:** chỉ role `postgres` trên Supabase tạo/sửa được job; script và README ghi rõ yêu cầu này. `trigger_type` là `varchar(16)` đã hỗ trợ `cron` — không cần migration.
 
 **Nguồn:** `spec/changes/2026-12-09-supabase-pg-cron-sync.md` (CR-027); thay cơ chế worker cron ở R-38 và §13 mục 2; thay CR-010/CR-011 đã huỷ vì chi phí.
 
-### R-45 — Xem và sửa lịch tự động trên màn Đồng bộ (CR-028)
-Màn Đồng bộ có khối "Lịch tự động" đọc lịch **từ DB** (`cron.job`) qua API, không dùng giá trị hardcode ở web: hiển thị 1–3 mốc giờ Việt Nam, biểu thức cron UTC tương ứng và trạng thái (có/không có job, không đọc được, lịch dạng không hỗ trợ).
+### R-45 — Xem và sửa lịch tự động trên màn Đồng bộ (CR-028, sửa bởi CR-043)
+Màn Đồng bộ có khối "Lịch tự động" đọc lịch **từ DB** (cụm `cron.job` theo R-44) qua API, không dùng giá trị hardcode ở web: hiển thị 1–3 mốc giờ Việt Nam — **mỗi mốc có cả giờ và phút độc lập, không còn yêu cầu dùng chung một phút** — các biểu thức cron UTC tương ứng và trạng thái (có/không có job, không đọc được, lịch dạng không hỗ trợ).
 
-- **API:** `GET /api/sync/schedule` (công khai) trả lịch hiện tại kèm cờ `jobExists`, `readable`, `editable`; `POST /api/sync/schedule` (**công khai, không token** — như CR-004/CR-011) với body `{times:["HH:mm", …]}` cập nhật lịch. **Rủi ro đã chấp nhận:** ai biết URL cũng đổi được giờ sync; sync một chiều Sheets → DB và có guard chống chạy trùng + guard 30% dòng lỗi nên không mất dữ liệu, hỏng lịch chỉ làm lượt chạy sai giờ (sửa lại được).
-- **Quy tắc sửa:** 1–3 mốc `HH:mm` (0–23 giờ, 0–59 phút), **cùng một phút**, không trùng mốc, **sắp tăng**; sai → `400 VALIDATION_ERROR` nêu lý do, không ghi DB. Hợp lệ → dựng `M H1,H2,H3 * * *` UTC (VN = UTC+7, không DST), `cron.alter_job(...)` rồi đọc lại `cron.job` xác nhận; đọc lại lệch → `500 SYNC_SCHEDULE_VERIFY_MISMATCH`, không báo thành công.
-- **Điều kiện biên:** chưa có job → `409 SYNC_SCHEDULE_MISSING` (không tự tạo job rác); thiếu quyền DB → `503 SYNC_SCHEDULE_FORBIDDEN_DB` kèm hướng dẫn; lịch hiện tại không đúng dạng do app sinh → chỉ đọc (`editable=false`), UI cảnh báo và hướng dẫn sửa bằng SQL. Route này không yêu cầu token nên không trả lỗi xác thực; mã lỗi còn lại là 400/409/503.
+- **API:** `GET /api/sync/schedule` (công khai) trả lịch hiện tại kèm cờ `jobExists`, `readable`, `editable`; trường `cron` giữ kiểu chuỗi: ở chế độ cũ (chưa chuyển cụm, xem dưới) là biểu thức duy nhất nguyên văn, ở chế độ mỗi mốc một job là các biểu thức của cụm nối bằng `; ` theo thứ tự mốc tăng dần. `POST /api/sync/schedule` (**công khai, không token** — như CR-004/CR-011) với body `{times:["HH:mm", …]}` cập nhật lịch. **Rủi ro đã chấp nhận:** ai biết URL cũng đổi được giờ sync; sync một chiều Sheets → DB và có guard chống chạy trùng + guard 30% dòng lỗi nên không mất dữ liệu, hỏng lịch chỉ làm lượt chạy sai giờ (sửa lại được).
+- **Quy tắc sửa:** 1–3 mốc `HH:mm` (0–23 giờ, 0–59 phút), mỗi mốc chọn giờ và phút độc lập — yêu cầu "cùng một phút" của CR-028 bị CR-043 thay thế — không trùng mốc (so theo tổng số phút trong ngày), **sắp tăng nghiêm ngặt** theo giờ:phút; sai → `400 VALIDATION_ERROR` nêu lý do, không ghi DB. Hợp lệ → mỗi mốc dựng một biểu thức `M H * * *` UTC (VN = UTC+7, không DST) và áp dụng theo cụm theo vị trí mốc đã sắp xếp: `cron.alter_job` job mốc 1 (`sheet-sync-3x`), tạo mới bằng `cron.schedule` job mốc 2/3 khi chưa có, `cron.unschedule` job thừa khi giảm số mốc, rồi đọc lại toàn cụm `cron.job` xác nhận đúng tập biểu thức vừa áp; đọc lại lệch → `500 SYNC_SCHEDULE_VERIFY_MISMATCH`, không báo thành công.
+- **Điều kiện biên:** chưa có job mốc 1 → `409 SYNC_SCHEDULE_MISSING` (không tự tạo cụm từ đầu — chạy script setup theo README); thiếu quyền DB → `503 SYNC_SCHEDULE_FORBIDDEN_DB` kèm hướng dẫn; cụm hiện tại không đúng dạng do app sinh ở **bất kỳ** job nào (biểu thức lạ trong cụm, hoặc hai job cho cùng một mốc giờ) → chỉ đọc (`editable=false`, `times` rỗng), UI cảnh báo và hướng dẫn sửa bằng SQL. Route này không yêu cầu token nên không trả lỗi xác thực; mã lỗi còn lại là 400/409/503/500 như trên.
+- **Tương thích lịch cũ:** DB chưa chuyển cụm chỉ có job `sheet-sync-3x` dạng `M H1,H2,H3 * * *` do CR-028 sinh (kể cả lịch mặc định 08:15/14:15/20:15 và lịch cùng phút người dùng đã sửa tay) vẫn đọc và sửa được như trước; lần lưu đầu tiên sau nâng cấp chuyển cụm sang mỗi mốc một job theo đúng các mốc vừa lưu, không mất mốc nào. Lịch đã chuyển cụm có phút khác nhau không biểu diễn lại được bằng một biểu thức chung — quay lui (rollback) về code CR-028 khi đó phải xoá job mốc 2/3 và chọn lại một phút chung cho job mốc 1 bằng SQL (README ghi bước này).
 - **Bỏ nút đồng bộ thủ công trên web:** không còn "Đồng bộ ngay" (màn Đồng bộ) và "Cập nhật ngay" (Header); dọn hook/thông báo/test chỉ phục vụ bấm tay, không còn chỗ nào ở client gọi `POST /api/sync`. Trạng thái, lần gần nhất, số mới và lỗi vẫn hiển thị, vẫn poll 5 giây khi đang chạy và tải lại dữ liệu khi lượt kết thúc (R-16).
-- **Giới hạn:** không thêm/xoá mốc tuỳ ý ngoài 1–3 mốc cùng phút, không đổi nguồn Sheet, không đổi cơ chế chống chạy trùng. `POST /api/sync` vẫn tồn tại làm đường dự phòng bằng curl/script (README ghi cách dùng).
+- **Giới hạn:** không thêm/xoá mốc tuỳ ý ngoài 1–3 mốc, không đổi nguồn Sheet, không đổi cơ chế chống chạy trùng/`sync_logs`. `POST /api/sync` vẫn tồn tại làm đường dự phòng bằng curl/script (README ghi cách dùng).
 
-**Nguồn:** `spec/changes/2026-12-09-pg-cron-schedule-ui.md` (CR-028); nối tiếp R-44 và R-10.
+**Nguồn:** `spec/changes/2026-12-09-pg-cron-schedule-ui.md` (CR-028); `spec/changes/2026-12-11-sync-schedule-arbitrary-minutes.md` (CR-043); nối tiếp R-44 và R-10.
 
 ### R-46 — Đóng/mở thanh điều hướng trên desktop (CR-026, sửa bởi CR-030)
 Từ 1024px trở lên, người dùng **ẩn hoàn toàn** hoặc hiện lại thanh điều hướng bên trái bằng **đúng một nút tại mỗi thời điểm** (vị trí nút theo trạng thái — CR-030): khi thanh đang mở, nút đóng nằm **trong thanh điều hướng, cùng hàng logo ở đầu thanh điều hướng** và thanh trên cùng không có nút đóng/mở sidebar; khi thanh đang đóng, nút mở nằm ở **thanh trên cùng**. Khi ẩn, thanh điều hướng biến mất, vùng nội dung chiếm toàn bộ chiều ngang và thanh điều hướng không còn nhận focus bàn phím hay được trình đọc màn hình đọc.
@@ -200,7 +201,7 @@ Từ 1024px trở lên, người dùng **ẩn hoàn toàn** hoặc hiện lại 
 ## 4. Mô hình dữ liệu nghiệp vụ
 
 ### R-17 — Bảng `ai_solutions`
-Lưu các trường nguồn và nội bộ: `id`, `title`, `domain`, `tech_type`, `status`, `status_updated_at`, `status_updated_by`, `status_version` (default 1), `added_date`, `deploy_year`, `location`, `summary`, `hardware`, `software`, `reason`, `impact`, `metrics_json`, `sources_json`, `operation_details`, `images_json`, `videos_json`, `tags_json`, `scale_tier`, `sheet_updated_at`, `feasibility`=`pending|feasible|not_feasible`, `internal_note`, `is_shortlisted` (default false), `custom_tags`, `evaluated_at`, `synced_at`, `notified_at`, `is_archived` (default false). Mô hình triển khai dùng PostgreSQL/Supabase + Drizzle, versioned migrations; logical schema chi tiết tại `docs/ERD.md`. `domain` lưu mã slug (§13 mục 10).  
+Lưu các trường nguồn và nội bộ: `id`, `title`, `domain`, `tech_type`, `status`, `status_updated_at`, `status_updated_by`, `status_version` (default 1), `added_date`, `deploy_year`, `location`, `summary`, `hardware`, `software`, `reason`, `impact`, `metrics_json`, `sources_json`, `operation_details`, `images_json`, `videos_json`, `tags_json`, `scale_tier`, `sheet_updated_at`, `feasibility`=`pending|feasible|not_feasible`, `internal_note`, `is_shortlisted` (default false), `is_liked` (default false — CR-044), `is_read` (default false — CR-044), `custom_tags`, `evaluated_at`, `synced_at`, `notified_at`, `is_archived` (default false). Mô hình triển khai dùng PostgreSQL/Supabase + Drizzle, versioned migrations; logical schema chi tiết tại `docs/ERD.md`. `domain` lưu mã slug (§13 mục 10).  
 
 CR-008 lưu thêm ô `metrics` nguyên văn bên cạnh danh sách đã tách trong `metrics_json`. Các bản ghi cũ chỉ có `metrics_json` vẫn trả danh sách chỉ số như trước.
 
@@ -220,7 +221,9 @@ CR-008 lưu thêm ô `metrics` nguyên văn bên cạnh danh sách đã tách tr
 Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`, chia hai nhóm `status=new` và `status=archive`; sort Mới nhất/Cũ nhất/Khả thi trước. Card gồm thumbnail 16:9 hoặc placeholder, badge domain/techType/status/feasibility, biểu tượng shortlist, tên, địa điểm, summary và tối đa 3 metrics.  
 **Nguồn:** `docs/BRD.md:675-688,741-757`.
 
-**CR-037 — Mở Chi tiết từ thẻ giải pháp:** Trong lưới và danh sách Library, bấm ảnh hoặc ảnh thay thế, tiêu đề, mô tả hay khoảng trống trong thẻ mở đúng trang Chi tiết với cùng ngữ cảnh bộ lọc như liên kết **Chi tiết**. Liên kết **Chi tiết** vẫn dùng được bằng bàn phím. Các nút Danh sách rút gọn, Hồ sơ giải pháp, Đánh giá và các thẻ lọc tiếp tục thực hiện thao tác riêng.
+**CR-037 — Mở Chi tiết từ thẻ giải pháp:** Trong lưới và danh sách Library, liên kết **Chi tiết** trên thẻ mở đúng trang Chi tiết với cùng ngữ cảnh bộ lọc; liên kết dùng được bằng bàn phím. **CR-045:** thân thẻ (ảnh hoặc ảnh thay thế, tiêu đề, mô tả, khoảng trống, badge, chỉ số, địa điểm) không còn là vùng bấm mở Chi tiết; chỉ liên kết **Chi tiết** mở Chi tiết. Các nút Danh sách rút gọn, Hồ sơ giải pháp, Đánh giá và các thẻ lọc tiếp tục thực hiện thao tác riêng.
+
+**CR-044 — Hai nút thao tác trên thẻ:** Trong lưới và danh sách Library, mỗi thẻ có đúng ba nút thao tác: **Thích** (R-50), **Danh sách rút gọn** (R-27) và **Đã đọc** (R-51). Hai nhóm Mới/Lưu trữ ở trên tính theo R-51. Liên kết **Chi tiết** (CR-045) và các thẻ lọc (CR-022) giữ nguyên. Thẻ không còn nút **Đánh giá** (CR-020) và nút **Hồ sơ giải pháp** (R-23); đoạn này thay danh sách nút nêu ở CR-037.
 
 **CR-022 — Thẻ được gắn cho giải pháp:** Trong lưới và danh sách Library, thẻ giải pháp hiển thị đầy đủ thẻ thiết bị và thẻ tùy chỉnh (`tags` và `customTags`). Gộp theo mã để mỗi thẻ chỉ xuất hiện một lần. Dùng tên như ở Chi tiết và dùng mã gốc khi thiếu tên hiển thị. Từng thẻ này có thể bấm để lọc theo R-21, kể cả trên thiết bị di động. Bốn badge Lĩnh vực, Công nghệ, Trạng thái và Khả thi hiển thị thông tin giải pháp. CR-022 thay yêu cầu tương tác trên thẻ của CR-018.
 
@@ -229,7 +232,7 @@ Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`, chia
 **CR-032 — thay thế thẻ thống kê:** 4 thẻ thống kê đầu trang bị bỏ; tổng số giải pháp hiển thị trong pill ở toolbar, lấy `pagination.total` theo bộ lọc hiện tại (không còn "tổng toàn bộ" tách khỏi bộ lọc).
 
 ### R-21 — Filter AND/OR cố định
-Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag động từ dữ liệu, status, feasibility, scaleTier và shortlist. AND giữa các nhóm và OR trong từng nhóm trừ Thẻ; nhóm Thẻ yêu cầu đủ tất cả giá trị đã chọn; không có toggle AND/OR toàn cục và không dùng tham số `tagMode`. Giá trị lọc domain là slug (§13 mục 10); tag chỉ có trong dữ liệu cũng thuộc "tag động từ dữ liệu" (§13 mục 11).
+Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag động từ dữ liệu, status, feasibility, scaleTier và shortlist. AND giữa các nhóm và OR trong từng nhóm trừ Thẻ; nhóm Thẻ yêu cầu đủ tất cả giá trị đã chọn; không có toggle AND/OR toàn cục và không dùng tham số `tagMode`. Giá trị lọc domain là slug (§13 mục 10); tag chỉ có trong dữ liệu cũng thuộc "tag động từ dữ liệu" (§13 mục 11). CR-044 thêm điều kiện **Đã thích** (URL `liked=1`, R-50), AND với các nhóm khác. Điều kiện `status` tính theo nhóm hiển thị của R-51.
 
 **CR-012 — Số bài cạnh lựa chọn lọc:** Mỗi giá trị lọc hiển thị số giải pháp mang giá trị đó. Số đếm là tổng trên các giải pháp `is_archived=FALSE`, không đổi theo ô tìm kiếm hoặc các bộ lọc khác đang chọn.
 
@@ -248,6 +251,7 @@ Tìm toàn văn trên tên giải pháp, địa điểm, hardware, software, hi�
 
 ### R-23 — Chọn nhanh Portfolio
 Cho phép chọn giải pháp từ danh sách để đưa vào Portfolio. Portfolio mới chỉ chấp nhận `feasibility=feasible` và `is_archived=FALSE`.  
+**CR-044 — Nơi chọn:** thẻ Library không còn nút **Hồ sơ giải pháp**; việc chọn giải pháp vào Portfolio chỉ thực hiện trong Portfolio Builder (`/portfolio`), thay câu "chọn giải pháp từ danh sách" ở trên. Lựa chọn đã nhớ trên trình duyệt (CR-012) giữ nguyên.  
 
 **CR-017 — Bỏ Compare:** lựa chọn Compare (2–3 giải pháp), nút so sánh trên thẻ/Chi tiết, thanh so sánh và route `/compare` bị bỏ hoàn toàn. Giữ nguyên lựa chọn Shortlist và Portfolio.
 
@@ -279,15 +283,37 @@ Cho phép chuyển `new|archive` và đồng bộ hai chiều theo R-13; khóa t
 `feasibility` gồm `pending|feasible|not_feasible`. `is_shortlisted` mặc định false, bật/tắt được trên danh sách và chi tiết.  
 **Nguồn:** `docs/BRD.md:801-803,833-836`.
 
+**CR-044 — Shortlist đánh dấu "Khả thi":** Bật Shortlist (trên thẻ Library hoặc đầu trang Chi tiết) lưu cùng lúc `is_shortlisted=true` và `feasibility=feasible` trong một request, kể cả khi giải pháp đang `not_feasible`; `internal_note` giữ nguyên. Bỏ Shortlist chỉ đặt `is_shortlisted=false`, giữ nguyên `feasibility`. Đổi `feasibility` ở Chi tiết sau đó không tự bỏ Shortlist. Không đổi dữ liệu của bài đã shortlist trước CR-044. Badge Khả thi trên thẻ và ở Chi tiết đổi ngay; lỗi thì hoàn lại cả shortlist lẫn khả thi và hiện thông báo. Bài chưa archived được bật Shortlist vì vậy đủ điều kiện Portfolio (R-23).
+
 ### R-28 — Lưu đánh giá tường minh
 Khi chọn `not_feasible`, bắt buộc `internal_note` không rỗng và thể hiện lý do; note cũ chỉ là nhận xét/ước tính chi phí phải được xác nhận hoặc chỉnh sửa. Không autosave: nút **Lưu đánh giá** phải cập nhật feasibility và note thành công cùng nhau. Đánh giá áp dụng trực tiếp, không có phê duyệt nhiều cấp.  
 **Nguồn:** `docs/BRD.md:805-826`.
 
-**CR-020 — Đánh giá nhanh trên thẻ Library:** Mỗi thẻ giải pháp trong lưới và danh sách có nút "Đánh giá" mở dialog tại chỗ (dùng component `Dialog` sẵn có) gồm ba trạng thái Khả thi / Cần xem xét / Không khả thi và ô ghi chú nội bộ, prefill trạng thái + ghi chú hiện tại. Dùng đúng `PATCH /api/solutions/:id/evaluation` và quy tắc của R-28: `not_feasible` bắt buộc ghi chú, không autosave, bấm Lưu cập nhật cả hai. Ghi chú cũ không rỗng thì dùng lại được, không thêm bước xác nhận riêng; thẻ archived vẫn đánh giá được. Lưu thành công thì đóng dialog, badge Khả thi trên thẻ cập nhật ngay tại chỗ, giữ nguyên vị trí cuộn và trang hiện tại (không tải lại danh sách). Nếu đang bật lọc Khả thi và giá trị mới không còn khớp, thẻ vẫn hiển thị tới lần tải lại kế tiếp; bộ đếm cạnh bộ lọc có thể cập nhật nền. Huỷ/Esc đóng và bỏ bản nháp; focus trả về nút "Đánh giá". Lỗi API hiển thị thông báo và giữ dữ liệu đang nhập. Áp dụng cho cả grid và list, kể cả trên thiết bị di động.
+**CR-044 — Ngoại lệ của nút Lưu:** bật Shortlist đặt `feasible` ngay mà không qua nút **Lưu đánh giá** (R-27). Nếu form đánh giá ở Chi tiết đang có thay đổi chưa lưu nhưng người dùng chưa tự đổi lựa chọn khả thi, form lấy giá trị mới và lần Lưu sau không đưa khả thi về giá trị cũ.
+
+**[DEPRECATED — CR-044] CR-020 — Đánh giá nhanh trên thẻ Library:** Mỗi thẻ giải pháp trong lưới và danh sách có nút "Đánh giá" mở dialog tại chỗ (dùng component `Dialog` sẵn có) gồm ba trạng thái Khả thi / Cần xem xét / Không khả thi và ô ghi chú nội bộ, prefill trạng thái + ghi chú hiện tại. Dùng đúng `PATCH /api/solutions/:id/evaluation` và quy tắc của R-28: `not_feasible` bắt buộc ghi chú, không autosave, bấm Lưu cập nhật cả hai. Ghi chú cũ không rỗng thì dùng lại được, không thêm bước xác nhận riêng; thẻ archived vẫn đánh giá được. Lưu thành công thì đóng dialog, badge Khả thi trên thẻ cập nhật ngay tại chỗ, giữ nguyên vị trí cuộn và trang hiện tại (không tải lại danh sách). Nếu đang bật lọc Khả thi và giá trị mới không còn khớp, thẻ vẫn hiển thị tới lần tải lại kế tiếp; bộ đếm cạnh bộ lọc có thể cập nhật nền. Huỷ/Esc đóng và bỏ bản nháp; focus trả về nút "Đánh giá". Lỗi API hiển thị thông báo và giữ dữ liệu đang nhập. Áp dụng cho cả grid và list, kể cả trên thiết bị di động.
 
 ### R-29 — Một note và bảo toàn đánh giá
-Mỗi giải pháp có một `internal_note` duy nhất trong phạm vi lõi. Feasibility, note và shortlist phải được bảo toàn khi sync theo R-12.  
+Mỗi giải pháp có một `internal_note` duy nhất trong phạm vi lõi. Feasibility, note và shortlist phải được bảo toàn khi sync theo R-12. `is_liked` và `is_read` cũng được bảo toàn khi sync (CR-044).  
 **Nguồn:** `docs/BRD.md:814-816,828-836`.
+
+### R-50 — Thích giải pháp và danh sách "Đã thích" (CR-044)
+- `is_liked` (boolean, mặc định `false`) lưu trong DB và dùng chung cho mọi người như Shortlist (R-02); không đếm số lượt, không ghi người hay thời điểm thích. Đồng bộ không ghi đè (R-12).
+- Thẻ Library (lưới và danh sách) có nút **Thích** bật/tắt, trạng thái đọc được bằng trình đọc màn hình; lỗi lưu thì hoàn lại và hiện thông báo. Thích không đổi `feasibility`, `internal_note`, `is_shortlisted` hay `evaluated_at`.
+- Sidebar nhóm "Khám phá" có mục **Đã thích** kèm số lượng, mở Library lọc `/?liked=1`. Điều kiện này AND với search và các bộ lọc khác, hiện thành điều kiện đang lọc bỏ được, giữ trên URL và trong ngữ cảnh Chi tiết/Bài trước/Bài tiếp. Danh sách và số đếm không gồm bài archived (R-20).
+- Bỏ Thích khi đang xem `/?liked=1`: nút đổi trạng thái ngay, thẻ rời danh sách ở lần tải kế tiếp (như bộ lọc Shortlist hiện tại).
+- Trang Chi tiết không có nút Thích.
+
+**Nguồn:** `spec/changes/2026-12-11-like-and-shortlist-feasible.md` (CR-044).
+
+### R-51 — Đánh dấu đã đọc, cho vào Lưu trữ (CR-044)
+- `is_read` (boolean, mặc định `false`) lưu trong DB, dùng chung cho mọi người; đồng bộ không ghi đè (R-12). Không dùng `status` (nguồn từ Sheet) và không dùng `is_archived` (nghĩa là thiếu khỏi Sheet).
+- Thẻ Library có nút **Đã đọc** bật/tắt; lỗi lưu thì hoàn lại và hiện thông báo. Không đổi `status`, `feasibility`, `internal_note`, `is_shortlisted`, `is_liked`, `evaluated_at`; không đổi điều kiện Portfolio.
+- Nhóm hiển thị **Lưu trữ** = `status=archive` HOẶC `is_read=true`; còn lại là **Mới**. Phân nhóm, thứ tự phân trang, Bài trước/Bài tiếp, bộ lọc và số đếm theo trạng thái, badge trạng thái (thẻ và Chi tiết) và thống kê trạng thái ở Phân tích dùng cùng quy tắc này. Trường `status` trong DB và API giữ giá trị từ Sheet.
+- Bấm **Đã đọc** thì danh sách tải lại nền và bài chuyển xuống nhóm Lưu trữ; bấm lại thì về nhóm theo `status`. Bài vốn có `status=archive` vẫn ở Lưu trữ.
+- Không tự đánh dấu khi mở Chi tiết; trang Chi tiết không có nút này.
+
+**Nguồn:** `spec/changes/2026-12-11-like-and-shortlist-feasible.md` (CR-044, bổ sung của user).
 
 ## 7. Compare Mode [DEPRECATED — CR-017]
 
@@ -302,7 +328,7 @@ Xuất bảng so sánh thành PDF và Excel.
 ## 8. Portfolio Builder
 
 ### R-32 — Điều kiện chọn, preset và thứ tự
-Backend phải kiểm tra chỉ giải pháp `feasible` và không archived mới vào Portfolio mới. Hỗ trợ chọn từ list/Builder, chọn tất cả/bỏ chọn, không giới hạn số lượng. Có 6 preset: tất cả lĩnh vực, Tourism, F&B, Heritage, theo scale tier, tùy chỉnh. Sắp xếp bằng kéo-thả hoặc nút lên/xuống.  
+Backend phải kiểm tra chỉ giải pháp `feasible` và không archived mới vào Portfolio mới. Hỗ trợ chọn từ Builder (CR-044 bỏ chọn trên thẻ Library), chọn tất cả/bỏ chọn, không giới hạn số lượng. Có 6 preset: tất cả lĩnh vực, Tourism, F&B, Heritage, theo scale tier, tùy chỉnh. Sắp xếp bằng kéo-thả hoặc nút lên/xuống.  
 **Nguồn:** `docs/BRD.md:857-877`.
 
 ### R-33 — Cấu hình và bố cục Portfolio
@@ -339,7 +365,7 @@ Chỉ sau Cron 08:15 giờ Việt Nam, gửi Telegram + Email khi có giải ph�
 ### R-37 — Nhóm API dự kiến
 BRD định hướng: `GET /api/solutions`; `GET /api/solutions/:id`; `PATCH /api/solutions/:id/evaluation`; `GET /api/tags` (danh sách tag động và số lượng theo nhóm); `POST /api/tags`; `PATCH /api/tags` hoặc endpoint theo ID; `POST /api/sync`; `GET /api/sync/status`; `POST /api/portfolio/export`. `POST /api/compare` và `POST /api/compare/export` đã bỏ theo CR-017. Không có API auth: `/api/auth/*` đã bỏ (CR-004) và mọi endpoint nghiệp vụ gọi được không cần xác thực (R-02). Portfolio history/download/delete đã được đặc tả tại `docs/API_SPEC.md`; response envelope `{data}` / `{error:{code,message,details?}}`, pagination `page=1`/`pageSize=20`/max 100 và PATCH tag theo ID là contract canonical của design baseline. Không lấy endpoint register/users/RBAC từ template. `GET /api/tags` gồm cả tag chỉ xuất hiện trong dữ liệu (§13 mục 11). CR-023 thêm `GET /api/news` (R-43); `POST /api/sync` và `GET /api/sync/status` thêm trường `news` tùy chọn. CR-035 thêm `GET /api/news/clusters` (R-43). CR-016 thêm tham số `updatedFrom`/`updatedTo` (`YYYY-MM-DD`, bao gồm hai đầu, lọc `sheet_updated_at`, sai định dạng → 400) vào `GET /api/solutions`; CR-021 chỉ dùng `page`/`pageSize` sẵn có, không đổi contract. CR-027 thêm `POST /api/sync/cron` (yêu cầu `x-sync-token`); CR-028 thêm `GET /api/sync/schedule` (chỉ đọc) và `POST /api/sync/schedule` (đổi lịch) — **cả hai công khai, không token**.  
 
-CR-036 thêm API đọc công khai `GET /api/news/deals` (R-43).
+CR-036 thêm API đọc công khai `GET /api/news/deals` (R-43). CR-044 thêm tham số `liked=true|false` cho `GET /api/solutions` (và ngữ cảnh Bài trước/Bài tiếp), trường `isLiked`, `isRead` trong DTO và `is_liked`, `is_read` trong body `PATCH /api/solutions/:id/evaluation`.
 
 **Nguồn:** `docs/BRD.md:1074-1114`; `spec/updates/2026-12-10-news-deals-tab.md` (CR-036).
 
@@ -397,7 +423,7 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 
 15. **CR-023 (2026-12-09, user duyệt):** mục Tin tức lấy từ spreadsheet riêng, chung nút Đồng bộ (R-43). Lưu bằng thay thế toàn bộ, tất cả-hoặc-không trong từng phần (xem mục CR-035). Kết quả Tin tức lưu ở bảng riêng `news_sync_results`, không thêm cột vào `sync_logs`. **Ngoài phạm vi:** sắp xếp, tìm kiếm, lọc ở hai tab bảng giá; sửa/ghi ngược Sheet; thông báo Telegram/Email cho deal mới. Lọc theo nhóm ở tab Deal Giam Gia Chi Tiet thuộc phạm vi (CR-036). Chi tiết: `spec/updates/2026-12-09-news-tab.md`.
 16. **CR-016 + CR-021 (2026-12-09, user duyệt):** Library lọc theo khoảng ngày cập nhật và phân trang phía server; mặc định 10 bài/trang, người dùng chọn 5/10/15/20/25/30 (CR-029, CR-042). Không đổi DB schema; API thêm `updatedFrom`/`updatedTo`, dùng `page`/`pageSize` sẵn có. Chi tiết: `spec/updates/2026-12-09-library-date-filter-pagination.md`, `spec/updates/2026-12-09-library-page-size.md`.
-17. **CR-020 (2026-12-09, user duyệt):** đánh giá nhanh (feasibility + ghi chú) ngay trên thẻ Library bằng dialog, dùng lại API và quy tắc R-28; badge đổi ngay sau khi lưu, giữ vị trí trang. Không đổi DB/contract. Chi tiết: `spec/updates/2026-12-09-quick-evaluation.md`.
+17. **CR-020 (2026-12-09, user duyệt):** đánh giá nhanh (feasibility + ghi chú) ngay trên thẻ Library bằng dialog, dùng lại API và quy tắc R-28; badge đổi ngay sau khi lưu, giữ vị trí trang. Không đổi DB/contract. Chi tiết: `spec/updates/2026-12-09-quick-evaluation.md`. Đánh giá nhanh trên thẻ bị CR-044 bỏ (mục 31).
 18. **CR-017 (2026-12-09, user duyệt):** bỏ hoàn toàn Compare (UI, route `/compare`, thanh so sánh, lựa chọn so sánh, API `POST /api/compare`, `POST /api/compare/export`, tài liệu liên quan). Giữ Shortlist và Portfolio. Chi tiết: `spec/updates/2026-12-09-remove-compare.md`.
 19. **CR-019 (2026-12-09, user duyệt):** bỏ popup Lịch sử đồng bộ trên Header và bảng log ở màn Đồng bộ; bỏ mục placeholder Sao lưu & khôi phục khỏi nav. Giữ `sync_logs` nội bộ cho khóa/ trạng thái/ lỗi, không migration. Không đụng `status_history` (R-13 vẫn hoãn). Chi tiết: `spec/updates/2026-12-09-remove-history.md`.
 20. **CR-027 (2026-12-09, user duyệt):** tự động đồng bộ bằng **Supabase `pg_cron` + `pg_net`** (miễn phí), 1 job `15 1,7,13 * * *` UTC (08:15/14:15/20:15 VN) gọi `POST /api/sync/cron` với token Vault; token **không** nằm trong `cron.job.command` (dùng function `security definer`); `pg_net` async + timeout 120s cho cold start; thêm job cleanup `cron.job_run_details` > 7 ngày; chung `runSync`/guard/`sync_logs` (`trigger_type='cron'`). Không dùng Render Cron Job; thay CR-010/CR-011 đã huỷ vì chi phí. **Vận hành:** thêm **pinger ngoài miễn phí** (cron-job.org/UptimeRobot) gọi `GET /health` **1 lần/ngày** để giữ Supabase không bị pause sau 7 ngày — không phải cron trong DB, không tốn phí. **Rủi ro đã ghi:** không có pinger → project pause, cron không chạy và không chạy bù; pg_cron không retry. Chi tiết: `spec/updates/2026-12-09-supabase-pg-cron-sync.md`.
@@ -415,6 +441,8 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 28. **CR-035 (2026-12-10, user duyệt):** tab Cụm tin đứng đầu và mở mặc định ở `/news`; hai phần Tin tức (cụm tin + deal; bảng giá Model Ảnh và Chat & Sub) đồng bộ độc lập, phần lỗi giữ dữ liệu cũ; deal có mã cụm không tồn tại bị bỏ và báo trong kết quả đồng bộ; thu thập deal và gửi thông báo thuộc bot ngoài repo. Chưa implement tại thời điểm phát hành (scope 39). Chi tiết: `spec/updates/2026-12-10-news-digest-clusters.md`.
 
 29. **CR-036 (2026-12-10, user duyệt mẫu HTML và kế hoạch):** tách danh sách deal khỏi Cụm tin sang tab Deal Giam Gia Chi Tiet. Tab Cụm tin hiển thị Bài Tổng Hợp Chi Tiết trong từng cụm và có thao tác mở tab deal với mã cụm đó đã chọn. Tab deal hỗ trợ lọc theo mã cụm hoặc nhóm. Chi tiết: `spec/updates/2026-12-10-news-deals-tab.md`.
+30. **CR-043 (2026-12-11, chờ user duyệt plan tại thời điểm phát hành):** lịch đồng bộ cho phép mỗi mốc có giờ **và phút độc lập** (thay yêu cầu "cùng một phút" của CR-028); cơ chế từ một job `15 1,7,13 * * *` chuyển sang cụm job mỗi mốc một biểu thức `M H * * *` (mốc 1 giữ tên `sheet-sync-3x`, thêm `sheet-sync-2`/`sheet-sync-3` khi cần), lịch cũ cùng phút vẫn đọc/sửa được và chuyển cụm ở lần lưu đầu tiên. Không đổi schema nghiệp vụ, nguồn Sheet, guard chống chạy trùng hay `sync_logs`. Chi tiết: `spec/updates/2026-12-11-sync-schedule-arbitrary-minutes.md`.
+31. **CR-044 (2026-12-11, chờ user duyệt plan tại thời điểm phát hành):** thẻ Library chỉ còn ba nút Thích, Danh sách rút gọn và Đã đọc; thêm cột `ai_solutions.is_liked`, `is_read` và danh sách "Đã thích"; bài đã đọc vào nhóm Lưu trữ; bật Shortlist đặt luôn `feasible`; bỏ đánh giá nhanh trên thẻ (CR-020) và nút Hồ sơ giải pháp trên thẻ. Chi tiết và các mặc định chờ xác nhận: `spec/updates/2026-12-11-like-and-shortlist-feasible.md`.
 
 ### Còn mở — gate
 

@@ -521,6 +521,23 @@ describe('LibraryScreen', () => {
     expect(selectedTags()).toBeNull();
   });
 
+  it('chỉ liên kết Chi tiết mở Chi tiết, thân thẻ không còn lớp phủ bấm (CR-045)', async () => {
+    const solution = mockSolutions[0];
+    stubApi(() => json({ data: [solution], pagination: { total: 1 } }));
+    renderScreen();
+
+    const link = await screen.findByRole('link', { name: `Chi tiết: ${solution.title}` });
+    expect(screen.getAllByRole('link', { name: /^Chi tiết:/ })).toHaveLength(1);
+    expect(link.className).not.toContain('after:');
+    expect(link.closest('[class*="isolate"]')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem dạng danh sách' }));
+    const listLink = await screen.findByRole('link', { name: `Chi tiết: ${solution.title}` });
+    expect(screen.getAllByRole('link', { name: /^Chi tiết:/ })).toHaveLength(1);
+    expect(listLink.className).not.toContain('after:');
+    expect(listLink.closest('[class*="isolate"]')).toBeNull();
+  });
+
   it('chỉ đặt ảnh cạnh tiêu đề ở dạng danh sách, phần thông tin dưới vẫn dùng cả thẻ', async () => {
     const solution = { ...mockSolutions[0], imageUrl: 'https://example.com/library.jpg', metrics: '95%' };
     stubApi(() => json({ data: [solution], pagination: { total: 1 } }));

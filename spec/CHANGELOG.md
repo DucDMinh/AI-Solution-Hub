@@ -4,6 +4,9 @@
 
 | Version | Ngày | Loại | Thay đổi | Scope sinh |
 |---|---|---|---|---|
+| 11.0.0 | 2026-12-11 | MAJOR | CR-044: thẻ Library chỉ còn nút Thích, Danh sách rút gọn và Đã đọc (bài đã đọc vào nhóm Lưu trữ, cột `is_read`); thêm Thích + danh sách "Đã thích" (`/?liked=1`, cột `is_liked`); bật Shortlist đặt luôn Khả thi; bỏ đánh giá nhanh trên thẻ (CR-020) và nút Hồ sơ giải pháp trên thẻ. THÊM R-50, R-51; SỬA R-12, R-17, R-20, R-21, R-23, R-27, R-28, R-29, R-32, R-37; DEPRECATED CR-020. Chưa implement tại thời điểm phát hành; test-scope sinh sau khi PASS | 54 (dự kiến) |
+| 10.2.0 | 2026-12-11 | MINOR | CR-045: bỏ bấm thân thẻ giải pháp (ảnh, tiêu đề, mô tả, khoảng trống, badge, chỉ số) để mở Chi tiết; chỉ liên kết **Chi tiết** mở Chi tiết, giữ ngữ cảnh bộ lọc và bàn phím. Vô hiệu CR-044 D6. SỬA CR-037/R-20 | 52 |
+| 10.1.0 | 2026-12-11 | MINOR | CR-043: lịch đồng bộ cho phép mỗi mốc giờ có giờ và phút độc lập (bỏ yêu cầu cùng một phút của CR-028/R-45); cơ chế pg_cron chuyển từ 1 job chung biểu thức sang cụm job mỗi mốc một job (`sheet-sync-3x` mốc 1 giữ nguyên tên, thêm `sheet-sync-2`/`sheet-sync-3`), lịch cũ cùng phút vẫn đọc/sửa được và chuyển cụm ở lần lưu đầu tiên. SỬA R-44, R-45 (+ §13 mục 30). Chưa implement tại thời điểm phát hành; test-scope sinh sau khi PASS (dự kiến 53) | 53 (dự kiến) |
 | 9.3.0 | 2026-12-11 | MINOR | CR-041: Quản lý thẻ bỏ dòng ghi chú số lượng/thứ tự/màu, bỏ "thứ tự" khỏi danh sách và form tạo/sửa thẻ, mỗi thẻ một dòng (chấm màu, tên, slug, nút thao tác); DB/API giữ nguyên sort_order (R-35) | 50 |
 | 10.0.0 | 2026-12-11 | MAJOR | CR-042: Library chọn số bài/trang 5/10/15/20/25/30 thay cho 5–10, mặc định giữ 10; sửa số hai chữ số bị tách dòng (R-20/CR-021, §13 mục 16) | 51 |
 | 9.2.0 | 2026-12-10 | MINOR | CR-038: trình bày từng bước trên một dòng ở mục Giải pháp và căn lề, giãn dòng văn bản trên toàn trang Chi tiết giải pháp (R-25) | 46 |
