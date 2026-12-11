@@ -46,14 +46,14 @@ describe('GET /api/news/deals', () => {
       lastSyncedAt: '2026-12-10T02:00:00.000Z',
     });
     expect(queries).toHaveLength(1);
-    expect(queries[0]?.params).toEqual([null, null, 20, 0]);
+    expect(queries[0]?.params).toEqual([null, null, 20, 0, null]);
   });
 
   it('chuẩn hóa mã cụm, lọc trước khi sắp thứ tự Sheet và phân trang', async () => {
     const params = new URLSearchParams({ clusterCode: '  CỤM    Tin #2 ', page: '2', pageSize: '3' });
     const { response, queries } = await getDeals(`?${params}`, { total: 4 });
     expect(response.statusCode).toBe(200);
-    expect(queries[0]?.params).toEqual(['cum tin #2', null, 3, 3]);
+    expect(queries[0]?.params).toEqual(['cum tin #2', null, 3, 3, null]);
     const sql = queries[0]?.sql ?? '';
     expect(sql).toMatch(/c\.cluster_key = \$1[\s\S]*FROM matching_deals\s+ORDER BY position ASC LIMIT \$3 OFFSET \$4/);
     expect(sql).toContain('count(*) FROM matching_deals');
@@ -64,7 +64,7 @@ describe('GET /api/news/deals', () => {
     const older = { ...deal, position: 7, cluster_code: 'Cụm Tin #1' };
     const { response, queries } = await getDeals('?group=image', { deals: [deal, older], total: 2 });
     expect(response.statusCode).toBe(200);
-    expect(queries[0]?.params).toEqual([null, 'image', 20, 0]);
+    expect(queries[0]?.params).toEqual([null, 'image', 20, 0, null]);
     expect(queries[0]?.sql).toContain('d.group_key = $2');
     expect(NewsDealsResponseSchema.parse(response.json()).data.map((row) => row.clusterCode)).toEqual(['Cụm Tin #2', 'Cụm Tin #1']);
   });
@@ -78,7 +78,42 @@ describe('GET /api/news/deals', () => {
     });
   });
 
-  it.each(['?page=0', '?page=1e20', '?pageSize=101', '?group=unknown', '?clusterCode=++', '?clusterCode=%00', '?clusterCode=A&group=chat'])(
+  it('lọc theo position: đúng một deal, tổng khớp', async () => {
+    const { response, queries } = await getDeals('?position=4');
+    expect(response.statusCode).toBe(200);
+    expect(queries[0]?.params).toEqual([null, null, 20, 0, 4]);
+    expect(queries[0]?.sql).toContain('d.position = $5');
+    const body = NewsDealsResponseSchema.parse(response.json());
+    expect(body.data.map((row) => row.position)).toEqual([4]);
+    expect(body.pagination).toEqual({ page: 1, pageSize: 20, total: 1, totalPages: 1 });
+  });
+
+  it('position + clusterCode kết hợp AND: khớp mã trả 1 deal, lệch mã trả total 0 (200)', async () => {
+    const hitParams = new URLSearchParams({ position: '4', clusterCode: 'Cụm Tin #2' });
+    const hit = await getDeals(`?${hitParams}`);
+    expect(hit.response.statusCode).toBe(200);
+    expect(hit.queries[0]?.params).toEqual(['cum tin #2', null, 20, 0, 4]);
+    expect(NewsDealsResponseSchema.parse(hit.response.json()).pagination.total).toBe(1);
+
+    const missParams = new URLSearchParams({ position: '4', clusterCode: 'Cụm Tin #9' });
+    const miss = await getDeals(`?${missParams}`, { deals: [], total: 0, lastSyncedAt: '' });
+    expect(miss.response.statusCode).toBe(200);
+    expect(miss.queries[0]?.params).toEqual(['cum tin #9', null, 20, 0, 4]);
+    expect(NewsDealsResponseSchema.parse(miss.response.json()).pagination).toEqual({ page: 1, pageSize: 20, total: 0, totalPages: 0 });
+  });
+
+  it('position không tồn tại trả total 0', async () => {
+    const { response, queries } = await getDeals('?position=999999', { deals: [], total: 0, lastSyncedAt: '' });
+    expect(response.statusCode).toBe(200);
+    expect(queries[0]?.params).toEqual([null, null, 20, 0, 999999]);
+    expect(NewsDealsResponseSchema.parse(response.json()).pagination.total).toBe(0);
+  });
+
+  it.each([
+    '?page=0', '?page=1e20', '?pageSize=101', '?group=unknown', '?clusterCode=++', '?clusterCode=%00', '?clusterCode=A&group=chat',
+    '?position=4&group=chat',
+    '?position=0', '?position=-1', '?position=abc', '?position=1.5', '?position=2147483648', '?position=1e20',
+  ])(
     'chặn tham số %s bằng VALIDATION_ERROR trước khi truy vấn',
     async (search) => {
       const { response, queries } = await getDeals(search);

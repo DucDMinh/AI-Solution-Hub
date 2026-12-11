@@ -14,6 +14,7 @@ interface DealsPageRow {
 }
 
 // Tổng đã lọc và trang dùng cùng snapshot, kể cả khi đang đồng bộ hoặc trang vượt phạm vi.
+// `position` là tham số $5 (thêm cuối, giữ nguyên đánh số $1..$4 của bộ lọc cũ).
 const DEALS_QUERY = `WITH matching_deals AS (
   SELECT c.code AS cluster_code, d.position, d.updated_on, d.group_key, d.provider,
     d.name, d.original_price, d.deal_price, d.saving, d.how_to, d.conditions, d.link_label, d.link_url
@@ -21,6 +22,7 @@ const DEALS_QUERY = `WITH matching_deals AS (
   JOIN news_clusters c ON c.id = d.cluster_id
   WHERE ($1::text IS NULL OR c.cluster_key = $1)
     AND ($2::text IS NULL OR d.group_key = $2)
+    AND ($5::int IS NULL OR d.position = $5)
 ), page_deals AS (
   SELECT cluster_code, position, to_char(updated_on, 'YYYY-MM-DD') AS updated_on,
     group_key, provider, name, original_price, deal_price, saving, how_to,
@@ -34,10 +36,10 @@ SELECT
   COALESCE((SELECT json_agg(page_deals ORDER BY position ASC) FROM page_deals), '[]'::json) AS deals`;
 
 export async function readNewsDeals(pool: Pool, query: NewsDealsQuery): Promise<NewsDealsResponse> {
-  const { clusterCode, group, page, pageSize } = query;
+  const { clusterCode, group, page, pageSize, position } = query;
   const clusterKey = clusterCode === undefined ? null : clusterKeyOf(clusterCode);
   const offset = (page - 1) * pageSize;
-  const { rows } = await pool.query<DealsPageRow>(DEALS_QUERY, [clusterKey, group ?? null, pageSize, offset]);
+  const { rows } = await pool.query<DealsPageRow>(DEALS_QUERY, [clusterKey, group ?? null, pageSize, offset, position ?? null]);
   const [row] = rows;
   const total = row?.total ?? 0;
   return {

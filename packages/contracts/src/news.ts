@@ -107,13 +107,23 @@ export const NewsClustersResponseSchema = makePaginatedEnvelope(NewsClusterSchem
 });
 export type NewsClustersResponse = z.infer<typeof NewsClustersResponseSchema>;
 
+/**
+ * Query `GET /api/news/deals` (CR-036, CR-047 thêm `position`).
+ * `position` là số dòng trên Sheet, duy nhất toàn bảng `news_deals` nên lọc theo `position`
+ * xác định đúng một deal; trần 2147483647 (int4) chặn giá trị vượt cột Postgres thành 500.
+ * `position` + `clusterCode` kết hợp AND; `group` loại trừ cả `clusterCode` lẫn `position`.
+ */
 export const NewsDealsQuerySchema = PaginationQuerySchema.extend({
   page: NewsClustersQuerySchema.shape.page,
   clusterCode: z.string().trim().min(1).refine((code) => !code.includes('\u0000')).optional(),
+  position: z.coerce.number().int().min(1).max(2147483647).optional(),
   group: NewsGroupKeySchema.optional(),
 }).refine(({ clusterCode, group }) => clusterCode === undefined || group === undefined, {
   path: ['group'],
   message: 'Chỉ lọc theo mã cụm tin hoặc nhóm.',
+}).refine(({ position, group }) => position === undefined || group === undefined, {
+  path: ['group'],
+  message: 'Chỉ lọc theo vị trí dòng hoặc nhóm.',
 });
 export type NewsDealsQuery = z.infer<typeof NewsDealsQuerySchema>;
 
