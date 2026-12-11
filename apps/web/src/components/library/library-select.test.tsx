@@ -42,6 +42,10 @@ describe('LibrarySelect', () => {
     const list = screen.getByRole('listbox');
     expect(trigger.getAttribute('aria-controls')).toBe(list.id);
     expect(list.classList.contains('bg-surface')).toBe(true);
+    // Vùng cuộn không được nằm trong thứ tự Tab, nếu không focus rơi về body khi list đóng.
+    expect(list.getAttribute('tabindex')).toBe('-1');
+    // Nhấn vào vùng cuộn/thanh cuộn không được kéo focus khỏi nút.
+    expect(fireEvent.mouseDown(list)).toBe(false);
     expect(trigger.getAttribute('aria-activedescendant')).toBe(screen.getByRole('option', { name: 'Du lịch', selected: true }).id);
 
     fireEvent.keyDown(trigger, { key: 'ArrowDown' });
@@ -107,5 +111,26 @@ describe('LibrarySelect', () => {
     const popup = screen.getByRole('listbox');
     expect(popup.classList.contains(direction)).toBe(true);
     expect(popup.style.maxHeight).toBe(limit);
+  });
+
+  it('inline trong dialog: đưa cả listbox vào vùng nhìn trước, rồi mới cuộn tới option đang active', () => {
+    const scrolled: Element[] = [];
+    const scrollIntoView = vi.fn(function (this: Element) { scrolled.push(this); });
+    // jsdom không có scrollIntoView; gán tạm để ghi lại phần tử được cuộn.
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      render(
+        <LibrarySelect label="Nhóm" displayValue="Từ Sheet" options={options} selected={['heritage']} onSelect={vi.fn()} inline />,
+      );
+      fireEvent.click(screen.getByRole('combobox', { name: 'Nhóm' }));
+      const list = screen.getByRole('listbox', { name: 'Nhóm' });
+      const activeOption = screen.getByRole('option', { name: 'Di sản' });
+      expect(scrolled).toHaveLength(2);
+      expect(scrolled[0]).toBe(list);
+      expect(scrolled[1]).toBe(activeOption);
+      expect(scrollIntoView).toHaveBeenNthCalledWith(1, { block: 'nearest' });
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
   });
 });

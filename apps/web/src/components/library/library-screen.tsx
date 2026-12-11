@@ -92,8 +92,6 @@ interface ResultsProps {
   data: Page | undefined;
   onClear: () => void;
   onToggleTag: (slug: string) => void;
-  onPageChange: (page: number) => void;
-  onPageSizeChange: (pageSize: number) => void;
 }
 
 function EmptyResults({ query, onClear }: { query: LibraryQuery; onClear: () => void }) {
@@ -116,10 +114,9 @@ function EmptyResults({ query, onClear }: { query: LibraryQuery; onClear: () => 
 const STATUS_GROUPS = ['new', 'archive'] as const;
 
 /** Hiển thị một trang đã tải ở `LibraryScreen` (trang đó cũng cấp tổng số cho pill toolbar, CR-032). */
-function Results({ onClear, onPageChange, onPageSizeChange, resource, data, ...gridProps }: ResultsProps) {
+function Results({ onClear, resource, data, ...gridProps }: ResultsProps) {
   const { query } = gridProps;
   const total = data?.pagination.total ?? 0;
-  const totalPages = data ? Math.max(data.pagination.totalPages, 1) : 0;
 
   if (resource.status === 'loading') return <SolutionGridSkeleton />;
   if (resource.status === 'error') return <ErrorCallout message="Không tải được danh sách giải pháp." onRetry={resource.reload} />;
@@ -147,14 +144,6 @@ function Results({ onClear, onPageChange, onPageSizeChange, resource, data, ...g
           </section>
         );
       })}
-      <LibraryPagination
-        page={query.page}
-        total={total}
-        totalPages={totalPages}
-        pageSize={query.pageSize}
-        onChange={onPageChange}
-        onPageSizeChange={onPageSizeChange}
-      />
     </>
   );
 }
@@ -167,6 +156,24 @@ export function LibraryScreen() {
   const apiQuery = solutionsApiQueryString(query);
   const resource = useResource(`solutions?${apiQuery}`, () => apiEnvelope<Page>(`/api/solutions?${apiQuery}`));
   const data = resource.status === 'ready' ? resource.data : undefined;
+  const sizeRequest = React.useRef<{ apiQuery: string; total: number } | undefined>(undefined);
+  const pendingSize = resource.status === 'loading' && sizeRequest.current?.apiQuery === apiQuery ? sizeRequest.current : undefined;
+  const pagination = data?.data.length ? data.pagination : pendingSize && {
+    total: pendingSize.total, totalPages: Math.ceil(pendingSize.total / query.pageSize),
+  };
+
+  React.useEffect(() => {
+    if (resource.status !== 'loading') sizeRequest.current = undefined;
+  }, [resource.status]);
+
+  function selectPageSize(pageSize: number) {
+    if (pageSize === query.pageSize) return;
+    // Giữ điểm focus của bộ chọn trong lúc trang mới đang tải.
+    if (pagination) {
+      sizeRequest.current = { apiQuery: solutionsApiQueryString({ ...query, page: 1, pageSize }), total: pagination.total };
+    }
+    changePageSize(pageSize);
+  }
 
   // Trang vượt tổng (`?page=999`, filter rút ngắn danh sách) → về trang cuối; effect chạy lại
   // với trang đã hợp lệ nên không lặp vô hạn.
@@ -200,9 +207,16 @@ export function LibraryScreen() {
         tagLabels={tagOptions(groups, 'device_tag', 'custom_tag')}
         onClear={() => setQuery(clearedQuery)}
         onToggleTag={(slug) => setQuery((current) => toggleLibraryTag(current, slug))}
-        onPageChange={setPage}
-        onPageSizeChange={changePageSize}
       />
+      {pagination ? <LibraryPagination
+        page={query.page}
+        total={pagination.total}
+        totalPages={Math.max(pagination.totalPages, 1)}
+        pageSize={query.pageSize}
+        loading={Boolean(pendingSize)}
+        onChange={setPage}
+        onPageSizeChange={selectPageSize}
+      /> : null}
     </>
   );
 }

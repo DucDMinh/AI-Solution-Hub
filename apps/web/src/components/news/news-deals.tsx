@@ -3,6 +3,7 @@
 import * as React from 'react';
 import type { NewsDealsResponse } from '@aih/contracts';
 import { ErrorCallout } from '@/components/common/error-callout';
+import { LibrarySelect } from '@/components/library/library-select';
 import { formatVnDateTime } from '@/components/sync/sync-status-data';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +14,7 @@ import { useResource } from '@/lib/use-resource';
 import { NewsDealList } from './news-deal-list';
 
 const CODE_FILTER_DELAY_MS = 250;
+const GROUP_OPTIONS = DEAL_FILTER_ORDER.map((value) => ({ value, label: value === 'all' ? 'Tất cả nhóm' : DEAL_FILTER_LABELS[value] }));
 
 export function NewsDeals({ initialCode }: { initialCode: string }) {
   const [code, setCode] = React.useState(initialCode);
@@ -28,8 +30,7 @@ export function NewsDeals({ initialCode }: { initialCode: string }) {
     return () => window.clearTimeout(timeout);
   }, [trimmedCode, appliedCode]);
 
-  function selectGroup(value: string) {
-    const next = DEAL_FILTER_ORDER.find((option) => option === value) ?? 'all';
+  function selectGroup(next: DealFilter) {
     if (next !== 'all') {
       setCode('');
       setAppliedCode('');
@@ -47,14 +48,11 @@ export function NewsDeals({ initialCode }: { initialCode: string }) {
             if (event.target.value.trim()) setGroup('all');
           }} />
         </label>
-        <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
-          Nhóm
-          <select value={group} onChange={(event) => selectGroup(event.target.value)} className="min-h-11 min-w-0 rounded-[var(--radius-md)] border border-input bg-surface px-3 text-base font-normal">
-            {DEAL_FILTER_ORDER.map((option) => (
-              <option key={option} value={option}>{option === 'all' ? 'Tất cả nhóm' : DEAL_FILTER_LABELS[option]}</option>
-            ))}
-          </select>
-        </label>
+        <div className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
+          <span>Nhóm</span>
+          <LibrarySelect label="Nhóm" displayValue={group === 'all' ? GROUP_OPTIONS[0].label : DEAL_FILTER_LABELS[group]}
+            options={GROUP_OPTIONS} selected={[group]} onSelect={selectGroup} className="font-normal" />
+        </div>
         <Button variant="outline" className="justify-self-start" disabled={!code && group === 'all'} onClick={() => {
           setCode('');
           setAppliedCode('');

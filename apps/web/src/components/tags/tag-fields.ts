@@ -13,5 +13,3 @@ const GROUP_LABELS = new Map<string, string>([
 export function groupLabel(group: string): string {
   return GROUP_LABELS.get(group) ?? group;
 }
-
-export const TAG_SELECT_CLASS = 'min-h-11 w-full min-w-0 rounded-[var(--radius-md)] border border-input bg-surface px-3 py-2 text-sm';

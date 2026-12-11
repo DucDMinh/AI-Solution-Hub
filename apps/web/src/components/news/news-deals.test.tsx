@@ -67,14 +67,17 @@ describe('tab Deal Giảm Giá Chi Tiết', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
     await screen.findByText('Trang 2 / 2');
     const code = screen.getByRole<HTMLInputElement>('textbox', { name: 'Mã cụm tin' });
-    const group = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Nhóm' });
-    fireEvent.change(group, { target: { value: 'chat' } });
+    const group = screen.getByRole('combobox', { name: 'Nhóm' });
+    fireEvent.click(group);
+    expect(within(screen.getByRole('listbox', { name: 'Nhóm' })).getAllByRole('option').map(({ textContent }) => textContent))
+      .toEqual(['Tất cả nhóm', 'Ảnh (API)', 'Chat & Sub']);
+    fireEvent.click(screen.getByRole('option', { name: 'Chat & Sub' }));
     expect(await screen.findByText('Deal 2')).toBeTruthy();
     expect(code.value).toBe('');
     expect(requestedUrls(fetchMock).at(-1)).toBe('/api/news/deals?page=1&group=chat');
 
     fireEvent.change(code, { target: { value: 'Không tồn tại' } });
-    expect(group.value).toBe('all');
+    expect(group.textContent).toBe('Tất cả nhóm');
     expect(screen.queryByText('Deal 2')).toBeNull();
     expect(await screen.findByText('Không có deal khớp với bộ lọc.')).toBeTruthy();
     const lastQuery = new URL(requestedUrls(fetchMock).at(-1)!, 'https://example.com').searchParams;

@@ -6,13 +6,14 @@ import type { TagGroupDTO, TagItemDTO } from '@aih/contracts';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorCallout } from '@/components/common/error-callout';
 import { PageHead } from '@/components/common/page-head';
+import { LibrarySelect } from '@/components/library/library-select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api, ApiError } from '@/lib/api-client';
 import { refreshResources, useResource } from '@/lib/use-resource';
 import { TagEditor } from './tag-editor';
-import { groupLabel, MANAGED_TAG_GROUPS, TAG_SELECT_CLASS } from './tag-fields';
+import { groupLabel, MANAGED_TAG_GROUPS } from './tag-fields';
 import { TagMergeDialog } from './tag-merge-dialog';
 
 function VisibilityButton({ tag, notify }: { tag: TagItemDTO; notify: (message: string, failed?: boolean) => void }) {
@@ -103,6 +104,10 @@ export function TagManagerScreen() {
   const [notice, setNotice] = React.useState<{ message: string; failed: boolean }>();
   const notify = (message: string, failed = false) => setNotice({ message, failed });
   const groups = resource.status === 'ready' ? resource.data : [];
+  const groupOptions = [
+    { value: '', label: 'Tất cả nhóm' },
+    ...groups.map(({ groupKey }) => ({ value: groupKey, label: groupLabel(groupKey) })),
+  ];
 
   return (
     <div className="min-w-0">
@@ -111,12 +116,11 @@ export function TagManagerScreen() {
         <label className="grid gap-1 text-sm font-medium">Tìm thẻ
           <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
         </label>
-        <label className="grid gap-1 text-sm font-medium">Nhóm thẻ
-          <select className={TAG_SELECT_CLASS} value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)}>
-            <option value="">Tất cả nhóm</option>
-            {groups.map((group) => <option key={group.groupKey} value={group.groupKey}>{groupLabel(group.groupKey)}</option>)}
-          </select>
-        </label>
+        <div className="grid gap-1 text-sm font-medium">
+          <span>Nhóm thẻ</span>
+          <LibrarySelect label="Nhóm thẻ" displayValue={groupFilter ? groupLabel(groupFilter) : groupOptions[0].label}
+            options={groupOptions} selected={[groupFilter]} onSelect={setGroupFilter} />
+        </div>
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input type="checkbox" checked={inUse} onChange={(event) => setInUse(event.target.checked)} className="size-4 accent-primary" />
           Chỉ hiện thẻ đang dùng

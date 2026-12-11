@@ -1,8 +1,9 @@
 import * as React from 'react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { TagEditor } from './tag-editor';
 import { TagManagerScreen } from './tag-manager-screen';
+import { TagMergeDialog } from './tag-merge-dialog';
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
@@ -62,6 +63,103 @@ describe('Quản lý thẻ', () => {
     }));
   });
 
+  it('chọn Nhóm trong dialog, Escape chỉ đóng danh sách và lần mở sau chọn lại Tùy chỉnh', async () => {
+    const fetch = vi.fn(async () => json({ id: 42, slug: 'the-moi' }));
+    vi.stubGlobal('fetch', fetch);
+    render(<TagEditor />);
+
+    const trigger = screen.getByRole('button', { name: 'Tạo thẻ' });
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole('dialog', { name: 'Tạo thẻ' });
+    const group = within(dialog).getByRole('combobox', { name: 'Nhóm' });
+    expect(group.textContent).toBe('Tùy chỉnh');
+
+    expect(fireEvent.keyDown(group, { key: 'Enter' })).toBe(false);
+    const list = within(dialog).getByRole('listbox', { name: 'Nhóm' });
+    expect(within(list).getAllByRole('option').map(({ textContent }) => textContent)).toEqual(['Từ Sheet', 'Tùy chỉnh', 'Lĩnh vực']);
+    expect(fireEvent.keyDown(group, { key: 'Escape' })).toBe(false);
+    expect(within(dialog).queryByRole('listbox')).toBeNull();
+    expect(dialog.hasAttribute('open')).toBe(true);
+
+    fireEvent.keyDown(group, { key: 'l' });
+    expect(fireEvent.keyDown(group, { key: 'Enter' })).toBe(false);
+    expect(group.textContent).toBe('Lĩnh vực');
+    expect(fetch).not.toHaveBeenCalled();
+    fireEvent.change(within(dialog).getByLabelText('Tên hiển thị'), { target: { value: 'Thẻ mới' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu thẻ' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Tạo thẻ' })).toBeNull());
+    expect(fetch).toHaveBeenCalledWith('/api/tags', expect.objectContaining({
+      method: 'POST', body: JSON.stringify({
+        display_label: 'Thẻ mới', color_hex: null, sort_order: 0, is_active: true, group_key: 'domain',
+      }),
+    }));
+
+    fireEvent.click(trigger);
+    expect(screen.getByRole('combobox', { name: 'Nhóm' }).textContent).toBe('Tùy chỉnh');
+  });
+
+  it('chọn Nhóm thẻ lọc danh sách và Tất cả nhóm khôi phục kết quả', async () => {
+    const domain = { ...fixture, id: 8, groupKey: 'domain', slug: 'tourism', displayLabel: 'Du lịch' };
+    vi.stubGlobal('fetch', vi.fn(async () => json([
+      { groupKey: fixture.groupKey, tags: [fixture] },
+      { groupKey: domain.groupKey, tags: [domain] },
+    ])));
+    render(<TagManagerScreen />);
+
+    expect(await screen.findByText('Thí điểm')).toBeTruthy();
+    expect(screen.getByText('Du lịch')).toBeTruthy();
+    const group = screen.getByRole('combobox', { name: 'Nhóm thẻ' });
+    fireEvent.click(group);
+    fireEvent.click(screen.getByRole('option', { name: 'Lĩnh vực' }));
+    expect(group.textContent).toBe('Lĩnh vực');
+    expect(screen.queryByText('Thí điểm')).toBeNull();
+    expect(screen.getByText('Du lịch')).toBeTruthy();
+
+    fireEvent.click(group);
+    fireEvent.click(screen.getByRole('option', { name: 'Tất cả nhóm' }));
+    expect(screen.getByText('Thí điểm')).toBeTruthy();
+    expect(screen.getByText('Du lịch')).toBeTruthy();
+  });
+
+  it('Gộp thẻ chỉ có đích hợp lệ cùng nhóm và gửi số ID của lựa chọn cuối', async () => {
+    const fetch = vi.fn(async () => json({}));
+    vi.stubGlobal('fetch', fetch);
+    const candidates = [
+      fixture,
+      { ...fixture, id: null, displayLabel: 'Chưa cấu hình' },
+      { ...fixture, id: 8, groupKey: 'domain', displayLabel: 'Khác nhóm' },
+      { ...fixture, id: 9, slug: 'new', displayLabel: 'Thẻ mới' },
+      { ...fixture, id: 10, slug: 'test', displayLabel: 'Thử nghiệm' },
+    ];
+    render(<TagMergeDialog source={fixture} candidates={candidates} onSaved={vi.fn()} />);
+
+    const trigger = screen.getByRole('button', { name: 'Gộp thẻ Thí điểm' });
+    fireEvent.click(trigger);
+    const dialog = within(screen.getByRole('dialog', { name: 'Gộp thẻ' }));
+    const target = dialog.getByRole('combobox', { name: 'Thẻ đích' });
+    expect(target.getAttribute('aria-required')).toBe('true');
+    expect(target.textContent).toBe('Chọn thẻ cùng nhóm');
+    expect((dialog.getByRole('button', { name: 'Xác nhận gộp' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.submit(target.closest('form')!);
+    expect(fetch).not.toHaveBeenCalled();
+
+    fireEvent.click(target);
+    expect(dialog.getAllByRole('option').map(({ textContent }) => textContent)).toEqual(['Thẻ mới (new)', 'Thử nghiệm (test)']);
+    fireEvent.click(dialog.getByRole('option', { name: 'Thẻ mới (new)' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Hủy' }));
+    fireEvent.click(trigger);
+
+    const reopenedTarget = screen.getByRole('combobox', { name: 'Thẻ đích' });
+    expect(reopenedTarget.textContent).toBe('Chọn thẻ cùng nhóm');
+    fireEvent.keyDown(reopenedTarget, { key: 'End' });
+    fireEvent.keyDown(reopenedTarget, { key: 'Enter' });
+    expect(fetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận gộp' }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/tags/merge', expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ sourceTagIds: [7], targetTagId: 10 }),
+    })));
+  });
+
   it('gửi màu chọn từ bảng màu hoặc mã màu tự nhập', async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async () => json({ id: 42, slug: 'the-moi' }));
     vi.stubGlobal('fetch', fetch);
@@ -77,7 +175,8 @@ describe('Quản lý thẻ', () => {
       expect((code as HTMLInputElement).value).toBe(color);
       fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu thẻ' }));
       await screen.findByRole('button', { name: 'Tạo thẻ' });
-      expect(JSON.parse(String(fetch.mock.lastCall?.[1]?.body)).color_hex).toBe(color);
+      const body = JSON.parse(String(fetch.mock.lastCall?.[1]?.body));
+      expect(body).toMatchObject({ color_hex: color, group_key: 'custom_tag' });
     }
   });
 });

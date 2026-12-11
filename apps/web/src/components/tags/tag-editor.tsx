@@ -2,12 +2,13 @@
 
 import * as React from 'react';
 import { MANAGED_TAG_GROUP_KEYS, TagCreateSchema, TagPatchSchema, type TagItemDTO } from '@aih/contracts';
+import { LibrarySelect } from '@/components/library/library-select';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api-client';
 import { refreshResources } from '@/lib/use-resource';
-import { groupLabel, TAG_SELECT_CLASS } from './tag-fields';
+import { groupLabel } from './tag-fields';
 
 type TagEditorProps = {
   tag?: TagItemDTO;
@@ -19,6 +20,8 @@ const TAG_COLORS = [
   '#ef4444', '#f97316', '#f59e0b', '#22c55e', '#14b8a6',
   '#06b6d4', '#3b82f6', '#6366f1', '#a855f7', '#ec4899', '#64748b',
 ];
+type ManagedTagGroup = (typeof MANAGED_TAG_GROUP_KEYS)[number];
+const GROUP_OPTIONS = MANAGED_TAG_GROUP_KEYS.map((value) => ({ value, label: groupLabel(value) }));
 
 function TagColorField({ initial }: { initial: string }) {
   const [color, setColor] = React.useState(initial);
@@ -64,7 +67,7 @@ function TagColorField({ initial }: { initial: string }) {
   );
 }
 
-async function saveTag(form: FormData, { tag, solutionId }: TagEditorProps): Promise<void> {
+async function saveTag(form: FormData, { tag, solutionId }: TagEditorProps, group: ManagedTagGroup): Promise<void> {
   const metadata = {
     display_label: String(form.get('label') ?? ''),
     color_hex: String(form.get('color') ?? '').trim() || null,
@@ -77,13 +80,15 @@ async function saveTag(form: FormData, { tag, solutionId }: TagEditorProps): Pro
   }
   await api.post('/api/tags', TagCreateSchema.parse({
     ...metadata,
-    group_key: tag?.groupKey ?? (solutionId ? 'custom_tag' : form.get('group')),
+    group_key: tag?.groupKey ?? (solutionId ? 'custom_tag' : group),
     existing_value: tag?.slug,
     solution_id: solutionId,
   }));
 }
 
-function TagEditorFields({ tag, solutionId }: TagEditorProps) {
+function TagEditorFields({ tag, solutionId, group, selectGroup }: TagEditorProps & {
+  group: ManagedTagGroup; selectGroup: (value: ManagedTagGroup) => void;
+}) {
   return (
     <>
       <label className="grid gap-1 text-sm font-medium">
@@ -96,12 +101,10 @@ function TagEditorFields({ tag, solutionId }: TagEditorProps) {
           <div><dt className="text-ink-muted">Nhóm</dt><dd>{groupLabel(tag.groupKey)}</dd></div>
         </dl>
       ) : !solutionId ? (
-        <label className="grid gap-1 text-sm font-medium">
-          Nhóm
-          <select name="group" className={TAG_SELECT_CLASS} defaultValue="custom_tag">
-            {MANAGED_TAG_GROUP_KEYS.map((group) => <option key={group} value={group}>{groupLabel(group)}</option>)}
-          </select>
-        </label>
+        <div className="grid gap-1 text-sm font-medium">
+          <span>Nhóm</span>
+          <LibrarySelect label="Nhóm" displayValue={groupLabel(group)} options={GROUP_OPTIONS} selected={[group]} onSelect={selectGroup} inline />
+        </div>
       ) : null}
       <TagColorField initial={tag?.colorHex ?? ''} />
       <label className="grid min-w-0 gap-1 text-sm font-medium">
@@ -121,6 +124,7 @@ export function TagEditor(props: TagEditorProps) {
   const [open, setOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState('');
+  const [group, setGroup] = React.useState<ManagedTagGroup>('custom_tag');
   const title = tag ? 'Sửa thẻ' : 'Tạo thẻ';
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -129,7 +133,7 @@ export function TagEditor(props: TagEditorProps) {
     setSaving(true);
     setError('');
     try {
-      await saveTag(new FormData(event.currentTarget), props);
+      await saveTag(new FormData(event.currentTarget), props, group);
       refreshResources();
       onSaved?.();
       setOpen(false);
@@ -140,8 +144,15 @@ export function TagEditor(props: TagEditorProps) {
     }
   }
 
+  function changeOpen(next: boolean) {
+    if (saving) return;
+    if (next) setGroup('custom_tag');
+    setError('');
+    setOpen(next);
+  }
+
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!saving) { setError(''); setOpen(next); } }}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger
         className={tag || props.solutionId
           ? 'rounded-[var(--radius-md)] border border-input bg-surface px-3 text-sm font-medium hover:bg-muted'
@@ -154,7 +165,7 @@ export function TagEditor(props: TagEditorProps) {
         <DialogTitle>{title}</DialogTitle>
         {open ? (
           <form className="-mx-1.5 mt-4 grid max-h-[calc(100dvh-9rem)] gap-3 overflow-y-auto p-1.5 scroll-p-1.5" onSubmit={handleSubmit}>
-            <TagEditorFields {...props} />
+            <TagEditorFields {...props} group={group} selectGroup={setGroup} />
             {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
             <DialogFooter>
               <Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>Hủy</Button>

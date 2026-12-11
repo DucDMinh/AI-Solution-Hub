@@ -13,6 +13,9 @@ interface LibrarySelectProps<Value extends string> {
   onSelect: (value: Value) => void;
   multiple?: boolean;
   className?: string;
+  /** Giữ danh sách trong luồng cuộn của biểu mẫu trong dialog. */
+  inline?: boolean;
+  required?: boolean;
   /** Pill (CR-032): nút tròn bo góc + badge số đã chọn; panel rộng cố định, mobile thành bottom-sheet. */
   pill?: boolean;
   /** Số giá trị đang chọn của nhóm — chỉ dùng cho pill (`0`/không truyền = ẩn badge). */
@@ -41,11 +44,12 @@ function panelPlacement(trigger: HTMLButtonElement) {
 }
 
 export function LibrarySelect<Value extends string>({
-  label, displayValue, options, selected, onSelect, multiple = false, className, pill = false, badgeCount = 0,
+  label, displayValue, options, selected, onSelect, multiple = false, className, inline = false, required, pill = false, badgeCount = 0,
 }: LibrarySelectProps<Value>) {
   const id = React.useId();
   const root = React.useRef<HTMLDivElement>(null);
   const trigger = React.useRef<HTMLButtonElement>(null);
+  const listbox = React.useRef<HTMLDivElement>(null);
   const typeahead = React.useRef({ text: '', at: 0 });
   const [open, setOpen] = React.useState(false);
   const [placement, setPlacement] = React.useState({ above: false, maxHeight: 0, alignRight: false });
@@ -59,7 +63,7 @@ export function LibrarySelect<Value extends string>({
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     }
     function reposition() {
-      if (trigger.current) setPlacement(panelPlacement(trigger.current));
+      if (!inline && trigger.current) setPlacement(panelPlacement(trigger.current));
     }
     document.addEventListener('pointerdown', dismiss);
     window.addEventListener('resize', reposition);
@@ -69,14 +73,20 @@ export function LibrarySelect<Value extends string>({
       window.removeEventListener('resize', reposition);
       window.removeEventListener('scroll', reposition);
     };
-  }, [open]);
+  }, [open, inline]);
+
+  // Inline trong dialog: đưa cả listbox vào vùng nhìn của form trước (effect khai báo trước chạy trước),
+  // rồi mới cuộn tới option đang active bên trong listbox.
+  React.useEffect(() => {
+    if (open && inline) listbox.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, inline]);
 
   React.useEffect(() => {
     if (open && activeId) document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' });
   }, [open, activeId]);
 
   function show(index = Math.max(0, options.findIndex((option) => selected.includes(option.value)))) {
-    if (trigger.current) setPlacement(panelPlacement(trigger.current));
+    if (!inline && trigger.current) setPlacement(panelPlacement(trigger.current));
     setActiveIndex(index);
     setOpen(true);
   }
@@ -155,6 +165,7 @@ export function LibrarySelect<Value extends string>({
         type="button"
         role="combobox"
         aria-label={badgeCount > 0 ? `${label}, ${badgeCount} đã chọn` : label}
+        aria-required={required}
         aria-expanded={open}
         aria-controls={open ? `${id}-options` : undefined}
         aria-activedescendant={open ? activeId : undefined}
@@ -181,25 +192,33 @@ export function LibrarySelect<Value extends string>({
       </button>
       {open ? (
         <div
+          ref={listbox}
           id={`${id}-options`}
           role="listbox"
+          // Chrome cho vùng cuộn nhận Tab; -1 để Tab đi thẳng tới điều khiển kế tiếp thay vì mất focus khi list đóng.
+          tabIndex={-1}
+          // Nhấn/kéo thanh cuộn không được lấy focus của nút, nếu không onBlur đóng list.
+          onMouseDown={(event) => event.preventDefault()}
           aria-label={label}
           aria-multiselectable={multiple || undefined}
-          style={{
+          style={inline ? undefined : {
             maxHeight: placement.maxHeight,
             marginBottom: placement.above ? PANEL_GAP : undefined,
             marginTop: placement.above ? undefined : PANEL_GAP,
           }}
           className={cn(
-            'absolute z-30 overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border border-line bg-surface p-1 shadow-lg',
-            pill
+            'overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border border-line bg-surface p-1 shadow-lg',
+            inline
+              ? 'mt-1 max-h-[min(12rem,40dvh)]'
+              : 'absolute z-30',
+            !inline && (pill
               ? cn(
                   // Mobile: bottom-sheet cố định; từ `sm` mới neo theo nút.
                   'w-72 max-w-[calc(100vw-2rem)] max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:top-auto max-sm:w-auto',
                   placement.alignRight ? 'right-0' : 'left-0',
                   placement.above ? 'sm:bottom-full' : 'sm:top-full',
                 )
-              : cn('inset-x-0 rounded-[var(--radius-md)]', placement.above ? 'bottom-full' : 'top-full'),
+              : cn('inset-x-0 rounded-[var(--radius-md)]', placement.above ? 'bottom-full' : 'top-full')),
           )}
         >
           {options.map((option, index) => {

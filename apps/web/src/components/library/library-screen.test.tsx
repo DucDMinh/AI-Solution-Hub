@@ -59,7 +59,7 @@ const renderScreen = (search = '') => {
 };
 
 /** Trả đúng `pageSize` bài cho một trang; request `pageSize=1` là đếm filter. `total` 60, mặc định 10 → 6 trang. */
-function stubPaged(total: number) {
+function stubPaged(total: number, beforePage?: (pageSize: number) => Promise<void> | undefined) {
   const many = Array.from({ length: total }, (_, index) => ({
     ...mockSolutions[index % mockSolutions.length],
     id: `bulk-${index}`,
@@ -71,6 +71,7 @@ function stubPaged(total: number) {
     if (/pageSize=1(&|$)/.test(path)) return json({ data: [], pagination: { total } });
     const page = Number(/[?&]page=(\d+)/.exec(path)?.[1] ?? 1);
     const pageSize = Number(/[?&]pageSize=(\d+)/.exec(path)?.[1] ?? 10);
+    await beforePage?.(pageSize);
     const start = (page - 1) * pageSize;
     return json({ data: many.slice(start, start + pageSize), pagination: { total, totalPages: Math.ceil(total / pageSize) } });
   });
@@ -266,16 +267,33 @@ describe('LibraryScreen', () => {
   });
 
   it('chọn Số bài/trang 5 → URL pageSize=5, localStorage nhớ, tải pageSize=5 và về trang 1', async () => {
-    const fetchMock = stubPaged(60);
+    let release!: () => void;
+    const holdPage = new Promise<void>((resolve) => { release = resolve; });
+    const fetchMock = stubPaged(60, (pageSize) => pageSize === 5 ? holdPage : undefined);
     renderScreen();
     expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 })).toHaveLength(10);
     fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
     await waitFor(() => expect(screen.getByText('Trang 2/6')).toBeTruthy());
 
-    fireEvent.change(screen.getByLabelText('Số bài/trang'), { target: { value: '5' } });
+    const size = screen.getByRole('combobox', { name: 'Số bài/trang' });
+    size.focus();
+    fireEvent.click(size);
+    expect(within(screen.getByRole('listbox', { name: 'Số bài/trang' })).getAllByRole('option').map(({ textContent }) => textContent))
+      .toEqual(['5', '6', '7', '8', '9', '10']);
+    fireEvent.click(screen.getByRole('option', { name: '10' }));
+    expect(window.location.search).toBe('?page=2');
+    expect(document.activeElement).toBe(size);
+    fireEvent.click(size);
+    fireEvent.click(screen.getByRole('option', { name: '5' }));
     expect(window.location.search).toBe('?pageSize=5');
     expect(window.localStorage.getItem('aih.libraryPageSize')).toBe('5');
-    await waitFor(() => expect(screen.getByText('Trang 1/12')).toBeTruthy()); // 60/5
+    expect(screen.getByRole('combobox', { name: 'Số bài/trang' })).toBe(size);
+    expect(document.activeElement).toBe(size);
+    expect((screen.getByRole('button', { name: 'Trang sau' }) as HTMLButtonElement).disabled).toBe(true);
+    release();
+    expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ })).toHaveLength(5);
+    expect(screen.getByText('Trang 1/12')).toBeTruthy(); // 60/5
+    expect(document.activeElement).toBe(size);
     await waitFor(() => expect(fetchMock.mock.calls.some(([path]) => /pageSize=5(&|$)/.test(String(path)))).toBe(true));
   });
 
@@ -286,7 +304,9 @@ describe('LibraryScreen', () => {
     renderScreen();
     expect(await screen.findByText('Trang 1/7', {}, { timeout: 3000 })).toBeTruthy(); // ceil(60/9)
 
-    fireEvent.change(screen.getByLabelText('Số bài/trang'), { target: { value: '10' } });
+    const size = screen.getByRole('combobox', { name: 'Số bài/trang' });
+    fireEvent.keyDown(size, { key: 'End' });
+    fireEvent.keyDown(size, { key: 'Enter' });
     expect(window.localStorage.getItem('aih.libraryPageSize')).toBe('10');
     expect(window.location.search).toBe('');
     await waitFor(() => expect(screen.getByText('Trang 1/6')).toBeTruthy());
