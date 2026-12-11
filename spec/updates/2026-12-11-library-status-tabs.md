@@ -11,6 +11,6 @@
 - **§13 mục 32 (mới), mục 25 (chú thích).** Thay phần mô tả hai nhóm của CR-032 (mục 25) và dải tiêu đề nhóm Mới của CR-046. Nhãn Mới trên thẻ và Chi tiết giữ nguyên.
 - **Ảnh hưởng phụ của việc đổi thứ tự:** Bài trước/Bài tiếp ở mọi ngữ cảnh không lọc `status`; thứ tự danh sách giải pháp chọn trong Portfolio Builder, kéo theo thứ tự ban đầu khi chọn bằng preset.
 - **Không đổi:** schema DB, migration, đồng bộ Sheet, tham số `status` của `GET /api/solutions`, `docs/BRD.md`.
-- **Bàn giao.** Scope **60** nối tiếp scope 59 (CR-049), `implementationStatus: pending`.
+- **Bàn giao.** Scope **60** nối tiếp scope 59 (CR-049), `implementationStatus: pending` lúc phát hành (đã chuyển `implemented` ở close-out).
 
 **Close-out (2026-12-11):** đã implement; `implementationStatus: implemented`.

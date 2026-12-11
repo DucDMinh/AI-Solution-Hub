@@ -23,6 +23,8 @@
   },
   "changed": {
     "files": [
+      ".context/design-spec.md",
+      "SPECIFICATIONS.md",
       "apps/api/src/__tests__/api-acceptance.test.ts",
       "apps/api/src/__tests__/api-multi-filter.test.ts",
       "apps/api/src/__tests__/api-mvp.test.ts",
@@ -47,7 +49,14 @@
       "apps/web/src/lib/library-dates.ts",
       "apps/web/src/lib/library-query.ts",
       "apps/web/src/lib/use-tags.ts",
-      "packages/contracts/src/filters.ts"
+      "docs/API_SPEC.md",
+      "docs/DESIGN.md",
+      "docs/PROJECT-OVERVIEW.md",
+      "packages/contracts/src/filters.ts",
+      "spec/CHANGELOG.md",
+      "spec/test-scope/archive/test-scope-12.1.0-59.json",
+      "spec/test-scope/current.json",
+      "spec/updates/2026-12-11-library-status-tabs.md"
     ],
     "modules": [
       "/ · Thư viện giải pháp",
