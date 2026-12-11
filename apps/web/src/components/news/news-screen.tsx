@@ -97,18 +97,26 @@ function NewsPricingPanel({ group }: { group: NewsGroupKey }) {
 
 export function NewsScreen() {
   const [active, setActive] = React.useState<NewsTabKey>('clusters');
-  const [dealSelection, setDealSelection] = React.useState<{ code: string; revision: number }>();
+  const [dealSelection, setDealSelection] = React.useState<{ code: string; position: number | null; revision: number }>();
   const idPrefix = React.useId();
   const tabRefs = React.useRef<Partial<Record<NewsTabKey, HTMLButtonElement | null>>>({});
   const pricingGroup = active === 'image' || active === 'chat' ? active : null;
 
   function selectTab(tab: NewsTabKey) {
-    if (tab === 'deals') setDealSelection((current) => current ?? { code: '', revision: 0 });
+    if (tab === 'deals') {
+      setDealSelection((current) => {
+        if (!current) return { code: '', position: null, revision: 0 };
+        // Bấm tay vào tab Deal khi đang xem đơn lẻ (F2): bỏ position, giữ mã cụm,
+        // bump revision để NewsDeals remount về danh sách deal của cụm đó.
+        if (current.position === null) return current;
+        return { ...current, position: null, revision: current.revision + 1 };
+      });
+    }
     setActive(tab);
   }
 
-  function openClusterDeals(code: string) {
-    setDealSelection((current) => ({ code, revision: (current?.revision ?? 0) + 1 }));
+  function openDeal(code: string, position: number) {
+    setDealSelection((current) => ({ code, position, revision: (current?.revision ?? 0) + 1 }));
     setActive('deals');
     tabRefs.current.deals?.focus();
   }
@@ -118,10 +126,12 @@ export function NewsScreen() {
       <PageHead title="Tin tức" description="Deal và bảng giá API, đồng bộ từ Google Sheet." />
       <NewsTabs active={active} onChange={selectTab} idPrefix={idPrefix} tabRefs={tabRefs} />
       <div role="tabpanel" id={panelId(idPrefix, 'clusters')} aria-labelledby={`${idPrefix}-tab-clusters`} hidden={active !== 'clusters'}>
-        <NewsClusters onOpenDeals={openClusterDeals} />
+        <NewsClusters onViewDeal={openDeal} />
       </div>
       <div role="tabpanel" id={panelId(idPrefix, 'deals')} aria-labelledby={`${idPrefix}-tab-deals`} hidden={active !== 'deals'}>
-        {dealSelection ? <NewsDeals key={dealSelection.revision} initialCode={dealSelection.code} /> : null}
+        {dealSelection ? (
+          <NewsDeals key={dealSelection.revision} initialCode={dealSelection.code} initialPosition={dealSelection.position} />
+        ) : null}
       </div>
       <div role="tabpanel" id={panelId(idPrefix, 'image')} aria-labelledby={`${idPrefix}-tab-${pricingGroup ?? 'image'}`} hidden={!pricingGroup}>
         {pricingGroup ? <NewsPricingPanel group={pricingGroup} /> : null}

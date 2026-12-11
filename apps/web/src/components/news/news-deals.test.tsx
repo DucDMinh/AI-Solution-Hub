@@ -23,34 +23,43 @@ function dealPage(data: NewsDealDetailDTO[], total = data.length, currentPage = 
 }
 
 describe('tab Deal Giảm Giá Chi Tiết', () => {
-  it('từ trang cụm cũ mở tab đúng mã, chuyển focus và giữ trang cụm khi quay lại', async () => {
+  it('từ panel cụm mở tab Deal đúng mã + position, chuyển focus và giữ trang cụm khi quay lại', async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = new URL(String(input), 'https://example.com');
-      if (url.pathname === '/api/news/deals') return json(dealPage([olderDeal]));
+      if (url.pathname === '/api/news/deals') {
+        const position = url.searchParams.get('position');
+        const matched = position !== null ? [{ ...olderDeal, position: Number(position) }] : [olderDeal];
+        return json(dealPage(matched));
+      }
       const requestedPage = Number(url.searchParams.get('page'));
       const code = requestedPage === 2 ? olderDeal.clusterCode : currentDeal.clusterCode;
-      return json(page([cluster(code, '2026-12-10', [])], 6, {
+      const deals = requestedPage === 2 ? [deal(2, 'chat')] : [];
+      return json(page([cluster(code, '2026-12-10', deals)], 6, {
         pagination: { page: requestedPage, pageSize: 5, total: 6, totalPages: 2 },
       }));
     });
     vi.stubGlobal('fetch', fetchMock);
     render(<NewsScreen />);
-    await screen.findByText('Tiêu đề Cụm mới');
+    await screen.findByRole('region', { name: `Cụm tin ${currentDeal.clusterCode}` });
     fireEvent.click(screen.getByRole('button', { name: 'Cũ hơn' }));
-    await screen.findByText('Tiêu đề Cụm cũ #2');
-    fireEvent.click(screen.getByRole('button', { name: 'Xem deal chi tiết' }));
+    await screen.findByRole('region', { name: `Cụm tin ${olderDeal.clusterCode}` });
+    const panelEl = screen.getByRole('region', { name: `Cụm tin ${olderDeal.clusterCode}` });
+    fireEvent.click(within(panelEl).getByRole('button', { name: 'Xem deal' }));
 
     const dealsTab = screen.getByRole('tab', { name: 'Deal Giảm Giá Chi Tiết' });
     expect(document.activeElement).toBe(dealsTab);
     expect(dealsTab.getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByDisplayValue('Cụm cũ #2')).toBeTruthy();
-    expect(await screen.findByText('Deal 2')).toBeTruthy();
+    expect(screen.getByDisplayValue(olderDeal.clusterCode)).toBeTruthy();
+    const dealsPanel = screen.getByRole('tabpanel', { name: 'Deal Giảm Giá Chi Tiết' });
+    expect(await within(dealsPanel).findByText('Deal 2')).toBeTruthy();
     const dealUrl = new URL(requestedUrls(fetchMock).at(-1)!, 'https://example.com');
     expect(dealUrl.searchParams.get('clusterCode')).toBe('Cụm cũ #2');
+    expect(dealUrl.searchParams.get('position')).toBe('2');
     expect(dealUrl.searchParams.get('page')).toBe('1');
 
     fireEvent.click(screen.getByRole('tab', { name: 'Cụm tin' }));
-    expect(within(screen.getByRole('tabpanel')).getByText('Tiêu đề Cụm cũ #2')).toBeTruthy();
+    const clustersPanel = screen.getByRole('region', { name: `Cụm tin ${olderDeal.clusterCode}` });
+    expect(within(clustersPanel).getByText(`Tiêu đề ${olderDeal.clusterCode}`)).toBeTruthy();
   });
 
   it('chọn nhóm bỏ mã, gõ mã bỏ nhóm, bộ lọc mới quay về trang đầu và có thể xóa lọc', async () => {
@@ -120,5 +129,88 @@ describe('tab Deal Giảm Giá Chi Tiết', () => {
       expect(screen.getByText(text).closest('[class*="break-words"]')).toBeTruthy();
     }
     expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
+});
+
+describe('tab Deal Giảm Giá Chi Tiết: xem đơn lẻ theo position (CR-047)', () => {
+  it('initialPosition gửi kèm query, hiện trạng thái xem đơn lẻ và nút Xem tất cả deal', async () => {
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const { searchParams } = new URL(String(input), 'https://example.com');
+      if (searchParams.has('position')) return json(dealPage([currentDeal]));
+      return json(dealPage([currentDeal, olderDeal]));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<NewsDeals initialCode={currentDeal.clusterCode} initialPosition={1} />);
+    expect(await screen.findByText('Deal 1')).toBeTruthy();
+    expect(screen.queryByText('Deal 2')).toBeNull();
+    const params = new URL(requestedUrls(fetchMock).at(-1)!, 'https://example.com').searchParams;
+    expect(params.get('position')).toBe('1');
+    expect(params.get('clusterCode')).toBe('Cụm mới');
+    expect(screen.getByText('Đang xem 1 deal đã chọn · Mã cụm Cụm mới.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem tất cả deal' }));
+    expect(await screen.findByText('Deal 2')).toBeTruthy();
+    const allParams = new URL(requestedUrls(fetchMock).at(-1)!, 'https://example.com').searchParams;
+    expect(allParams.has('position')).toBe(false);
+    expect(allParams.has('clusterCode')).toBe(false);
+    expect(allParams.has('group')).toBe(false);
+    expect(screen.queryByText(/Đang xem 1 deal đã chọn/)).toBeNull();
+  });
+
+  it('chọn nhóm là bộ lọc tay: bỏ position trước khi áp nhóm', async () => {
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const { searchParams } = new URL(String(input), 'https://example.com');
+      if (searchParams.has('position')) return json(dealPage([currentDeal]));
+      if (searchParams.get('group') === 'chat') return json(dealPage([olderDeal]));
+      return json(dealPage([]));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<NewsDeals initialCode={currentDeal.clusterCode} initialPosition={1} />);
+    expect(await screen.findByText('Deal 1')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Nhóm' }));
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'Nhóm' })).getByRole('option', { name: 'Chat & Sub' }));
+    expect(await screen.findByText('Deal 2')).toBeTruthy();
+    const params = new URL(requestedUrls(fetchMock).at(-1)!, 'https://example.com').searchParams;
+    expect(params.get('group')).toBe('chat');
+    expect(params.has('position')).toBe(false);
+    expect(screen.queryByText(/Đang xem 1 deal đã chọn/)).toBeNull();
+  });
+
+  it('gõ mã cụm là bộ lọc tay: bỏ position trước khi áp mã mới', async () => {
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const { searchParams } = new URL(String(input), 'https://example.com');
+      if (searchParams.has('position')) return json(dealPage([currentDeal]));
+      return json(dealPage([]));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<NewsDeals initialCode={currentDeal.clusterCode} initialPosition={1} />);
+    expect(await screen.findByText('Deal 1')).toBeTruthy();
+
+    const code = screen.getByRole<HTMLInputElement>('textbox', { name: 'Mã cụm tin' });
+    fireEvent.change(code, { target: { value: 'Không tồn tại' } });
+    expect(await screen.findByText('Không có deal khớp với bộ lọc.')).toBeTruthy();
+    const params = new URL(requestedUrls(fetchMock).at(-1)!, 'https://example.com').searchParams;
+    expect(params.get('clusterCode')).toBe('Không tồn tại');
+    expect(params.has('position')).toBe(false);
+    expect(screen.queryByText(/Đang xem 1 deal đã chọn/)).toBeNull();
+  });
+
+  it('position không còn: trạng thái rỗng theo bộ lọc kèm đường Xem tất cả deal', async () => {
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const { searchParams } = new URL(String(input), 'https://example.com');
+      if (searchParams.has('position')) return json(dealPage([]));
+      return json(dealPage([currentDeal, olderDeal]));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<NewsDeals initialCode={currentDeal.clusterCode} initialPosition={999} />);
+    expect(await screen.findByText('Deal đã chọn không còn trong dữ liệu đồng bộ.')).toBeTruthy();
+    expect(screen.getByText('Đang xem 1 deal đã chọn · Mã cụm Cụm mới.')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem tất cả deal' }));
+    expect(await screen.findByText('Deal 2')).toBeTruthy();
+    const params = new URL(requestedUrls(fetchMock).at(-1)!, 'https://example.com').searchParams;
+    expect(params.has('position')).toBe(false);
+    expect(params.has('clusterCode')).toBe(false);
   });
 });

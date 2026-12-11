@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import type { NewsRowDTO } from '@aih/contracts';
+import type { NewsDealDetailDTO, NewsRowDTO } from '@aih/contracts';
+import { cluster, deal, page } from './news-clusters-fixtures';
 import { NewsScreen } from './news-screen';
 
 afterEach(() => {
@@ -31,7 +32,6 @@ function rows(prefix: string, count: number, extra: Partial<NewsRowDTO> = {}): N
 const full = { groups: { image: rows('Anh', 13), chat: rows('Chat', 12) }, lastSyncedAt: '2026-12-07T18:05:00.000Z' };
 const emptyNews = { groups: { image: [], chat: [] }, lastSyncedAt: null };
 const emptyClusters = { data: [], pagination: { page: 1, pageSize: 5, total: 0, totalPages: 0 }, lastSyncedAt: null };
-const emptyDeals = { ...emptyClusters, pagination: { ...emptyClusters.pagination, pageSize: 20 } };
 const oneCluster = {
   data: [
     {
@@ -49,13 +49,36 @@ const oneCluster = {
 };
 
 /** Trả theo URL: `/api/news/clusters` kiểm trước vì `/api/news` là tiền tố của nó. */
-function stubFetch({ news = full, clusters = emptyClusters, clustersStatus = 200 }: { news?: unknown; clusters?: unknown; clustersStatus?: number } = {}) {
-  vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) => {
+function stubFetch({
+  news = full,
+  clusters = emptyClusters,
+  clustersStatus = 200,
+  deals = [],
+}: { news?: unknown; clusters?: unknown; clustersStatus?: number; deals?: NewsDealDetailDTO[] } = {}) {
+  const fetchMock = vi.fn(async (input: string | URL | Request) => {
     const url = String(input);
     if (url.startsWith('/api/news/clusters')) return clustersStatus === 200 ? json(clusters) : json({ error: { code: 'INTERNAL_ERROR', message: 'x' } }, clustersStatus);
-    if (url.startsWith('/api/news/deals')) return json(emptyDeals);
+    if (url.startsWith('/api/news/deals')) {
+      const { searchParams } = new URL(url, 'https://example.com');
+      const position = searchParams.get('position');
+      const clusterCode = searchParams.get('clusterCode');
+      const group = searchParams.get('group');
+      let matched = deals;
+      if (position !== null) matched = matched.filter((item) => item.position === Number(position));
+      if (clusterCode !== null) matched = matched.filter((item) => item.clusterCode === clusterCode);
+      if (group !== null) matched = matched.filter((item) => item.group === group);
+      return json({ data: matched, pagination: { page: 1, pageSize: 20, total: matched.length, totalPages: Math.max(1, Math.ceil(matched.length / 20)) }, lastSyncedAt: '2026-12-10T02:00:00.000Z' });
+    }
     return json({ data: news });
-  }));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+/** Query của request `/api/news/deals` gần nhất. */
+function lastDealParams(fetchMock: ReturnType<typeof vi.fn>) {
+  const last = String(fetchMock.mock.calls.at(-1)![0]);
+  return new URL(last, 'https://example.com').searchParams;
 }
 
 const dataRows = () => screen.getAllByRole('row').length - 1;
@@ -65,7 +88,7 @@ describe('NewsScreen', () => {
   it('mặc định tab Cụm tin, bốn tab theo thứ tự, chú thích đồng bộ lấy từ cụm tin', async () => {
     stubFetch({ clusters: oneCluster });
     render(<NewsScreen />);
-    expect(await screen.findByText('Cụm đầu tiên')).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Cụm tin Cum tin #1' })).toBeTruthy();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Cụm tin', 'Deal Giảm Giá Chi Tiết', 'Mô hình ảnh', 'Chat & Gói thuê bao']);
     expect(screen.getByRole('tab', { name: 'Cụm tin' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText('Đồng bộ lần cuối: 01/12/2026 07:00')).toBeTruthy();
@@ -198,5 +221,62 @@ describe('NewsScreen', () => {
     fireEvent.click(priceTab('Mô hình ảnh'));
     expect(await screen.findByText('Anh NCC 1')).toBeTruthy();
     expect(screen.getByText('Đồng bộ lần cuối: 08/12/2026 01:05')).toBeTruthy();
+  });
+});
+
+describe('NewsScreen: luồng xem một deal từ panel cụm (F2, CR-047)', () => {
+  const panelCluster = page([cluster('Cum tin #1', '2026-12-10', [deal(7, 'image'), deal(8, 'chat')])], 1);
+  const dealDetails: NewsDealDetailDTO[] = [
+    { ...deal(7, 'image'), clusterCode: 'Cum tin #1' },
+    { ...deal(8, 'chat'), clusterCode: 'Cum tin #1' },
+    { ...deal(9, 'image'), clusterCode: 'Khác' },
+  ];
+
+  /** Bước chung (a): bấm "Xem deal" đầu tiên trong panel cụm → tab Deal đúng 1 deal theo position. */
+  async function startSingleDeal() {
+    const fetchMock = stubFetch({ clusters: panelCluster, deals: dealDetails });
+    render(<NewsScreen />);
+    await screen.findByRole('region', { name: 'Cụm tin Cum tin #1' });
+    const panelEl = screen.getByRole('region', { name: 'Cụm tin Cum tin #1' });
+    fireEvent.click(within(panelEl).getAllByRole('button', { name: 'Xem deal' })[0]);
+    const dealsTab = screen.getByRole('tab', { name: 'Deal Giảm Giá Chi Tiết' });
+    expect(dealsTab.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(dealsTab);
+    const dealsPanel = screen.getByRole('tabpanel', { name: 'Deal Giảm Giá Chi Tiết' });
+    expect(await within(dealsPanel).findByText('Deal 7')).toBeTruthy();
+    return { fetchMock, dealsTab, dealsPanel };
+  }
+
+  it('(a) Xem deal trong panel → tab Deal chỉ hiện đúng deal đó, query có position + clusterCode', async () => {
+    const { fetchMock, dealsPanel } = await startSingleDeal();
+    expect(within(dealsPanel).queryByText('Deal 8')).toBeNull();
+    expect(within(dealsPanel).queryByText('Deal 9')).toBeNull();
+    expect(within(dealsPanel).getByText('Đang xem 1 deal đã chọn · Mã cụm Cum tin #1.')).toBeTruthy();
+    const params = lastDealParams(fetchMock);
+    expect(params.get('position')).toBe('7');
+    expect(params.get('clusterCode')).toBe('Cum tin #1');
+    expect(params.get('page')).toBe('1');
+  });
+
+  it('(b) đang xem đơn lẻ mà bấm tab Deal bằng tay → về danh sách deal của cụm, hết position', async () => {
+    const { fetchMock, dealsTab, dealsPanel } = await startSingleDeal();
+    fireEvent.click(dealsTab);
+    expect(await within(dealsPanel).findByText('Deal 8')).toBeTruthy();
+    expect(within(dealsPanel).queryByText('Deal 9')).toBeNull();
+    const params = lastDealParams(fetchMock);
+    expect(params.has('position')).toBe(false);
+    expect(params.get('clusterCode')).toBe('Cum tin #1');
+    expect(screen.queryByText(/Đang xem 1 deal đã chọn/)).toBeNull();
+  });
+
+  it('(c) bấm "Xem tất cả deal" → bỏ position + mã cụm + nhóm, danh sách đầy đủ trở lại', async () => {
+    const { fetchMock, dealsPanel } = await startSingleDeal();
+    fireEvent.click(screen.getByRole('button', { name: 'Xem tất cả deal' }));
+    expect(await within(dealsPanel).findByText('Deal 9')).toBeTruthy();
+    expect(within(dealsPanel).queryByText(/Đang xem 1 deal đã chọn/)).toBeNull();
+    const params = lastDealParams(fetchMock);
+    expect(params.has('position')).toBe(false);
+    expect(params.has('clusterCode')).toBe(false);
+    expect(params.has('group')).toBe(false);
   });
 });

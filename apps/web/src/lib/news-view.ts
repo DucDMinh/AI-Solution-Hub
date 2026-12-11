@@ -59,6 +59,20 @@ export const DEAL_FILTER_LABELS: Record<DealFilter, string> = { all: 'Tất cả
 /** Số cụm mỗi trang ở tab Cụm tin (R-48). */
 export const CLUSTER_PAGE_SIZE = 5;
 
+/**
+ * Nhãn hai nhóm trong panel cụm (CR-047, R-48): nêu rõ "Mô hình" như spec,
+ * khác nhãn tab/bộ lọc (`Ảnh (API)`/`Chat & Sub`) vì ở đây phân loại deal của cụm.
+ */
+export const CLUSTER_GROUP_HEADINGS: Record<NewsGroupKey, string> = {
+  image: 'Mô hình ảnh (API)',
+  chat: 'Mô hình Chat & gói thuê bao',
+};
+
+/** Số deal của cụm theo nhóm — badge đếm ở card cụm và heading nhóm trong panel. */
+export function countClusterDeals(cluster: NewsClusterDTO, group: NewsGroupKey): number {
+  return cluster.deals.filter((deal) => deal.group === group).length;
+}
+
 const NUMERIC = /^-?\d+(\.\d+)?$/;
 
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 6 });
