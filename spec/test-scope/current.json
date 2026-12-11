@@ -1,49 +1,70 @@
 {
   "specVersion": "9.2.0",
-  "scopeVersion": 47,
+  "scopeVersion": 48,
   "trigger": "bug-fix",
-  "workItem": "bug/tag-editor-focus-outline",
+  "workItem": "bug/native-dropdowns",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-35"
+    "R-21",
+    "R-35",
+    "R-48"
   ],
   "changeRequests": [
-    "CR-039"
+    "CR-040"
   ],
   "supersedes": {
     "specVersion": "9.2.0",
-    "scopeVersion": 46,
-    "workItem": "feature/detail-solution-steps"
+    "scopeVersion": 47,
+    "workItem": "bug/tag-editor-focus-outline"
   },
   "changed": {
     "files": [
-      "apps/web/src/components/tags/tag-editor.tsx"
+      "apps/web/src/components/library/library-pagination.tsx",
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/components/library/library-screen.test.tsx",
+      "apps/web/src/components/library/library-select.tsx",
+      "apps/web/src/components/library/library-select.test.tsx",
+      "apps/web/src/components/news/news-deals.tsx",
+      "apps/web/src/components/news/news-deals.test.tsx",
+      "apps/web/src/components/tags/tag-editor.tsx",
+      "apps/web/src/components/tags/tag-fields.ts",
+      "apps/web/src/components/tags/tag-manager-screen.tsx",
+      "apps/web/src/components/tags/tag-manager-screen.test.tsx",
+      "apps/web/src/components/tags/tag-merge-dialog.tsx"
     ],
     "modules": [
+      "Library",
       "Quản lý thẻ",
-      "Chi tiết giải pháp"
+      "Tin tức"
     ]
   },
   "impact": {
     "direct": [
-      "Viền focus trong vùng cuộn của TagEditor"
+      "Năm bộ chọn một lựa chọn: Nhóm trong Tạo thẻ, Nhóm thẻ trong Quản lý thẻ, Thẻ đích trong Gộp thẻ, Số bài/trang trong Library, Nhóm trong tab Deal Giảm Giá Chi Tiết",
+      "Component dùng chung LibrarySelect (thêm hỗ trợ inline)"
     ],
     "dependents": [
-      "Tạo thẻ, sửa thẻ và tạo rồi gắn thẻ"
+      "Lọc và phân trang Library",
+      "Tạo/sửa/gộp thẻ và lọc danh sách thẻ",
+      "Lọc nhóm deal trong Tin tức"
     ],
     "regression": [
-      "Cuộn dialog, điều hướng bàn phím và lưu thông tin thẻ"
+      "Payload POST /api/tags và POST /api/tags/merge giữ nguyên",
+      "Điều hướng bàn phím, Escape/Enter, gõ tìm theo đầu nhãn và chọn lại mục mặc định",
+      "Bộ chọn trong dialog nằm trọn trong modal và hiển thị trên danh sách"
     ]
   },
   "acceptance": [
-    "Viền focus của các ô Tên hiển thị, Màu và Thứ tự còn đầy đủ khi bấm chuột hoặc dùng bàn phím.",
-    "Dialog tiếp tục cuộn ở chiều cao hẹp và Esc trả focus cho nút mở form."
+    "Cả năm bộ chọn dùng cùng mẫu picker với nhãn truy cập, hỗ trợ chuột/chạm, phím, gõ tìm và giữ giá trị mặc định.",
+    "Bộ chọn trong dialog hiển thị trên danh sách và Escape đóng danh sách trước khi đóng dialog.",
+    "Giữ nguyên hành vi lọc/phân trang, kiểm tra hợp lệ và dữ liệu gửi hiện có của từng màn.",
+    "Không còn thẻ <select> production cho các trường trong phạm vi CR-040."
   ],
   "risk": "medium",
   "verification": {
-    "browser": "Chrome 375×520 và 1280×800, API giả lập, PASS",
-    "test": "33/33 Tag Manager và DetailScreen PASS",
-    "build": "PASS với font cục bộ thay thế Google Fonts"
+    "browser": "Chrome thật trên localhost với API giả lập, 375 / 768 / 1280 px, cả năm bộ chọn PASS",
+    "test": "889/889 PASS; 152/152 phạm vi CR-040 PASS",
+    "build": "Để CI chạy khi push staging (không chạy local)"
   },
-  "generatedAt": "2026-12-10T17:36:23.9136650+07:00"
+  "generatedAt": "2026-12-11T02:18:11.617Z"
 }

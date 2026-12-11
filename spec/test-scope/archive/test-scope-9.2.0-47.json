@@ -1,0 +1,49 @@
+{
+  "specVersion": "9.2.0",
+  "scopeVersion": 47,
+  "trigger": "bug-fix",
+  "workItem": "bug/tag-editor-focus-outline",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-35"
+  ],
+  "changeRequests": [
+    "CR-039"
+  ],
+  "supersedes": {
+    "specVersion": "9.2.0",
+    "scopeVersion": 46,
+    "workItem": "feature/detail-solution-steps"
+  },
+  "changed": {
+    "files": [
+      "apps/web/src/components/tags/tag-editor.tsx"
+    ],
+    "modules": [
+      "Quản lý thẻ",
+      "Chi tiết giải pháp"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Viền focus trong vùng cuộn của TagEditor"
+    ],
+    "dependents": [
+      "Tạo thẻ, sửa thẻ và tạo rồi gắn thẻ"
+    ],
+    "regression": [
+      "Cuộn dialog, điều hướng bàn phím và lưu thông tin thẻ"
+    ]
+  },
+  "acceptance": [
+    "Viền focus của các ô Tên hiển thị, Màu và Thứ tự còn đầy đủ khi bấm chuột hoặc dùng bàn phím.",
+    "Dialog tiếp tục cuộn ở chiều cao hẹp và Esc trả focus cho nút mở form."
+  ],
+  "risk": "medium",
+  "verification": {
+    "browser": "Chrome 375×520 và 1280×800, API giả lập, PASS",
+    "test": "33/33 Tag Manager và DetailScreen PASS",
+    "build": "PASS với font cục bộ thay thế Google Fonts"
+  },
+  "generatedAt": "2026-12-10T17:36:23.9136650+07:00"
+}
