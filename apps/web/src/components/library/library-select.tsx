@@ -31,7 +31,8 @@ function panelPlacement(trigger: HTMLButtonElement) {
   const bounds = trigger.getBoundingClientRect();
   const viewportHeight = window.innerHeight;
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const preferredHeight = Math.min(16 * rem, viewportHeight * 0.45);
+  // 18rem: đủ 6 lựa chọn cao 44px (Số bài/trang 5–30) mà không phải cuộn.
+  const preferredHeight = Math.min(18 * rem, viewportHeight * 0.45);
   const topSpace = bounds.top - PANEL_GAP;
   const bottomSpace = viewportHeight - bounds.bottom - PANEL_GAP;
   const above = bottomSpace < preferredHeight && topSpace > bottomSpace;

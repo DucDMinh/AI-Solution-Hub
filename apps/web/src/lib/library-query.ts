@@ -14,15 +14,15 @@ export type LibraryFilters = Partial<Record<FilterKey, string>>;
 
 /** Số bài mỗi trang mặc định của Library (CR-029). */
 export const DEFAULT_PAGE_SIZE = 10;
-/** Các giá trị người dùng được chọn cho số bài mỗi trang (CR-029). */
-export const PAGE_SIZE_OPTIONS: readonly number[] = [5, 6, 7, 8, 9, 10];
+/** Các giá trị người dùng được chọn cho số bài mỗi trang (CR-029, CR-042). */
+export const PAGE_SIZE_OPTIONS: readonly number[] = [5, 10, 15, 20, 25, 30];
 
 export interface LibraryQuery extends LibraryFilters {
   search: string;
   sort: Sort;
   /** Trang đang xem, ≥ 1 (sai giá trị → 1; vượt tổng trang → màn hình tự clamp). */
   page: number;
-  /** Số bài mỗi trang (5–10); URL thắng giá trị đã nhớ trong localStorage. */
+  /** Số bài mỗi trang (một trong PAGE_SIZE_OPTIONS); URL thắng giá trị đã nhớ trong localStorage. */
   pageSize: number;
   /** Khoảng ngày cập nhật `YYYY-MM-DD` (ngày lịch giờ VN); giá trị rác bị bỏ trước khi gửi API. */
   updatedFrom?: string;
@@ -115,7 +115,7 @@ function pageNumber(raw: string | string[] | undefined): number {
 
 const PAGE_SIZE_KEY = 'aih.libraryPageSize';
 
-/** Số bài/trang đã nhớ; giá trị ngoài 5–10 (hoặc storage bị chặn) → mặc định. */
+/** Số bài/trang đã nhớ; giá trị ngoài PAGE_SIZE_OPTIONS (hoặc storage bị chặn) → mặc định. */
 export function readStoredPageSize(): number {
   try {
     const raw = window.localStorage.getItem(PAGE_SIZE_KEY);
@@ -136,7 +136,7 @@ export function writePageSize(pageSize: number): void {
   }
 }
 
-/** `pageSize` URL hợp lệ (5–10) thắng; URL sai/rỗng → mặc định. Hàm thuần, không đọc storage (SSR-safe). */
+/** `pageSize` URL hợp lệ (trong PAGE_SIZE_OPTIONS) thắng; URL sai/rỗng/ngoài danh sách → mặc định. Hàm thuần, không đọc storage (SSR-safe). */
 function pageSizeNumber(raw: string | string[] | undefined): number {
   if (typeof raw === 'string' && /^\d+$/.test(raw)) {
     const size = Number(raw);

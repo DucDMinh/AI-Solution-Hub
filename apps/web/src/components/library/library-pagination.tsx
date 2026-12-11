@@ -16,7 +16,7 @@ interface LibraryPaginationProps {
 }
 
 /**
- * Trước/Sau + dòng "Trang X/Y" (không liệt kê từng số trang) + chọn số bài/trang 5–10 (CR-029).
+ * Trước/Sau + dòng "Trang X/Y" (không liệt kê từng số trang) + chọn số bài/trang (CR-029, CR-042).
  * Chỉ ẩn khi không có giải pháp nào (tổng 0); một trang vẫn hiện với hai nút disabled.
  */
 export function LibraryPagination({
@@ -36,7 +36,7 @@ export function LibraryPagination({
         <div className="flex min-h-11 items-center gap-2 text-sm text-ink-muted">
           <span>Số bài/trang</span>
           <LibrarySelect label="Số bài/trang" displayValue={size} options={SIZE_OPTIONS} selected={[size]}
-            onSelect={(value) => onPageSizeChange(Number(value))} className="w-20 tabular-nums" />
+            onSelect={(value) => onPageSizeChange(Number(value))} className="w-24 tabular-nums" />
         </div>
       </div>
       <Button

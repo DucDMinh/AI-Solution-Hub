@@ -66,20 +66,24 @@ describe('library-query', () => {
     expect(solutionsApiQueryString(parseLibraryQuery({}))).toBe('page=1&pageSize=10');
   });
 
-  it('pageSize URL hợp lệ 5–10; sai/rỗng về mặc định; parse không đọc localStorage (SSR-safe)', () => {
+  it('pageSize URL hợp lệ 5/10/15/20/25/30; sai/rỗng/ngoài danh sách (7) về mặc định; parse không đọc localStorage (SSR-safe)', () => {
     window.localStorage.clear();
-    expect(parseLibraryQuery({ pageSize: '5' }).pageSize).toBe(5);
-    expect(parseLibraryQuery({ pageSize: '7' }).pageSize).toBe(7);
-    expect(parseLibraryQuery({ pageSize: '10' }).pageSize).toBe(10);
+    for (const size of [5, 10, 15, 20, 25, 30]) {
+      expect(parseLibraryQuery({ pageSize: String(size) }).pageSize).toBe(size);
+    }
     expect(parseLibraryQuery({}).pageSize).toBe(10);
     expect(parseLibraryQuery({ pageSize: '4' }).pageSize).toBe(10);
+    expect(parseLibraryQuery({ pageSize: '7' }).pageSize).toBe(10); // giá trị cũ của CR-029, nay ngoài danh sách
+    expect(parseLibraryQuery({ pageSize: '9' }).pageSize).toBe(10);
     expect(parseLibraryQuery({ pageSize: '24' }).pageSize).toBe(10);
     expect(parseLibraryQuery({ pageSize: 'abc' }).pageSize).toBe(10);
     // Giá trị đã nhớ chỉ dùng ở client (readStoredPageSize), không ảnh hưởng parse thuần.
-    window.localStorage.setItem('aih.libraryPageSize', '6');
+    window.localStorage.setItem('aih.libraryPageSize', '15');
     expect(parseLibraryQuery({}).pageSize).toBe(10);
-    expect(readStoredPageSize()).toBe(6);
-    expect(parseLibraryQuery({ pageSize: '9' }).pageSize).toBe(9);
+    expect(readStoredPageSize()).toBe(15);
+    expect(parseLibraryQuery({ pageSize: '20' }).pageSize).toBe(20);
+    window.localStorage.setItem('aih.libraryPageSize', '7');
+    expect(readStoredPageSize()).toBe(10);
     window.localStorage.setItem('aih.libraryPageSize', '24');
     expect(readStoredPageSize()).toBe(10);
     window.localStorage.clear();
@@ -89,8 +93,8 @@ describe('library-query', () => {
     const base = { search: '', sort: 'newest' as const, page: 1, pageSize: 10 };
     expect(libraryQueryString(base)).toBe('');
     expect(libraryQueryString({ ...base, pageSize: 5 })).toBe('?pageSize=5');
-    expect(libraryQueryString({ ...base, page: 3, pageSize: 7 })).toBe('?page=3&pageSize=7');
-    expect(libraryQueryString({ ...base, page: 3, pageSize: 7 }, { includePage: false })).toBe('');
+    expect(libraryQueryString({ ...base, page: 3, pageSize: 15 })).toBe('?page=3&pageSize=15');
+    expect(libraryQueryString({ ...base, page: 3, pageSize: 15 }, { includePage: false })).toBe('');
     expect(solutionsApiQueryString({ ...base, page: 2, pageSize: 5 })).toBe('page=2&pageSize=5');
   });
 
@@ -123,8 +127,8 @@ describe('library-query', () => {
   });
 
   it('Xoá hết giữ sort và số bài/trang, bỏ ngày và đưa về trang 1', () => {
-    const query = parseLibraryQuery({ search: 'Huế', sort: 'oldest', page: '7', status: 'new', updatedTo: '2026-01-31', pageSize: '7' });
-    expect(clearedQuery(query)).toEqual({ search: '', sort: 'oldest', page: 1, pageSize: 7 });
+    const query = parseLibraryQuery({ search: 'Huế', sort: 'oldest', page: '7', status: 'new', updatedTo: '2026-01-31', pageSize: '15' });
+    expect(clearedQuery(query)).toEqual({ search: '', sort: 'oldest', page: 1, pageSize: 15 });
   });
 });
 

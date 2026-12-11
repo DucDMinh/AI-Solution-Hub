@@ -101,7 +101,7 @@ describe('LibrarySelect', () => {
   });
 
   it.each([
-    { viewport: 900, top: 636, direction: 'bottom-full', limit: '256px' },
+    { viewport: 900, top: 636, direction: 'bottom-full', limit: '288px' },
     { viewport: 400, top: 176, direction: 'top-full', limit: '176px' },
   ])('giữ menu trong viewport $viewport px với giới hạn $limit', ({ viewport, top, direction, limit }) => {
     vi.stubGlobal('innerHeight', viewport);

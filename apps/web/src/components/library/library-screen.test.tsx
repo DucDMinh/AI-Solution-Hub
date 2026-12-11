@@ -253,17 +253,17 @@ describe('LibraryScreen', () => {
 
   it('link Chi tiết không mang page/pageSize dù URL đang có pageSize; Trước/Sau giữ bộ lọc + pageSize', async () => {
     stubPaged(60);
-    openAt('status=new&page=2&pageSize=7');
+    openAt('status=new&page=2&pageSize=15');
     renderScreen();
     const [link] = await screen.findAllByRole('link', { name: /^Chi tiết:/ }, { timeout: 3000 });
     const href = link.getAttribute('href')!;
     expect(href).toContain('status=new');
     expect(href).not.toContain('page');
-    expect(await screen.findByText('Trang 2/9', {}, { timeout: 3000 })).toBeTruthy(); // ceil(60/7)
+    expect(await screen.findByText('Trang 2/4', {}, { timeout: 3000 })).toBeTruthy(); // ceil(60/15)
 
     fireEvent.click(screen.getByRole('button', { name: 'Trang trước' }));
-    expect(window.location.search).toBe('?status=new&pageSize=7');
-    await waitFor(() => expect(screen.getByText('Trang 1/9')).toBeTruthy());
+    expect(window.location.search).toBe('?status=new&pageSize=15');
+    await waitFor(() => expect(screen.getByText('Trang 1/4')).toBeTruthy());
   });
 
   it('chọn Số bài/trang 5 → URL pageSize=5, localStorage nhớ, tải pageSize=5 và về trang 1', async () => {
@@ -279,7 +279,7 @@ describe('LibraryScreen', () => {
     size.focus();
     fireEvent.click(size);
     expect(within(screen.getByRole('listbox', { name: 'Số bài/trang' })).getAllByRole('option').map(({ textContent }) => textContent))
-      .toEqual(['5', '6', '7', '8', '9', '10']);
+      .toEqual(['5', '10', '15', '20', '25', '30']);
     fireEvent.click(screen.getByRole('option', { name: '10' }));
     expect(window.location.search).toBe('?page=2');
     expect(document.activeElement).toBe(size);
@@ -299,13 +299,14 @@ describe('LibraryScreen', () => {
 
   it('chọn Số bài/trang 10 → URL bỏ pageSize, localStorage nhớ 10; URL thắng giá trị đã nhớ', async () => {
     stubPaged(60);
-    window.localStorage.setItem('aih.libraryPageSize', '7');
-    openAt('pageSize=9');
+    window.localStorage.setItem('aih.libraryPageSize', '15');
+    openAt('pageSize=20');
     renderScreen();
-    expect(await screen.findByText('Trang 1/7', {}, { timeout: 3000 })).toBeTruthy(); // ceil(60/9)
+    expect(await screen.findByText('Trang 1/3', {}, { timeout: 3000 })).toBeTruthy(); // ceil(60/20)
 
     const size = screen.getByRole('combobox', { name: 'Số bài/trang' });
-    fireEvent.keyDown(size, { key: 'End' });
+    fireEvent.keyDown(size, { key: 'Home' }); // mở danh sách, active = 5
+    fireEvent.keyDown(size, { key: 'ArrowDown' }); // active = 10
     fireEvent.keyDown(size, { key: 'Enter' });
     expect(window.localStorage.getItem('aih.libraryPageSize')).toBe('10');
     expect(window.location.search).toBe('');
@@ -324,19 +325,19 @@ describe('LibraryScreen', () => {
 
   it('mở lại Library không có URL pageSize → dùng giá trị đã nhớ trong localStorage', async () => {
     const fetchMock = stubPaged(60);
-    window.localStorage.setItem('aih.libraryPageSize', '7');
+    window.localStorage.setItem('aih.libraryPageSize', '15');
     renderScreen();
-    expect(await screen.findByText('Trang 1/9', {}, { timeout: 3000 })).toBeTruthy(); // ceil(60/7)
-    expect(window.location.search).toBe('?pageSize=7');
-    await waitFor(() => expect(fetchMock.mock.calls.some(([path]) => /pageSize=7(&|$)/.test(String(path)))).toBe(true));
+    expect(await screen.findByText('Trang 1/4', {}, { timeout: 3000 })).toBeTruthy(); // ceil(60/15)
+    expect(window.location.search).toBe('?pageSize=15');
+    await waitFor(() => expect(fetchMock.mock.calls.some(([path]) => /pageSize=15(&|$)/.test(String(path)))).toBe(true));
   });
 
-  it('pageSize URL ngoài 5–10 → dùng localStorage hợp lệ, không có thì 10', async () => {
+  it('pageSize URL ngoài danh sách → dùng localStorage hợp lệ, không có thì 10', async () => {
     const fetchMock = stubPaged(60);
-    window.localStorage.setItem('aih.libraryPageSize', '6');
+    window.localStorage.setItem('aih.libraryPageSize', '25');
     openAt('pageSize=24');
     renderScreen();
-    await waitFor(() => expect(fetchMock.mock.calls.some(([path]) => /pageSize=6(&|$)/.test(String(path)))).toBe(true));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([path]) => /pageSize=25(&|$)/.test(String(path)))).toBe(true));
 
     cleanup();
     window.localStorage.clear();
