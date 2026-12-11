@@ -50,7 +50,12 @@ describe('Quản lý thẻ', () => {
     const label = await screen.findByText('Thí điểm');
     const slug = screen.getByText('pilot');
     expect(label.parentElement).toBe(slug.parentElement);
+    expect(label.className).toContain('truncate');
+    expect(slug.className).toContain('truncate');
     const row = label.closest('li');
+    expect(row?.className).toContain('flex');
+    expect(row?.className).toContain('sm:flex-nowrap');
+    expect(row?.className).toContain('py-1.5');
     expect(row?.textContent).not.toContain('giải pháp');
     expect(row?.textContent).not.toContain('Thứ tự');
     expect(screen.getByRole('switch', { name: 'Hiện Thí điểm trong bộ lọc' })).toBeTruthy();
@@ -60,6 +65,31 @@ describe('Quản lý thẻ', () => {
     const dialog = screen.getByRole('dialog', { name: 'Sửa thẻ' });
     expect(within(dialog).queryByLabelText('Thứ tự')).toBeNull();
     expect(within(dialog).queryByText('Thứ tự')).toBeNull();
+  });
+
+  it('sửa thẻ chỉ gửi nhãn, màu và trạng thái, không gửi thứ tự', async () => {
+    let tag = fixture;
+    const fetch = vi.fn(async (_path: string, init?: RequestInit) => {
+      if (init?.method === 'PATCH') {
+        tag = { ...tag, displayLabel: 'Thí điểm mới' };
+        return json({ id: tag.id, slug: tag.slug });
+      }
+      return json([{ groupKey: tag.groupKey, tags: [tag] }]);
+    });
+    vi.stubGlobal('fetch', fetch);
+    render(<TagManagerScreen />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sửa thẻ Thí điểm' }));
+    const dialog = screen.getByRole('dialog', { name: 'Sửa thẻ' });
+    fireEvent.change(within(dialog).getByLabelText('Tên hiển thị'), { target: { value: 'Thí điểm mới' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu thẻ' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Sửa thẻ' })).toBeNull());
+
+    expect(fetch).toHaveBeenCalledWith('/api/tags/7', expect.objectContaining({
+      method: 'PATCH',
+      body: JSON.stringify({ display_label: 'Thí điểm mới', color_hex: null, is_active: true }),
+    }));
+    expect(String(fetch.mock.lastCall?.[1]?.body)).not.toContain('sort_order');
   });
 
   it('form ở chi tiết gửi yêu cầu tạo thẻ tùy chỉnh và gắn với giải pháp', async () => {
