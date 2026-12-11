@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { PicksProvider } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { LibraryScreen } from './library-screen';
-import { requestPaths, stubTabs } from './library-tabs.fixture';
+import { failed, requestPaths, stubTabs } from './library-tabs.fixture';
 
 const url = vi.hoisted(() => ({ search: '' }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
@@ -39,8 +39,8 @@ describe('Tab Mới / Lưu trữ trên trang chủ (CR-050)', () => {
     expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe('library-tab-new');
     await waitFor(() => expect(newTab.textContent).toBe('Mới5'));
     await waitFor(() => expect(archiveTab.textContent).toBe('Lưu trữ3'));
-    // Số đếm thẻ theo tab đi qua đúng đường GET /api/tags?read=false&status=… (acceptance 10).
-    await waitFor(() => expect(requestPaths(fetchMock)).toContain('/api/tags?read=false&status=new'));
+    await waitFor(() => expect(screen.getByTestId('library-total').textContent).toBe('8'));
+    expect(requestPaths(fetchMock)).toContain('/api/tags?read=false&status=new%2Carchive');
   });
 
   it('phím mũi tên đổi tab, ghi status=archive lên URL và tải danh sách Lưu trữ', async () => {
@@ -53,7 +53,36 @@ describe('Tab Mới / Lưu trữ trên trang chủ (CR-050)', () => {
     expect(window.location.search).toBe('?status=archive');
     expect(document.activeElement).toBe(archiveTab);
     await waitFor(() => expect(requestPaths(fetchMock)).toContain('/api/solutions?page=1&pageSize=10&read=false&status=archive'));
-    await waitFor(() => expect(requestPaths(fetchMock)).toContain('/api/tags?read=false&status=archive'));
+    expect(requestPaths(fetchMock).filter((path) => path.startsWith('/api/tags?read=false'))).toEqual(['/api/tags?read=false&status=new%2Carchive']);
+  });
+
+  it('pill tổng dùng cả hai tab, giữ bộ lọc và chỉ đếm một lần khi đổi tab', async () => {
+    url.search = 'search=cam&domain=tourism&updatedFrom=2026-01-01&sort=oldest';
+    window.history.replaceState(null, '', `/?${url.search}`);
+    const fetchMock = stubTabs({ new: 2, archive: 1 });
+    renderScreen();
+    const toolbarCountPath = '/api/solutions?search=cam&domain=tourism&updatedFrom=2026-01-01&page=1&pageSize=1&read=false&status=new%2Carchive';
+    const newTab = screen.getByRole('tab', { name: /^Mới/ });
+    const archiveTab = screen.getByRole('tab', { name: /^Lưu trữ/ });
+    await waitFor(() => expect(screen.getByTestId('library-total').textContent).toBe('3'));
+    expect(newTab.textContent).toBe('Mới2');
+    expect(archiveTab.textContent).toBe('Lưu trữ1');
+    fireEvent.click(archiveTab);
+    await waitFor(() => expect(requestPaths(fetchMock)).toContain(
+      '/api/solutions?search=cam&sort=oldest&domain=tourism&updatedFrom=2026-01-01&page=1&pageSize=10&read=false&status=archive',
+    ));
+    expect(requestPaths(fetchMock).filter((path) => path === toolbarCountPath)).toHaveLength(1);
+    expect(screen.getByTestId('library-total').textContent).toBe('3');
+    expect(newTab.textContent).toBe('Mới2');
+    expect(archiveTab.textContent).toBe('Lưu trữ1');
+  });
+
+  it('pill tổng không dùng số của riêng một tab khi request tổng gộp lỗi', async () => {
+    stubTabs({ new: 2, archive: 1 }, { combinedCountOverride: async () => failed() });
+    renderScreen();
+    await waitFor(() => expect(screen.getByRole('tab', { name: /^Mới/ }).textContent).toBe('Mới2'));
+    await waitFor(() => expect(screen.getByRole('tab', { name: /^Lưu trữ/ }).textContent).toBe('Lưu trữ1'));
+    expect(screen.getByTestId('library-total').textContent).toBe('—');
   });
 
   it('tab Mới rỗng mà Lưu trữ còn bài: chỉ sang tab kia, không báo "Không còn giải pháp chưa đọc"', async () => {

@@ -19,6 +19,7 @@ export type FilterKey = (typeof FILTER_KEYS)[number];
 /** Tab trang chủ (CR-050): `new` là mặc định, `archive` là Lưu trữ. */
 export const TAB_VALUES = ['new', 'archive'] as const;
 export type LibraryTab = (typeof TAB_VALUES)[number];
+export const HOME_COUNT_STATUS = TAB_VALUES.join(',');
 /** Bộ lọc hiện thành pill và chip; `status` là tab, không phải bộ lọc nên không có pill hay chip (CR-050). */
 export const PILL_FILTER_KEYS = FILTER_KEYS.filter(
   (key): key is Exclude<FilterKey, 'status'> => key !== 'status',

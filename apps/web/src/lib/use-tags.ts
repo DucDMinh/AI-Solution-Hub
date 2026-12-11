@@ -1,7 +1,7 @@
 'use client';
 
 import { api } from './api-client';
-import type { LibraryTab, ReadScope } from './library-query';
+import { HOME_COUNT_STATUS, type ReadScope } from './library-query';
 import { useResource, type ResourceOptions } from './use-resource';
 
 export interface TagOption {
@@ -25,9 +25,9 @@ export function useTagGroups(options?: ResourceOptions): TagGroup[] {
   return groups.status === 'ready' && Array.isArray(groups.data) ? groups.data : [];
 }
 
-/** Chỉ dùng để đếm trong Library; tên và danh mục tiếp tục đọc từ API không có phạm vi. `tab` chỉ có ở trang chủ (CR-050). */
-export function useScopedTagCounts(readScope: ReadScope, tab: LibraryTab | undefined) {
-  const status = tab === undefined ? '' : `&status=${tab}`;
+/** Số đếm Lĩnh vực/Thẻ theo phạm vi đọc, gộp hai tab ở trang chủ (CR-053). */
+export function useScopedTagCounts(readScope: ReadScope) {
+  const status = readScope === 'false' ? `&status=${encodeURIComponent(HOME_COUNT_STATUS)}` : '';
   const path = `/api/tags?read=${readScope}${status}`;
   const resource = useResource(path, async () => readScope === undefined ? [] : api.get<TagGroup[]>(path), { swr: true });
   return {

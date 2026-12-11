@@ -228,7 +228,7 @@ describe('Lọc nhiều giá trị', () => {
 });
 
 describe('Số bài cạnh lựa chọn lọc', () => {
-  /** Tổng theo từng giá trị của 4 filter enum — mỗi giá trị là một request `page=1&pageSize=1`. */
+  /** Tổng theo từng giá trị filter enum, mỗi giá trị là một request `pageSize=1`. */
   // `status` không đếm như một bộ lọc (CR-050): tab chỉ là điều kiện nền của request.
   const totals: Record<string, Record<string, number>> = {
     techType: { hybrid: 1, software: 2 },
@@ -272,16 +272,27 @@ describe('Số bài cạnh lựa chọn lọc', () => {
     expect(optionCounts('Thẻ')).toEqual({ 'Tất cả': null, Camera: '1' });
   });
 
-  it('pill Trạng thái đã bỏ; số đếm trên trang chủ tính theo tab đang mở', async () => {
+  it('pill Trạng thái đã bỏ; các lựa chọn lọc gộp cả hai tab và đổi tab không đếm lại', async () => {
     openAt('search=zzz&status=archive');
     const fetchMock = renderCounts();
     await waitForEnumCounts();
     expect(screen.queryByRole('combobox', { name: /^Lọc theo Trạng thái/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Bỏ điều kiện Trạng thái/ })).toBeNull();
-    // Số đếm theo bộ lọc enum (không có search) dùng đúng tab đang mở là Lưu trữ.
+    // Số đếm lựa chọn dùng cả hai tab và không kèm bộ lọc tìm kiếm.
     const enumCountPaths = () => fetchMock.mock.calls.map(([path]) => String(path)).filter((path) => /^\/api\/solutions\?(techType|feasibility|scaleTier)=/.test(path));
     await waitFor(() => expect(enumCountPaths().length).toBeGreaterThan(0));
-    expect(enumCountPaths().every((path) => path.endsWith('&status=archive'))).toBe(true);
+    expect(enumCountPaths().every((path) => path.endsWith('&read=false&status=new%2Carchive'))).toBe(true);
+    const tagCountPath = '/api/tags?read=false&status=new%2Carchive';
+    expect(fetchMock.mock.calls.filter(([path]) => path === tagCountPath)).toHaveLength(1);
+    const initialOptionRequests = enumCountPaths().length;
+    fireEvent.click(screen.getByRole('tab', { name: /^Mới/ }));
+    await waitFor(() => expect(fetchMock.mock.calls.map(([path]) => path)).toContain(
+      '/api/solutions?search=zzz&page=1&pageSize=10&read=false&status=new',
+    ));
+    expect(enumCountPaths()).toHaveLength(initialOptionRequests);
+    expect(fetchMock.mock.calls.filter(([path]) => path === tagCountPath)).toHaveLength(1);
+    expect(optionCounts('Lĩnh vực')['Du lịch']).toBe('1');
+    expect(optionCounts('Thẻ').Camera).toBe('1');
   });
 
   it('chưa tải được số thì ẩn số, bộ lọc vẫn dùng được', async () => {
@@ -581,12 +592,13 @@ describe('Đã đọc', () => {
     expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
     expect(screen.queryByText(/Chạy lệnh seed/)).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Tìm kiếm và lọc giải pháp' }));
-    expect(screen.getByTestId('library-total').textContent).toBe('0');
+    await waitFor(() => expect(screen.getByTestId('library-total').textContent).toBe('0'));
     fireEvent.click(combo('Lĩnh vực'));
     await waitFor(() => expect(countOf(screen.getByRole('option', { name: 'Du lịch' }))).toBe('0'));
-    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/tags?read=false&status=new')).toHaveLength(2);
-    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?feasibility=pending&page=1&pageSize=1&read=false&status=new')).toHaveLength(2);
+    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/tags?read=false&status=new%2Carchive')).toHaveLength(2);
+    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?feasibility=pending&page=1&pageSize=1&read=false&status=new%2Carchive')).toHaveLength(2);
     expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?read=true&pageSize=1')).toHaveLength(2);
+    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?page=1&pageSize=1&read=false&status=new%2Carchive')).toHaveLength(2);
     expect(JSON.parse(String(fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')?.[1]?.body))).toEqual({ is_read: true });
     expect(getStored()).toMatchObject({ ...solution, isRead: true, isLiked: true, isShortlisted: true });
   });

@@ -6,7 +6,7 @@ import type { SolutionDTO } from '@aih/contracts';
 import { ErrorCallout } from '@/components/common/error-callout';
 import { usePicks } from '@/components/layout/picks-provider';
 import { apiEnvelope } from '@/lib/api-client';
-import { useFilterCounts, useOtherTabTotal } from '@/lib/filter-counts';
+import { useFilterCounts, useHomeToolbarTotal, useOtherTabTotal } from '@/lib/filter-counts';
 import {
   canonicalTabQuery, clearedQuery, DEFAULT_PAGE_SIZE, homeTab, libraryQueryString, libraryReadScope, PAGE_SIZE_OPTIONS,
   parseLibraryQuery, readStoredPageSize, readView, solutionsApiQueryString, writePageSize, writeView,
@@ -100,7 +100,7 @@ interface ResultsProps {
   readScope: ReadScope;
 }
 
-/** Hiển thị một trang đã tải ở `LibraryScreen` (trang đó cũng cấp tổng số cho pill toolbar, CR-032). */
+/** Hiển thị một trang của danh sách trong phạm vi đang mở. */
 function Results({ onClear, resource, data, otherTab, readScope, ...gridProps }: ResultsProps) {
   const { query } = gridProps;
   const { withEdits } = usePicks();
@@ -130,13 +130,13 @@ export function LibraryScreen() {
   // Tab Mới / Lưu trữ chỉ có ở trang chủ; ba màn gộp không gửi `status` (CR-050).
   const tab = readScope === 'false' ? homeTab(query) : undefined;
   const otherTab: LibraryTab = tab === 'archive' ? 'new' : 'archive';
-  const { counts, refresh: refreshFilterCounts } = useFilterCounts(readScope, tab);
-  const { groups: scopedGroups, refresh: refreshTagCounts } = useScopedTagCounts(readScope, tab);
+  const { counts, refresh: refreshFilterCounts } = useFilterCounts(readScope);
+  const { groups: scopedGroups, refresh: refreshTagCounts } = useScopedTagCounts(readScope);
   const { status: otherStatus, total: otherTotal, refresh: refreshOtherTotal } = useOtherTabTotal(query, otherTab, tab !== undefined);
+  const { total: homeTotal, refresh: refreshHomeTotal } = useHomeToolbarTotal(query, tab !== undefined);
   // Tổng của tab đang mở vẫn hiện khi chỉ đổi trang/sắp xếp/lọc đang tải, cùng tab (CR-050): không nháy "—".
   const lastOpenTotal = React.useRef<{ tab: LibraryTab; total: number } | undefined>(undefined);
   // Tải đúng một trang theo `pageSize` của query (mặc định 10, CR-029) — không tải toàn bộ danh sách (CR-021).
-  // Đặt fetch ở màn hình để pill tổng số trong toolbar dùng cùng `pagination.total` (CR-032).
   const apiQuery = solutionsApiQueryString(query);
   // SWR (CR-051): quay lại tab/bộ lọc đã xem thì hiện ngay trang cũ, rồi tải nền; `fetchedBefore` đi kèm trang cache.
   const resource = useResource(`solutions?${apiQuery}`, async (): Promise<LoadedPage> => {
@@ -165,7 +165,8 @@ export function LibraryScreen() {
       refreshTagCounts();
       refreshOtherTotal();
     }
-  }, [apiQuery, order, readRevision, readScope, refreshList, refreshFilterCounts, refreshTagCounts, refreshOtherTotal]);
+    if (tab !== undefined) refreshHomeTotal();
+  }, [apiQuery, order, readRevision, readScope, tab, refreshList, refreshFilterCounts, refreshTagCounts, refreshOtherTotal, refreshHomeTotal]);
 
   React.useLayoutEffect(() => {
     const focus = focusedResult.current;
@@ -227,7 +228,7 @@ export function LibraryScreen() {
     }
   }, [pendingPicks]);
 
-  // Pill tổng ở toolbar là tổng của tab đang mở; tab kia đếm riêng bằng pageSize=1 (CR-050).
+  // Badge của mỗi tab đếm độc lập; pill ở trang chủ dùng tổng gộp (CR-053).
   React.useEffect(() => {
     if (data && tab) lastOpenTotal.current = { tab, total: data.pagination.total };
   }, [data, tab]);
@@ -248,7 +249,7 @@ export function LibraryScreen() {
           search={query.search}
           sort={query.sort}
           view={view}
-          total={data?.pagination.total}
+          total={tab === undefined ? data?.pagination.total : homeTotal}
           onSearch={(search) => setQuery((current) => ({ ...current, search }))}
           onSort={(sort) => setQuery((current) => ({ ...current, sort }))}
           onView={changeView}

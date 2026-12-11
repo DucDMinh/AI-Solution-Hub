@@ -1,0 +1,71 @@
+{
+  "specVersion": "14.0.0",
+  "scopeVersion": 62,
+  "generatedAt": "2026-12-11T17:42:27+07:00",
+  "trigger": "feature-update",
+  "workItem": "feature/shortlist-reset-pending",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-27",
+    "R-28"
+  ],
+  "changeRequests": [
+    "CR-052"
+  ],
+  "supersedes": {
+    "specVersion": "13.1.0",
+    "scopeVersion": 61,
+    "workItem": "feature/library-tab-cache"
+  },
+  "changed": {
+    "files": [
+      "apps/web/src/lib/use-solution-edits.ts",
+      "apps/web/src/components/library/library-screen.test.tsx",
+      "apps/web/src/components/detail/detail-screen.test.tsx",
+      "docs/DESIGN.md",
+      "SPECIFICATIONS.md",
+      "spec/CHANGELOG.md",
+      "spec/updates/2026-12-11-shortlist-reset-pending.md",
+      "spec/test-scope/current.json",
+      "spec/test-scope/archive/test-scope-13.1.0-61.json"
+    ],
+    "modules": [
+      "Thư viện",
+      "Danh sách rút gọn",
+      "Chi tiết giải pháp",
+      "Hồ sơ giải pháp",
+      "Đánh giá và tính khả thi"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Thao tác bỏ shortlist trên Library và Chi tiết lưu đồng thời cờ shortlist và feasibility.",
+      "Cờ và tính khả thi đổi ngay; cả hai hoàn tác khi API lỗi."
+    ],
+    "dependents": [
+      "Danh sách và số đếm làm mới nền sau khi bỏ shortlist thành công.",
+      "Portfolio tiếp tục áp điều kiện Khả thi khi tải danh sách."
+    ],
+    "regression": [
+      "Thêm shortlist vẫn đặt Khả thi.",
+      "Giữ ghi chú đã lưu và bản nháp đánh giá chưa lưu.",
+      "Phản hồi cũ không ghi đè thao tác vừa lưu."
+    ]
+  },
+  "acceptance": [
+    "Bỏ shortlist gửi đúng một PATCH chứa is_shortlisted=false và feasibility=pending, không đổi ghi chú.",
+    "Giao diện hiển thị Cần xem xét ngay; khi lưu lỗi khôi phục cả hai trạng thái.",
+    "Tải lại xác nhận giá trị Cần xem xét. Danh sách và số đếm phản ánh trạng thái mới sau khi làm mới.",
+    "Giải pháp Cần xem xét không còn đủ điều kiện vào Hồ sơ giải pháp."
+  ],
+  "risk": "medium",
+  "verification": {
+    "isolatedTests": "123/123 PASS",
+    "combinedRelevantTests": "157/157 PASS",
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "reviewer": "STRICT PASS vòng 1",
+    "specValidator": "PASS kiểm định pha 1 vòng 1",
+    "build": "PASS, bản sao cách ly trên cùng ổ với dependency."
+  }
+}
