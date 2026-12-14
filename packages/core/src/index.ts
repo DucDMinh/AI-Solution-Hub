@@ -7,3 +7,4 @@ export * from './sheet/news.ts';
 export * from './sheet/grid.ts';
 export * from './sheet/news-digest.ts';
 export * from './sync/schedule.ts';
+export * from './tag-color.ts';

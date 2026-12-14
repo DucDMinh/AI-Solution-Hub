@@ -87,7 +87,7 @@ Response:
 - `409`: sync đang chạy, optimistic version conflict hoặc business conflict.
 - `5xx`: lỗi hệ thống đã sanitize.
 
-Common error codes: `VALIDATION_ERROR`, `NOT_FOUND`, `SYNC_RUNNING`, `SYNC_NOT_CONFIGURED`, `SYNC_CRON_UNAUTHORIZED`, `SYNC_CRON_FORBIDDEN`, `SYNC_CRON_NOT_CONFIGURED`, `SYNC_SCHEDULE_MISSING`, `SYNC_SCHEDULE_FORBIDDEN_DB`, `SYNC_SCHEDULE_VERIFY_MISMATCH`, `STATUS_VERSION_CONFLICT`, `ARCHIVED_STATUS_LOCKED`, `PORTFOLIO_INELIGIBLE`, `TAG_GROUP_MISMATCH`, `JOB_FAILED`, `INTERNAL_ERROR`.
+Common error codes: `VALIDATION_ERROR`, `NOT_FOUND`, `SYNC_RUNNING`, `SYNC_NOT_CONFIGURED`, `SYNC_CRON_UNAUTHORIZED`, `SYNC_CRON_FORBIDDEN`, `SYNC_CRON_NOT_CONFIGURED`, `SYNC_SCHEDULE_MISSING`, `SYNC_SCHEDULE_FORBIDDEN_DB`, `SYNC_SCHEDULE_VERIFY_MISMATCH`, `STATUS_VERSION_CONFLICT`, `ARCHIVED_STATUS_LOCKED`, `PORTFOLIO_INELIGIBLE`, `TAG_GROUP_MISMATCH`, `TAG_COLOR_CONFLICT`, `JOB_FAILED`, `INTERNAL_ERROR`.
 
 Đã implement (layer-0/task-04): `SOLUTION_NOT_FOUND` (404 detail), `ORIGIN_DENIED` (403 CSRF guard), `READY_CHECK_FAILED` (503 `/ready`). Production runtime của API là `tsx` chạy source (`pnpm --filter @aih/api start`, `tsx` là runtime dependency); `@fastify/autoload` nạp `routes.ts|routes.js` và fail-fast khi 0 module.
 
@@ -317,9 +317,11 @@ Tham số tùy chọn `read=true|false` giới hạn `count` theo trạng thái 
 
 **CR-055:** `shortlisted=true|false` và `liked=true|false` là tham số tùy chọn. Mỗi cờ được kết hợp theo AND với cờ còn lại, `read` và `status` khi được truyền. Các cờ chỉ giới hạn trường `count`. Mỗi tham số nhận đúng một giá trị boolean; giá trị rỗng, ngoài `true|false` hoặc lặp tên tham số trả `400 VALIDATION_ERROR`.
 
-Cách đếm bỏ qua solution đã archive. Nhóm `domain`, `tech_type`, `scale_tier` dùng cột tương ứng và so khớp slug, nhãn hoặc alias. Các nhóm thẻ tự do dùng cùng quy tắc với bộ lọc Library. Slug khớp trực tiếp trên cả `tags_json` và `custom_tags`. Nhãn và alias của `device_tag` hoặc `custom_tag` chỉ mở rộng giá trị từ mảng tương ứng. So khớp không phân biệt hoa thường.
+Cách đếm bỏ qua solution đã archive. Nhóm `domain`, `tech_type`, `scale_tier` dùng cột tương ứng và so khớp slug, nhãn hoặc alias. Các nhóm thẻ tự do dùng cùng quy tắc với bộ lọc Library. Slug khớp trực tiếp trên cả `tags_json` và `custom_tags`. Nhãn và alias của `device_tag` hoặc `custom_tag` chỉ mở rộng giá trị từ mảng tương ứng. So khớp không phân biệt hoa thường. **CR-058:** số đếm của `GET /api/tags` còn bỏ khoảng trắng đầu/cuối và chuẩn hóa Unicode NFC, còn bộ lọc của `GET /api/solutions` thì chưa; hai số chỉ lệch khi database có giá trị cũ chưa chuẩn hóa (không đường ghi hiện tại nào tạo ra).
 
 Tag ngoài danh mục (`SPECIFICATIONS.md` §13 mục 11): tag có trong `tags_json`/`custom_tags` của solution chưa archived nhưng không khớp definition nào (mọi nhóm) vẫn được trả. Tag từ `tags_json` vào nhóm `device_tag`, từ `custom_tags` vào `custom_tag`. Mục có dạng `{id:null, groupKey, slug, displayLabel:slug, colorHex:null, sortOrder, isActive:true, aliases:[], count}`; `sortOrder` nối sau definition cuối của nhóm.
+
+**CR-058:** API gán màu khi khởi động, trong giao dịch đồng bộ Solutions và sau mỗi lần tạo, sửa, gộp thẻ. Lượt gán tạo definition cho tag ngoài danh mục (ưu tiên `device_tag`, bỏ qua giá trị dài quá 120 ký tự) và gán màu cho ô trống hoặc trùng, nên mục `id:null` chỉ còn khi dữ liệu đổi mà chưa tới lượt gán kế tiếp. `GET /api/tags` không ghi dữ liệu.
 
 ### POST `/api/tags`
 
@@ -327,6 +329,7 @@ Không xác thực. Nhận `group_key` (`device_tag`, `custom_tag` hoặc `domai
 
 - Gửi `solution_id` cùng nhóm `custom_tag` để tạo và gắn thẻ vào giải pháp trong một giao dịch. Giải pháp không tồn tại trả `404 SOLUTION_NOT_FOUND`.
 - Gửi `existing_value` với nhóm `device_tag` hoặc `custom_tag` để tạo định nghĩa từ thẻ đang có trong dữ liệu. Giá trị đó trở thành slug. API trả `404 TAG_NOT_FOUND` nếu không còn tìm thấy giá trị.
+- **CR-058:** không gửi `color_hex` hoặc gửi `null` thì API tự gán một màu chưa thẻ nào dùng. Gửi màu đang thuộc thẻ khác (không phân biệt hoa thường) trả `409 TAG_COLOR_CONFLICT`, thông báo nêu tên thẻ đang giữ màu.
 - Thành công trả `201` với `{ data: { id, slug } }`.
 
 ### PATCH `/api/tags/:id`
@@ -336,6 +339,7 @@ Không xác thực. Cập nhật `display_label`, `color_hex`, `sort_order`, `is
 - Không đổi `slug` khi đổi label.
 - `is_active=false` chỉ ẩn khỏi filter picker, không xóa tag khỏi solutions.
 - Các nhóm phân loại cố định như `tech_type` và `scale_tier` hỗ trợ chỉnh sửa thông tin hiển thị.
+- **CR-058:** không gửi `color_hex` thì giữ màu; `null` nghĩa là gán một màu tự động khác; màu đang thuộc thẻ khác trả `409 TAG_COLOR_CONFLICT`.
 - Thành công trả `200` với `{ data: { id, slug } }`.
 
 ### POST `/api/tags/merge`

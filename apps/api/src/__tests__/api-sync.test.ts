@@ -5,6 +5,7 @@ import { SHEET_COLUMNS } from '@aih/core';
 import { buildApp } from '../app.ts';
 import { createSheetsClient, type SheetsClient } from '../modules/sync/sheets-client.ts';
 import { createMockPool, emptyResult, rowsResult } from './mock-pool.ts';
+import { createFakeTagTable } from './tag-table-fake.ts';
 
 const HEADER = [...SHEET_COLUMNS];
 
@@ -30,10 +31,14 @@ interface Options {
   running?: boolean;
   failUpsert?: boolean;
   existing?: Array<{ id: string; is_archived: boolean }>;
+  /** Bảng tag_definitions giả: khi có, các câu lệnh tag đi qua nó để kiểm trạng thái sau ghi. */
+  tags?: ReturnType<typeof createFakeTagTable>;
 }
 
 async function sync(options: Options) {
-  const { pool, calls } = createMockPool((sql) => {
+  const { pool, calls } = createMockPool((sql, params) => {
+    const tagResult = options.tags?.handle(sql, params);
+    if (tagResult) return tagResult;
     if (sql.includes("WHERE status = 'running' LIMIT 1")) return rowsResult(options.running ? [{ id: 1 }] : []);
     if (sql.includes('INSERT INTO sync_logs')) return rowsResult([{ id: 5 }]);
     if (sql.includes('FOR UPDATE')) return rowsResult([{ status: 'running' }]);
@@ -90,6 +95,29 @@ describe('POST /api/sync', () => {
     expect(calls.find((call) => call.sql.includes('SET is_archived = TRUE'))?.params).toEqual([['old', 'back', 'fresh']]);
     expect(calls.find((call) => call.sql.includes('INSERT INTO tag_definitions'))?.params).toEqual(['nong-nghiep', 'Nông nghiệp']);
     expect(sql.filter((query) => query === 'COMMIT')).toHaveLength(2);
+  });
+
+  it('thẻ Sheet mới có definition và màu ngay trong transaction đồng bộ', async () => {
+    const tags = createFakeTagTable([], [{ tags_json: ['Trợ lý mới'], custom_tags: [] }]);
+    const { response, sql } = await sync({ rows: [HEADER, sheetRow('fresh')], tags });
+    expect(response.json().data).toMatchObject({ status: 'success' });
+    const upsertAt = sql.findIndex((query) => query.startsWith('INSERT INTO ai_solutions'));
+    const insertAt = sql.findIndex((query) => query.startsWith('INSERT INTO tag_definitions (group_key, slug, display_label, color_hex'));
+    const colorAt = sql.findIndex((query, index) => index > insertAt && query.startsWith('UPDATE tag_definitions SET color_hex'));
+    const commitAt = sql.indexOf('COMMIT', insertAt);
+    expect(insertAt).toBeGreaterThan(upsertAt);
+    expect(colorAt).toBeGreaterThan(insertAt);
+    expect(colorAt).toBeLessThan(commitAt);
+    const created = tags.rows.find((row) => row.slug === 'Trợ lý mới');
+    expect(created).toMatchObject({ group_key: 'device_tag' });
+    expect(created?.color_hex).toMatch(/^#[0-9a-f]{6}$/);
+    // Domain mới của Sheet chèn bằng 3 cột trong writeSolutions: cũng phải có màu trước COMMIT.
+    const domainAt = sql.findIndex((query) => query.startsWith("INSERT INTO tag_definitions (group_key, slug, display_label) VALUES ('domain'"));
+    const domainColorAt = sql.findIndex((query, index) => index > domainAt && query.startsWith('UPDATE tag_definitions SET color_hex'));
+    expect(domainAt).toBeGreaterThan(-1);
+    expect(domainColorAt).toBeGreaterThan(domainAt);
+    expect(domainColorAt).toBeLessThan(sql.indexOf('COMMIT', domainAt));
+    expect(tags.rows.find((row) => row.slug === 'nong-nghiep')?.color_hex).toMatch(/^#[0-9a-f]{6}$/);
   });
 
   it('UPSERT 21 cột A–U: SQL không chứa status_updated_at/by, đúng 22 params', async () => {

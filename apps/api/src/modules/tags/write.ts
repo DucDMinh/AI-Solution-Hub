@@ -2,10 +2,11 @@ import type { Pool, PoolClient } from 'pg';
 import {
   MANAGED_TAG_GROUP_KEYS, type TagCreate, type TagDefinitionDTO, type TagMerge, type TagPatch,
 } from '@aih/contracts';
-import { slugifyVietnamese } from '@aih/core';
+import { normalizeTagColor, slugifyVietnamese } from '@aih/core';
 import { ApiError } from '../../plugins/errors.ts';
 import { stringList, tagLookupKey } from '../solutions/list-query.ts';
 import { inTransaction, lockSolutionTags } from '../sync/sync-shared.ts';
+import { assignTagColors } from './colors.ts';
 
 type ManagedGroup = (typeof MANAGED_TAG_GROUP_KEYS)[number];
 type FreeGroup = Exclude<ManagedGroup, 'domain'>;
@@ -38,6 +39,20 @@ function assertAvailable(definitions: TagDefinitionDTO[], groupKey: string, name
   const conflict = definitions.find((tag) => tag.group_key === groupKey && !ownIds.includes(tag.id) &&
     namesOf(tag).some((name) => reserved.has(tagKey(name))));
   if (conflict) throw new ApiError(409, 'TAG_NAME_CONFLICT', `Tên hoặc slug đã thuộc thẻ “${conflict.display_label}” trong nhóm.`);
+}
+
+/** Màu do người dùng chọn không được trùng thẻ khác (CR-058); trùng thì 409 và rollback. */
+function assertColorFree(definitions: TagDefinitionDTO[], colorHex: string, ownId?: number): void {
+  const holder = definitions.find((tag) => tag.id !== ownId && tag.color_hex !== null && normalizeTagColor(tag.color_hex) === colorHex);
+  if (holder) {
+    throw new ApiError(409, 'TAG_COLOR_CONFLICT',
+      `Màu ${colorHex} đang thuộc thẻ “${holder.display_label}”. Chọn màu khác hoặc để trống để hệ thống tự gán.`);
+  }
+}
+
+/** `undefined` giữ nguyên màu; `null` xóa để hệ thống gán lại; chuỗi là màu chọn tay (chữ thường). */
+function requestedColor(value: string | null | undefined): string | null | undefined {
+  return value ? normalizeTagColor(value) : value;
 }
 
 function result(tag: TagDefinitionDTO) {
@@ -90,13 +105,16 @@ export function createTag(pool: Pool, body: TagCreate) {
       throw new ApiError(400, 'VALIDATION_ERROR', `Slug phải có từ 1 đến ${maxLength} ký tự.`);
     }
     assertAvailable(definitions, group_key, [slug, display_label]);
+    const colorHex = requestedColor(color_hex) ?? null;
+    if (colorHex) assertColorFree(definitions, colorHex);
     const { rows: [tag] } = await tx.query<TagDefinitionDTO>(
       `INSERT INTO tag_definitions (group_key, slug, display_label, color_hex, sort_order, is_active)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-      [group_key, slug, display_label, color_hex ?? null, sort_order ?? 0, is_active ?? true],
+      [group_key, slug, display_label, colorHex, sort_order ?? 0, is_active ?? true],
     );
     if (!tag) throw new Error('Tag insert returned no row');
     if (solution_id) await attachCustomTag(tx, solution_id, slug);
+    await assignTagColors(tx);
     return result(tag);
   });
 }
@@ -110,12 +128,17 @@ export function patchTag(pool: Pool, id: number, patch: TagPatch) {
       assertAvailable(definitions, tag.group_key, [label], [id]);
       if (tagKey(tag.display_label) !== tagKey(tag.slug)) aliases.push(tag.display_label);
     }
+    const color = requestedColor(patch.color_hex);
+    // Gửi lại đúng màu đang có (web làm vậy khi chỉ đổi nhãn) không phải chọn màu mới, nên không kiểm trùng.
+    if (color && color !== requestedColor(tag.color_hex)) assertColorFree(definitions, color, id);
+    const nextColor = color === undefined ? tag.color_hex : color;
     await tx.query(
       `UPDATE tag_definitions SET display_label = $2, color_hex = $3, sort_order = $4,
        is_active = $5, aliases = $6::jsonb, updated_at = NOW() WHERE id = $1`,
-      [id, label, patch.color_hex === undefined ? tag.color_hex : patch.color_hex,
-        patch.sort_order ?? tag.sort_order, patch.is_active ?? tag.is_active, JSON.stringify(uniqueNames(aliases))],
+      [id, label, nextColor, patch.sort_order ?? tag.sort_order, patch.is_active ?? tag.is_active,
+        JSON.stringify(uniqueNames(aliases))],
     );
+    await assignTagColors(tx, color === null ? tag.color_hex : null);
     return result(tag);
   });
 }
@@ -176,6 +199,8 @@ export function mergeTags(pool: Pool, { sourceTagIds, targetTagId }: TagMerge) {
     }
     await tx.query('UPDATE tag_definitions SET aliases = $2::jsonb, updated_at = NOW() WHERE id = $1', [targetTagId, JSON.stringify(aliases)]);
     await tx.query('DELETE FROM tag_definitions WHERE id = ANY($1::int[])', [sourceTagIds]);
+    // Xóa nguồn đã giải phóng màu của nó; thẻ đích giữ màu, chỉ gán lại nếu đang trống/trùng.
+    await assignTagColors(tx);
     return result(target);
   });
 }
