@@ -344,7 +344,7 @@ describe('LibraryScreen', () => {
     ]);
   });
 
-  it('bật Shortlist đặt Khả thi, tắt đặt Cần xem xét ngay và tải lại nền sau khi lưu', async () => {
+  it('bật Shortlist đặt Khả thi nên thẻ rời mục Không khả thi ngay, tải lại nền sau khi lưu (CR-057)', async () => {
     const solution = { ...mockSolutions[0], feasibility: 'not_feasible' as const, internalNote: 'Thiếu dữ liệu' };
     openAt('feasibility=not_feasible');
     const fetchMock = stubShortlist(solution);
@@ -355,21 +355,14 @@ describe('LibraryScreen', () => {
     const listCallsBefore = listCallsOf(fetchMock);
     expect(card.getByText('Không khả thi')).toBeTruthy();
     fireEvent.click(button);
-    expect(button.getAttribute('aria-pressed')).toBe('true');
-    expect(card.getByText('Khả thi')).toBeTruthy();
-    await waitFor(() => expect(button.disabled).toBe(false));
-    fireEvent.click(button);
-    expect(button.getAttribute('aria-pressed')).toBe('false');
-    expect(card.getByText('Cần xem xét')).toBeTruthy();
-    await waitFor(() => expect(button.disabled).toBe(false));
-    expect(card.getByText('Cần xem xét')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
 
+    await waitFor(() => expect(listCallsOf(fetchMock)).toBe(listCallsBefore + 1));
     const patches = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH');
     expect(patches.map(([path, init]) => [path, JSON.parse(String(init?.body))])).toEqual([
       [`/api/solutions/${solution.id}/evaluation`, { is_shortlisted: true, feasibility: 'feasible' }],
-      [`/api/solutions/${solution.id}/evaluation`, { is_shortlisted: false, feasibility: 'pending' }],
     ]);
-    expect(listCallsOf(fetchMock)).toBe(listCallsBefore + 1);
+    expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
   });
 
   it('đánh giá mới ở Chi tiết thắng GET Thư viện cũ và nhường cho lần tải sau', async () => {

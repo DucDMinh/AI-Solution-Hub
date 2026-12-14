@@ -1,81 +1,75 @@
 {
-  "specVersion": "16.0.0",
-  "scopeVersion": 66,
-  "generatedAt": "2026-12-14T10:30:54+07:00",
-  "trigger": "feature-update",
-  "workItem": "feature/detail-feasibility-syncs-shortlist",
+  "specVersion": "17.0.0",
+  "scopeVersion": 67,
+  "generatedAt": "2026-12-14T16:20:07+07:00",
+  "trigger": "bug-fix",
+  "workItem": "bug/library-unlike-not-removed",
   "implementationStatus": "implemented",
   "specRefs": [
+    "R-20",
     "R-27",
-    "R-28"
+    "R-50",
+    "R-51"
   ],
   "changeRequests": [
-    "CR-056"
+    "CR-057"
   ],
   "supersedes": {
-    "specVersion": "15.2.0",
-    "scopeVersion": 65,
-    "workItem": "feature/library-filter-list-scope"
+    "specVersion": "16.0.0",
+    "scopeVersion": 66,
+    "workItem": "feature/detail-feasibility-syncs-shortlist"
   },
   "changed": {
     "files": [
       "SPECIFICATIONS.md",
-      "apps/web/src/components/detail/detail-screen.test.tsx",
-      "apps/web/src/components/detail/evaluation-panel.test.tsx",
-      "apps/web/src/components/layout/picks-provider.test.tsx",
       "apps/web/src/components/layout/picks-provider.tsx",
-      "apps/web/src/lib/use-evaluation.ts",
-      "docs/API_SPEC.md",
+      "apps/web/src/components/library/library-filters.test.tsx",
+      "apps/web/src/components/library/library-leave-list.test.tsx",
+      "apps/web/src/components/library/library-screen.test.tsx",
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/components/library/visible-solutions.test.ts",
+      "apps/web/src/components/library/visible-solutions.ts",
       "docs/DESIGN.md",
-      "docs/PERMISSION.md",
       "spec/CHANGELOG.md",
-      "spec/test-scope/archive/test-scope-15.2.0-65.json",
+      "spec/test-scope/archive/test-scope-16.0.0-66.json",
       "spec/test-scope/current.json",
-      "spec/updates/2026-12-14-detail-feasibility-syncs-shortlist.md"
+      "spec/updates/2026-12-14-library-unlike-not-removed.md"
     ],
     "modules": [
-      "Đánh giá ở Chi tiết",
-      "Danh sách rút gọn",
-      "Số đếm bộ lọc Thư viện"
+      "Thư viện: danh sách theo mục và bộ lọc",
+      "Nút Thích và Danh sách rút gọn trên thẻ"
     ]
   },
   "impact": {
     "direct": [
-      "Lưu đánh giá ở Chi tiết có đổi khả thi gửi is_shortlisted trong cùng PATCH (use-evaluation.ts).",
-      "PicksProvider tăng revision Shortlist sau lưu thành công có is_shortlisted, làm mới số đếm và danh sách liên quan không cần tải lại trang."
+      "Điều kiện hiện thẻ tính trên trạng thái hiệu lực cho Đã đọc, Đã thích, Danh sách rút gọn, Khả thi.",
+      "Tải lại nền danh sách và tổng số sau khi lưu Thích/Shortlist ảnh hưởng tới màn đang xem."
     ],
     "dependents": [
-      "Nút Shortlist ở đầu trang Chi tiết và số Danh sách rút gọn ở sidebar.",
-      "Danh sách rút gọn, số đếm bộ lọc khi quay lại Thư viện từ Chi tiết (cache CR-051).",
-      "Điều kiện vào Hồ sơ giải pháp khi bài chuyển khỏi Khả thi."
+      "Phân trang, clamp trang cuối, trạng thái rỗng và focus của Thư viện.",
+      "Số đếm bộ lọc, tổng ở thanh lọc và số bài trên tab Mới/Lưu trữ.",
+      "Dữ liệu đã giữ khi quay lại Thư viện (CR-051) và thay đổi lưu từ Chi tiết (CR-056)."
     ],
     "regression": [
-      "Bật/bỏ Shortlist bằng nút ở Thư viện và Chi tiết (CR-044/052); bật từ nút đầu trang chỉ tăng revision đúng 1 lần.",
-      "Lần lưu chỉ sửa ghi chú, bản nháp đang dở, cảnh báo rời trang, not_feasible bắt buộc ghi chú.",
-      "Bài trước/Bài tiếp ở Chi tiết theo ngữ cảnh bộ lọc; lần lưu form không phát sinh GET chi tiết mới."
+      "Đã đọc rời danh sách ngay (R-51, CR-051).",
+      "Số ở sidebar đổi ngay và hoàn lại khi lỗi.",
+      "Bật/bỏ Shortlist đổi khả thi (CR-044/052).",
+      "Bấm liên tiếp nhiều thẻ, lỗi một thẻ không hoàn lại thẻ khác."
     ]
   },
   "acceptance": [
-    "Ở Chi tiết, đổi đánh giá sang Khả thi rồi bấm Lưu đánh giá: một request mang cả feasibility=feasible và is_shortlisted=true.",
-    "Đổi sang Cần xem xét hoặc Không khả thi rồi bấm Lưu: cùng request đặt is_shortlisted=false; not_feasible vẫn bắt buộc ghi chú.",
-    "Lần lưu chỉ sửa ghi chú không gửi is_shortlisted, kể cả với bài đang Khả thi mà chưa shortlist.",
-    "Chọn radio mà chưa bấm Lưu thì không có request và không đổi gì.",
-    "Sau khi lưu, nút shortlist ở đầu trang, số ở sidebar, Danh sách rút gọn và số đếm bộ lọc theo giá trị mới, không cần tải lại trang.",
-    "Lưu lỗi: shortlist và đánh giá đã lưu giữ nguyên, form giữ bản nháp và hiện thông báo lỗi; nút đầu trang và số sidebar không đổi.",
-    "Hành vi nút shortlist CR-044/052 không đổi.",
-    "Đã tự chọn khả thi trong form rồi bấm nút Shortlist trước khi Lưu: lần Lưu áp dụng lựa chọn trong form cho cả khả thi và shortlist.",
-    "Bấm Lưu khi PATCH Shortlist từ nút đầu trang còn đang chờ: Lưu chờ PATCH đó xong rồi mới gửi PATCH đánh giá.",
-    "Lưu Khả thi, sau đó bỏ Shortlist, rồi chỉ sửa ghi chú và Lưu: không đưa Shortlist trở lại."
-  ],
-  "verification": {
-    "reviewer": "STRICT PASS",
-    "specValidator": "PASS (cuối pha)",
-    "browserSmoke": "CHƯA CHẠY — database local không chạy; không coi là đã kiểm"
-  },
-  "residual": [
-    "Smoke trình duyệt chưa chạy. Cần chạy khi database local sẵn sàng: Chi tiết → Lưu đánh giá (Khả thi / Cần xem xét / Không khả thi) → kiểm nút Shortlist đầu trang, số sidebar, Danh sách rút gọn, số đếm bộ lọc khi quay về Thư viện, và không tải lại trang.",
-    "Test hiện dùng server API giả trong component test; chưa xác nhận trên API/DB thật (PATCH ghi đúng is_shortlisted cùng feasibility).",
-    "Gọi PATCH /api/solutions/:id/evaluation trực tiếp không chịu quy tắc CR-056 (theo spec, không phải lỗi). Test không được kỳ vọng API tự đồng bộ Shortlist."
+    "Ở /?liked=1 bấm bỏ Thích khi PATCH còn treo: thẻ rời danh sách ngay, số Đã thích ở sidebar giảm 1.",
+    "Ở /?shortlisted=1 (và khi shortlisted=1 đi kèm mục khác) bỏ Danh sách rút gọn: thẻ rời ngay.",
+    "Đang lọc Khả thi: bật hoặc bỏ Danh sách rút gọn làm khả thi không còn thuộc giá trị đang chọn thì thẻ rời ngay; còn thuộc thì thẻ ở lại.",
+    "Ở mục Đã thích hoặc Đã đọc đang bật bộ lọc Danh sách rút gọn, bỏ Shortlist thì thẻ rời ngay; liên kết nhiều cờ (vd read=1&liked=1) cũng rời ngay khi một điều kiện không còn khớp; danh sách tải lại nền sau khi lưu.",
+    "Ở màn không lọc theo trường vừa đổi (vd bỏ Thích ở trang chủ): thẻ ở lại, không tải lại danh sách.",
+    "PATCH lỗi: thẻ hiện lại, nút, badge Khả thi và số ở sidebar về như cũ, có toast.",
+    "PATCH thành công: danh sách, tổng số, phân trang và số đếm bộ lọc đang xem tải lại nền; không tải lại trang, không hiện lại thẻ cũ.",
+    "Tổng số không trừ tạm trước khi danh sách tải lại.",
+    "Ẩn hết thẻ của trang: skeleton tới khi tải lại xong; trang vượt tổng thì về trang cuối; hết bài thì trạng thái rỗng; tải nền lỗi thì báo lỗi kèm Thử lại.",
+    "Đổi mục sau khi đã bấm nút không gây thêm request danh sách.",
+    "Quay lại Thư viện từ Chi tiết sau khi lưu đánh giá làm bài không còn khớp: dữ liệu đã giữ không hiện lại thẻ đó.",
+    "Thẻ đang focus rời danh sách thì focus về thanh lọc; lưu lỗi thì focus về đúng nút."
   ],
   "risk": "medium"
 }

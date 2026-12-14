@@ -176,7 +176,7 @@
 - Filter AND giữa nhóm, OR trong nhóm trừ Thẻ (Thẻ yêu cầu đủ mọi giá trị — CR-024); đổi filter/search/sort/pageSize đưa về trang 1.
 - Đổi view giữ filter/search/sort; lưu preference vào localStorage.
 - Nút Thích và Danh sách rút gọn cập nhật tại chỗ qua `PATCH /api/solutions/:id/evaluation`. Bật Danh sách rút gọn cập nhật badge thành Khả thi ngay. Lỗi lưu hoàn lại trạng thái liên quan và hiện thông báo.
-- Mục **Đã thích** mở Thư viện với chip Đã thích có thể xóa. Khi bỏ Thích trong danh sách này, thẻ còn hiển thị đến lần tải danh sách kế tiếp.
+- Mục **Đã thích** mở Thư viện với chip Đã thích có thể xóa. Khi thao tác trên thẻ làm bài không còn khớp mục hoặc bộ lọc đang xem (bỏ Thích, bật/bỏ Danh sách rút gọn), thẻ rời danh sách ngay, API chạy ngầm, lỗi thì hiện lại kèm thông báo (CR-057).
 - **Đã đọc** cập nhật trạng thái, đưa bài ra khỏi phạm vi màn đang xem và đổi số ở sidebar ngay trước khi API trả về, lỗi thì hoàn lại (CR-051); lưu xong thì tải lại nền danh sách cùng số đếm. Bài đã đọc rời trang chủ và xem được ở mục **Đã đọc**. Đã thích và Danh sách rút gọn vẫn gồm bài đã đọc. Khi thẻ đang có focus rời danh sách, focus chuyển về vùng tìm kiếm và lọc mà không cuộn trang.
 - Phân trang server-side, `page`/`pageSize` giữ trên URL; `page` vượt tổng → trang cuối.
 

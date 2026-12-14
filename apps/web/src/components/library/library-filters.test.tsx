@@ -4,7 +4,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { ToastProvider } from '@/components/common/toast-provider';
 import { PicksProvider, usePicks } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
-import { refreshResources } from '@/lib/use-resource';
 import { LibraryScreen } from './library-screen';
 
 const url = vi.hoisted(() => ({ search: '' }));
@@ -488,7 +487,7 @@ function LikeCount() {
 }
 
 describe('Đã thích', () => {
-  it('lọc theo URL, bỏ thích giữ thẻ đến lần tải sau và cập nhật số đếm riêng', async () => {
+  it('lọc theo URL, bỏ thích rời ngay, tải lại sau khi lưu và cập nhật số đếm riêng (CR-057)', async () => {
     openAt('liked=true');
     let stored = { ...solution, isLiked: true };
     const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
@@ -511,13 +510,11 @@ describe('Đã thích', () => {
     expect(screen.getByLabelText('Số bài đã thích').textContent).toBe('1');
     const button = screen.getByRole('button', { name: `Thích: ${solution.title}`, pressed: true });
     fireEvent.click(button);
-    expect(button.getAttribute('aria-pressed')).toBe('false');
+    // Bỏ thích: thẻ rời ngay, trước khi PATCH trả về (CR-057).
+    expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
     await waitFor(() => expect(screen.getByLabelText('Số bài đã thích').textContent).toBe('0'));
-    expect(screen.getByRole('link', { name: `Chi tiết: ${solution.title}` })).toBe(link);
-    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?liked=true&page=1&pageSize=10')).toHaveLength(1);
-
-    act(() => refreshResources());
     await screen.findByText('Không tìm thấy giải pháp phù hợp');
+    expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?liked=true&page=1&pageSize=10')).toHaveLength(2);
     expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Bỏ điều kiện Đã thích' })).toBeNull();
     expect(window.location.search).toBe('?liked=1');
