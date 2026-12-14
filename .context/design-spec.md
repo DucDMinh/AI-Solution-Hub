@@ -378,7 +378,7 @@
 - Badge nhóm: `Sheet` (neutral) / `Tùy chỉnh` (blue).
 - Toggle Hiển thị inline (switch 44px hit area), lưu ngay.
 - Row actions: Sửa (`Pencil`), Xoá (`Trash2`), Gộp (chỉ khi ≥2 thẻ được chọn).
-- Dialog tạo/sửa: Tên hiển thị (max 55), Slug (readonly khi sửa, mono), Nhóm (chỉ khi tạo), Màu (color input + 6 preset token), Thứ tự (number 1..999), Toggle "Hiện trong bộ lọc". Footer Huỷ / Lưu.
+- Dialog tạo/sửa: Tên hiển thị (max 55), Slug (readonly khi sửa, mono), Nhóm (chỉ khi tạo), Màu (CR-058: mặc định Tự động, ô chọn màu + mã màu, chỉ gợi ý màu chưa thẻ nào dùng; không có Không màu), Thứ tự (number 1..999), Toggle "Hiện trong bộ lọc". Footer Huỷ / Lưu.
 - Dialog gộp: chọn thẻ đích, cảnh báo số giải pháp sẽ chuyển, không hoàn tác.
 
 #### States
