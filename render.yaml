@@ -1,4 +1,7 @@
-# Môi trường DEMO (dữ liệu mẫu), không phải production. Web chạy trên Vercel, database trên Supabase.
+# Hai môi trường tách riêng, mỗi môi trường một backend và một database Supabase:
+#   main    → ai-solutions-hub-demo-api     (production; giữ tên cũ để Render không tạo service trùng)
+#   staging → ai-solutions-hub-staging-api
+# Web chạy trên Vercel.
 # Giá trị `sync: false` điền trong dashboard Render khi tạo Blueprint, không ghi vào repo.
 services:
   - type: web
@@ -6,7 +9,7 @@ services:
     runtime: node
     plan: free
     region: singapore
-    branch: staging
+    branch: main
     autoDeployTrigger: checksPass
     # Ghim pnpm đúng `packageManager`; --prod=false vì NODE_ENV=production sẽ bỏ devDependencies.
     buildCommand: npx --yes pnpm@10.28.0 install --frozen-lockfile --prod=false --filter "@aih/api..."
@@ -38,6 +41,46 @@ services:
       - key: GOOGLE_NEWS_CHAT_TAB
         sync: false
       # CR-035: tab cụm tin và deal (tên mặc định `Cum Tin Tong Hop` / `Deal Giam Gia Chi Tiet`).
+      - key: GOOGLE_NEWS_CLUSTER_TAB
+        sync: false
+      - key: GOOGLE_NEWS_DEAL_TAB
+        sync: false
+
+  # Staging: DATABASE_URL trỏ Supabase project RIÊNG, không dùng chung với service ở trên.
+  - type: web
+    name: ai-solutions-hub-staging-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: staging
+    autoDeployTrigger: checksPass
+    buildCommand: npx --yes pnpm@10.28.0 install --frozen-lockfile --prod=false --filter "@aih/api..."
+    startCommand: cd apps/api && node_modules/.bin/tsx src/server.ts
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.0
+      - key: NODE_ENV
+        value: production
+      # APP_ORIGIN = URL Vercel của nhánh staging (không có / cuối).
+      - key: APP_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_SESSION
+        sync: false
+      - key: SYNC_CRON_TOKEN
+        sync: false
+      - key: GOOGLE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: GOOGLE_SHEET_ID
+        sync: false
+      - key: GOOGLE_NEWS_SHEET_ID
+        sync: false
+      - key: GOOGLE_NEWS_IMAGE_TAB
+        sync: false
+      - key: GOOGLE_NEWS_CHAT_TAB
+        sync: false
       - key: GOOGLE_NEWS_CLUSTER_TAB
         sync: false
       - key: GOOGLE_NEWS_DEAL_TAB
