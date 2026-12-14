@@ -13,7 +13,7 @@ User yêu cầu ngày 2026-12-14: mọi thay đổi trên thẻ Thư viện hi�
 
 **Vì sao MAJOR:** đảo một quy tắc đã phát hành của R-50; `docs/SPEC_VERSIONING.md` xếp đổi ngữ nghĩa requirement vào MAJOR (cùng loại với CR-052, CR-056).
 
-**Ảnh hưởng:** màn Thư viện (`library-screen.tsx`, `visible-solutions.ts`), thao tác lưu trên thẻ (`picks-provider.tsx`, `use-solution-edits.ts`). API, contract, DB và dữ liệu giữ nguyên.
+**Ảnh hưởng:** màn Thư viện (`library-screen.tsx`, `visible-solutions.ts`), thao tác lưu trên thẻ (`picks-provider.tsx`). API, contract, DB và dữ liệu giữ nguyên.
 
 **Test cần chạy:** xem `acceptance` trong `spec/test-scope/current.json`. Ca cũ "bỏ thích giữ thẻ đến lần tải sau" nay đảo kỳ vọng.
 

@@ -48,10 +48,21 @@ function setUrl(href: string) {
 }
 
 function stubLibrary(total = 1) {
-  const fetchMock = vi.fn(async (path: string) => new Response(JSON.stringify({
-    data: path.startsWith('/api/solutions?') && total ? [mockSolutions[0]] : [],
-    pagination: { total, totalPages: Math.ceil(total / 10) },
-  }), { status: 200 }));
+  const fetchMock = vi.fn(async (path: string) => {
+    // Bài trả về khớp cờ đang lọc như server thật, nếu không Thư viện ẩn nó (CR-057).
+    const params = new URL(path, window.location.origin).searchParams;
+    const solution = {
+      ...mockSolutions[0],
+      isLiked: params.get('liked') === 'true',
+      isShortlisted: params.get('shortlisted') === 'true',
+      isRead: params.get('read') === 'true',
+      feasibility: params.get('feasibility') ?? mockSolutions[0].feasibility,
+    };
+    return new Response(JSON.stringify({
+      data: path.startsWith('/api/solutions?') && total ? [solution] : [],
+      pagination: { total, totalPages: Math.ceil(total / 10) },
+    }), { status: 200 });
+  });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
