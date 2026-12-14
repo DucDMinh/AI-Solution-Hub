@@ -2,13 +2,14 @@
 
 import * as React from 'react';
 import { Check, ChevronDown } from 'lucide-react';
+import { TagDot } from '@/components/tags/tag-dot';
 import { cn } from '@/lib/utils';
 
 interface LibrarySelectProps<Value extends string> {
   label: string;
   displayValue: string;
   /** `count` hiển thị cạnh nhãn nhưng không thuộc tên lựa chọn (typeahead và nhãn nút chỉ dùng `label`). */
-  options: readonly { value: Value; label: string; description?: string; count?: number }[];
+  options: readonly { value: Value; label: string; description?: string; count?: number; color?: string | null }[];
   selected: readonly Value[];
   onSelect: (value: Value) => void;
   multiple?: boolean;
@@ -254,6 +255,7 @@ export function LibrarySelect<Value extends string>({
                     <Check aria-hidden="true" className="size-3" />
                   </span>
                 ) : null}
+                <TagDot color={option.color} />
                 {descriptionId ? (
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{option.label}</span>

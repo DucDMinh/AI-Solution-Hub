@@ -1,0 +1,77 @@
+{
+  "specVersion": "17.0.0",
+  "scopeVersion": 67,
+  "generatedAt": "2026-12-14T16:20:07+07:00",
+  "trigger": "bug-fix",
+  "workItem": "bug/library-unlike-not-removed",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-20",
+    "R-27",
+    "R-50",
+    "R-51"
+  ],
+  "changeRequests": [
+    "CR-057"
+  ],
+  "supersedes": {
+    "specVersion": "16.0.0",
+    "scopeVersion": 66,
+    "workItem": "feature/detail-feasibility-syncs-shortlist"
+  },
+  "changed": {
+    "files": [
+      ".context/design-spec.md",
+      "SPECIFICATIONS.md",
+      "apps/web/src/components/layout/picks-provider.tsx",
+      "apps/web/src/components/library/library-filters.test.tsx",
+      "apps/web/src/components/library/library-leave-list.test.tsx",
+      "apps/web/src/components/library/library-screen.test.tsx",
+      "apps/web/src/components/library/library-section-filters.test.tsx",
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/components/library/visible-solutions.test.ts",
+      "apps/web/src/components/library/visible-solutions.ts",
+      "docs/DESIGN.md",
+      "spec/CHANGELOG.md",
+      "spec/test-scope/archive/test-scope-16.0.0-66.json",
+      "spec/test-scope/current.json",
+      "spec/updates/2026-12-14-library-unlike-not-removed.md"
+    ],
+    "modules": [
+      "Thư viện: danh sách theo mục và bộ lọc",
+      "Nút Thích và Danh sách rút gọn trên thẻ"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Điều kiện hiện thẻ tính trên trạng thái hiệu lực cho Đã đọc, Đã thích, Danh sách rút gọn, Khả thi.",
+      "Tải lại nền danh sách và tổng số sau khi lưu Thích/Shortlist ảnh hưởng tới màn đang xem."
+    ],
+    "dependents": [
+      "Phân trang, clamp trang cuối, trạng thái rỗng và focus của Thư viện.",
+      "Số đếm bộ lọc, tổng ở thanh lọc và số bài trên tab Mới/Lưu trữ.",
+      "Dữ liệu đã giữ khi quay lại Thư viện (CR-051) và thay đổi lưu từ Chi tiết (CR-056)."
+    ],
+    "regression": [
+      "Đã đọc rời danh sách ngay (R-51, CR-051).",
+      "Số ở sidebar đổi ngay và hoàn lại khi lỗi.",
+      "Bật/bỏ Shortlist đổi khả thi (CR-044/052).",
+      "Bấm liên tiếp nhiều thẻ, lỗi một thẻ không hoàn lại thẻ khác."
+    ]
+  },
+  "acceptance": [
+    "Ở /?liked=1 bấm bỏ Thích khi PATCH còn treo: thẻ rời danh sách ngay, số Đã thích ở sidebar giảm 1.",
+    "Ở /?shortlisted=1 (và khi shortlisted=1 đi kèm mục khác) bỏ Danh sách rút gọn: thẻ rời ngay.",
+    "Đang lọc Khả thi: bật hoặc bỏ Danh sách rút gọn làm khả thi không còn thuộc giá trị đang chọn thì thẻ rời ngay; còn thuộc thì thẻ ở lại.",
+    "Ở mục Đã thích hoặc Đã đọc đang bật bộ lọc Danh sách rút gọn, bỏ Shortlist thì thẻ rời ngay; liên kết nhiều cờ (vd read=1&liked=1) cũng rời ngay khi một điều kiện không còn khớp; danh sách tải lại nền sau khi lưu.",
+    "Ở màn không lọc theo trường vừa đổi (vd bỏ Thích ở trang chủ): thẻ ở lại, không tải lại danh sách.",
+    "PATCH lỗi: thẻ hiện lại, nút, badge Khả thi và số ở sidebar về như cũ, có toast.",
+    "PATCH thành công: danh sách, tổng số, phân trang và số đếm bộ lọc đang xem tải lại nền; không tải lại trang, không hiện lại thẻ cũ.",
+    "Tổng số không trừ tạm trước khi danh sách tải lại.",
+    "Ẩn hết thẻ của trang: skeleton tới khi tải lại xong; trang vượt tổng thì về trang cuối; hết bài thì trạng thái rỗng; tải nền lỗi thì báo lỗi kèm Thử lại.",
+    "Đổi mục sau khi đã bấm nút không gây thêm request danh sách.",
+    "Quay lại Thư viện từ Chi tiết sau khi lưu đánh giá làm bài không còn khớp: dữ liệu đã giữ không hiện lại thẻ đó.",
+    "Thẻ đang focus rời danh sách thì focus về thanh lọc; lưu lỗi thì focus về đúng nút."
+  ],
+  "risk": "medium"
+}

@@ -14,6 +14,8 @@ type TagEditorProps = {
   tag?: TagItemDTO;
   solutionId?: string;
   onSaved?: () => void;
+  /** Màu (chữ thường) của thẻ khác đang dùng; các màu gợi ý này bị ẩn. */
+  takenColors?: readonly string[];
 };
 
 const TAG_COLORS = [
@@ -23,14 +25,16 @@ const TAG_COLORS = [
 type ManagedTagGroup = (typeof MANAGED_TAG_GROUP_KEYS)[number];
 const GROUP_OPTIONS = MANAGED_TAG_GROUP_KEYS.map((value) => ({ value, label: groupLabel(value) }));
 
-function TagColorField({ initial }: { initial: string }) {
+function TagColorField({ initial, takenColors }: { initial: string; takenColors: readonly string[] }) {
   const [color, setColor] = React.useState(initial);
   const current = color.trim().toLowerCase();
+  // Màu đã thuộc thẻ khác thì không gợi ý; màu đang chọn luôn hiện để người dùng thấy nó là gì.
+  const suggested = TAG_COLORS.filter((preset) => preset === current || !takenColors.includes(preset));
   return (
     <fieldset className="grid min-w-0 gap-2 text-sm font-medium">
       <legend className="mb-1">Màu</legend>
       <div className="flex flex-wrap gap-2">
-        {TAG_COLORS.map((preset) => (
+        {suggested.map((preset) => (
           <button
             key={preset}
             type="button"
@@ -61,7 +65,8 @@ function TagColorField({ initial }: { initial: string }) {
           onChange={(event) => setColor(event.target.value)}
           className="min-w-0 flex-1"
         />
-        <Button variant="outline" disabled={!color} onClick={() => setColor('')}>Không màu</Button>
+        {/* Bỏ trống = server tự chọn một màu chưa dùng (gửi color_hex null). */}
+        <Button variant="outline" aria-pressed={!current} onClick={() => setColor('')}>Tự động</Button>
       </div>
     </fieldset>
   );
@@ -85,7 +90,7 @@ async function saveTag(form: FormData, { tag, solutionId }: TagEditorProps, grou
   }));
 }
 
-function TagEditorFields({ tag, solutionId, group, selectGroup }: TagEditorProps & {
+function TagEditorFields({ tag, solutionId, group, selectGroup, takenColors }: TagEditorProps & {
   group: ManagedTagGroup; selectGroup: (value: ManagedTagGroup) => void;
 }) {
   return (
@@ -105,7 +110,7 @@ function TagEditorFields({ tag, solutionId, group, selectGroup }: TagEditorProps
           <LibrarySelect label="Nhóm" displayValue={groupLabel(group)} options={GROUP_OPTIONS} selected={[group]} onSelect={selectGroup} inline />
         </div>
       ) : null}
-      <TagColorField initial={tag?.colorHex ?? ''} />
+      <TagColorField initial={tag?.colorHex ?? ''} takenColors={takenColors ?? []} />
       <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
         <input name="visible" type="checkbox" className="size-4 accent-primary" defaultChecked={tag?.isActive ?? true} />
         Hiện trong bộ lọc

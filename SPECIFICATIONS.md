@@ -1,5 +1,5 @@
 ---
-spec_version: 17.0.0
+spec_version: 18.0.0
 updated_at: 2026-12-14
 ---
 
@@ -212,6 +212,7 @@ CR-008 lưu thêm ô `metrics` nguyên văn bên cạnh danh sách đã tách tr
 
 ### R-18 — Tag, metadata và alias
 `tags_json` và `custom_tags` là mảng slug, quản lý độc lập và cùng tham gia lọc/tìm kiếm. `tag_definitions` gồm `id`, `group_key`, `slug`, `display_label`, `color_hex`, `sort_order`, `is_active`, `aliases`; unique (`group_key`,`slug`). Đổi label không đổi slug; chỉ gộp tag cùng nhóm và lưu alias để các lần sync sau ánh xạ về slug chuẩn; ẩn tag chỉ ẩn khỏi UI chọn lọc, không xóa dữ liệu.  
+**CR-058 (màu thẻ):** mỗi dòng `tag_definitions`, mọi nhóm, có một `color_hex` riêng, so trùng không phân biệt hoa thường. Thẻ tạo ở Quản lý thẻ, tạo từ Chi tiết hoặc đến từ đồng bộ Google Sheets mà chưa có màu được tự gán một màu chưa dùng. Giá trị chỉ có trong `tags_json`/`custom_tags` (bài chưa archive) được tạo definition: `slug` = `display_label` = giá trị đang lưu, mỗi tên một definition (ưu tiên nhóm `device_tag`); giá trị dài quá 120 ký tự (vượt cột `slug`; không đường ghi nào của app hay đồng bộ tạo ra được, chỉ có thể do ghi thẳng database) bị bỏ qua, không có màu. Việc gán chạy khi API khởi động, trong giao dịch đồng bộ Solutions và sau mỗi lần tạo, sửa hoặc gộp thẻ. Màu đã có và không trùng được giữ; khi trùng, thẻ `id` nhỏ nhất giữ màu. Lượt gán lúc khởi động chạy sau khi API đã nhận kết nối; lỗi chỉ ghi log, lượt đồng bộ hoặc lần ghi thẻ kế tiếp gán bù. `GET /api/tags` không ghi dữ liệu. Chỉ bảo đảm mã màu khác nhau, không bảo đảm mắt thường phân biệt được khi số thẻ lớn.  
 **Nguồn:** `docs/BRD.md:577-604`.
 
 ### R-19 — Bảng sync, status và Portfolio
@@ -402,7 +403,7 @@ Xuất PDF, HTML độc lập và Markdown. Lưu file trên Supabase Storage và
 ## 9. Tag Manager và thông báo
 
 ### R-35 — Tag Manager
-Quản lý tag động qua `tag_definitions`; tạo tag ở trang quản trị hoặc ngay trang chi tiết; sửa label không đổi slug; đổi màu, ẩn/hiện. Giao diện quản lý thẻ không hiển thị hay cho sửa "thứ tự" của thẻ (mỗi thẻ một dòng: chấm màu nếu có, tên hiển thị, slug và nút thao tác); cột `sort_order` trong DB/API giữ nguyên cho việc sắp xếp. Gộp tag chỉ trong cùng nhóm (Sheet với Sheet, custom với custom), lưu alias để tránh tạo trùng lại ở các lần sync sau.  
+Quản lý tag động qua `tag_definitions`; tạo tag ở trang quản trị hoặc ngay trang chi tiết; sửa label không đổi slug; đổi màu, ẩn/hiện. **CR-058:** chọn màu đang thuộc thẻ khác bị từ chối (409 `TAG_COLOR_CONFLICT`, thông báo nêu tên thẻ đó); không còn lựa chọn "Không màu": bỏ trống hoặc `color_hex: null` nghĩa là gán màu tự động. Màu thẻ hiện bằng chấm màu cạnh tên ở thẻ giải pháp (thẻ và badge Lĩnh vực), lựa chọn và chip lọc Lĩnh vực/Thẻ, Chi tiết giải pháp (thẻ và Lĩnh vực) và Quản lý thẻ; biểu đồ Phân tích và bản in Hồ sơ giải pháp không đổi. Tên thẻ chỉ phải khác nhau trong cùng nhóm; khi một tên có definition ở cả `device_tag` và `custom_tag`, thẻ giải pháp, bộ lọc và Chi tiết dùng màu của `device_tag`, còn Quản lý thẻ hiện màu riêng của từng definition. Giao diện quản lý thẻ không hiển thị hay cho sửa "thứ tự" của thẻ (mỗi thẻ một dòng: chấm màu, tên hiển thị, slug và nút thao tác); cột `sort_order` trong DB/API giữ nguyên cho việc sắp xếp. Gộp tag chỉ trong cùng nhóm (Sheet với Sheet, custom với custom), lưu alias để tránh tạo trùng lại ở các lần sync sau.  
 **Nguồn:** `docs/BRD.md:919-929`.
 
 ### R-36 — Thông báo tổng hợp 08:15
@@ -458,7 +459,7 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 8. **Thông báo:** Telegram hoạt động ngay; Email provider/người nhận/secrets chốt trước Phase 3 (OPEN-01). Mỗi giải pháp có delivery row riêng theo channel; retry chỉ channel lỗi; `notified_at` chỉ set khi cả Telegram và Email đều `sent`.
 9. **Docs/config:** BRD là canonical cho business intent; API_SPEC/ERD/PERMISSION/DESIGN là design baseline và phải reconcile với code/migrations sau implementation; `.context/project-config.md` chứa giá trị runtime (pnpm, branch `staging`, Vercel/Render, model mapping). Ngoại lệ CR-004: về đăng nhập/tài khoản, spec này thay thế BRD.
 10. **Domain (CR-001, 2026-12-08):** `ai_solutions.domain` lưu mã slug (`tourism`, `fnb`, `heritage`…); tên hiển thị lấy từ `tag_definitions` nhóm `domain`. Giá trị cột C của Sheet viết theo slug, `display_label` hoặc alias đều được ánh xạ về slug; tham số lọc `domain` nhận slug (R-17, R-18, R-21).
-11. **Tag ngoài danh mục (CR-001, 2026-12-08):** `GET /api/tags` trả cả tag có trong `tags_json`/`custom_tags` nhưng chưa có definition, kèm số lượng (R-21, R-37; `docs/BRD.md` FR-FILTER-003).
+11. **Tag ngoài danh mục (CR-001, 2026-12-08):** `GET /api/tags` trả cả tag có trong `tags_json`/`custom_tags` nhưng chưa có definition, kèm số lượng (R-21, R-37; `docs/BRD.md` FR-FILTER-003). **CR-058:** khi gán màu, các giá trị này được tạo definition (R-18).
 
 12. **Bản rút gọn (CR-002, 2026-12-08, user duyệt):** đợt bàn giao này chỉ gồm đăng nhập (đã bỏ bởi CR-004, mục 14), thư viện + lọc/tìm kiếm, chi tiết, đánh giá + ghi chú (nút Lưu), shortlist, đồng bộ một chiều từ Google Sheets khi bấm nút + nhật ký, so sánh 2-3 (đã bỏ bởi CR-017), Portfolio in từ trình duyệt, phân tích đơn giản. **Hoãn:** cron/worker, ghi ngược status về Sheet + outbox + status history + đổi status trên App, Tag Manager, thông báo Telegram/Email, backup/restore, kiểm URL nguồn, Excel, PDF phía server + lịch sử export, e2e Playwright. Chi tiết: `spec/updates/2026-12-08-mvp-scope.md`.
 13. **CR-003 (2026-12-08, user duyệt):** cắt màn `/sources` (task 1.07) — "kiểm tra nguồn" gộp vào `/sync` (trạng thái kết nối + log gần nhất); shortlist không có màn riêng, dùng filter `/solutions?shortlisted=1` trong Library. Chi tiết: `spec/updates/2026-12-08-layer-1-gap-closeout.md`.
@@ -497,6 +498,7 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 32. **CR-050 (2026-12-11, user duyệt kế hoạch):** trang chủ Library chia hai tab Mới/Lưu trữ theo `status` thay hai nhóm xếp chồng, mỗi tab phân trang riêng; tìm kiếm, bộ lọc, khoảng ngày, sắp xếp và số bài/trang dùng chung. Đã đọc, Đã thích và Danh sách rút gọn gộp một danh sách, không tab, không heading nhóm. Bỏ bộ lọc Trạng thái ở mọi màn; số đếm cạnh bộ lọc ở trang chủ tính theo tab. API sắp xếp chỉ theo `sort`; `GET /api/tags` thêm `status`. Không đổi DB/schema/migration. `docs/BRD.md` (mô tả hai nhóm) chưa được sửa; spec này thay thế phần đó. **. Implement ở commit `3a64ae8` (scope 60).** Chi tiết: `spec/updates/2026-12-11-library-status-tabs.md`.
 33. **CR-051 (2026-12-11, user chốt phương án):** Thư viện giữ dữ liệu đã tải trong bộ nhớ theo đúng điều kiện request, hiện lại ngay rồi tải nền một lần; không thêm thư viện. Thích và Đã đọc đổi số ở sidebar ngay, Đã đọc đưa bài ra khỏi danh sách trước khi API trả về, lỗi thì hoàn lại; Danh sách rút gọn giữ hành vi hiện tại; R-50 không đổi về thời điểm thẻ rời mục Đã thích (hai điểm cuối về Danh sách rút gọn và R-50 đã được CR-057 thay, mục 34). Không đổi API/DB/contract. Chi tiết: `spec/updates/2026-12-11-library-tab-cache.md`.
 34. **CR-057 (2026-12-14, user yêu cầu):** mọi thay đổi bằng nút trên thẻ Thư viện hiện ngay trên giao diện, API chạy ngầm, lỗi thì hoàn lại. Bài không còn khớp mục Đã thích, Danh sách rút gọn, Đã đọc hoặc bộ lọc Khả thi đang chọn thì rời danh sách ngay; lưu xong thì danh sách, tổng số, phân trang và số đếm tải lại nền. Không đổi API/DB/contract. Chi tiết: `spec/updates/2026-12-14-library-unlike-not-removed.md`.
+35. **CR-058 (2026-12-14, user yêu cầu và duyệt plan):** mỗi thẻ một màu riêng, thẻ mới tự được gán màu. Đổi hai quy tắc cũ: thẻ chỉ có trong dữ liệu nay được tạo definition (không còn nhãn "Chưa cấu hình" sau khi gán, trừ giá trị trên 120 ký tự nêu ở R-18); bỏ lựa chọn "Không màu". Áp dụng R-18, R-35. Chi tiết: `spec/updates/2026-12-14-tag-unique-colors.md`.
 
 ### Còn mở — gate
 

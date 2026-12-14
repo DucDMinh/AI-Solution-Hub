@@ -653,3 +653,79 @@ describe('Đã đọc', () => {
     expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?page=1&pageSize=10&read=false&status=new')).toHaveLength(1);
   });
 });
+
+describe('Chấm màu thẻ ở bộ lọc', () => {
+  const colored = [
+    { groupKey: 'domain', tags: [
+      { id: 1, slug: 'tourism', displayLabel: 'Du lịch', colorHex: '#3b82f6', count: 1 },
+      { id: 2, slug: 'heritage', displayLabel: 'Di sản', count: 1 },
+    ] },
+    { groupKey: 'device_tag', tags: [{ id: null, slug: 'camera', displayLabel: 'Camera', colorHex: '#f59e0b', count: 1 }] },
+  ];
+  // Chấm có `style`; ô checkbox và icon cũng aria-hidden nhưng không có style.
+  const dotColor = (element: HTMLElement) => element.querySelector<HTMLElement>('[aria-hidden="true"][style]')?.style.backgroundColor ?? null;
+
+  it('Lĩnh vực và Thẻ hiện chấm trong lựa chọn và chip, giá trị chưa có màu không có chấm', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+      if (path.startsWith('/api/tags')) return json({ data: colored });
+      if (path.includes('shortlisted=true&pageSize=100')) return json({ data: [] });
+      return json({ data: [solution], pagination: { total: 1 } });
+    }));
+    render(
+      <ToastProvider>
+        <PicksProvider>
+          <LibraryScreen />
+        </PicksProvider>
+      </ToastProvider>,
+    );
+
+    const domain = await screen.findByRole('combobox', { name: 'Lọc theo Lĩnh vực' });
+    fireEvent.click(domain);
+    expect(dotColor(await screen.findByRole('option', { name: 'Du lịch' }))).toBe('rgb(59, 130, 246)');
+    expect(dotColor(screen.getByRole('option', { name: 'Di sản' }))).toBeNull();
+    fireEvent.click(screen.getByRole('option', { name: 'Du lịch' }));
+    fireEvent.keyDown(domain, { key: 'Escape' });
+    expect(dotColor(screen.getByRole('button', { name: 'Bỏ điều kiện Lĩnh vực: Du lịch' }))).toBe('rgb(59, 130, 246)');
+
+    const tags = screen.getByRole('combobox', { name: 'Lọc theo Thẻ' });
+    fireEvent.click(tags);
+    fireEvent.click(await screen.findByRole('option', { name: 'Camera' }));
+    fireEvent.keyDown(tags, { key: 'Escape' });
+    expect(dotColor(screen.getByRole('button', { name: 'Bỏ điều kiện Thẻ: Camera' }))).toBe('rgb(245, 158, 11)');
+  });
+
+  // Chip hiện nhãn đã tra; URL có thể chứa nhãn hiển thị thay cho slug, chấm vẫn phải đúng.
+  async function renderChips(tagGroups: typeof colored, search: string) {
+    url.search = search;
+    window.history.replaceState(null, '', `/?${search}`);
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+      if (path.startsWith('/api/tags')) return json({ data: tagGroups });
+      if (path.includes('shortlisted=true&pageSize=100')) return json({ data: [] });
+      return json({ data: [solution], pagination: { total: 1 } });
+    }));
+    render(
+      <ToastProvider>
+        <PicksProvider>
+          <LibraryScreen />
+        </PicksProvider>
+      </ToastProvider>,
+    );
+  }
+
+  it('cùng slug ở hai nhóm, API trả custom trước: chip Thẻ lấy màu device như thẻ giải pháp', async () => {
+    await renderChips([
+      { groupKey: 'custom_tag', tags: [{ id: 3, slug: 'camera', displayLabel: 'Camera nội bộ', colorHex: '#3b82f6', count: 1 }] },
+      { groupKey: 'device_tag', tags: [{ id: null, slug: 'camera', displayLabel: 'Camera AI', colorHex: '#22c55e', count: 1 }] },
+    ], 'tags=camera');
+    const chip = await screen.findByRole('button', { name: 'Bỏ điều kiện Thẻ: Camera AI' });
+    expect(dotColor(chip)).toBe('rgb(34, 197, 94)');
+  });
+
+  it('URL lưu nhãn hiển thị thay vì slug: chip vẫn có chấm màu của thẻ đó', async () => {
+    await renderChips([
+      { groupKey: 'device_tag', tags: [{ id: null, slug: 'camera-ai', displayLabel: 'Camera AI', colorHex: '#22c55e', count: 1 }] },
+    ], 'tags=Camera+AI');
+    const chip = await screen.findByRole('button', { name: 'Bỏ điều kiện Thẻ: Camera AI' });
+    expect(dotColor(chip)).toBe('rgb(34, 197, 94)');
+  });
+});
