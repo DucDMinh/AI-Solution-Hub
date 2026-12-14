@@ -143,11 +143,21 @@ models:
 
 ```yaml
 claude_models:
-  builder:        sonnet
+  builder:        haiku         # theo yêu cầu user 2026-12-10
   builder_strong: opus          # chỉ dùng khi user yêu cầu rõ
   reviewer:       inherit       # nên khác builder; đặt opus nếu chấp nhận tốn hơn
-  spec_validator: sonnet
+  spec_validator: haiku         # theo yêu cầu user 2026-12-10
+  spec_publisher: haiku         # theo yêu cầu user 2026-12-10
   change_request: inherit
+```
+
+> Effort riêng cho từng role (`low` | `medium` | `high` | `xhigh` | `max`). Role không khai = theo session.
+
+```yaml
+claude_efforts:
+  builder:        high
+  spec_validator: high
+  spec_publisher: high
 ```
 
 ## UI rules (nếu project có UI)
