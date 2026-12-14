@@ -1,79 +1,81 @@
 {
-  "specVersion": "15.2.0",
-  "scopeVersion": 65,
-  "generatedAt": "2026-12-11T21:33:00+07:00",
+  "specVersion": "16.0.0",
+  "scopeVersion": 66,
+  "generatedAt": "2026-12-14T10:30:54+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/library-filter-list-scope",
+  "workItem": "feature/detail-feasibility-syncs-shortlist",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-21",
-    "R-37"
+    "R-27",
+    "R-28"
   ],
   "changeRequests": [
-    "CR-055"
+    "CR-056"
   ],
   "supersedes": {
-    "specVersion": "15.1.0",
-    "scopeVersion": 64,
-    "workItem": "feature/library-filters-by-section"
+    "specVersion": "15.2.0",
+    "scopeVersion": 65,
+    "workItem": "feature/library-filter-list-scope"
   },
   "changed": {
     "files": [
       "SPECIFICATIONS.md",
-      "apps/api/src/__tests__/api-mvp.test.ts",
-      "apps/api/src/modules/tags/read.ts",
-      "apps/api/src/modules/tags/routes.ts",
+      "apps/web/src/components/detail/detail-screen.test.tsx",
+      "apps/web/src/components/detail/evaluation-panel.test.tsx",
+      "apps/web/src/components/layout/picks-provider.test.tsx",
       "apps/web/src/components/layout/picks-provider.tsx",
-      "apps/web/src/components/library/library-filters.test.tsx",
-      "apps/web/src/components/library/library-filters.tsx",
-      "apps/web/src/components/library/library-scoped-facets.test.tsx",
-      "apps/web/src/components/library/library-screen.tsx",
-      "apps/web/src/lib/filter-counts.ts",
-      "apps/web/src/lib/library-query.ts",
-      "apps/web/src/lib/use-tags.ts",
+      "apps/web/src/lib/use-evaluation.ts",
       "docs/API_SPEC.md",
       "docs/DESIGN.md",
-      "packages/contracts/src/filters.ts",
+      "docs/PERMISSION.md",
       "spec/CHANGELOG.md",
-      "spec/test-scope/archive/test-scope-15.1.0-64.json",
+      "spec/test-scope/archive/test-scope-15.2.0-65.json",
       "spec/test-scope/current.json",
-      "spec/updates/2026-12-11-library-filter-list-scope.md"
+      "spec/updates/2026-12-14-detail-feasibility-syncs-shortlist.md"
     ],
     "modules": [
-      "API thẻ",
-      "Số đếm bộ lọc",
-      "Thanh tìm kiếm và lọc Thư viện"
+      "Đánh giá ở Chi tiết",
+      "Danh sách rút gọn",
+      "Số đếm bộ lọc Thư viện"
     ]
   },
   "impact": {
     "direct": [
-      "Phạm vi lựa chọn và số đếm của Danh sách rút gọn, Đã thích và Đã đọc.",
-      "Tham số tùy chọn giới hạn số đếm trên GET /api/tags."
+      "Lưu đánh giá ở Chi tiết có đổi khả thi gửi is_shortlisted trong cùng PATCH (use-evaluation.ts).",
+      "PicksProvider tăng revision Shortlist sau lưu thành công có is_shortlisted, làm mới số đếm và danh sách liên quan không cần tải lại trang."
     ],
     "dependents": [
-      "Khóa cache và việc làm mới số đếm khi đổi đánh dấu.",
-      "Hiển thị điều kiện đang chọn có số đếm bằng không để hỗ trợ bỏ lọc."
+      "Nút Shortlist ở đầu trang Chi tiết và số Danh sách rút gọn ở sidebar.",
+      "Danh sách rút gọn, số đếm bộ lọc khi quay lại Thư viện từ Chi tiết (cache CR-051).",
+      "Điều kiện vào Hồ sơ giải pháp khi bài chuyển khỏi Khả thi."
     ],
     "regression": [
-      "Trang chủ đếm gộp Mới và Lưu trữ trên tập chưa đọc.",
-      "CR-054 khôi phục bộ lọc riêng theo mục."
+      "Bật/bỏ Shortlist bằng nút ở Thư viện và Chi tiết (CR-044/052); bật từ nút đầu trang chỉ tăng revision đúng 1 lần.",
+      "Lần lưu chỉ sửa ghi chú, bản nháp đang dở, cảnh báo rời trang, not_feasible bắt buộc ghi chú.",
+      "Bài trước/Bài tiếp ở Chi tiết theo ngữ cảnh bộ lọc; lần lưu form không phát sinh GET chi tiết mới."
     ]
   },
   "acceptance": [
-    "Với năm giải pháp trong Danh sách rút gọn và các giải pháp chồng lấp ở mục khác, các lựa chọn và số đếm chỉ lấy từ tập của mục trước phân trang.",
-    "Đã thích và Đã đọc có lựa chọn và số đếm theo tập của mình. Lựa chọn rỗng được ẩn, trừ điều kiện đang chọn vẫn có thể bỏ.",
-    "Từ khóa, khoảng ngày và các nhóm lọc kết hợp với phạm vi mục để lấy danh sách kết quả. Chúng không làm đổi số đếm nền của mục.",
-    "Chuyển mục hoặc đổi dấu Danh sách rút gọn, Đã thích hoặc Đã đọc làm hiển thị số đếm tương ứng.",
-    "API thẻ giới hạn count theo giao của các cờ phạm vi truyền vào và giữ kết quả mặc định khi không truyền cờ mới.",
-    "Trang chủ tiếp tục tính gộp hai tab Mới/Lưu trữ và mỗi mục vẫn nhớ bộ lọc riêng theo CR-054."
+    "Ở Chi tiết, đổi đánh giá sang Khả thi rồi bấm Lưu đánh giá: một request mang cả feasibility=feasible và is_shortlisted=true.",
+    "Đổi sang Cần xem xét hoặc Không khả thi rồi bấm Lưu: cùng request đặt is_shortlisted=false; not_feasible vẫn bắt buộc ghi chú.",
+    "Lần lưu chỉ sửa ghi chú không gửi is_shortlisted, kể cả với bài đang Khả thi mà chưa shortlist.",
+    "Chọn radio mà chưa bấm Lưu thì không có request và không đổi gì.",
+    "Sau khi lưu, nút shortlist ở đầu trang, số ở sidebar, Danh sách rút gọn và số đếm bộ lọc theo giá trị mới, không cần tải lại trang.",
+    "Lưu lỗi: shortlist và đánh giá đã lưu giữ nguyên, form giữ bản nháp và hiện thông báo lỗi; nút đầu trang và số sidebar không đổi.",
+    "Hành vi nút shortlist CR-044/052 không đổi.",
+    "Đã tự chọn khả thi trong form rồi bấm nút Shortlist trước khi Lưu: lần Lưu áp dụng lựa chọn trong form cho cả khả thi và shortlist.",
+    "Bấm Lưu khi PATCH Shortlist từ nút đầu trang còn đang chờ: Lưu chờ PATCH đó xong rồi mới gửi PATCH đánh giá.",
+    "Lưu Khả thi, sau đó bỏ Shortlist, rồi chỉ sửa ghi chú và Lưu: không đưa Shortlist trở lại."
   ],
-  "risk": "medium",
   "verification": {
-    "focusedTests": "23/23 API thẻ và 42/42 Library PASS, gồm 6 kiểm thử phạm vi và cập nhật.",
-    "reviewer": "STRICT PASS vòng 2",
-    "specValidator": "PASS trước triển khai và cuối pha",
-    "test": "PASS 1022/1022 trong 76 tệp.",
-    "lint": "PASS, exit 0.",
-    "typecheck": "PASS, exit 0."
-  }
+    "reviewer": "STRICT PASS",
+    "specValidator": "PASS (cuối pha)",
+    "browserSmoke": "CHƯA CHẠY — database local không chạy; không coi là đã kiểm"
+  },
+  "residual": [
+    "Smoke trình duyệt chưa chạy. Cần chạy khi database local sẵn sàng: Chi tiết → Lưu đánh giá (Khả thi / Cần xem xét / Không khả thi) → kiểm nút Shortlist đầu trang, số sidebar, Danh sách rút gọn, số đếm bộ lọc khi quay về Thư viện, và không tải lại trang.",
+    "Test hiện dùng server API giả trong component test; chưa xác nhận trên API/DB thật (PATCH ghi đúng is_shortlisted cùng feasibility).",
+    "Gọi PATCH /api/solutions/:id/evaluation trực tiếp không chịu quy tắc CR-056 (theo spec, không phải lỗi). Test không được kỳ vọng API tự đồng bộ Shortlist."
+  ],
+  "risk": "medium"
 }

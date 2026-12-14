@@ -295,30 +295,51 @@ describe('DetailScreen', () => {
 
 describe('DetailScreen: làm mới nền sau đồng bộ', () => {
   const base = { ...mockSolutions[0], feasibility: 'pending' as const, internalNote: 'ghi chú cũ' };
-  const body = (data: typeof mockSolutions[number]) => json({ data, previousId: null, nextId: null });
+  type Patch = {
+    feasibility?: typeof base.feasibility | 'feasible' | 'not_feasible';
+    internal_note?: string;
+    is_shortlisted?: boolean;
+  };
 
-  /** `server.data` là bản đang nằm ở DB; `holdNextGet` giữ phản hồi của GET kế tiếp để dựng race. */
-  function renderLive(initial: typeof mockSolutions[number] = base) {
-    const server = { data: initial, patches: [] as unknown[], holdNextGet: false, release: () => {}, rejectPatch: false };
+  /**
+   * `server.data` là bản đang nằm ở DB. `holdNextGet` giữ GET kế tiếp; `holdNextPatch` giữ PATCH kế tiếp
+   * tới khi `releasePatch()`, để dựng race giữa Shortlist và form. `gets` đếm GET chi tiết.
+   */
+  function renderLive(
+    initial: typeof mockSolutions[number] = base,
+    neighbours = { previousId: null as string | null, nextId: null as string | null },
+  ) {
+    const server = {
+      data: initial,
+      patches: [] as Patch[],
+      gets: 0,
+      holdNextGet: false,
+      release: () => {},
+      rejectPatch: false,
+      holdNextPatch: false,
+      releasePatch: () => {},
+    };
+    const applyPatch = (patch: Patch): Response => {
+      if (server.rejectPatch) return json({ error: { code: 'INTERNAL', message: 'Lỗi lưu' } }, 500);
+      server.data = {
+        ...server.data,
+        feasibility: patch.feasibility ?? server.data.feasibility,
+        internalNote: patch.internal_note ?? server.data.internalNote,
+        isShortlisted: patch.is_shortlisted ?? server.data.isShortlisted,
+      };
+      return json({ data: server.data });
+    };
     vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
       if (init?.method === 'PATCH') {
-        const patch = JSON.parse(String(init.body)) as {
-          feasibility?: typeof base.feasibility | 'feasible' | 'not_feasible';
-          internal_note?: string;
-          is_shortlisted?: boolean;
-        };
+        const patch = JSON.parse(String(init.body)) as Patch;
         server.patches.push(patch);
-        if (server.rejectPatch) return json({ error: { code: 'INTERNAL', message: 'Lỗi lưu' } }, 500);
-        server.data = {
-          ...server.data,
-          feasibility: patch.feasibility ?? server.data.feasibility,
-          internalNote: patch.internal_note ?? server.data.internalNote,
-          isShortlisted: patch.is_shortlisted ?? server.data.isShortlisted,
-        };
-        return json({ data: server.data });
+        if (!server.holdNextPatch) return applyPatch(patch);
+        server.holdNextPatch = false;
+        return new Promise<Response>((resolve) => { server.releasePatch = () => resolve(applyPatch(patch)); });
       }
       if (!path.startsWith('/api/solutions/s1')) return json({ data: [] });
-      const response = body(server.data);
+      server.gets += 1;
+      const response = json({ data: server.data, ...neighbours });
       if (!server.holdNextGet) return response;
       server.holdNextGet = false;
       return new Promise<Response>((resolve) => { server.release = () => resolve(response); });
@@ -428,5 +449,146 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
     expect(note().value).toBe('ghi chú vừa lưu');
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Khả thi' }).checked).toBe(true);
     expect(screen.queryByText('Có thay đổi chưa lưu.')).toBeNull();
+  });
+
+  describe('CR-056: Lưu đánh giá đồng bộ Shortlist', () => {
+    const unshortlisted = { ...base, isShortlisted: false };
+    const shortlistButton = () => screen.getByRole<HTMLButtonElement>('button', { name: `Danh sách rút gọn: ${base.title}` });
+    const pressed = () => shortlistButton().getAttribute('aria-pressed');
+    const checked = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name }).checked;
+    const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
+    const saveForm = () => fireEvent.click(screen.getByRole('button', { name: 'Lưu đánh giá' }));
+
+    it('chọn radio chưa Lưu không gửi PATCH và không đổi nút đầu trang', async () => {
+      const server = renderLive(unshortlisted);
+      await screen.findByRole('heading', { name: base.title });
+      choose('Khả thi');
+      expect(server.patches).toHaveLength(0);
+      expect(pressed()).toBe('false');
+    });
+
+    it('Lưu Khả thi bật nút đầu trang, Lưu Cần xem xét tắt nút; mỗi lần gửi đúng cờ', async () => {
+      const server = renderLive(unshortlisted);
+      await screen.findByRole('heading', { name: base.title });
+      choose('Khả thi');
+      saveForm();
+      await screen.findByText('Đã lưu đánh giá.');
+      await waitFor(() => expect(pressed()).toBe('true'));
+
+      choose('Cần xem xét');
+      saveForm();
+      await waitFor(() => expect(pressed()).toBe('false'));
+      expect(server.patches).toEqual([
+        { feasibility: 'feasible', is_shortlisted: true },
+        { feasibility: 'pending', is_shortlisted: false },
+      ]);
+    });
+
+    it('lưu lỗi: nút đầu trang không đổi, giữ radio và ghi chú nháp, có thông báo', async () => {
+      const server = renderLive(unshortlisted);
+      server.rejectPatch = true;
+      await screen.findByRole('heading', { name: base.title });
+      type('ghi chú nháp');
+      choose('Khả thi');
+      saveForm();
+      expect(await screen.findByRole('alert')).toBeTruthy();
+      expect(pressed()).toBe('false');
+      expect(checked('Khả thi')).toBe(true);
+      expect(note().value).toBe('ghi chú nháp');
+      expect(screen.queryByText('Đã lưu đánh giá.')).toBeNull();
+    });
+
+    it('chọn Không khả thi, bấm Shortlist rồi Lưu: lựa chọn của form áp dụng cho cả khả thi lẫn Shortlist', async () => {
+      const server = renderLive(unshortlisted);
+      await screen.findByRole('heading', { name: base.title });
+      choose('Không khả thi');
+      type('Chi phí cao');
+      fireEvent.click(shortlistButton());
+      await waitFor(() => expect(pressed()).toBe('true'));
+      saveForm();
+      await screen.findByText('Đã lưu đánh giá.');
+
+      expect(server.patches[server.patches.length - 1]).toEqual({
+        feasibility: 'not_feasible',
+        internal_note: 'Chi phí cao',
+        is_shortlisted: false,
+      });
+      expect(pressed()).toBe('false');
+      expect(checked('Không khả thi')).toBe(true);
+    });
+
+    it('chọn radio khi PATCH Shortlist còn treo: lựa chọn giữ lại, Lưu sau đó gửi đúng cờ', async () => {
+      const server = renderLive(unshortlisted);
+      await screen.findByRole('heading', { name: base.title });
+      server.holdNextPatch = true;
+      fireEvent.click(shortlistButton());
+      await waitFor(() => expect(server.patches).toHaveLength(1));
+      choose('Cần xem xét');
+      await act(async () => server.releasePatch());
+      await waitFor(() => expect(shortlistButton().disabled).toBe(false));
+      expect(checked('Cần xem xét')).toBe(true);
+
+      saveForm();
+      await waitFor(() => expect(server.patches).toHaveLength(2));
+      await screen.findByText('Đã lưu đánh giá.');
+      expect(server.patches).toEqual([
+        { is_shortlisted: true, feasibility: 'feasible' },
+        { feasibility: 'pending', is_shortlisted: false },
+      ]);
+      expect(pressed()).toBe('false');
+    });
+
+    it('bấm Lưu khi PATCH Shortlist còn treo: Lưu chờ PATCH xong rồi mới gửi', async () => {
+      const server = renderLive(unshortlisted);
+      await screen.findByRole('heading', { name: base.title });
+      server.holdNextPatch = true;
+      fireEvent.click(shortlistButton());
+      await waitFor(() => expect(server.patches).toHaveLength(1));
+      choose('Không khả thi');
+      type('Chi phí cao');
+      saveForm();
+      expect(server.patches).toHaveLength(1);
+
+      await act(async () => server.releasePatch());
+      await screen.findByText('Đã lưu đánh giá.');
+      expect(server.patches).toEqual([
+        { is_shortlisted: true, feasibility: 'feasible' },
+        { feasibility: 'not_feasible', internal_note: 'Chi phí cao', is_shortlisted: false },
+      ]);
+      expect(pressed()).toBe('false');
+    });
+
+    it('lưu Khả thi, bỏ Shortlist, rồi Lưu ghi chú: không đưa Shortlist trở lại', async () => {
+      const server = renderLive(unshortlisted);
+      await screen.findByRole('heading', { name: base.title });
+      choose('Khả thi');
+      saveForm();
+      await screen.findByText('Đã lưu đánh giá.');
+      fireEvent.click(shortlistButton());
+      await waitFor(() => expect(pressed()).toBe('false'));
+
+      type('ghi chú sau');
+      saveForm();
+      await waitFor(() => expect(server.patches).toHaveLength(3));
+      expect(server.patches).toEqual([
+        { feasibility: 'feasible', is_shortlisted: true },
+        { is_shortlisted: false, feasibility: 'pending' },
+        { internal_note: 'ghi chú sau' },
+      ]);
+      expect(pressed()).toBe('false');
+    });
+
+    it('lưu form không phát sinh GET chi tiết mới, giữ Bài trước và Bài tiếp', async () => {
+      const server = renderLive(unshortlisted, { previousId: 's0', nextId: 's2' });
+      await screen.findByRole('heading', { name: base.title });
+      const getsBefore = server.gets;
+      choose('Khả thi');
+      saveForm();
+      await screen.findByText('Đã lưu đánh giá.');
+
+      expect(server.gets).toBe(getsBefore);
+      expect(screen.getByRole('link', { name: 'Giải pháp trước' }).getAttribute('href')).toBe('/solutions/s0');
+      expect(screen.getByRole('link', { name: 'Giải pháp sau' }).getAttribute('href')).toBe('/solutions/s2');
+    });
   });
 });

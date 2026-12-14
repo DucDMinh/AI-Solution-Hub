@@ -41,7 +41,12 @@ export function useEvaluation({ solution, saveEvaluation }: UseEvaluationOptions
     setSaving(true);
     setNotice(undefined);
     try {
-      await saveEvaluation(solution.id, { feasibility: draft.feasibility, internal_note: draft.note });
+      // CR-056: chỉ khi form đổi khả thi thì kéo Shortlist theo; lần chỉ sửa ghi chú không gửi khóa này.
+      await saveEvaluation(solution.id, {
+        feasibility: draft.feasibility,
+        internal_note: draft.note,
+        is_shortlisted: draft.feasibility === undefined ? undefined : draft.feasibility === 'feasible',
+      });
       setDraft({});
       setNotice({ kind: 'saved', text: SAVED_EVALUATION_MESSAGE });
     } catch (error) {

@@ -1,0 +1,79 @@
+{
+  "specVersion": "15.2.0",
+  "scopeVersion": 65,
+  "generatedAt": "2026-12-11T21:33:00+07:00",
+  "trigger": "feature-update",
+  "workItem": "feature/library-filter-list-scope",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-21",
+    "R-37"
+  ],
+  "changeRequests": [
+    "CR-055"
+  ],
+  "supersedes": {
+    "specVersion": "15.1.0",
+    "scopeVersion": 64,
+    "workItem": "feature/library-filters-by-section"
+  },
+  "changed": {
+    "files": [
+      "SPECIFICATIONS.md",
+      "apps/api/src/__tests__/api-mvp.test.ts",
+      "apps/api/src/modules/tags/read.ts",
+      "apps/api/src/modules/tags/routes.ts",
+      "apps/web/src/components/layout/picks-provider.tsx",
+      "apps/web/src/components/library/library-filters.test.tsx",
+      "apps/web/src/components/library/library-filters.tsx",
+      "apps/web/src/components/library/library-scoped-facets.test.tsx",
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/lib/filter-counts.ts",
+      "apps/web/src/lib/library-query.ts",
+      "apps/web/src/lib/use-tags.ts",
+      "docs/API_SPEC.md",
+      "docs/DESIGN.md",
+      "packages/contracts/src/filters.ts",
+      "spec/CHANGELOG.md",
+      "spec/test-scope/archive/test-scope-15.1.0-64.json",
+      "spec/test-scope/current.json",
+      "spec/updates/2026-12-11-library-filter-list-scope.md"
+    ],
+    "modules": [
+      "API thẻ",
+      "Số đếm bộ lọc",
+      "Thanh tìm kiếm và lọc Thư viện"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Phạm vi lựa chọn và số đếm của Danh sách rút gọn, Đã thích và Đã đọc.",
+      "Tham số tùy chọn giới hạn số đếm trên GET /api/tags."
+    ],
+    "dependents": [
+      "Khóa cache và việc làm mới số đếm khi đổi đánh dấu.",
+      "Hiển thị điều kiện đang chọn có số đếm bằng không để hỗ trợ bỏ lọc."
+    ],
+    "regression": [
+      "Trang chủ đếm gộp Mới và Lưu trữ trên tập chưa đọc.",
+      "CR-054 khôi phục bộ lọc riêng theo mục."
+    ]
+  },
+  "acceptance": [
+    "Với năm giải pháp trong Danh sách rút gọn và các giải pháp chồng lấp ở mục khác, các lựa chọn và số đếm chỉ lấy từ tập của mục trước phân trang.",
+    "Đã thích và Đã đọc có lựa chọn và số đếm theo tập của mình. Lựa chọn rỗng được ẩn, trừ điều kiện đang chọn vẫn có thể bỏ.",
+    "Từ khóa, khoảng ngày và các nhóm lọc kết hợp với phạm vi mục để lấy danh sách kết quả. Chúng không làm đổi số đếm nền của mục.",
+    "Chuyển mục hoặc đổi dấu Danh sách rút gọn, Đã thích hoặc Đã đọc làm hiển thị số đếm tương ứng.",
+    "API thẻ giới hạn count theo giao của các cờ phạm vi truyền vào và giữ kết quả mặc định khi không truyền cờ mới.",
+    "Trang chủ tiếp tục tính gộp hai tab Mới/Lưu trữ và mỗi mục vẫn nhớ bộ lọc riêng theo CR-054."
+  ],
+  "risk": "medium",
+  "verification": {
+    "focusedTests": "23/23 API thẻ và 42/42 Library PASS, gồm 6 kiểm thử phạm vi và cập nhật.",
+    "reviewer": "STRICT PASS vòng 2",
+    "specValidator": "PASS trước triển khai và cuối pha",
+    "test": "PASS 1022/1022 trong 76 tệp.",
+    "lint": "PASS, exit 0.",
+    "typecheck": "PASS, exit 0."
+  }
+}

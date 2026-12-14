@@ -4,6 +4,7 @@
 
 | Version | Ngày | Loại | Thay đổi | Scope sinh |
 |---|---|---|---|---|
+| 16.0.0 | 2026-12-14 | MAJOR | CR-056: Lưu đánh giá ở Chi tiết có đổi khả thi thì đồng bộ Danh sách rút gọn trong cùng request (Khả thi thêm vào; Cần xem xét/Không khả thi bỏ ra); chỉ sửa ghi chú không đụng. Đảo câu của CR-052 trong R-27. Sửa R-27/R-28. Đã implement; reviewer STRICT PASS, spec-validator PASS cuối pha; smoke trình duyệt chưa chạy (database local không chạy). | 66 |
 | 15.2.0 | 2026-12-11 | MINOR | CR-055: Tính lựa chọn lọc và số đếm theo tập riêng của Danh sách rút gọn, Đã thích và Đã đọc. Thêm hai tham số tùy chọn cho GET /api/tags. Sửa R-21/R-37. | 65 |
 | 15.1.0 | 2026-12-11 | MINOR | CR-054: Nhớ bộ lọc riêng của Trang chủ, Danh sách rút gọn, Đã thích và Đã đọc. Sửa R-20/R-22. | 64 |
 | 15.0.0 | 2026-12-11 | MAJOR | CR-053: gộp số đếm từng lựa chọn và pill tổng trên thanh lọc trang chủ, áp dụng cho Mới và Lưu trữ. Badge tab và phân trang theo từng tab. Sửa R-20/R-21. | 63 |

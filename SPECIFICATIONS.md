@@ -1,6 +1,6 @@
 ---
-spec_version: 15.2.0
-updated_at: 2026-12-11
+spec_version: 16.0.0
+updated_at: 2026-12-14
 ---
 
 # SPECIFICATIONS — AI Solutions Hub
@@ -314,13 +314,15 @@ Cho phép chuyển `new|archive` và đồng bộ hai chiều theo R-13; khóa t
 `feasibility` gồm `pending|feasible|not_feasible`. `is_shortlisted` mặc định false, bật/tắt được trên danh sách và chi tiết.  
 **Nguồn:** `docs/BRD.md:801-803,833-836`.
 
-**CR-044 — Shortlist đánh dấu "Khả thi":** Bật Shortlist trên thẻ Library lưu cùng lúc `is_shortlisted=true` và `feasibility=feasible` trong một request. Nút Shortlist ở đầu trang Chi tiết cùng hành vi này. Áp dụng cả khi giải pháp đang `not_feasible`; `internal_note` giữ nguyên. **CR-052:** Bỏ Shortlist lưu `is_shortlisted=false` và `feasibility=pending` cùng lúc, giữ ghi chú; đổi `feasibility` ở Chi tiết sau đó không tự bỏ Shortlist. Không đổi dữ liệu của bài đã shortlist trước CR-044. Badge Khả thi đổi ngay; lỗi thì hoàn lại cả shortlist lẫn khả thi và hiện thông báo. Bài chưa archived được bật Shortlist vì vậy đủ điều kiện Portfolio (R-23).
+**CR-044 — Shortlist đánh dấu "Khả thi":** Bật Shortlist trên thẻ Library lưu cùng lúc `is_shortlisted=true` và `feasibility=feasible` trong một request. Nút Shortlist ở đầu trang Chi tiết cùng hành vi này. Áp dụng cả khi giải pháp đang `not_feasible`; `internal_note` giữ nguyên. **CR-052:** Bỏ Shortlist lưu `is_shortlisted=false` và `feasibility=pending` cùng lúc, giữ ghi chú. Không đổi dữ liệu của bài đã shortlist trước CR-044. Badge Khả thi đổi ngay; lỗi thì hoàn lại cả shortlist lẫn khả thi và hiện thông báo. Bài chưa archived được bật Shortlist vì vậy đủ điều kiện Portfolio (R-23).
+
+**CR-056 — Lưu đánh giá ở Chi tiết đồng bộ Shortlist:** Khi lần bấm **Lưu đánh giá** ở Chi tiết có đổi khả thi, cùng một request lưu `feasibility`, ghi chú (nếu đã sửa) và `is_shortlisted`: `feasible` đặt `true`; `pending` hoặc `not_feasible` đặt `false`. "Có đổi khả thi" nghĩa là form đang giữ một lựa chọn khả thi do người dùng tự chọn, khác giá trị đang hiển thị tại lúc chọn (gồm cả giá trị tạm của Shortlist đang chờ lưu); chọn lại giá trị đang hiển thị thì bỏ lựa chọn đó. Lần lưu chỉ sửa ghi chú không gửi `is_shortlisted`, kể cả với bài đang Khả thi mà chưa shortlist. Chọn radio mà chưa bấm Lưu thì không đổi gì. Nếu đã tự chọn khả thi trong form rồi bấm nút Shortlist trước khi Lưu, form vẫn giữ lựa chọn đó và lần Lưu sau áp dụng nó cho cả khả thi lẫn Shortlist (thao tác sau cùng thắng). Lưu lỗi thì đánh giá và Shortlist đã lưu giữ nguyên, form giữ bản nháp và hiện thông báo lỗi. Lưu thành công thì nút Shortlist ở đầu trang Chi tiết, số ở sidebar, danh sách Danh sách rút gọn và số đếm bộ lọc phản ánh giá trị mới mà không cần tải lại trang. Đây là quy tắc của form trên web: `PATCH /api/solutions/:id/evaluation` giữ nguyên ngữ nghĩa từng trường (gọi API trực tiếp không tự suy ra `is_shortlisted`). Không đổi DB/contract, không backfill dữ liệu đã có. Hành vi nút Shortlist của CR-044/052 không đổi.
 
 ### R-28 — Lưu đánh giá tường minh
 Khi chọn `not_feasible`, bắt buộc `internal_note` không rỗng và thể hiện lý do; note cũ chỉ là nhận xét/ước tính chi phí phải được xác nhận hoặc chỉnh sửa. Không autosave: nút **Lưu đánh giá** phải cập nhật feasibility và note thành công cùng nhau. Đánh giá áp dụng trực tiếp, không có phê duyệt nhiều cấp.  
 **Nguồn:** `docs/BRD.md:805-826`.
 
-**CR-044/052 — Ngoại lệ của nút Lưu:** bật Shortlist đặt `feasible`, bỏ Shortlist đặt `pending` ngay mà không qua nút **Lưu đánh giá** (R-27). Nếu form đánh giá ở Chi tiết đang có thay đổi chưa lưu nhưng người dùng chưa tự đổi lựa chọn khả thi, form lấy giá trị mới và lần Lưu sau không đưa khả thi về giá trị cũ.
+**CR-044/052/056 — Nút Lưu và Shortlist:** bật Shortlist đặt `feasible`, bỏ Shortlist đặt `pending` ngay mà không qua nút **Lưu đánh giá** (R-27). Nếu form đánh giá ở Chi tiết đang có thay đổi chưa lưu nhưng người dùng chưa tự đổi lựa chọn khả thi, form lấy giá trị mới và lần Lưu sau không đưa khả thi về giá trị cũ. Chiều ngược lại (CR-056): khi lần Lưu có đổi khả thi, nút **Lưu đánh giá** lưu `feasibility`, ghi chú đã sửa và `is_shortlisted` tương ứng trong cùng một request, tất cả cùng thành công hoặc cùng không đổi (R-27). `not_feasible` vẫn bắt buộc ghi chú. Chỉ sửa ghi chú thì không gửi `is_shortlisted`.
 
 **[DEPRECATED — CR-044] CR-020 — Đánh giá nhanh trên thẻ Library:** Mỗi thẻ giải pháp trong lưới và danh sách có nút "Đánh giá" mở dialog tại chỗ (dùng component `Dialog` sẵn có) gồm ba trạng thái Khả thi / Cần xem xét / Không khả thi và ô ghi chú nội bộ, prefill trạng thái + ghi chú hiện tại. Dùng đúng `PATCH /api/solutions/:id/evaluation` và quy tắc của R-28: `not_feasible` bắt buộc ghi chú, không autosave, bấm Lưu cập nhật cả hai. Ghi chú cũ không rỗng thì dùng lại được, không thêm bước xác nhận riêng; thẻ archived vẫn đánh giá được. Lưu thành công thì đóng dialog, badge Khả thi trên thẻ cập nhật ngay tại chỗ, giữ nguyên vị trí cuộn và trang hiện tại (không tải lại danh sách). Nếu đang bật lọc Khả thi và giá trị mới không còn khớp, thẻ vẫn hiển thị tới lần tải lại kế tiếp; bộ đếm cạnh bộ lọc có thể cập nhật nền. Huỷ/Esc đóng và bỏ bản nháp; focus trả về nút "Đánh giá". Lỗi API hiển thị thông báo và giữ dữ liệu đang nhập. Áp dụng cho cả grid và list, kể cả trên thiết bị di động.
 

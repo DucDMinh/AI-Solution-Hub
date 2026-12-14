@@ -66,8 +66,8 @@ Các invariant này áp dụng cho mọi caller. Mục 5.2, 5.5, 5.6 gồm phầ
 - Được đổi `feasibility`, `internal_note`, `is_shortlisted`, `is_liked` và `is_read`, kể cả trên archived solution. Trạng thái Thích và Đã đọc dùng chung cho mọi người.
 - Custom tags được tạo/gán theo Tag rules.
 - `not_feasible` bắt buộc note nêu lý do.
-- Trong biểu mẫu đánh giá, nút **Lưu đánh giá** lưu khả thi và ghi chú trong một transaction.
-- Bật **Danh sách rút gọn** lưu ngay lựa chọn và trạng thái Khả thi trong cùng một transaction, giữ ghi chú. Tắt chỉ bỏ lựa chọn.
+- Trong biểu mẫu đánh giá, nút **Lưu đánh giá** lưu khả thi và ghi chú trong một transaction. Nếu có đổi khả thi thì lưu kèm Danh sách rút gọn: Khả thi thì bật, Cần xem xét hoặc Không khả thi thì tắt (CR-056).
+- Bật **Danh sách rút gọn** lưu ngay lựa chọn và trạng thái Khả thi trong cùng một transaction, giữ ghi chú. Tắt bỏ lựa chọn và chuyển về Cần xem xét (CR-052).
 
 ### 5.2 Status changes
 

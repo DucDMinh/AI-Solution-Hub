@@ -1,14 +1,21 @@
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { EvaluationPatch, SolutionDTO } from '@aih/contracts';
+import { DetailScreen } from '@/components/detail/detail-screen';
+import { LibraryScreen } from '@/components/library/library-screen';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { refreshResources } from '@/lib/use-resource';
-import { PicksProvider, usePicks } from './picks-provider';
+import { PicksProvider, ShortlistErrorNotice, usePicks } from './picks-provider';
+
+const url = vi.hoisted(() => ({ search: '' }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   window.localStorage.clear();
+  url.search = '';
 });
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -139,5 +146,202 @@ describe('PicksProvider: số Đã thích đổi ngay khi lưu', () => {
     await act(async () => gets[2]?.resolve(count(6)));
     await waitFor(() => expect(liked()).toBe('6'));
     expect(liked()).toBe('6');
+  });
+});
+
+const plain = { ...mockSolutions[0], id: 'plain', isShortlisted: false, feasibility: 'pending' as const, isLiked: false, isRead: false, internalNote: undefined };
+
+/** Hai thao tác lưu từ Chi tiết và một nút Shortlist đầu trang, đếm kết quả để test biết khi nào xong. */
+function SaveProbe() {
+  const picks = usePicks();
+  const [outcome, setOutcome] = React.useState('');
+  const save = (patch: EvaluationPatch) => () => {
+    picks.saveEvaluation(plain.id, patch).then(() => setOutcome('ok'), () => setOutcome('lỗi'));
+  };
+  return (
+    <>
+      <span data-testid="rev">{picks.pickRevisions.isShortlisted}</span>
+      <span data-testid="shortlisted">{picks.shortlist.size}</span>
+      <span data-testid="outcome">{outcome}</span>
+      <button type="button" onClick={save({ feasibility: 'feasible', is_shortlisted: true })}>Lưu Khả thi</button>
+      <button type="button" onClick={save({ internal_note: 'ghi chú' })}>Lưu ghi chú</button>
+      <button type="button" onClick={() => picks.toggleShortlist(plain)}>Bật Shortlist</button>
+    </>
+  );
+}
+
+function stubSave({ rejectPatch = false } = {}) {
+  vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+    if (init?.method !== 'PATCH') return path.includes('shortlisted=true') ? json({ data: [] }) : json({ data: [], pagination: { total: 0 } });
+    if (rejectPatch) return json({ error: { code: 'INTERNAL', message: 'Lỗi lưu' } }, 500);
+    const patch = JSON.parse(String(init.body)) as EvaluationPatch;
+    return json({ data: { ...plain, feasibility: patch.feasibility ?? plain.feasibility, isShortlisted: patch.is_shortlisted ?? plain.isShortlisted } });
+  }));
+}
+
+describe('PicksProvider: lưu đánh giá ở Chi tiết đổi revision và số Shortlist (CR-056)', () => {
+  const rev = () => screen.getByTestId('rev').textContent;
+  const shortlisted = () => screen.getByTestId('shortlisted').textContent;
+  const outcome = () => screen.getByTestId('outcome').textContent;
+  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+  it('lưu đổi khả thi: revision Shortlist +1 và số sidebar đổi ngay', async () => {
+    stubSave();
+    render(<PicksProvider><SaveProbe /></PicksProvider>);
+    click('Lưu Khả thi');
+    await waitFor(() => expect(outcome()).toBe('ok'));
+    expect(rev()).toBe('1');
+    expect(shortlisted()).toBe('1');
+  });
+
+  it('chỉ sửa ghi chú không đổi revision', async () => {
+    stubSave();
+    render(<PicksProvider><SaveProbe /></PicksProvider>);
+    click('Lưu ghi chú');
+    await waitFor(() => expect(outcome()).toBe('ok'));
+    expect(rev()).toBe('0');
+    expect(shortlisted()).toBe('0');
+  });
+
+  it('bật Shortlist từ nút đầu trang chỉ tăng revision đúng 1 lần', async () => {
+    stubSave();
+    render(<PicksProvider><SaveProbe /></PicksProvider>);
+    click('Bật Shortlist');
+    await waitFor(() => expect(rev()).toBe('1'));
+    expect(shortlisted()).toBe('1');
+  });
+
+  it('lưu lỗi: revision và số sidebar giữ nguyên', async () => {
+    stubSave({ rejectPatch: true });
+    render(<PicksProvider><SaveProbe /></PicksProvider>);
+    click('Lưu Khả thi');
+    await waitFor(() => expect(outcome()).toBe('lỗi'));
+    expect(rev()).toBe('0');
+    expect(shortlisted()).toBe('0');
+  });
+});
+
+const rowA = { ...mockSolutions[0], id: 'A', title: 'Giải pháp A', feasibility: 'pending' as const, isShortlisted: false, isLiked: false, isRead: false, internalNote: undefined };
+const rowB = { ...mockSolutions[1], id: 'B', title: 'Giải pháp B', feasibility: 'feasible' as const, isShortlisted: true, isLiked: false, isRead: false };
+const rowC = { ...mockSolutions[2], id: 'C', title: 'Giải pháp C', feasibility: 'feasible' as const, isShortlisted: false, isLiked: false, isRead: false };
+
+/** Máy chủ giả giữ 3 bài. Danh sách và đếm lọc tính từ cùng dữ liệu; PATCH ghi vào đó. */
+function stubLibrary() {
+  const db = new Map<string, SolutionDTO>([rowA, rowB, rowC].map((row) => [row.id, { ...row }]));
+  // `match` giữ đúng một request khớp; `release` trả về phản hồi tính trên dữ liệu lúc đó.
+  const hold: { match: ((path: string) => boolean) | null; release: () => void } = { match: null, release: () => {} };
+  const matching = (params: URLSearchParams) => [...db.values()].filter((row) => {
+    const feasibility = params.get('feasibility');
+    if (feasibility && !feasibility.split(',').includes(row.feasibility)) return false;
+    const flags = { shortlisted: row.isShortlisted, liked: row.isLiked, read: row.isRead };
+    return Object.entries(flags).every(([key, actual]) => {
+      const wanted = params.get(key);
+      if (wanted !== 'true' && wanted !== 'false') return true;
+      return String(actual) === wanted;
+    });
+  });
+  vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+    const [pathname, search = ''] = path.split('?');
+    if (init?.method === 'PATCH') {
+      const id = pathname.split('/')[3] ?? '';
+      const patch = JSON.parse(String(init.body)) as EvaluationPatch;
+      const row = db.get(id)!;
+      db.set(id, { ...row, feasibility: patch.feasibility ?? row.feasibility, isShortlisted: patch.is_shortlisted ?? row.isShortlisted });
+      return json({ data: db.get(id) });
+    }
+    if (pathname.startsWith('/api/tags')) return json({ data: [] });
+    if (pathname !== '/api/solutions') return json({ data: db.get(pathname.split('/')[3] ?? ''), previousId: null, nextId: null });
+    const respond = () => {
+      const rows = matching(new URLSearchParams(search));
+      return json({ data: rows, pagination: { total: rows.length } });
+    };
+    if (hold.match?.(path)) {
+      hold.match = null;
+      return new Promise<Response>((resolve) => { hold.release = () => resolve(respond()); });
+    }
+    return respond();
+  }));
+  return { db, hold };
+}
+
+/** Mở menu Khả thi rồi chờ số trên tuỳ chọn Khả thi khớp `expected`; menu được đóng lại sau đó. */
+async function expectFeasibleCount(expected: string) {
+  const trigger = screen.getByRole('combobox', { name: /^Lọc theo Khả thi/ });
+  fireEvent.click(trigger);
+  await waitFor(() => expect(feasibleCount()).toBe(expected));
+  fireEvent.click(trigger);
+}
+
+function feasibleCount(): string | null {
+  const option = screen.queryByRole('option', { name: 'Khả thi' });
+  const describedBy = option?.getAttribute('aria-describedby');
+  return describedBy ? document.getElementById(describedBy)?.textContent ?? null : null;
+}
+
+function Shell() {
+  const picks = usePicks();
+  const [view, setView] = React.useState<'library' | 'detail'>('library');
+  return (
+    <>
+      <span data-testid="shortlisted">{picks.shortlist.size}</span>
+      <button type="button" onClick={() => setView('detail')}>Mở bài A</button>
+      <button type="button" onClick={() => setView('library')}>Mở Thư viện</button>
+      {view === 'library' ? (
+        <>
+          <ShortlistErrorNotice />
+          <LibraryScreen />
+        </>
+      ) : (
+        <DetailScreen id="A" query="" />
+      )}
+    </>
+  );
+}
+
+describe('PicksProvider: quay lại Thư viện sau lưu ở Chi tiết (CR-056)', () => {
+  it('số đếm Khả thi và sidebar không lấy cache cũ, đếm lại từ request mới', async () => {
+    const { hold } = stubLibrary();
+    render(<PicksProvider><Shell /></PicksProvider>);
+    await expectFeasibleCount('2');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mở bài A' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Khả thi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu đánh giá' }));
+    await screen.findByText('Đã lưu đánh giá.');
+    expect(screen.getByTestId('shortlisted').textContent).toBe('2');
+
+    hold.match = (path) => path.startsWith('/api/solutions?feasibility=feasible&page=1&pageSize=1');
+    fireEvent.click(screen.getByRole('button', { name: 'Mở Thư viện' }));
+    const trigger = screen.getByRole('combobox', { name: /^Lọc theo Khả thi/ });
+    fireEvent.click(trigger);
+    screen.getByRole('option', { name: 'Khả thi' });
+    expect(feasibleCount()).not.toBe('2');
+
+    act(() => hold.release());
+    await waitFor(() => expect(feasibleCount()).toBe('3'));
+    expect(screen.getByTestId('shortlisted').textContent).toBe('2');
+  });
+
+  it('Danh sách rút gọn sau lưu Khả thi ở Chi tiết hiện bài mới từ request mới, không lấy danh sách cache cũ', async () => {
+    const { hold } = stubLibrary();
+    url.search = 'shortlisted=1';
+    render(<PicksProvider><Shell /></PicksProvider>);
+    await screen.findByText(rowB.title);
+    expect(screen.queryByText(rowA.title)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mở bài A' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Khả thi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu đánh giá' }));
+    await screen.findByText('Đã lưu đánh giá.');
+
+    // Giữ đúng request danh sách của lần mở Thư viện kế tiếp (không tính đếm và danh sách sidebar pageSize=100).
+    hold.match = (path) => path.includes('shortlisted=true') && !/pageSize=(1|100)(&|$)/.test(path);
+    fireEvent.click(screen.getByRole('button', { name: 'Mở Thư viện' }));
+    // Bài mới chỉ có trong request đang giữ; trước khi request trả về thì chưa được hiện.
+    expect(screen.queryByText(rowA.title)).toBeNull();
+
+    act(() => hold.release());
+    expect(await screen.findByText(rowA.title)).toBeTruthy();
+    expect(screen.getByText(rowB.title)).toBeTruthy();
   });
 });

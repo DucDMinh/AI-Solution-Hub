@@ -148,6 +148,15 @@ export function PicksProvider({ children }: { children: React.ReactNode }) {
   const portfolioPicks = usePortfolioPicks();
   const toast = useToast();
 
+  async function saveEvaluation(id: string, patch: EvaluationPatch) {
+    const solution = await edits.saveEvaluation(id, patch);
+    // Revision Shortlist làm mới khoá cache số đếm Thư viện. toggle() gọi `edits.togglePick` nên không đi qua đây, không đếm đôi.
+    if (patch.is_shortlisted !== undefined) {
+      setPickRevisions((revisions) => ({ ...revisions, isShortlisted: revisions.isShortlisted + 1 }));
+    }
+    return solution;
+  }
+
   async function toggle(solution: SolutionDTO, field: PickField) {
     const counter = field === 'isLiked' ? likeCount : field === 'isRead' ? readCount : undefined;
     const delta = solution[field] ? -1 : 1;
@@ -172,7 +181,7 @@ export function PicksProvider({ children }: { children: React.ReactNode }) {
     order: edits.order,
     pendingPicks: edits.pendingPicks,
     withEdits: edits.withEdits,
-    saveEvaluation: edits.saveEvaluation,
+    saveEvaluation,
     shortlist,
     ready: server.status === 'ready',
     failed: server.status === 'error',

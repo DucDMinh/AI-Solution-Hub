@@ -150,6 +150,7 @@ Không xác thực. As-built (CR-002):
 - Khi gửi `feasibility` hoặc `internal_note`, trạng thái `not_feasible` cần ghi chú sau cập nhật (body, hoặc đang lưu nếu body không gửi). Ghi chú rỗng trả `400 NOTE_REQUIRED`.
 - `evaluated_at` chỉ đổi khi giá trị feasibility/note thay đổi. Archived vẫn đánh giá/shortlist được.
 - Có thể gửi cùng `is_shortlisted: true` và `feasibility: "feasible"` để đưa bài vào shortlist và đặt Khả thi trong một transaction. Ghi chú hiện có được giữ nếu không gửi `internal_note`.
+- CR-056: form đánh giá ở Chi tiết gửi kèm `is_shortlisted` khi đổi khả thi. Đây là hành vi của web; API không tự suy `is_shortlisted` từ `feasibility`.
 - `200 {data: Solution}`; `404 SOLUTION_NOT_FOUND`.
 
 Thiết kế đầy đủ (phần `status` đang hoãn, CR-002). Body là subset của:
