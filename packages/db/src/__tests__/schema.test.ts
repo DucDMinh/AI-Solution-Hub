@@ -6,6 +6,11 @@ import { syncLogs } from '../schema/sync';
 import { aiSolutions } from '../schema/solutions';
 import { notificationDeliveries } from '../schema/notifications';
 import { tagDefinitions } from '../schema/tags';
+import {
+  telegramDeliveries,
+  telegramSubscriberDomains,
+  telegramSubscribers,
+} from '../schema/telegram';
 
 describe('@aih/db schema', () => {
   it('auth tables có cột mong đợi', () => {
@@ -169,6 +174,70 @@ describe('@aih/db schema', () => {
     const uniqueColumns = config.uniqueConstraints.map((unique) => unique.columns.map((column) => column.name));
     expect(uniqueColumns).toEqual([['solution_id', 'channel']]);
     expect(config.indexes.map((item) => item.config.name)).toContain('notification_deliveries_channel_state_idx');
+  });
+
+  it('telegram_subscribers có chat_id bigint PK, all_domains mặc định true và không có cột dữ liệu Telegram khác', () => {
+    const config = getTableConfig(telegramSubscribers);
+    expect(config.name).toBe('telegram_subscribers');
+    expect(config.columns.map((column) => column.name)).toEqual([
+      'chat_id', 'all_domains', 'created_at', 'updated_at',
+    ]);
+    expect(telegramSubscribers.chatId.primary).toBe(true);
+    expect(telegramSubscribers.chatId.getSQLType()).toBe('bigint');
+    expect(telegramSubscribers.allDomains.notNull).toBe(true);
+    expect(telegramSubscribers.allDomains.default).toBe(true);
+    expect(telegramSubscribers.createdAt.notNull).toBe(true);
+    expect(telegramSubscribers.updatedAt.notNull).toBe(true);
+    expect(config.foreignKeys).toHaveLength(0);
+  });
+
+  it('telegram_subscriber_domains có PK (chat_id, domain_slug) và FK chat_id cascade', () => {
+    const config = getTableConfig(telegramSubscriberDomains);
+    expect(config.name).toBe('telegram_subscriber_domains');
+    expect(config.columns.map((column) => column.name)).toEqual(['chat_id', 'domain_slug']);
+    expect(telegramSubscriberDomains.domainSlug.getSQLType()).toBe('varchar(120)');
+    expect(telegramSubscriberDomains.domainSlug.notNull).toBe(true);
+    expect(config.primaryKeys).toHaveLength(1);
+    expect(config.primaryKeys[0]?.columns.map((column) => column.name)).toEqual(['chat_id', 'domain_slug']);
+    expect(config.foreignKeys).toHaveLength(1);
+    expect(config.foreignKeys[0]?.reference().foreignTable).toBe(telegramSubscribers);
+    expect(config.foreignKeys[0]?.onDelete).toBe('cascade');
+  });
+
+  it('telegram_deliveries có đủ cột, FK cascade tới subscriber và solution, UNIQUE(chat_id, solution_id), index (state, chat_id) và (solution_id)', () => {
+    const config = getTableConfig(telegramDeliveries);
+    expect(config.name).toBe('telegram_deliveries');
+    expect(config.columns.map((column) => column.name)).toEqual([
+      'id', 'chat_id', 'solution_id', 'state', 'retry_count', 'last_error',
+      'sync_log_id', 'claimed_at', 'sent_at', 'created_at', 'updated_at',
+    ]);
+    expect(telegramDeliveries.id.primary).toBe(true);
+    expect(telegramDeliveries.chatId.getSQLType()).toBe('bigint');
+    expect(telegramDeliveries.chatId.notNull).toBe(true);
+    expect(telegramDeliveries.solutionId.getSQLType()).toBe('varchar(120)');
+    expect(telegramDeliveries.solutionId.notNull).toBe(true);
+    expect(telegramDeliveries.state.getSQLType()).toBe('varchar(16)');
+    expect(telegramDeliveries.state.notNull).toBe(true);
+    expect(telegramDeliveries.state.default).toBe('pending');
+    expect(telegramDeliveries.retryCount.notNull).toBe(true);
+    expect(telegramDeliveries.retryCount.default).toBe(0);
+    expect(telegramDeliveries.lastError.getSQLType()).toBe('text');
+    expect(telegramDeliveries.lastError.notNull).toBe(false);
+    expect(telegramDeliveries.syncLogId.notNull).toBe(false);
+    expect(telegramDeliveries.claimedAt.notNull).toBe(false);
+    expect(telegramDeliveries.sentAt.notNull).toBe(false);
+
+    const foreignTables = config.foreignKeys.map((foreignKey) => foreignKey.reference().foreignTable);
+    expect(foreignTables).toEqual([telegramSubscribers, aiSolutions]);
+    for (const foreignKey of config.foreignKeys) {
+      expect(foreignKey.onDelete).toBe('cascade');
+    }
+
+    const uniqueColumns = config.uniqueConstraints.map((unique) => unique.columns.map((column) => column.name));
+    expect(uniqueColumns).toEqual([['chat_id', 'solution_id']]);
+    const indexColumns = config.indexes.map((item) => item.config.columns.map((column) => (column as { name: string }).name));
+    expect(indexColumns).toEqual(expect.arrayContaining([['state', 'chat_id'], ['solution_id']]));
+    expect(indexColumns).toHaveLength(2);
   });
 
   it('tag_definitions có cột R-18', () => {
