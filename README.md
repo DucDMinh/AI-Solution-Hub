@@ -78,7 +78,7 @@ SPECIFICATIONS.md
 - Đồng bộ `status` hai chiều bằng Transactional Outbox + LWW + status history.
 - List/Grid, filter AND/OR, full-text + tag search và trang chi tiết `/solutions/:id`.
 - Evaluation/shortlist, Portfolio PDF/HTML/Markdown.
-- Tag Manager và notification Telegram/Email lúc 08:15 `Asia/Ho_Chi_Minh`.
+- Tag Manager và thông báo giải pháp mới qua Telegram ngay sau mỗi đợt đồng bộ (R-36, CR-059; không dồn tới 08:15). Email hoãn chờ OPEN-01.
 - Phase 4: detailed history/logs, URL checks, Excel, dashboard và backup/restore.
 
 ## Tự động đồng bộ (Supabase pg_cron)

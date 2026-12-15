@@ -45,6 +45,13 @@ services:
         sync: false
       - key: GOOGLE_NEWS_DEAL_TAB
         sync: false
+      # R-36 (CR-059): thông báo Telegram giải pháp mới. Thiếu một trong ba biến thì API không gửi.
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: WEB_BASE_URL
+        sync: false
 
   # Staging: DATABASE_URL trỏ Supabase project RIÊNG, không dùng chung với service ở trên.
   - type: web
@@ -70,6 +77,13 @@ services:
       - key: DATABASE_URL_SESSION
         sync: false
       - key: SYNC_CRON_TOKEN
+        sync: false
+      # R-36 (CR-059): thông báo Telegram giải pháp mới. Thiếu một trong ba biến thì API không gửi.
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: WEB_BASE_URL
         sync: false
       - key: GOOGLE_SERVICE_ACCOUNT_JSON
         sync: false
