@@ -23,6 +23,19 @@ function hangingFetch(): FetchLike {
     });
 }
 
+// Header đã về nhưng body treo: lỗi abort phải đi tới timeout, không được nuốt thành sent.
+function bodyHangingFetch(status: number): FetchLike {
+  return async (_url, init) =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          init.signal?.addEventListener('abort', () => controller.error(init.signal?.reason));
+        },
+      }),
+      { status },
+    );
+}
+
 function botWith(fetchImpl: FetchLike) {
   return createTelegramBot({ token: FAKE_TOKEN, fetchImpl });
 }
@@ -38,7 +51,7 @@ describe('createTelegramBot.sendMessage', () => {
 
     const result = await bot.sendMessage(CHAT_ID, 'Xin chào', 4_000);
 
-    expect(result).toEqual({ status: 'sent' });
+    expect(result).toStrictEqual({ status: 'sent' });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     const [url, init] = fetchImpl.mock.calls[0];
     expect(url).toBe(`https://api.telegram.org/bot${FAKE_TOKEN}/sendMessage`);
@@ -51,6 +64,20 @@ describe('createTelegramBot.sendMessage', () => {
     expect(body.link_preview_options).toEqual({ is_disabled: true });
     expect('parse_mode' in body).toBe(false);
     expect('reply_markup' in body).toBe(false);
+  });
+
+  it('thành công không trả khoá result dù Telegram trả Message (chat id, tên, nội dung tin)', async () => {
+    const message = {
+      message_id: 9,
+      chat: { id: -1001234567890, title: 'Nhóm thử' },
+      text: 'Xin chào',
+    };
+    const bot = botWith(async () => jsonResponse(200, { ok: true, result: message }));
+
+    const result = await bot.sendMessage(CHAT_ID, 'Xin chào', 1_000);
+
+    expect(result).toStrictEqual({ status: 'sent' });
+    expect('result' in result).toBe(false);
   });
 
   it('có replyMarkup thì gửi kèm reply_markup', async () => {
@@ -66,19 +93,19 @@ describe('createTelegramBot.sendMessage', () => {
   it('403 trả blocked', async () => {
     const bot = botWith(async () => jsonResponse(403, { ok: false, description: 'Forbidden: bot was blocked by the user' }));
 
-    expect(await bot.sendMessage(CHAT_ID, 'x', 1_000)).toEqual({ status: 'blocked' });
+    expect(await bot.sendMessage(CHAT_ID, 'x', 1_000)).toStrictEqual({ status: 'blocked' });
   });
 
   it('400 mô tả "chat not found" trả blocked (không phân biệt hoa thường)', async () => {
     const bot = botWith(async () => jsonResponse(400, { ok: false, description: 'Bad Request: Chat Not Found' }));
 
-    expect(await bot.sendMessage(CHAT_ID, 'x', 1_000)).toEqual({ status: 'blocked' });
+    expect(await bot.sendMessage(CHAT_ID, 'x', 1_000)).toStrictEqual({ status: 'blocked' });
   });
 
   it('400 mô tả khác trả failed kèm mã HTTP và mô tả', async () => {
     const bot = botWith(async () => jsonResponse(400, { ok: false, description: 'Bad Request: message is too long' }));
 
-    expect(await bot.sendMessage(CHAT_ID, 'x', 1_000)).toEqual({
+    expect(await bot.sendMessage(CHAT_ID, 'x', 1_000)).toStrictEqual({
       status: 'failed',
       message: 'Telegram HTTP 400: Bad Request: message is too long',
     });
@@ -87,7 +114,7 @@ describe('createTelegramBot.sendMessage', () => {
   it('401 trả failed, không coi là blocked', async () => {
     const bot = botWith(async () => jsonResponse(401, { ok: false, description: 'Unauthorized' }));
 
-    expect(await bot.sendMessage(CHAT_ID, 'x', 1_000)).toEqual({
+    expect(await bot.sendMessage(CHAT_ID, 'x', 1_000)).toStrictEqual({
       status: 'failed',
       message: 'Telegram HTTP 401: Unauthorized',
     });
@@ -102,7 +129,7 @@ describe('createTelegramBot.sendMessage', () => {
       }),
     );
 
-    expect(await bot.sendMessage(CHAT_ID, 'x', 1_000)).toEqual({
+    expect(await bot.sendMessage(CHAT_ID, 'x', 1_000)).toStrictEqual({
       status: 'rate_limited',
       retryAfterSeconds: 7,
     });
@@ -129,7 +156,7 @@ describe('createTelegramBot.sendMessage', () => {
   it('server không trả lời: signal timeout làm trả timeout (không treo)', async () => {
     const bot = botWith(hangingFetch());
 
-    expect(await bot.sendMessage(CHAT_ID, 'x', 30)).toEqual({ status: 'timeout' });
+    expect(await bot.sendMessage(CHAT_ID, 'x', 30)).toStrictEqual({ status: 'timeout' });
   });
 
   it('fetch ném lỗi mạng: trả failed với tên lỗi, không đưa message/URL có token ra ngoài', async () => {
@@ -139,7 +166,7 @@ describe('createTelegramBot.sendMessage', () => {
 
     const result = await bot.sendMessage(CHAT_ID, 'x', 1_000);
 
-    expect(result).toEqual({ status: 'failed', message: 'Không gọi được Telegram (TypeError)' });
+    expect(result).toStrictEqual({ status: 'failed', message: 'Không gọi được Telegram (TypeError)' });
     expect(JSON.stringify(result)).not.toContain(FAKE_TOKEN);
   });
 
@@ -174,14 +201,67 @@ describe('createTelegramBot.sendMessage', () => {
   });
 });
 
-describe('createTelegramBot các method khác', () => {
-  it('editMessageReplyMarkup gọi đúng method, gửi chat_id, message_id và reply_markup', async () => {
-    const fetchImpl = vi.fn<FetchLike>(async () => jsonResponse(200, { ok: true }));
-    const replyMarkup = { inline_keyboard: [[{ text: 'Stop', callback_data: 'stop' }]] };
+describe('createTelegramBot: HTTP 200 nhưng phản hồi không xác nhận được', () => {
+  it('200 với ok:false thì failed, không phải sent', async () => {
+    const bot = botWith(async () => jsonResponse(200, { ok: false, description: 'Bad Request: something' }));
+
+    expect(await bot.sendMessage(CHAT_ID, 'x', 1_000)).toStrictEqual({
+      status: 'failed',
+      message: 'Telegram HTTP 200 nhưng không xác nhận ok: Bad Request: something',
+    });
+  });
+
+  it('200 với ok:false và description chứa token thì token được lọc', async () => {
+    const bot = botWith(async () => jsonResponse(200, { ok: false, description: `leak ${FAKE_TOKEN}` }));
+
+    const result = await bot.sendMessage(CHAT_ID, 'x', 1_000);
+
+    expect(result.status).toBe('failed');
+    expect(JSON.stringify(result)).not.toContain(FAKE_TOKEN);
+  });
+
+  it('200 với body không phải JSON thì failed', async () => {
+    const bot = botWith(async () => new Response('<html>proxy</html>', { status: 200 }));
+
+    expect(await bot.sendMessage(CHAT_ID, 'x', 1_000)).toStrictEqual({
+      status: 'failed',
+      message: 'Telegram HTTP 200: phản hồi không phải JSON',
+    });
+  });
+
+  it('200 mà body treo tới timeout thì trả timeout, không trả sent', async () => {
+    const bot = botWith(bodyHangingFetch(200));
+
+    expect(await bot.sendMessage(CHAT_ID, 'x', 30)).toStrictEqual({ status: 'timeout' });
+  });
+
+  it('5xx với body HTML (không JSON) vẫn trả failed chỉ với mã HTTP', async () => {
+    const bot = botWith(async () => new Response('<html>bad gateway</html>', { status: 502 }));
+
+    expect(await bot.sendMessage(CHAT_ID, 'x', 1_000)).toStrictEqual({
+      status: 'failed',
+      message: 'Telegram HTTP 502',
+    });
+  });
+});
+
+describe('createTelegramBot: timeoutMs', () => {
+  it.each([0, 0.2, 29.5])('timeoutMs %s không ném lỗi và vẫn trả timeout', async (timeoutMs) => {
+    const bot = botWith(hangingFetch());
+
+    expect(await bot.sendMessage(CHAT_ID, 'x', timeoutMs)).toStrictEqual({ status: 'timeout' });
+  });
+});
+
+describe('createTelegramBot.editMessageReplyMarkup', () => {
+  const replyMarkup = { inline_keyboard: [[{ text: 'Stop', callback_data: 'stop' }]] };
+
+  it('thành công gọi đúng method, gửi chat_id, message_id và reply_markup, không trả result', async () => {
+    const fetchImpl = vi.fn<FetchLike>(async () => jsonResponse(200, { ok: true, result: { message_id: 42 } }));
 
     const result = await botWith(fetchImpl).editMessageReplyMarkup(CHAT_ID, 42, replyMarkup, 2_000);
 
-    expect(result).toEqual({ status: 'sent' });
+    expect(result).toStrictEqual({ status: 'sent' });
     const [url, init] = fetchImpl.mock.calls[0];
     expect(url).toBe(`https://api.telegram.org/bot${FAKE_TOKEN}/editMessageReplyMarkup`);
     expect(JSON.parse(String(init.body))).toEqual({
@@ -191,38 +271,183 @@ describe('createTelegramBot các method khác', () => {
     });
   });
 
-  it('answerCallbackQuery gọi đúng method với callback_query_id và text', async () => {
-    const fetchImpl = vi.fn<FetchLike>(async () => jsonResponse(200, { ok: true }));
+  it('400 "message is not modified" trả sent (bấm lại cùng trạng thái đích là lành tính)', async () => {
+    const bot = botWith(async () =>
+      jsonResponse(400, { ok: false, description: 'Bad Request: message is not modified' }),
+    );
+
+    expect(await bot.editMessageReplyMarkup(CHAT_ID, 42, replyMarkup, 1_000)).toStrictEqual({ status: 'sent' });
+  });
+
+  it('"message is not modified" không phân biệt hoa thường', async () => {
+    const bot = botWith(async () =>
+      jsonResponse(400, { ok: false, description: 'Bad Request: MESSAGE IS NOT MODIFIED' }),
+    );
+
+    expect(await bot.editMessageReplyMarkup(CHAT_ID, 42, replyMarkup, 1_000)).toStrictEqual({ status: 'sent' });
+  });
+
+  it('"message is not modified" ở HTTP khác 400 vẫn là failed', async () => {
+    const bot = botWith(async () =>
+      jsonResponse(500, { ok: false, description: 'message is not modified' }),
+    );
+
+    expect(await bot.editMessageReplyMarkup(CHAT_ID, 42, replyMarkup, 1_000)).toStrictEqual({
+      status: 'failed',
+      message: 'Telegram HTTP 500: message is not modified',
+    });
+  });
+
+  it('400 lỗi khác (message to edit not found) trả failed kèm mô tả', async () => {
+    const bot = botWith(async () =>
+      jsonResponse(400, { ok: false, description: 'Bad Request: message to edit not found' }),
+    );
+
+    expect(await bot.editMessageReplyMarkup(CHAT_ID, 42, replyMarkup, 1_000)).toStrictEqual({
+      status: 'failed',
+      message: 'Telegram HTTP 400: Bad Request: message to edit not found',
+    });
+  });
+
+  it('403 trả blocked', async () => {
+    const bot = botWith(async () => jsonResponse(403, { ok: false, description: 'Forbidden' }));
+
+    expect(await bot.editMessageReplyMarkup(CHAT_ID, 42, replyMarkup, 1_000)).toStrictEqual({ status: 'blocked' });
+  });
+
+  it('429 trả rate_limited kèm retry_after', async () => {
+    const bot = botWith(async () =>
+      jsonResponse(429, { ok: false, description: 'Too Many Requests', parameters: { retry_after: 4 } }),
+    );
+
+    expect(await bot.editMessageReplyMarkup(CHAT_ID, 42, replyMarkup, 1_000)).toStrictEqual({
+      status: 'rate_limited',
+      retryAfterSeconds: 4,
+    });
+  });
+
+  it('server không trả lời trả timeout', async () => {
+    expect(await botWith(hangingFetch()).editMessageReplyMarkup(CHAT_ID, 42, replyMarkup, 30)).toStrictEqual({
+      status: 'timeout',
+    });
+  });
+});
+
+describe('createTelegramBot.answerCallbackQuery', () => {
+  it('thành công gọi đúng method với callback_query_id và text, không trả result', async () => {
+    const fetchImpl = vi.fn<FetchLike>(async () => jsonResponse(200, { ok: true, result: true }));
 
     const result = await botWith(fetchImpl).answerCallbackQuery('cb-1', 'Đã cập nhật', 2_000);
 
-    expect(result).toEqual({ status: 'sent' });
+    expect(result).toStrictEqual({ status: 'sent' });
     const [url, init] = fetchImpl.mock.calls[0];
     expect(url).toBe(`https://api.telegram.org/bot${FAKE_TOKEN}/answerCallbackQuery`);
     expect(JSON.parse(String(init.body))).toEqual({ callback_query_id: 'cb-1', text: 'Đã cập nhật' });
   });
 
-  it('call gửi body tùy ý tới method chỉ định và trả kết quả cùng kiểu', async () => {
+  it('400 lỗi (query is too old) trả failed', async () => {
+    const bot = botWith(async () =>
+      jsonResponse(400, { ok: false, description: 'Bad Request: query is too old' }),
+    );
+
+    expect(await bot.answerCallbackQuery('cb-1', 'x', 1_000)).toStrictEqual({
+      status: 'failed',
+      message: 'Telegram HTTP 400: Bad Request: query is too old',
+    });
+  });
+
+  it('"message is not modified" chỉ được ngoại lệ với editMessageReplyMarkup, ở đây vẫn failed', async () => {
+    const bot = botWith(async () =>
+      jsonResponse(400, { ok: false, description: 'Bad Request: message is not modified' }),
+    );
+
+    expect((await bot.answerCallbackQuery('cb-1', 'x', 1_000)).status).toBe('failed');
+  });
+
+  it('429 trả rate_limited kèm retry_after', async () => {
+    const bot = botWith(async () =>
+      jsonResponse(429, { ok: false, description: 'Too Many Requests', parameters: { retry_after: 2 } }),
+    );
+
+    expect(await bot.answerCallbackQuery('cb-1', 'x', 1_000)).toStrictEqual({
+      status: 'rate_limited',
+      retryAfterSeconds: 2,
+    });
+  });
+
+  it('server không trả lời trả timeout', async () => {
+    expect(await botWith(hangingFetch()).answerCallbackQuery('cb-1', 'x', 30)).toStrictEqual({ status: 'timeout' });
+  });
+});
+
+describe('createTelegramBot.call', () => {
+  it('gửi body tùy ý tới method chỉ định và trả nguyên result của Telegram', async () => {
     const fetchImpl = vi.fn<FetchLike>(async () => jsonResponse(200, { ok: true, result: true }));
 
     const result = await botWith(fetchImpl).call('setWebhook', { url: 'https://example.test/hook' }, 3_000);
 
-    expect(result).toEqual({ status: 'sent', result: true });
+    expect(result).toStrictEqual({ status: 'sent', result: true });
     const [url, init] = fetchImpl.mock.calls[0];
     expect(url).toBe(`https://api.telegram.org/bot${FAKE_TOKEN}/setWebhook`);
     expect(init.method).toBe('POST');
     expect(JSON.parse(String(init.body))).toEqual({ url: 'https://example.test/hook' });
   });
 
-  it('call trả nguyên result của Telegram để script đọc được dữ liệu như getWebhookInfo', async () => {
+  it('trả nguyên result của getWebhookInfo để script đọc được dữ liệu', async () => {
     const webhookInfo = { url: 'https://example.test/api/telegram/webhook', pending_update_count: 0 };
     const bot = botWith(async () => jsonResponse(200, { ok: true, result: webhookInfo }));
 
-    expect(await bot.call('getWebhookInfo', {}, 2_000)).toEqual({ status: 'sent', result: webhookInfo });
+    expect(await bot.call('getWebhookInfo', {}, 2_000)).toStrictEqual({ status: 'sent', result: webhookInfo });
+  });
+
+  it('400 lỗi khác trả failed kèm mô tả đã lọc token', async () => {
+    const bot = botWith(async () =>
+      jsonResponse(400, { ok: false, description: `Bad Request: bad url ${FAKE_TOKEN}` }),
+    );
+
+    const result = await bot.call('setWebhook', { url: 'https://example.test/hook' }, 1_000);
+
+    expect(result.status).toBe('failed');
+    expect(JSON.stringify(result)).not.toContain(FAKE_TOKEN);
+    expect((result as { message: string }).message).toContain('Telegram HTTP 400: Bad Request: bad url ***');
+  });
+
+  it('403 trả blocked', async () => {
+    const bot = botWith(async () => jsonResponse(403, { ok: false, description: 'Forbidden' }));
+
+    expect(await bot.call('setMyCommands', { commands: [] }, 1_000)).toStrictEqual({ status: 'blocked' });
+  });
+
+  it('429 trả rate_limited kèm retry_after', async () => {
+    const bot = botWith(async () =>
+      jsonResponse(429, { ok: false, description: 'Too Many Requests', parameters: { retry_after: 3 } }),
+    );
+
+    expect(await bot.call('getWebhookInfo', {}, 1_000)).toStrictEqual({
+      status: 'rate_limited',
+      retryAfterSeconds: 3,
+    });
+  });
+
+  it('"message is not modified" ở call vẫn là failed', async () => {
+    const bot = botWith(async () =>
+      jsonResponse(400, { ok: false, description: 'Bad Request: message is not modified' }),
+    );
+
+    expect((await bot.call('editMessageText', {}, 1_000)).status).toBe('failed');
+  });
+
+  it('200 với ok:false thì failed ngay cả khi gọi qua call', async () => {
+    const bot = botWith(async () => jsonResponse(200, { ok: false, description: 'nope' }));
+
+    expect(await bot.call('getWebhookInfo', {}, 1_000)).toStrictEqual({
+      status: 'failed',
+      message: 'Telegram HTTP 200 nhưng không xác nhận ok: nope',
+    });
   });
 
   it('call hết thời gian chờ trả timeout', async () => {
-    expect(await botWith(hangingFetch()).call('getMe', {}, 30)).toEqual({ status: 'timeout' });
+    expect(await botWith(hangingFetch()).call('getMe', {}, 30)).toStrictEqual({ status: 'timeout' });
   });
 });
 
@@ -269,7 +494,7 @@ describe('botFromEnv và webhookConfigFromEnv', () => {
       warn,
     );
 
-    expect(config).toEqual({ token: FAKE_TOKEN, webhookSecret: FAKE_WEBHOOK_SECRET });
+    expect(config).toStrictEqual({ token: FAKE_TOKEN, webhookSecret: FAKE_WEBHOOK_SECRET });
     expect(warn).not.toHaveBeenCalled();
   });
 });
