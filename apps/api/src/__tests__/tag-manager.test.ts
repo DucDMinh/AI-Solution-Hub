@@ -69,7 +69,44 @@ describe('Quản lý thẻ', () => {
     const deleteAt = calls.findIndex(({ sql }) => sql.startsWith('DELETE FROM tag_definitions'));
     expect(calls[deleteAt]?.params).toEqual([[1]]);
     expect(deleteAt).toBeGreaterThan(rewriteAt);
+    expect(calls.some(({ sql }) => sql.includes('telegram_subscriber_domains'))).toBe(false);
     expect(calls.at(-1)?.sql).toBe('COMMIT');
+  });
+
+  it.each([null, 'telegram_subscriber_domains'])('gộp lĩnh vực tương thích với bảng Telegram %s', async (relation) => {
+    const { pool, calls } = createMockPool((sql) => {
+      if (sql === 'SELECT * FROM tag_definitions') {
+        return rowsResult([definition(1, 'source', 'domain'), definition(2, 'target', 'domain')]);
+      }
+      if (sql.startsWith('SELECT to_regclass')) return rowsResult([{ relation }]);
+      return emptyResult();
+    });
+    const app = await buildApp({ pool });
+    const response = await app.inject({
+      method: 'POST', url: '/api/tags/merge', payload: { sourceTagIds: [1], targetTagId: 2 },
+    });
+    await app.close();
+
+    expect(response.statusCode).toBe(200);
+    expect(calls.some(({ sql }) => sql.includes("to_regclass('telegram_subscriber_domains')"))).toBe(true);
+    const remap = calls.filter(({ sql }) => /^(INSERT INTO|DELETE FROM) telegram_subscriber_domains/.test(sql));
+    expect(remap.map(({ params }) => params)).toEqual(relation ? [[['source'], 'target'], [['source']]] : []);
+    expect(calls.at(-1)?.sql).toBe('COMMIT');
+  });
+
+  it('gộp thẻ custom_tag không truy vấn bảng Telegram', async () => {
+    const { pool, calls } = createMockPool((sql) => sql === 'SELECT * FROM tag_definitions'
+      ? rowsResult([definition(1, 'source'), definition(2, 'target')])
+      : emptyResult(),
+    );
+    const app = await buildApp({ pool });
+    const response = await app.inject({
+      method: 'POST', url: '/api/tags/merge', payload: { sourceTagIds: [1], targetTagId: 2 },
+    });
+    await app.close();
+
+    expect(response.statusCode).toBe(200);
+    expect(calls.some(({ sql }) => sql.includes('telegram_subscriber_domains'))).toBe(false);
   });
 
   it('giữ slug và liên kết khi đổi thông tin hiển thị và ẩn thẻ', async () => {
