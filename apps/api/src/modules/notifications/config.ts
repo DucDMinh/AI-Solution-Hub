@@ -1,12 +1,11 @@
-import { createTelegramClient, type TelegramClient } from './telegram-client.ts';
 import { createTelegramBot, type TelegramBot } from './telegram-bot.ts';
 
 export interface Notifier {
-  client: TelegramClient;
+  client: Pick<TelegramBot, 'sendMessage'>;
   webBaseUrl: string;
 }
 
-const REQUIRED_ENV_NAMES = ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'WEB_BASE_URL'] as const;
+const REQUIRED_ENV_NAMES = ['TELEGRAM_BOT_TOKEN', 'WEB_BASE_URL'] as const;
 
 // Trả null khi thiếu bất kỳ biến nào; cảnh báo chỉ nêu TÊN biến, không in giá trị.
 export function notifierFromEnv(
@@ -20,9 +19,9 @@ export function notifierFromEnv(
     return null;
   }
 
-  const [token, chatId, webBaseUrl] = values;
+  const [token, webBaseUrl] = values;
   return {
-    client: createTelegramClient({ token, chatId }),
+    client: createTelegramBot({ token }),
     webBaseUrl: webBaseUrl.replace(/\/+$/, ''),
   };
 }
