@@ -47,7 +47,7 @@ Vercel proxy `/api/*` giữ web và API same-origin; không có cookie hay phiê
 
 | Area | Decision |
 |---|---|
-| Auth | Không xác thực (CR-004): web và API công khai; Origin check cho mutation không phải kiểm soát truy cập |
+| Auth | Không xác thực (CR-004): web và API nghiệp vụ công khai (cron và webhook Telegram xác thực bằng header riêng); Origin check cho mutation không phải kiểm soát truy cập |
 | Sync | UPSERT theo ID; preserve internal fields; row lỗi không chặn row hợp lệ; guard fail-closed khi tỷ lệ dòng lỗi >30% (`MAX_INVALID_ROW_RATIO`) |
 | Status | Transactional Outbox + LWW + optimistic version + status history |
 | Outbox | `cancelled` duy nhất; không persist `skipped` |
@@ -58,7 +58,7 @@ Vercel proxy `/api/*` giữ web và API same-origin; không có cookie hay phiê
 | Sort | `sheet_updated_at` → `added_date` → `id`; feasibility rank khi chọn Khả thi trước |
 | Archived | Xem/evaluate/shortlist/tag được; khóa status, cấm Portfolio mới |
 | Cron | pg_cron 3 mốc/ngày (08:15/14:15/20:15 VN) + advisory lock; **không catch-up** mốc bị lỡ (R-44) |
-| Notification | Telegram từ API sau mỗi đợt đồng bộ (CR-059); Email hoãn; delivery riêng theo channel, chỉ gửi lại phần chưa gửi |
+| Notification | Telegram từ API sau mỗi đợt đồng bộ (CR-060); hàng chờ theo chat và giải pháp; Email hoãn |
 | Export | Background jobs; file mới bất biến; delete export không xóa solution |
 | UI stack | shadcn/ui + Tailwind; dependency bổ sung phải có lý do rõ |
 
@@ -101,7 +101,9 @@ Email provider/recipients/secrets là quyết định mở duy nhất, phải ch
 3. **Evaluation:** API validate → single transaction; not_feasible bắt buộc lý do.
 4. **Status:** solution + history + Outbox cùng transaction → Worker ghi E/V/W và retry.
 5. **Portfolio:** chỉ feasible + active → Worker tạo file mới → Storage + metadata; export bất biến.
-6. **Notification (CR-059, as-built):** khi đủ `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `WEB_BASE_URL`, đợt đồng bộ ghi delivery cho `id` mới ngay trong transaction Solutions (bọc `SAVEPOINT`: lỗi ghi hàng chờ không làm đợt thất bại). Sau khi `sync_logs` đã ghi kết quả, API gửi một tin tổng hợp qua Telegram (tối đa 30 giây mỗi lượt); phần chưa gửi được thử lại ở đợt sau; `notified_at` set khi mọi channel đang bật đã `sent`. Email hoãn (OPEN-01).
+6. **Notification (CR-060, as-built).** Khi đủ `TELEGRAM_BOT_TOKEN` và `WEB_BASE_URL`, đợt đồng bộ thêm hàng chờ theo chat đăng ký và lĩnh vực khớp trong transaction Solutions. `SAVEPOINT` cô lập lỗi ghi hàng chờ. Sau khi ghi kết quả vào `sync_logs`, API claim theo chat, gửi tin tổng hợp và thử lại phần tồn ở lượt sau. Một lượt có ngân sách Telegram 30 giây, tối đa 5 chat đồng thời, 25 tin/giây và ít nhất 1 giây giữa hai tin cùng chat. `notified_at` được ghi khi còn ít nhất một dòng `sent` và các phần chờ đã được xử lý. Email hoãn (OPEN-01).
+
+7. **Lệnh bot Telegram (CR-060, as-built).** `POST /api/telegram/webhook` xác thực secret, nhận lệnh chat riêng và ghi DB trước khi trả lời. Callback sửa lựa chọn trong transaction khóa dòng đăng ký. Gộp lĩnh vực chuyển lựa chọn sang slug đích trong transaction gộp thẻ. Phản hồi `blocked` chỉ dọn lượt đăng ký đã quan sát trước khi gọi Telegram. Bộ đếm trong bộ nhớ giới hạn `sendMessage` trả lời. Callback edit và answer vẫn thực hiện riêng.
 
 Ở chế độ List của Library, thẻ đặt thumbnail hoặc placeholder 16:9 cạnh tiêu đề và mô tả. Chỉ số, địa điểm và thao tác nằm bên dưới và dùng toàn chiều ngang. Grid hiển thị ảnh toàn chiều ngang ở đầu thẻ.
 

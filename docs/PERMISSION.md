@@ -1,10 +1,10 @@
 # AI Solutions Hub — Access & Permission Rules
 
-- **Status:** As-built theo CR-004: không xác thực
+- **Status:** As-built đến CR-060
 - **Updated:** 2026-12-09
 - **Requirements:** `SPECIFICATIONS.md` R-02, R-26..R-29, R-32, R-44, R-45
 
-> Hệ thống **không có đăng nhập, tài khoản hay phiên**. Không có kiểm soát truy cập và không có cơ chế bảo vệ thay thế. Thêm lại xác thực phải qua change request mới.
+> Web và API nghiệp vụ mở theo CR-004. Cron và webhook Telegram xác thực qua header dành riêng cho từng route. Hệ thống không có đăng nhập, tài khoản hay phiên.
 
 ## 1. Access Model
 
@@ -40,7 +40,7 @@ Web Vercel và API Render công khai trên internet (`SPECIFICATIONS.md` §13 m�
 5. **Domain transaction/handler**.
 6. **Typed response + sanitized error/log**.
 
-Không có session guard, role guard, ownership guard hoặc throttle.
+Không có session guard, role guard hay ownership guard. Chỉ có hai kiểm tra header cho cron và webhook, cùng bộ đếm trong bộ nhớ giới hạn tin trả lời của bot Telegram (`reply-limit.ts`, R-36); không route nào khác giới hạn tần suất.
 
 ## 4. Routes
 
@@ -49,7 +49,8 @@ Không có session guard, role guard, ownership guard hoặc throttle.
 | `GET /api/solutions`, `GET /api/solutions/:id` | Công khai |
 | `PATCH /api/solutions/:id/evaluation` | Công khai + Origin check |
 | `POST /api/sync` | Công khai + Origin check |
-| `POST /api/sync/cron` | Công khai, bắt buộc header `x-sync-token` (CR-027 — ngoại lệ token duy nhất) |
+| `POST /api/sync/cron` | Bắt buộc header `x-sync-token` (CR-027) |
+| `POST /api/telegram/webhook` | Bắt buộc header `X-Telegram-Bot-Api-Secret-Token` (CR-060); xác thực trước khi đọc body và truy cập DB |
 | `GET /api/sync/status`, `GET /api/tags` | Công khai |
 | `GET /api/sync/schedule`, `POST /api/sync/schedule` | Công khai, không token (CR-028 — đổi giờ sync không cần xác thực) |
 | Tag mutations, portfolio APIs | Chưa implement; contract trong `docs/API_SPEC.md` cũng không xác thực |
@@ -124,7 +125,7 @@ Archived đổi status → `ARCHIVED_STATUS_LOCKED`. Version mismatch → `STATU
 
 ### Notifications
 
-- Token bot và chat id Telegram chỉ ở environment của API (CR-059), không ghi vào repo, log hay response; secret Email chốt khi làm kênh Email.
+- Token bot và webhook secret nằm trong environment của API. Chat ID nằm trong bảng đăng ký và hàng chờ Telegram của CR-060. Log và response không chứa token, secret, chat ID hay nội dung tin người dùng gửi. Lệnh bot chỉ xử lý chat riêng. API không có route liệt kê người đăng ký.
 - Notification chỉ chứa thông tin solution cần thiết và deep-link `/solutions/:id`; không chứa service secrets.
 - Deep-link mở thẳng nội dung.
 

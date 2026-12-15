@@ -25,7 +25,7 @@
 | `status_history` | Lịch sử status từ App/Sheet | N — 1 `ai_solutions` |
 | `export_jobs` | Background export jobs | Có thể tạo `portfolio_exports` |
 | `portfolio_exports` | Config + metadata export bất biến | Tham chiếu ordered solution IDs |
-| `notification_deliveries` | Delivery theo solution + channel | N — 1 `ai_solutions` |
+| `notification_deliveries` | Hàng chờ lịch sử CR-059 (migration 0008) | N — 1 `ai_solutions` |
 | `telegram_subscribers` | Người đăng ký bot Telegram | 1 — N lĩnh vực và lượt gửi |
 | `telegram_subscriber_domains` | Lĩnh vực mỗi người đăng ký chọn | N — 1 `telegram_subscribers` |
 | `telegram_deliveries` | Lượt gửi theo chat và giải pháp | N — 1 `telegram_subscribers`, N — 1 `ai_solutions` |
@@ -99,7 +99,7 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 | `custom_tags` | JSONB | Custom tag slug array |
 | `evaluated_at` | TIMESTAMPTZ nullable | Lần lưu evaluation gần nhất |
 | `synced_at` | TIMESTAMPTZ | Lần sync gần nhất |
-| `notified_at` | TIMESTAMPTZ nullable | Set khi mọi kênh đang bật đã `sent` (hiện chỉ Telegram, CR-059). Dòng có trước CR-059 giữ NULL: không dùng cột này để chọn bài gửi |
+| `notified_at` | TIMESTAMPTZ nullable | Với CR-060, được ghi khi còn ít nhất một lượt gửi `sent` và không còn lượt `pending`, `sending` hoặc `failed`. |
 | `is_archived` | BOOLEAN default false | Technical archive khi mất khỏi Sheet |
 
 ### Invariants
@@ -109,7 +109,7 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 - Sync không ghi đè `feasibility`, `internal_note`, `is_shortlisted`, `is_liked`, `is_read`, `custom_tags`.
 - `is_archived=true`: ẩn khỏi main list, khóa status, vẫn xem/evaluate/shortlist/tag; cấm Portfolio mới.
 - `status` và `is_archived` là hai khái niệm độc lập.
-- Bài được thông báo là bài có dòng trong `notification_deliveries` (chỉ `id` mới của đợt đồng bộ, CR-059); `notified_at IS NULL` không phải điều kiện chọn bài.
+- CR-060 gửi các bài có hàng chờ đến hạn trong `telegram_deliveries`. Hàng chờ được tạo cho `id` mới của đợt đồng bộ và người đăng ký có lĩnh vực phù hợp.
 
 ### Query indexes tối thiểu
 
@@ -308,7 +308,7 @@ Index (`state`,`created_at`) cho worker. Retry tạo file mới, không overwrit
 
 ## 11. `notification_deliveries`
 
-Migration `0008_notification_deliveries` (CR-059). Đợt đồng bộ ghi hàng chờ trong transaction Solutions khi API đã cấu hình Telegram.
+Migration `0008_notification_deliveries` (CR-059) giữ cấu trúc dưới đây. Từ CR-060, luồng Telegram sử dụng `telegram_deliveries` ở §14.
 
 | Field | Type | Rules |
 |---|---|---|
@@ -359,3 +359,5 @@ Migration `0009_telegram_subscriptions` (CR-060) thêm ba bảng.
 | `telegram_deliveries` | `last_error` TEXT, `sync_log_id` INTEGER, `claimed_at` / `sent_at` TIMESTAMPTZ | Nullable. `sync_log_id` lưu mã đợt đồng bộ, không có FK. |
 
 `telegram_deliveries` có FK `chat_id` → `telegram_subscribers.chat_id` và `solution_id` → `ai_solutions.id`, đều ON DELETE CASCADE. Unique (`chat_id`, `solution_id`), index (`state`, `chat_id`) và index (`solution_id`).
+
+API claim các lượt chờ theo chat bằng `FOR NO KEY UPDATE SKIP LOCKED` trên đăng ký. `claimed_at` xác định lượt sở hữu trong 5 phút và được đối chiếu khi ghi kết quả. Hàng chờ chưa gửi hết hạn sau 7 ngày. Dòng `sent` và `cancelled` được dọn sau 30 ngày, sau bước cập nhật `notified_at`.

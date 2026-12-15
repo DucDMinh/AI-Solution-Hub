@@ -50,12 +50,12 @@ Dữ liệu giải pháp trên Sheet khó tra cứu đa chiều và dễ làm m�
 | DB | Supabase PostgreSQL + Drizzle; versioned migrations; staging/prod env khác nhau |
 | API/Worker | Fastify + Node Worker trên Render; Playwright cho PDF |
 | Frontend | Next.js + Tailwind + shadcn/ui; thêm dependency chỉ khi có lý do |
-| Auth | **[ĐÃ BỎ — CR-004]** Opaque DB session cookie; Argon2id; session 7 ngày. Hiện tại: không xác thực |
+| Auth | Web và API nghiệp vụ mở (CR-004). Cron và webhook Telegram xác thực qua header riêng. |
 | API contract | Typed JSON `{data}` / `{error}`; pagination thống nhất; Vercel proxy `/api/*` |
 | Search | Full-text 6 trường BRD OR tag `slug`/`display_label` predicate |
 | Outbox | Chỉ enum `cancelled`; timestamp naive theo UTC+7, normalize UTC; hòa giữ DB |
 | Cron | Advisory lock; catch-up một slot gần nhất trong 24h |
-| Notification | Telegram Bot API; delivery/retry độc lập từng channel |
+| Notification | Telegram Bot API; hàng chờ và retry theo chat đăng ký |
 | Monitoring | Bật OTel, service `ai-solutions-hub`, env `production` |
 | Scalability | Off; không tự thêm SLA/KPI |
 
@@ -156,11 +156,10 @@ Giữ toàn bộ business model tại SPEC R-17..R-19. Bổ sung các bảng imp
 - `id`, `kind`, `payload_json`, `state=queued|running|success|failed`, `retry_count`, `error_message`, `created_at`, `started_at`, `finished_at`.
 - Dùng cho Compare/Portfolio/Excel export; job retry không overwrite export thành công trước đó.
 
-### 7.4 `notification_deliveries`
+### 7.4 Hàng chờ Telegram
 
-- Sửa bởi CR-059; cấu trúc hiện hành ở `docs/ERD.md` §11: `solution_id`, `channel`, `state=pending|sending|sent|failed|cancelled`, `retry_count`, `last_error`, `sync_log_id`, `claimed_at`, `sent_at`, timestamps.
-- Unique (`solution_id`, `channel`) để chống duplicate delivery.
-- `ai_solutions.notified_at` set khi mọi kênh đang bật của solution đã `sent`.
+- CR-060 sử dụng `telegram_subscribers`, `telegram_subscriber_domains` và `telegram_deliveries`. Xem cấu trúc hiện hành ở `docs/ERD.md` §14.
+- Unique (`chat_id`, `solution_id`) chống trùng hàng chờ cùng chat. `notified_at` được ghi khi còn ít nhất một dòng `sent` và không còn lượt gửi `pending`, `sending` hoặc `failed`.
 
 ### 7.5 Business invariants
 
@@ -265,26 +264,27 @@ API validate input/eligibility → tạo export job → Worker render file mới
 
 ### 10.5 Notification
 
-Sửa bởi CR-059 (`SPECIFICATIONS.md` R-36): mỗi đợt đồng bộ có bài mới sẽ tạo delivery rows và gửi ngay một tin Telegram tổng hợp; Email hoãn; restored/update/lỗi lẻ không notify.
+Từ CR-060, đợt đồng bộ ghi hàng chờ theo lĩnh vực đã đăng ký rồi gửi tin Telegram tổng hợp riêng cho mỗi chat sau khi ghi `sync_logs`. Hệ thống thử lại phần tồn ở đợt tiếp theo. Email hoãn.
 
 ## 11. Error Handling
 
 - 400 validation; 404 missing; 409 sync/version conflict; 5xx sanitized.
-- **[ĐÃ BỎ — CR-004]** Login có IP throttle nhưng không khóa tài khoản. Hiện không endpoint nào giới hạn tần suất.
+- **[ĐÃ BỎ — CR-004]** Login có IP throttle nhưng không khóa tài khoản. Hiện không endpoint nghiệp vụ nào giới hạn tần suất; riêng webhook Telegram có bộ đếm trong bộ nhớ giới hạn tin trả lời của bot (R-36, CR-060).
 - Google/Sheets lỗi giữ DB + Outbox, retry backoff và ghi log.
 - Optimistic-lock mismatch yêu cầu reload, không silent overwrite.
 - Worker restart chỉ catch-up một slot gần nhất trong 24h; không chồng catch-up.
 - Export lỗi không tạo metadata “success” giả; retry tạo file mới.
-- Notification chưa gửi xong mọi kênh đang bật thì chưa set `notified_at`.
+- CR-060 ghi `notified_at` khi còn ít nhất một lượt gửi thành công và không còn lượt chờ, đang gửi hoặc lỗi cần thử lại.
 - Mutation lỗi trên UI giữ dữ liệu đang nhập.
 
 ## 12. Security & Secrets
 
 - **[ĐÃ BỎ — CR-004]** Argon2id, opaque session token, cookie và revoke phiên.
-- Không có kiểm soát truy cập. Origin check cho mutation được giữ; request không có `Origin` vẫn được chấp nhận.
+- Web và API nghiệp vụ mở. Cron và webhook Telegram yêu cầu header xác thực riêng. Origin check cho mutation được giữ với request có `Origin`.
 - Service Account chỉ dùng server-side; App/Worker chỉ ghi Sheet E/V/W.
 - Secrets chỉ từ env, không log/commit. **[ĐÃ BỎ — CR-004]** `SESSION_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` không còn dùng.
-- Runtime env dự kiến bổ sung vào config sau design approval: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, `APP_BASE_URL`, `API_BASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`.
+- Runtime env dự kiến bổ sung vào config sau design approval: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, `APP_BASE_URL`, `API_BASE_URL`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`.
+- CR-060 dùng `TELEGRAM_BOT_TOKEN` và `WEB_BASE_URL` cho gửi thông báo, và `TELEGRAM_BOT_TOKEN` cùng `TELEGRAM_WEBHOOK_SECRET` cho nhận lệnh.
 - Email secrets bổ sung sau OPEN-01.
 - External media/URL chỉ chấp nhận scheme an toàn; URL-check Phase 4 phải chống SSRF, không tự xóa nguồn.
 
@@ -294,7 +294,7 @@ TDD trước implementation:
 
 - **Unit:** parser A:W, required/conditional fields, filter/search/tag/sort, evaluation, LWW/tie/timestamp, archive/restore, Portfolio guard, tag alias/merge, notification eligibility.
 - **Integration:** test Postgres riêng cho transaction Outbox, optimistic lock, advisory lock, retry/catch-up idempotency, Sheet mocks, Storage fakes, per-channel delivery. **[ĐÃ BỎ — CR-004]** session revocation.
-- **API contract:** success/error/pagination, toàn bộ endpoints gọi được không xác thực; chứng minh không có register/users/RBAC.
+- **API contract:** success/error/pagination, truy cập công khai cho API nghiệp vụ và xác thực header cho cron, webhook Telegram. Web không có register/users/RBAC.
 - **E2E Playwright:** catalog/filter/search/detail/navigation; evaluation; archived Compare; Portfolio; tags; Sync Now. Responsive 375/768/1280 và accessibility.
 - **Migration/security:** fresh + upgrade trên DB riêng, inspect destructive operations; Origin check, injection/XSS, secrets và external URL safety.
 - **Verify:** `pnpm run lint`, `pnpm run typecheck`, `pnpm run test`, `pnpm run build`; migration chỉ qua `pnpm run db:migrate` trên môi trường được phép.
