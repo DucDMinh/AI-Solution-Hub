@@ -4,6 +4,7 @@ import { appUsers, authSessions } from '../schema/auth';
 import { newsClusters, newsDeals, newsPricingRows, newsSyncResults } from '../schema/news';
 import { syncLogs } from '../schema/sync';
 import { aiSolutions } from '../schema/solutions';
+import { notificationDeliveries } from '../schema/notifications';
 import { tagDefinitions } from '../schema/tags';
 
 describe('@aih/db schema', () => {
@@ -134,6 +135,40 @@ describe('@aih/db schema', () => {
       expect(column.default).toBe('');
     }
     expect(newsDeals.linkUrl.notNull).toBe(false);
+  });
+
+  it('notification_deliveries có đủ cột, FK solution_id cascade, UNIQUE(solution_id, channel) và index (channel, state)', () => {
+    const config = getTableConfig(notificationDeliveries);
+    expect(config.name).toBe('notification_deliveries');
+    expect(config.columns.map((column) => column.name)).toEqual([
+      'id', 'solution_id', 'channel', 'state', 'retry_count', 'last_error',
+      'sync_log_id', 'claimed_at', 'sent_at', 'created_at', 'updated_at',
+    ]);
+    expect(notificationDeliveries.id.primary).toBe(true);
+    expect(notificationDeliveries.solutionId.getSQLType()).toBe('varchar(120)');
+    expect(notificationDeliveries.solutionId.notNull).toBe(true);
+    expect(notificationDeliveries.channel.getSQLType()).toBe('varchar(16)');
+    expect(notificationDeliveries.channel.notNull).toBe(true);
+    expect(notificationDeliveries.state.getSQLType()).toBe('varchar(16)');
+    expect(notificationDeliveries.state.notNull).toBe(true);
+    expect(notificationDeliveries.state.default).toBe('pending');
+    expect(notificationDeliveries.retryCount.notNull).toBe(true);
+    expect(notificationDeliveries.retryCount.default).toBe(0);
+    expect(notificationDeliveries.lastError.getSQLType()).toBe('text');
+    expect(notificationDeliveries.lastError.notNull).toBe(false);
+    expect(notificationDeliveries.syncLogId.notNull).toBe(false);
+    expect(notificationDeliveries.claimedAt.notNull).toBe(false);
+    expect(notificationDeliveries.sentAt.notNull).toBe(false);
+    expect(notificationDeliveries.createdAt.notNull).toBe(true);
+    expect(notificationDeliveries.updatedAt.notNull).toBe(true);
+
+    expect(config.foreignKeys).toHaveLength(1);
+    expect(config.foreignKeys[0]?.reference().foreignTable).toBe(aiSolutions);
+    expect(config.foreignKeys[0]?.onDelete).toBe('cascade');
+
+    const uniqueColumns = config.uniqueConstraints.map((unique) => unique.columns.map((column) => column.name));
+    expect(uniqueColumns).toEqual([['solution_id', 'channel']]);
+    expect(config.indexes.map((item) => item.config.name)).toContain('notification_deliveries_channel_state_idx');
   });
 
   it('tag_definitions có cột R-18', () => {
