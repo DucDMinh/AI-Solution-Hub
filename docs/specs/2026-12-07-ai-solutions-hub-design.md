@@ -11,7 +11,7 @@
 
 ## 1. Overview
 
-AI Solutions Hub là web app nội bộ (truy cập mở, không tài khoản, CR-004), tập trung dữ liệu giải pháp AI từ Google Sheets vào PostgreSQL, hỗ trợ tra cứu, đánh giá khả thi, so sánh và xuất Portfolio. Hệ thống giữ dữ liệu nội bộ khi sync, đồng bộ `status` hai chiều bằng Transactional Outbox + LWW và chỉ gửi thông báo bài mới vào 08:15 `Asia/Ho_Chi_Minh`.
+AI Solutions Hub là web app nội bộ (truy cập mở, không tài khoản, CR-004), tập trung dữ liệu giải pháp AI từ Google Sheets vào PostgreSQL, hỗ trợ tra cứu, đánh giá khả thi, so sánh và xuất Portfolio. Hệ thống giữ dữ liệu nội bộ khi sync, đồng bộ `status` hai chiều bằng Transactional Outbox + LWW và gửi thông báo bài mới qua Telegram sau mỗi đợt đồng bộ (CR-059; Email hoãn).
 
 Thiết kế chọn **modular monorepo** để dùng chung contracts/domain logic giữa Next.js frontend, Fastify API và Node Worker, nhưng vẫn tách runtime web/API/background jobs rõ ràng.
 
