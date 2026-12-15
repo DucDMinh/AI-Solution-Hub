@@ -23,7 +23,7 @@ function hangingFetch(): FetchLike {
     });
 }
 
-// Header đã về nhưng body treo: lỗi abort phải đi tới timeout, không được nuốt thành sent.
+// Header đã về nhưng body chỉ kết thúc khi timeout.
 function bodyHangingFetch(status: number): FetchLike {
   return async (_url, init) =>
     new Response(
@@ -159,14 +159,14 @@ describe('createTelegramBot.sendMessage', () => {
     expect(await bot.sendMessage(CHAT_ID, 'x', 30)).toStrictEqual({ status: 'timeout' });
   });
 
-  it('fetch ném lỗi mạng: trả failed với tên lỗi, không đưa message/URL có token ra ngoài', async () => {
+  it('fetch ném lỗi mạng: trả failed mà không lộ URL có token', async () => {
     const bot = botWith(async () => {
       throw new TypeError(`connect ECONNREFUSED https://api.telegram.org/bot${FAKE_TOKEN}/sendMessage`);
     });
 
     const result = await bot.sendMessage(CHAT_ID, 'x', 1_000);
 
-    expect(result).toStrictEqual({ status: 'failed', message: 'Không gọi được Telegram (TypeError)' });
+    expect(result).toStrictEqual({ status: 'failed', message: 'Không gọi được Telegram' });
     expect(JSON.stringify(result)).not.toContain(FAKE_TOKEN);
   });
 
@@ -201,7 +201,7 @@ describe('createTelegramBot.sendMessage', () => {
   });
 });
 
-describe('createTelegramBot: HTTP 200 nhưng phản hồi không xác nhận được', () => {
+describe('createTelegramBot: phản hồi thiếu xác nhận và lỗi transport', () => {
   it('200 với ok:false thì failed, không phải sent', async () => {
     const bot = botWith(async () => jsonResponse(200, { ok: false, description: 'Bad Request: something' }));
 
@@ -233,6 +233,32 @@ describe('createTelegramBot: HTTP 200 nhưng phản hồi không xác nhận đ�
     const bot = botWith(bodyHangingFetch(200));
 
     expect(await bot.sendMessage(CHAT_ID, 'x', 30)).toStrictEqual({ status: 'timeout' });
+  });
+
+  it('403 vẫn trả blocked khi body hết thời gian đọc', async () => {
+    const bot = botWith(bodyHangingFetch(403));
+
+    expect(await bot.sendMessage(CHAT_ID, 'x', 30)).toStrictEqual({ status: 'blocked' });
+  });
+
+  it('429 dùng thời gian chờ vượt ngân sách khi body hết thời gian đọc', async () => {
+    const bot = botWith(bodyHangingFetch(429));
+
+    expect(await bot.sendMessage(CHAT_ID, 'x', 30)).toStrictEqual({
+      status: 'rate_limited',
+      retryAfterSeconds: 31,
+    });
+  });
+
+  it('lỗi transport không lộ token dù token nằm trong tên lỗi', async () => {
+    const bot = botWith(async () => {
+      throw new DOMException(`Bot URL chứa ${FAKE_TOKEN}`, FAKE_TOKEN);
+    });
+
+    const result = await bot.sendMessage(CHAT_ID, 'x', 30);
+
+    expect(result.status).toBe('failed');
+    expect(JSON.stringify(result)).not.toContain(FAKE_TOKEN);
   });
 
   it('5xx với body HTML (không JSON) vẫn trả failed chỉ với mã HTTP', async () => {

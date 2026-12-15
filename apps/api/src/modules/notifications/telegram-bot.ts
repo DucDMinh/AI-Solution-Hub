@@ -136,7 +136,6 @@ interface TelegramJson {
   parameters?: { retry_after?: unknown };
 }
 
-// text() không nuốt lỗi abort: timeout giữa chừng thành TimeoutError và post() trả timeout.
 async function readTelegramPayload(response: Response): Promise<TelegramPayload> {
   const json = parseJsonObject(await response.text());
   return {
@@ -158,17 +157,24 @@ function parseJsonObject(text: string): TelegramJson | null {
 }
 
 async function interpretResponse(response: Response, token: string, options: PostOptions): Promise<CallResult> {
+  if (response.status === 403) {
+    // Chỉ mã HTTP đã đủ xác định chat bị chặn.
+    void response.body?.cancel().catch(() => undefined);
+    return { status: 'blocked' };
+  }
+  if (response.status === 429) {
+    // Khi không đọc được retry_after, vẫn dừng lượt gửi theo mã 429.
+    const payload = await readTelegramPayload(response).catch(() => undefined);
+    return { status: 'rate_limited', retryAfterSeconds: readRetryAfterSeconds(payload?.retryAfter) };
+  }
+
   const payload = await readTelegramPayload(response);
   if (response.ok) return interpretSuccess(response.status, payload, token);
-  if (response.status === 403) return { status: 'blocked' };
   if (response.status === 400 && payload.description.toLowerCase().includes('chat not found')) {
     return { status: 'blocked' };
   }
   if (response.status === 400 && options.acceptNotModified && isNotModified(payload.description)) {
     return { status: 'sent', result: undefined };
-  }
-  if (response.status === 429) {
-    return { status: 'rate_limited', retryAfterSeconds: readRetryAfterSeconds(payload.retryAfter) };
   }
 
   const detail = payload.description === '' ? '' : `: ${payload.description}`;
@@ -205,9 +211,10 @@ function redactToken(text: string, token: string): string {
   return token === '' ? text : text.split(token).join('***');
 }
 
-// Không dùng error.message: message/cause của fetch có thể chứa URL kèm token.
+// Lỗi transport có thể chứa URL kèm token, kể cả trong tên lỗi.
 function interpretTransportError(error: unknown): CallResult {
-  const name = typeof error === 'object' && error !== null && 'name' in error ? String(error.name) : '';
-  if (name === 'TimeoutError') return { status: 'timeout' };
-  return failed(`Không gọi được Telegram (${name || 'lỗi mạng'})`);
+  if (typeof error === 'object' && error !== null && 'name' in error && error.name === 'TimeoutError') {
+    return { status: 'timeout' };
+  }
+  return failed('Không gọi được Telegram');
 }
