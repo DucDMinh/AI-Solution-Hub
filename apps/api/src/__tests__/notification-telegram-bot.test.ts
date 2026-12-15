@@ -207,11 +207,18 @@ describe('createTelegramBot các method khác', () => {
 
     const result = await botWith(fetchImpl).call('setWebhook', { url: 'https://example.test/hook' }, 3_000);
 
-    expect(result).toEqual({ status: 'sent' });
+    expect(result).toEqual({ status: 'sent', result: true });
     const [url, init] = fetchImpl.mock.calls[0];
     expect(url).toBe(`https://api.telegram.org/bot${FAKE_TOKEN}/setWebhook`);
     expect(init.method).toBe('POST');
     expect(JSON.parse(String(init.body))).toEqual({ url: 'https://example.test/hook' });
+  });
+
+  it('call trả nguyên result của Telegram để script đọc được dữ liệu như getWebhookInfo', async () => {
+    const webhookInfo = { url: 'https://example.test/api/telegram/webhook', pending_update_count: 0 };
+    const bot = botWith(async () => jsonResponse(200, { ok: true, result: webhookInfo }));
+
+    expect(await bot.call('getWebhookInfo', {}, 2_000)).toEqual({ status: 'sent', result: webhookInfo });
   });
 
   it('call hết thời gian chờ trả timeout', async () => {

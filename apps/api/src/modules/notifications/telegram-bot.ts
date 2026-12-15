@@ -1,5 +1,6 @@
+// result là trường `result` của Telegram khi gửi thành công (undefined nếu không có); script đọc dữ liệu như getWebhookInfo.
 export type BotResult =
-  | { status: 'sent' }
+  | { status: 'sent'; result: unknown }
   | { status: 'blocked' }
   | { status: 'rate_limited'; retryAfterSeconds: number }
   | { status: 'timeout' }
@@ -91,16 +92,17 @@ export function createTelegramBot(options: TelegramBotOptions): TelegramBot {
   };
 }
 
-interface TelegramErrorBody {
+interface TelegramBody {
   description: string;
+  result: unknown;
   retryAfter: unknown;
 }
 
+// Đọc body cho cả nhánh thành công: giải phóng kết nối và trả được result cho call().
 async function interpretResponse(response: Response, token: string): Promise<BotResult> {
-  if (response.ok) return { status: 'sent' };
+  const body = await readTelegramBody(response);
+  if (response.ok) return { status: 'sent', result: body.result };
   if (response.status === 403) return { status: 'blocked' };
-
-  const body = await readErrorBody(response);
   if (response.status === 400 && body.description.toLowerCase().includes('chat not found')) {
     return { status: 'blocked' };
   }
@@ -115,13 +117,15 @@ async function interpretResponse(response: Response, token: string): Promise<Bot
   };
 }
 
-async function readErrorBody(response: Response): Promise<TelegramErrorBody> {
+async function readTelegramBody(response: Response): Promise<TelegramBody> {
   const body = (await response.json().catch(() => null)) as {
     description?: unknown;
+    result?: unknown;
     parameters?: { retry_after?: unknown };
   } | null;
   return {
     description: typeof body?.description === 'string' ? body.description : '',
+    result: body?.result,
     retryAfter: body?.parameters?.retry_after,
   };
 }
