@@ -1,397 +1,172 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PoolClient } from 'pg';
-import type { Notifier } from '../modules/notifications/config.ts';
+import { notifierFromEnv, type Notifier } from '../modules/notifications/config.ts';
 import { dispatchPending, enqueueNewSolutions } from '../modules/notifications/outbox.ts';
-import {
-  createTelegramClient,
-  type SendResult,
-  type TelegramClient,
-} from '../modules/notifications/telegram-client.ts';
-import { createMockPool, emptyResult, rowsResult, type MockHandler, type QueryCall } from './mock-pool.ts';
+import type { BotResult } from '../modules/notifications/telegram-bot.ts';
+import { createMockPool, emptyResult, rowsResult } from './mock-pool.ts';
 
-const WEB_BASE_URL = 'https://aihub.ntasolution.vn';
-const TOKEN = '123456:ABC-secret-token';
-const CHAT_ID = '-1001234567890';
-const START_TIME = new Date('2026-12-15T08:00:00Z');
-// Giá trị claimed_at::text như Postgres trả về; dùng làm token sở hữu của lượt.
+const WEB_URL = 'https://aihub.ntasolution.vn';
 const CLAIM_TOKEN = '2026-12-15 08:00:00.123456+00';
 
-interface ClaimRow {
-  id: number;
-  solution_id: string;
-  title: string;
-  domain_label: string;
-  claim_token: string;
-}
-
-interface SentCall {
-  text: string;
-  timeoutMs: number;
-}
-
-// Mỗi tin chứa 2 bài (tên 1500 ký tự) nên 6 bài → 3 tin: [1,2], [3,4], [5,6].
-function claimRows(count: number): ClaimRow[] {
-  return Array.from({ length: count }, (_value, index) => ({
-    id: index + 1,
-    solution_id: `sol-${index + 1}`,
-    title: `${'A'.repeat(1500)}${index + 1}`,
-    domain_label: 'Tourism & Hospitality',
+function deliveries(chat: number, count: number, long = false) {
+  return Array.from({ length: count }, (_, index) => ({
+    id: chat * 100 + index,
+    chat_id: String(chat),
+    solution_id: `solution-${chat}-${index}`,
+    title: long ? 'A'.repeat(3000) : 'Bài mới',
+    domain_label: 'Nông nghiệp',
     claim_token: CLAIM_TOKEN,
   }));
 }
 
-function dbHandler(rows: ClaimRow[]): MockHandler {
-  return (sql) => (sql.includes('WITH claimed') ? rowsResult(rows) : emptyResult());
-}
-
-function fakeClient(
-  respond: (call: SentCall, callIndex: number) => SendResult | Promise<SendResult>,
-): { client: TelegramClient; calls: SentCall[] } {
-  const calls: SentCall[] = [];
-  const client: TelegramClient = {
-    async sendMessage(text, timeoutMs) {
-      const call = { text, timeoutMs };
-      calls.push(call);
-      return respond(call, calls.length - 1);
+function setup(
+  rows: ReturnType<typeof deliveries>,
+  response: (chat: string, attempt: number, remaining: number) => BotResult | Promise<BotResult> = () => ({ status: 'sent' }),
+) {
+  let time = 0;
+  const starts: Array<{ chat: string; time: number; timeout: number }> = [];
+  const notices: string[] = [];
+  const attempts = new Map<string, number>();
+  const { pool, calls } = createMockPool((sql, params) => {
+    if (sql.includes('WITH invalid')) return rowsResult((params[0] as number[]).map((id) => ({ id })));
+    if (!sql.includes('WITH claimed_chats')) return emptyResult();
+    const excluded = new Set(params[0] as string[]);
+    const chats = Array.from(new Set(rows.map((row) => row.chat_id))).filter((chat) => !excluded.has(chat)).slice(0, 20);
+    return rowsResult(rows.filter((row) => chats.includes(row.chat_id)));
+  });
+  const notifier: Notifier = {
+    webBaseUrl: WEB_URL,
+    client: {
+      async sendMessage(chat, _text, timeout) {
+        starts.push({ chat, time, timeout });
+        const attempt = (attempts.get(chat) ?? 0) + 1;
+        attempts.set(chat, attempt);
+        return response(chat, attempt, timeout);
+      },
     },
   };
-  return { client, calls };
+  const clock = {
+    now: () => time,
+    sleep: async (ms: number) => { time += ms; },
+  };
+  return {
+    starts, calls, notices,
+    run: () => dispatchPending(pool, notifier, (message) => notices.push(message), clock),
+  };
 }
-
-function notifierWith(client: TelegramClient): Notifier {
-  return { client, webBaseUrl: WEB_BASE_URL };
-}
-
-function callsMatching(calls: QueryCall[], marker: string): QueryCall[] {
-  return calls.filter((call) => call.sql.includes(marker));
-}
-
-function sentDeliveryIds(calls: QueryCall[]): number[] {
-  return callsMatching(calls, "SET state = 'sent'").flatMap((call) => call.params[0] as number[]);
-}
-
-function requeuedDeliveryIds(calls: QueryCall[]): number[] {
-  return callsMatching(calls, "SET state = 'pending'").flatMap((call) => call.params[0] as number[]);
-}
-
-function failedUpdates(calls: QueryCall[]): QueryCall[] {
-  return callsMatching(calls, 'retry_count = retry_count + 1');
-}
-
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(START_TIME);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
-});
 
 describe('enqueueNewSolutions', () => {
-  it('không có bài thì không chạy SQL nào', async () => {
+  it('skips empty batches and locks subscription rows for a deduplicated fan-out', async () => {
     const { pool, calls } = createMockPool(() => emptyResult());
-
     await enqueueNewSolutions(pool as unknown as PoolClient, [], 9);
-
     expect(calls).toHaveLength(0);
-  });
-
-  it('chèn một dòng telegram cho mỗi bài, bỏ qua khi đã tồn tại (ON CONFLICT DO NOTHING)', async () => {
-    const { pool, calls } = createMockPool(() => emptyResult());
-
-    await enqueueNewSolutions(pool as unknown as PoolClient, ['sol-a', 'sol-b'], 9);
-
-    expect(calls).toHaveLength(1);
-    expect(calls[0].sql).toContain('INSERT INTO notification_deliveries');
-    expect(calls[0].sql).toContain('ON CONFLICT (solution_id, channel) DO NOTHING');
-    expect(calls[0].params).toEqual([['sol-a', 'sol-b'], 9]);
+    await enqueueNewSolutions(pool as unknown as PoolClient, ['s1', 's2'], 9);
+    expect(calls[0]?.sql).toContain('FOR KEY SHARE OF subscriber');
+    expect(calls[0]?.sql).toContain('ON CONFLICT (chat_id, solution_id) DO NOTHING');
+    expect(calls[0]?.params).toEqual([['s1', 's2'], 9]);
   });
 });
 
-describe('dispatchPending: claim và hủy', () => {
-  it('không có dòng chờ thì không gọi Telegram', async () => {
-    const { client, calls } = fakeClient(() => ({ status: 'sent' }));
-    const { pool } = createMockPool(dbHandler([]));
-
-    await dispatchPending(pool, notifierWith(client), vi.fn());
-
-    expect(calls).toHaveLength(0);
-  });
-
-  it('chạy hủy bài archive trước khi claim', async () => {
-    const { client } = fakeClient(() => ({ status: 'sent' }));
-    const { pool, calls } = createMockPool(dbHandler(claimRows(1)));
-
-    await dispatchPending(pool, notifierWith(client), vi.fn());
-
-    const cancelIndex = calls.findIndex((call) => call.sql.includes("SET state = 'cancelled'"));
-    const claimIndex = calls.findIndex((call) => call.sql.includes('WITH claimed'));
-    expect(cancelIndex).toBeGreaterThanOrEqual(0);
-    expect(cancelIndex).toBeLessThan(claimIndex);
-    expect(calls[cancelIndex].sql).toContain('s.is_archived = TRUE');
-    expect(calls[cancelIndex].sql).not.toContain('notified_at');
-  });
-
-  it('claim chỉ nhận pending/failed hoặc sending đã quá lease 5 phút (kiểm bằng SQL, hành vi thật ở phase-2)', async () => {
-    const { client } = fakeClient(() => ({ status: 'sent' }));
-    const { pool, calls } = createMockPool(dbHandler([]));
-
-    await dispatchPending(pool, notifierWith(client), vi.fn());
-
-    const claimSql = callsMatching(calls, 'WITH claimed')[0].sql;
-    expect(claimSql).toContain("q.state IN ('pending', 'failed')");
-    expect(claimSql).toContain("q.state = 'sending' AND q.claimed_at < NOW() - INTERVAL '5 minutes'");
-    expect(claimSql).toContain('FOR UPDATE SKIP LOCKED');
-  });
-
-  it('claim bỏ qua bài đã archive, kể cả khi archive xảy ra sau câu hủy (kiểm bằng SQL)', async () => {
-    const { client } = fakeClient(() => ({ status: 'sent' }));
-    const { pool, calls } = createMockPool(dbHandler([]));
-
-    await dispatchPending(pool, notifierWith(client), vi.fn());
-
-    const claimSql = callsMatching(calls, 'WITH claimed')[0].sql;
-    expect(claimSql).toContain(
-      'NOT EXISTS (SELECT 1 FROM ai_solutions a WHERE a.id = q.solution_id AND a.is_archived = TRUE)',
-    );
+describe('notifierFromEnv', () => {
+  it('requires only bot token and web URL and warns by variable name', () => {
+    const warn = vi.fn();
+    expect(notifierFromEnv({ TELEGRAM_BOT_TOKEN: 'fake-token' }, warn)).toBeNull();
+    expect(warn.mock.calls[0]?.[0]).toContain('WEB_BASE_URL');
+    expect(warn.mock.calls[0]?.[0]).not.toContain('fake-token');
+    expect(notifierFromEnv({ TELEGRAM_BOT_TOKEN: 'fake-token', WEB_BASE_URL: WEB_URL + '/' }, warn)?.webBaseUrl).toBe(WEB_URL);
   });
 });
 
-describe('dispatchPending: ghi kết quả', () => {
-  it('gửi thành công: đánh sent đúng dòng đang giữ bằng token claim và set notified_at', async () => {
-    const { client, calls: sent } = fakeClient(() => ({ status: 'sent' }));
-    const { pool, calls } = createMockPool(dbHandler(claimRows(1)));
-
-    await dispatchPending(pool, notifierWith(client), vi.fn());
-
-    expect(sent).toHaveLength(1);
-    expect(sent[0].timeoutMs).toBe(10_000);
-    expect(sent[0].text).toContain(`${WEB_BASE_URL}/solutions/sol-1`);
-    expect(sentDeliveryIds(calls)).toEqual([1]);
-    const markSent = callsMatching(calls, "SET state = 'sent'")[0];
-    expect(markSent.sql).toContain("state = 'sending' AND claimed_at = $2::timestamptz");
-    expect(markSent.params[1]).toBe(CLAIM_TOKEN);
-    const notified = callsMatching(calls, 'SET notified_at = NOW()');
-    expect(notified).toHaveLength(1);
-    expect(notified[0].params[0]).toEqual(['sol-1']);
+describe('dispatchPending', () => {
+  it('does not send with an empty queue and evaluates notified_at before cleanup', async () => {
+    const task = setup([]);
+    await task.run();
+    expect(task.starts).toHaveLength(0);
+    expect(task.calls.at(-2)?.sql).toContain("sent.state = 'sent'");
+    expect(task.calls.at(-1)?.sql).toContain("INTERVAL '30 days'");
   });
 
-  it('đánh sent và set notified_at nằm trong MỘT transaction: BEGIN trước, COMMIT sau', async () => {
-    const { client } = fakeClient(() => ({ status: 'sent' }));
-    const { pool, calls } = createMockPool(dbHandler(claimRows(1)));
-
-    await dispatchPending(pool, notifierWith(client), vi.fn());
-
-    const sqls = calls.map((call) => call.sql.trim());
-    const begin = sqls.indexOf('BEGIN');
-    const commit = sqls.indexOf('COMMIT');
-    const sentAt = sqls.findIndex((sql) => sql.includes("SET state = 'sent'"));
-    const notifiedAt = sqls.findIndex((sql) => sql.includes('SET notified_at = NOW()'));
-    expect(begin).toBeGreaterThanOrEqual(0);
-    expect(begin).toBeLessThan(sentAt);
-    expect(sentAt).toBeLessThan(notifiedAt);
-    expect(notifiedAt).toBeLessThan(commit);
+  it('starts at most 25 requests per rolling second across more than one claim batch', async () => {
+    const task = setup(Array.from({ length: 50 }, (_, i) => deliveries(i + 1, 1)).flat());
+    await task.run();
+    expect(task.starts).toHaveLength(50);
+    expect(task.starts.slice(0, 25).every(({ time }) => time === 0)).toBe(true);
+    expect(task.starts[25]?.time).toBeGreaterThanOrEqual(1_000);
   });
 
-  it('lỗi giữa transaction (set notified_at lỗi): ROLLBACK, không COMMIT, dispatch không ném và báo lỗi', async () => {
-    const { client } = fakeClient(() => ({ status: 'sent' }));
-    const { pool, calls } = createMockPool((sql) => {
-      if (sql.includes('WITH claimed')) return rowsResult(claimRows(1));
-      if (sql.includes('SET notified_at = NOW()')) throw new Error('db connection reset');
-      return emptyResult();
-    });
-    const onError = vi.fn();
-
-    await expect(dispatchPending(pool, notifierWith(client), onError)).resolves.toBeUndefined();
-
-    const sqls = calls.map((call) => call.sql.trim());
-    expect(sqls).toContain('ROLLBACK');
-    expect(sqls).not.toContain('COMMIT');
-    expect(onError.mock.calls.join(' ')).toContain('db connection reset');
+  it('measures 750 starts within the fake 30-second window with instantaneous bot and DB', async () => {
+    const task = setup(Array.from({ length: 760 }, (_, i) => deliveries(i + 1, 1)).flat());
+    await task.run();
+    expect(task.starts).toHaveLength(750);
+    expect(task.starts.at(-1)?.time).toBe(29_000);
   });
 
-  it('một tin lỗi thì tin trước và sau vẫn sent, tin lỗi ghi failed và tăng retry kèm token', async () => {
-    const { client } = fakeClient((_call, index) =>
-      index === 1 ? { status: 'failed', message: 'Bad Request: chat not found' } : { status: 'sent' },
-    );
-    const { pool, calls } = createMockPool(dbHandler(claimRows(6)));
-
-    await dispatchPending(pool, notifierWith(client), vi.fn());
-
-    expect(sentDeliveryIds(calls)).toEqual([1, 2, 5, 6]);
-    const failed = failedUpdates(calls);
-    expect(failed).toHaveLength(1);
-    expect(failed[0].sql).toContain("state = 'sending' AND claimed_at = $3::timestamptz");
-    expect(failed[0].params).toEqual([[3, 4], 'Bad Request: chat not found', CLAIM_TOKEN]);
-    expect(requeuedDeliveryIds(calls)).toEqual([]);
+  it('shares retry_after across chats and retains work with no extra retry when it exceeds the budget', async () => {
+    const task = setup([1, 2, 3, 4, 5, 6].flatMap((chat) => deliveries(chat, 2, true)), (chat) =>
+      chat === '1' ? { status: 'rate_limited', retryAfterSeconds: 31 } : { status: 'sent' });
+    await task.run();
+    expect(task.starts.map(({ chat }) => chat)).toEqual(['1', '2', '3', '4', '5']);
+    const requeued = task.calls.flatMap(({ sql, params }) => sql.includes("SET state = 'pending'") ? (params[0] as number[]) : []);
+    expect(requeued.sort((left, right) => left - right)).toEqual([100, 101, 201, 301, 401, 501, 600, 601]);
   });
 
-  it('timeout của một lời gọi (chưa hết ngân sách) ghi failed và vẫn gửi tin sau', async () => {
-    const { client, calls: sent } = fakeClient((_call, index) =>
-      index === 0 ? { status: 'timeout' } : { status: 'sent' },
-    );
-    const { pool, calls } = createMockPool(dbHandler(claimRows(4)));
-
-    await dispatchPending(pool, notifierWith(client), vi.fn());
-
-    expect(sent).toHaveLength(2);
-    expect(failedUpdates(calls)[0].params[0]).toEqual([1, 2]);
-    expect(String(failedUpdates(calls)[0].params[1])).toContain('Quá thời gian chờ');
-    expect(sentDeliveryIds(calls)).toEqual([3, 4]);
-  });
-});
-
-describe('dispatchPending: ngân sách 30 giây', () => {
-  it('mỗi lời gọi có timeout = min(10 giây, ngân sách còn lại); hết ngân sách giữa lượt thì trả dòng về chờ không tăng retry', async () => {
-    const { client, calls: sent } = fakeClient((_call, index) => {
-      if (index === 0) {
-        vi.setSystemTime(new Date(START_TIME.getTime() + 25_000));
-        return { status: 'sent' };
-      }
-      return { status: 'timeout' };
-    });
-    const { pool, calls } = createMockPool(dbHandler(claimRows(6)));
-
-    await dispatchPending(pool, notifierWith(client), vi.fn());
-
-    expect(sent.map((call) => call.timeoutMs)).toEqual([10_000, 5_000]);
-    expect(sentDeliveryIds(calls)).toEqual([1, 2]);
-    expect(failedUpdates(calls)).toHaveLength(0);
-    expect(requeuedDeliveryIds(calls)).toEqual([3, 4, 5, 6]);
-    expect(sent).toHaveLength(2);
-  });
-
-  it('hết 30 giây giữa lượt thì không gọi tin kế tiếp và trả các dòng còn lại về chờ', async () => {
-    const { client, calls: sent } = fakeClient(() => {
-      vi.setSystemTime(new Date(START_TIME.getTime() + 31_000));
+  it('limits concurrency to five and spaces split messages by at least one second per chat', async () => {
+    let inFlight = 0;
+    let peak = 0;
+    const task = setup(Array.from({ length: 8 }, (_, i) => deliveries(i + 1, 2, true)).flat(), async () => {
+      peak = Math.max(peak, ++inFlight);
+      await Promise.resolve();
+      inFlight--;
       return { status: 'sent' };
     });
-    const { pool, calls } = createMockPool(dbHandler(claimRows(6)));
-
-    await dispatchPending(pool, notifierWith(client), vi.fn());
-
-    expect(sent).toHaveLength(1);
-    expect(sentDeliveryIds(calls)).toEqual([1, 2]);
-    expect(requeuedDeliveryIds(calls)).toEqual([3, 4, 5, 6]);
-    expect(failedUpdates(calls)).toHaveLength(0);
+    await task.run();
+    expect(peak).toBe(5);
+    for (const chat of new Set(task.starts.map((start) => start.chat))) {
+      const times = task.starts.flatMap((start) => start.chat === chat ? [start.time] : []);
+      expect(times).toHaveLength(2);
+      expect(times[1] - times[0]).toBeGreaterThanOrEqual(1_000);
+    }
   });
 
-  it('ngân sách còn dưới 1 giây thì không gọi Telegram, trả dòng còn lại về chờ', async () => {
-    const { client, calls: sent } = fakeClient(() => {
-      vi.setSystemTime(new Date(START_TIME.getTime() + 29_500));
+  it('retries a rate-limited message after retry_after, without marking a failure', async () => {
+    const task = setup(deliveries(1, 1), (_chat, attempt) =>
+      attempt === 1 ? { status: 'rate_limited', retryAfterSeconds: 3 } : { status: 'sent' });
+    await task.run();
+    expect(task.starts.map((start) => start.time)).toEqual([0, 3_000]);
+    expect(task.calls.some(({ sql }) => sql.includes('retry_count = retry_count + 1'))).toBe(false);
+  });
+
+  it('releases remaining rows without a retry count when 429 exceeds the budget', async () => {
+    const task = setup(deliveries(1, 2, true), () => ({ status: 'rate_limited', retryAfterSeconds: 31 }));
+    await task.run();
+    expect(task.starts).toHaveLength(1);
+    const requeue = task.calls.find(({ sql }) => sql.includes("SET state = 'pending'"));
+    expect(requeue?.params).toEqual([[100, 101], CLAIM_TOKEN]);
+    expect(task.notices.join(' ')).toContain('HTTP 429');
+  });
+
+  it('only sends messages that fit the 30-second budget and restores the remainder', async () => {
+    const task = setup(deliveries(1, 35, true));
+    await task.run();
+    expect(task.starts.map(({ time }) => time)).toEqual(Array.from({ length: 30 }, (_, i) => i * 1_000));
+    expect(task.starts.at(-1)?.timeout).toBe(1_000);
+    expect(task.calls.find(({ sql }) => sql.includes("SET state = 'pending'"))?.params[0]).toEqual([130, 131, 132, 133, 134]);
+  });
+
+  it('isolates blocked, failed and timed out chats and keeps log and last_error generic', async () => {
+    const task = setup([1, 2, 3, 4].flatMap((chat) => deliveries(chat, 2, true)), (chat) => {
+      if (chat === '1') return { status: 'blocked' };
+      if (chat === '2') return { status: 'failed', message: 'private-chat-or-token' };
+      if (chat === '3') return { status: 'timeout' };
       return { status: 'sent' };
     });
-    const { pool, calls } = createMockPool(dbHandler(claimRows(6)));
-
-    await dispatchPending(pool, notifierWith(client), vi.fn());
-
-    expect(sent).toHaveLength(1);
-    expect(requeuedDeliveryIds(calls)).toEqual([3, 4, 5, 6]);
-  });
-
-  it('ngân sách còn đúng 1 giây thì vẫn gọi, với timeout 1000 ms', async () => {
-    const { client, calls: sent } = fakeClient(() => {
-      vi.setSystemTime(new Date(START_TIME.getTime() + 29_000));
-      return { status: 'sent' };
-    });
-    const { pool } = createMockPool(dbHandler(claimRows(4)));
-
-    await dispatchPending(pool, notifierWith(client), vi.fn());
-
-    expect(sent.map((call) => call.timeoutMs)).toEqual([10_000, 1_000]);
-  });
-
-  it('HTTP 429 dừng lượt, trả mọi dòng chưa gửi về chờ và không tăng retry_count', async () => {
-    const { client, calls: sent } = fakeClient(() => ({ status: 'rate_limited' }));
-    const { pool, calls } = createMockPool(dbHandler(claimRows(6)));
-
-    await dispatchPending(pool, notifierWith(client), vi.fn());
-
-    expect(sent).toHaveLength(1);
-    expect(requeuedDeliveryIds(calls)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(failedUpdates(calls)).toHaveLength(0);
-    expect(sentDeliveryIds(calls)).toEqual([]);
-  });
-});
-
-describe('dispatchPending: lỗi và an toàn', () => {
-  it('client ném lỗi thì dispatchPending không ném, dòng ghi failed với thông điệp chung', async () => {
-    const { client } = fakeClient(() => {
-      throw new Error(`connect failed https://api.telegram.org/bot${TOKEN}/sendMessage`);
-    });
-    const { pool, calls } = createMockPool(dbHandler(claimRows(1)));
-    const onError = vi.fn();
-
-    await expect(dispatchPending(pool, notifierWith(client), onError)).resolves.toBeUndefined();
-
-    const failed = failedUpdates(calls);
-    expect(failed).toHaveLength(1);
-    expect(String(failed[0].params[1])).not.toContain(TOKEN);
-    expect(onError.mock.calls.join(' ')).not.toContain(TOKEN);
-  });
-
-  it('lỗi DB hoặc onError ném thì dispatchPending vẫn không ném', async () => {
-    const { client } = fakeClient(() => ({ status: 'sent' }));
-    const { pool } = createMockPool(() => {
-      throw new Error('db down');
-    });
-    const onError = vi.fn(() => {
-      throw new Error('logger down');
-    });
-
-    await expect(dispatchPending(pool, notifierWith(client), onError)).resolves.toBeUndefined();
-    expect(onError).toHaveBeenCalled();
-  });
-
-  it('lỗi chứa token từ Telegram được lọc khỏi last_error và onError (client thật, fetch giả)', async () => {
-    const fetchImpl = vi.fn(async () =>
-      new Response(JSON.stringify({ ok: false, description: `bad request for ${TOKEN}` }), {
-        status: 400,
-        headers: { 'content-type': 'application/json' },
-      }),
-    );
-    const client = createTelegramClient({ token: TOKEN, chatId: CHAT_ID, fetchImpl });
-    const { pool, calls } = createMockPool(dbHandler(claimRows(1)));
-    const onError = vi.fn();
-
-    await dispatchPending(pool, notifierWith(client), onError);
-
-    const failed = failedUpdates(calls);
-    expect(failed).toHaveLength(1);
-    expect(String(failed[0].params[1])).toContain('***');
-    expect(String(failed[0].params[1])).not.toContain(TOKEN);
-    expect(onError.mock.calls.join(' ')).not.toContain(TOKEN);
-    expect(JSON.stringify(calls)).not.toContain(TOKEN);
-  });
-
-  it('lỗi mạng chứa URL có token (fetch ném) không lộ token vào last_error', async () => {
-    const fetchImpl = vi.fn(async () => {
-      throw new TypeError(`fetch failed: https://api.telegram.org/bot${TOKEN}/sendMessage`);
-    });
-    const client = createTelegramClient({ token: TOKEN, chatId: CHAT_ID, fetchImpl });
-    const { pool, calls } = createMockPool(dbHandler(claimRows(1)));
-    const onError = vi.fn();
-
-    await dispatchPending(pool, notifierWith(client), onError);
-
-    expect(JSON.stringify(calls)).not.toContain(TOKEN);
-    expect(onError.mock.calls.join(' ')).not.toContain(TOKEN);
-    expect(failedUpdates(calls)).toHaveLength(1);
-  });
-
-  it('TimeoutError từ fetch (giả lập) được dispatch coi là quá thời gian chờ, không requeue', async () => {
-    const fetchImpl = vi.fn(async () => {
-      throw new DOMException('The operation timed out.', 'TimeoutError');
-    });
-    const client = createTelegramClient({ token: TOKEN, chatId: CHAT_ID, fetchImpl });
-    const { pool, calls } = createMockPool(dbHandler(claimRows(1)));
-
-    await dispatchPending(pool, notifierWith(client), vi.fn());
-
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-    expect(String(failedUpdates(calls)[0].params[1])).toContain('Quá thời gian chờ');
-    expect(requeuedDeliveryIds(calls)).toEqual([]);
+    await task.run();
+    expect(task.starts.filter(({ chat }) => chat === '4')).toHaveLength(2);
+    expect(task.starts.filter(({ chat }) => chat !== '4')).toHaveLength(3);
+    expect(task.calls.some(({ sql }) => sql.includes('DELETE FROM telegram_subscribers'))).toBe(true);
+    expect(JSON.stringify(task.calls)).not.toContain('private-chat-or-token');
+    expect(task.notices.join(' ')).not.toContain('private-chat-or-token');
+    expect(task.calls.filter(({ sql }) => sql.includes('retry_count = retry_count + 1'))).toHaveLength(2);
   });
 });
