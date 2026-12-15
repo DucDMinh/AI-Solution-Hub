@@ -4,6 +4,8 @@
 
 | Version | Ngày | Loại | Thay đổi | Scope sinh |
 |---|---|---|---|---|
+| 18.0.0 | 2026-12-14 | MAJOR | CR-058: mỗi thẻ một màu riêng, thẻ mới (tạo tay hoặc từ đồng bộ) tự được gán màu; thẻ chỉ có trong dữ liệu được tạo definition; chọn màu trùng bị từ chối (409); bỏ "Không màu"; chấm màu ở thẻ giải pháp, bộ lọc, Chi tiết. Sửa R-18/R-35/§13 mục 11. | 68 |
+| 17.0.0 | 2026-12-14 | MAJOR | CR-057: bài không còn khớp mục Đã thích, Danh sách rút gọn, Đã đọc hoặc bộ lọc Khả thi đang chọn rời danh sách ngay, API chạy ngầm, lỗi thì hoàn lại; lưu xong tải lại nền. Đảo quy tắc "lần tải kế tiếp" của R-50. Sửa R-20/R-27/R-50/R-51. Implemented. | 67 |
 | 16.0.0 | 2026-12-14 | MAJOR | CR-056: Lưu đánh giá ở Chi tiết có đổi khả thi thì đồng bộ Danh sách rút gọn trong cùng request (Khả thi thêm vào; Cần xem xét/Không khả thi bỏ ra); chỉ sửa ghi chú không đụng. Đảo câu của CR-052 trong R-27. Sửa R-27/R-28. Đã implement; reviewer STRICT PASS, spec-validator PASS cuối pha; smoke trình duyệt chưa chạy (database local không chạy). | 66 |
 | 15.2.0 | 2026-12-11 | MINOR | CR-055: Tính lựa chọn lọc và số đếm theo tập riêng của Danh sách rút gọn, Đã thích và Đã đọc. Thêm hai tham số tùy chọn cho GET /api/tags. Sửa R-21/R-37. | 65 |
 | 15.1.0 | 2026-12-11 | MINOR | CR-054: Nhớ bộ lọc riêng của Trang chủ, Danh sách rút gọn, Đã thích và Đã đọc. Sửa R-20/R-22. | 64 |

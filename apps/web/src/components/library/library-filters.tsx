@@ -3,11 +3,12 @@
 import * as React from 'react';
 import { ListFilter, Star, X } from 'lucide-react';
 import { usePicks } from '@/components/layout/picks-provider';
+import { TagDot } from '@/components/tags/tag-dot';
 import { Button } from '@/components/ui/button';
 import { useScopedShortlistCount, type FilterCounts } from '@/lib/filter-counts';
 import { BOOLEAN_FILTER_KEYS, clearedQuery, FILTER_VALUES, librarySection, PILL_FILTER_KEYS, selectedFilterValues, type FilterKey, type LibraryQuery, type LibrarySection } from '@/lib/library-query';
 import { FEASIBILITY, SCALE_LABEL, TECH_LABEL } from '@/lib/solution-view';
-import { labelFor, tagOptions, type TagGroup, type TagOption } from '@/lib/use-tags';
+import { findTag, labelFor, tagOptions, type TagGroup, type TagOption } from '@/lib/use-tags';
 import { LibrarySelect } from './library-select';
 import { DateRangeFilter, dateRangeLabel } from './date-range-filter';
 
@@ -48,6 +49,13 @@ function optionsFor(key: FilterKey, groups: TagGroup[]): TagOption[] {
     ?? { slug: value, displayLabel: ENUM_LABEL[key]?.[value] ?? value });
 }
 
+/** Màu chỉ có ở Lĩnh vực và Thẻ; Công nghệ/Quy mô là enum, không gắn chấm dù định nghĩa có màu. */
+function colorOf(key: FilterKey, value: string, catalog: TagOption[]): string | null | undefined {
+  if (key !== 'domain' && key !== 'tags') return undefined;
+  // Tra như thẻ giải pháp (findTag): URL có thể chứa nhãn hiển thị hoặc alias thay vì slug.
+  return findTag(catalog, value)?.colorHex;
+}
+
 interface LibraryFiltersProps {
   query: LibraryQuery;
   groups: TagGroup[];
@@ -74,13 +82,15 @@ function FilterSelect({ field, query, groups, counts, countedGroups, tagCountsRe
       if (!choices.has(slug)) choices.set(slug, { slug, displayLabel: slug });
     }
   }
-  const options: { value: string; label: string; count?: number }[] = [
+  const options: { value: string; label: string; count?: number; color?: string | null }[] = [
     { value: '', label: 'Tất cả' },
   ];
   const missingTagCount = scoped && tagCountsReady && (field === 'domain' || field === 'tags') ? 0 : undefined;
   for (const { slug, displayLabel } of choices.values()) {
     const count = counts[field]?.[slug] ?? tagCounts.get(slug) ?? missingTagCount;
-    if (!scoped || (count ?? 0) > 0 || selected.includes(slug)) options.push({ value: slug, label: displayLabel, count });
+    if (!scoped || (count ?? 0) > 0 || selected.includes(slug)) {
+      options.push({ value: slug, label: displayLabel, count, color: colorOf(field, slug, catalog) });
+    }
   }
 
   return (
@@ -108,9 +118,13 @@ function FilterSelect({ field, query, groups, counts, countedGroups, tagCountsRe
 function ActiveFilters({ query, groups, onChange }: LibraryFiltersProps) {
   const section = librarySection(query);
   const chips = PILL_FILTER_KEYS.flatMap((key) =>
-    key === section ? [] : selectedFilterValues(query, key).map((value) => ({
-      key, value, text: key === 'liked' || key === 'read' ? FIELD_LABEL[key] : `${FIELD_LABEL[key]}: ${labelFor(optionsFor(key, groups), value)}`,
-    })),
+    key === section ? [] : selectedFilterValues(query, key).map((value) => {
+      const catalog = optionsFor(key, groups);
+      return {
+        key, value, color: colorOf(key, value, catalog),
+        text: key === 'liked' || key === 'read' ? FIELD_LABEL[key] : `${FIELD_LABEL[key]}: ${labelFor(catalog, value)}`,
+      };
+    }),
   );
   const search = query.search.trim();
   const dates = dateRangeLabel(query.updatedFrom, query.updatedTo);
@@ -120,9 +134,9 @@ function ActiveFilters({ query, groups, onChange }: LibraryFiltersProps) {
     onChange({ ...query, [key]: rest || undefined });
   };
   const items = [
-    ...(search ? [{ id: 'search', text: `Tìm: ${search}`, onRemove: () => onChange({ ...query, search: '' }) }] : []),
-    ...(dates ? [{ id: 'dates', text: dates, onRemove: () => onChange({ ...query, updatedFrom: undefined, updatedTo: undefined }) }] : []),
-    ...chips.map((chip) => ({ id: `${chip.key}:${chip.value}`, text: chip.text, onRemove: () => remove(chip.key, chip.value) })),
+    ...(search ? [{ id: 'search', text: `Tìm: ${search}`, color: undefined, onRemove: () => onChange({ ...query, search: '' }) }] : []),
+    ...(dates ? [{ id: 'dates', text: dates, color: undefined, onRemove: () => onChange({ ...query, updatedFrom: undefined, updatedTo: undefined }) }] : []),
+    ...chips.map((chip) => ({ id: `${chip.key}:${chip.value}`, text: chip.text, color: chip.color, onRemove: () => remove(chip.key, chip.value) })),
   ];
   return (
     <ul aria-label="Điều kiện đang lọc" className="flex flex-wrap items-center gap-2">
@@ -134,6 +148,7 @@ function ActiveFilters({ query, groups, onChange }: LibraryFiltersProps) {
             onClick={item.onRemove}
             className="flex min-h-11 items-center gap-2 rounded-[var(--radius-pill)] border border-brand bg-brand-soft px-3 text-sm text-brand"
           >
+            <TagDot color={item.color} />
             {item.text} <X aria-hidden="true" className="size-4" />
           </button>
         </li>

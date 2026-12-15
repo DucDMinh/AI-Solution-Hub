@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { ArrowRight, Cpu, MapPin } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
 import { Badge } from '@/components/ui/badge';
+import { TagDot } from '@/components/tags/tag-dot';
 import { Card } from '@/components/ui/card';
 import { detailContextQueryString, homeTab, selectedFilterValues, type LibraryQuery, type LibraryView } from '@/lib/library-query';
 import { FEASIBILITY, imageUrls, solutionTagSlugs, splitPipe, STATUS, TECH_LABEL } from '@/lib/solution-view';
-import { labelFor, type TagOption } from '@/lib/use-tags';
+import { findTag, labelFor, type TagOption } from '@/lib/use-tags';
 import { cn } from '@/lib/utils';
 import { CoverImage } from './cover-image';
 import { PickButtons } from './pick-buttons';
@@ -26,9 +27,10 @@ interface TagButtonProps {
   pressed: boolean;
   onClick: () => void;
   children: string;
+  color?: string | null;
 }
 
-function TagButton({ pressed, onClick, children }: TagButtonProps) {
+function TagButton({ pressed, onClick, children, color }: TagButtonProps) {
   return (
     <button
       type="button"
@@ -38,8 +40,9 @@ function TagButton({ pressed, onClick, children }: TagButtonProps) {
     >
       <Badge
         variant="outline"
-        className={cn('max-w-full text-left [overflow-wrap:anywhere]', pressed && 'ring-2 ring-brand')}
+        className={cn('max-w-full gap-1.5 text-left [overflow-wrap:anywhere]', pressed && 'ring-2 ring-brand')}
       >
+        <TagDot color={color} />
         {children}
       </Badge>
     </button>
@@ -66,7 +69,8 @@ export function SolutionCard({ solution, view, query, domains, tagLabels, onTogg
         <div className={cn(isList && 'flex items-start gap-3 sm:gap-4')}>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex flex-wrap gap-2">
-              <Badge variant="secondary" className={cn(isList && 'max-w-full [overflow-wrap:anywhere]')}>
+              <Badge variant="secondary" className={cn('gap-1.5', isList && 'max-w-full [overflow-wrap:anywhere]')}>
+                <TagDot color={findTag(domains, solution.domain)?.colorHex} />
                 {labelFor(domains, solution.domain)}
               </Badge>
               <Badge variant={feasibility.variant}>{feasibility.label}</Badge>
@@ -86,7 +90,11 @@ export function SolutionCard({ solution, view, query, domains, tagLabels, onTogg
           <ul aria-label="Thẻ" className="flex flex-wrap gap-x-1">
             {tags.map((slug) => (
               <li key={slug} className="max-w-full">
-                <TagButton pressed={selectedTags.includes(slug)} onClick={() => onToggleTag(slug)}>
+                <TagButton
+                  pressed={selectedTags.includes(slug)}
+                  onClick={() => onToggleTag(slug)}
+                  color={findTag(tagLabels, slug)?.colorHex}
+                >
                   {labelFor(tagLabels, slug)}
                 </TagButton>
               </li>

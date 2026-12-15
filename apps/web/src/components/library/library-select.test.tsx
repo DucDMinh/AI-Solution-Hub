@@ -33,6 +33,22 @@ function renderSelect(multiple = false) {
 }
 
 describe('LibrarySelect', () => {
+  it('lựa chọn có màu thẻ hiện chấm ẩn khỏi tên, lựa chọn không màu không có chấm', () => {
+    render(
+      <LibrarySelect
+        label="Lọc theo Thẻ"
+        displayValue="Thẻ"
+        options={[{ value: 'camera', label: 'Camera', color: '#3b82f6' }, { value: 'pos', label: 'POS' }]}
+        selected={[]}
+        onSelect={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('combobox', { name: 'Lọc theo Thẻ' }));
+    const colored = screen.getByRole('option', { name: 'Camera' });
+    expect(colored.querySelector<HTMLElement>('[aria-hidden="true"]')?.style.backgroundColor).toBe('rgb(59, 130, 246)');
+    expect(screen.getByRole('option', { name: 'POS' }).querySelector('[aria-hidden="true"]')).toBeNull();
+  });
+
   it('dùng menu trên trang, giữ focus ở nút và chọn bằng bàn phím', () => {
     const { trigger, onSelect } = renderSelect();
     trigger.focus();

@@ -33,7 +33,13 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 interface TagGroupFixture {
   groupKey: string;
-  tags: Array<{ slug: string; displayLabel: string }>;
+  tags: Array<{ slug: string; displayLabel: string; colorHex?: string }>;
+}
+
+/** Màu của chấm đi kèm một nhãn (`rgb(...)` như jsdom trả về), null nếu không có chấm. */
+function dotColor(label: HTMLElement): string | null {
+  const dot = label.querySelector<HTMLElement>('[aria-hidden="true"]');
+  return dot?.style.backgroundColor || null;
 }
 
 function renderDetail(detail: () => Response, query = '', tagGroups: TagGroupFixture[] = []) {
@@ -267,6 +273,37 @@ describe('DetailScreen', () => {
     expect(await tags.findByText('Camera từ Sheet')).toBeTruthy();
     expect(await tags.findByText('Camera nội bộ')).toBeTruthy();
     expect(tags.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('chấm màu cho thẻ và Lĩnh vực; thẻ chỉ có định nghĩa ở nhóm khác vẫn lấy đúng màu', async () => {
+    const solution = { ...mockSolutions[0], domain: 'tourism', tags: 'camera', customTags: 'pilot|pos' };
+    renderDetail(() => json({ data: solution, previousId: null, nextId: null }), '', [
+      { groupKey: 'domain', tags: [{ slug: 'tourism', displayLabel: 'Du lịch', colorHex: '#3b82f6' }] },
+      { groupKey: 'device_tag', tags: [{ slug: 'camera', displayLabel: 'Camera AI', colorHex: '#22c55e' }] },
+      // `pilot` chỉ có định nghĩa ở device_tag; bài lại mang nó trong customTags.
+      { groupKey: 'device_tag', tags: [{ slug: 'pilot', displayLabel: 'Thí điểm', colorHex: '#f59e0b' }] },
+    ]);
+
+    const tagList = within(await screen.findByRole('list', { name: 'Thẻ' }));
+    expect(await tagList.findByText('Thí điểm')).toBeTruthy();
+    expect(dotColor(tagList.getByText('Camera AI'))).toBe('rgb(34, 197, 94)');
+    expect(dotColor(tagList.getByText('Thí điểm'))).toBe('rgb(245, 158, 11)');
+    // Thẻ không có định nghĩa hoặc chưa có màu thì không có chấm.
+    expect(dotColor(tagList.getByText('pos'))).toBeNull();
+    expect(dotColor(screen.getByText('Lĩnh vực').nextElementSibling as HTMLElement)).toBe('rgb(59, 130, 246)');
+  });
+
+  it('cùng slug ở hai nhóm: API trả custom trước device thì vẫn cùng màu device ở mọi dòng', async () => {
+    const solution = { ...mockSolutions[0], tags: 'camera', customTags: 'camera' };
+    // Thứ tự nhóm giống API (ORDER BY group_key): custom_tag đứng trước device_tag.
+    renderDetail(() => json({ data: solution, previousId: null, nextId: null }), '', [
+      { groupKey: 'custom_tag', tags: [{ slug: 'camera', displayLabel: 'Camera nội bộ', colorHex: '#3b82f6' }] },
+      { groupKey: 'device_tag', tags: [{ slug: 'camera', displayLabel: 'Camera từ Sheet', colorHex: '#22c55e' }] },
+    ]);
+    const tags = within(await screen.findByRole('list', { name: 'Thẻ' }));
+    expect(await tags.findByText('Camera từ Sheet')).toBeTruthy();
+    expect(dotColor(tags.getByText('Camera từ Sheet'))).toBe('rgb(34, 197, 94)');
+    expect(dotColor(tags.getByText('Camera nội bộ'))).toBe('rgb(34, 197, 94)');
   });
 
   it('video YouTube được nhúng bằng iframe', async () => {

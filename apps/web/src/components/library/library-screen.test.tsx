@@ -344,7 +344,7 @@ describe('LibraryScreen', () => {
     ]);
   });
 
-  it('bật Shortlist đặt Khả thi, tắt đặt Cần xem xét ngay và tải lại nền sau khi lưu', async () => {
+  it('bật Shortlist đặt Khả thi nên thẻ rời mục Không khả thi ngay, tải lại nền sau khi lưu (CR-057)', async () => {
     const solution = { ...mockSolutions[0], feasibility: 'not_feasible' as const, internalNote: 'Thiếu dữ liệu' };
     openAt('feasibility=not_feasible');
     const fetchMock = stubShortlist(solution);
@@ -355,21 +355,14 @@ describe('LibraryScreen', () => {
     const listCallsBefore = listCallsOf(fetchMock);
     expect(card.getByText('Không khả thi')).toBeTruthy();
     fireEvent.click(button);
-    expect(button.getAttribute('aria-pressed')).toBe('true');
-    expect(card.getByText('Khả thi')).toBeTruthy();
-    await waitFor(() => expect(button.disabled).toBe(false));
-    fireEvent.click(button);
-    expect(button.getAttribute('aria-pressed')).toBe('false');
-    expect(card.getByText('Cần xem xét')).toBeTruthy();
-    await waitFor(() => expect(button.disabled).toBe(false));
-    expect(card.getByText('Cần xem xét')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
 
+    await waitFor(() => expect(listCallsOf(fetchMock)).toBe(listCallsBefore + 1));
     const patches = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH');
     expect(patches.map(([path, init]) => [path, JSON.parse(String(init?.body))])).toEqual([
       [`/api/solutions/${solution.id}/evaluation`, { is_shortlisted: true, feasibility: 'feasible' }],
-      [`/api/solutions/${solution.id}/evaluation`, { is_shortlisted: false, feasibility: 'pending' }],
     ]);
-    expect(listCallsOf(fetchMock)).toBe(listCallsBefore + 1);
+    expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
   });
 
   it('đánh giá mới ở Chi tiết thắng GET Thư viện cũ và nhường cho lần tải sau', async () => {
@@ -402,6 +395,46 @@ describe('LibraryScreen', () => {
     stored = { ...stored, feasibility: 'pending' };
     act(() => refreshResources());
     expect(await (await cardOf(stored.title)).findByText('Cần xem xét')).toBeTruthy();
+  });
+
+  it('thẻ giải pháp và badge Lĩnh vực hiện chấm đúng màu thẻ, tên nút thẻ không đổi', async () => {
+    const solution = { ...mockSolutions[0], domain: 'tourism', tags: 'camera', customTags: '' };
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+      const params = new URL(path, window.location.origin).searchParams;
+      if (path.startsWith('/api/tags')) return json({ data: [
+        { groupKey: 'domain', tags: [{ slug: 'tourism', displayLabel: 'Du lịch', colorHex: '#3b82f6' }] },
+        { groupKey: 'device_tag', tags: [{ slug: 'camera', displayLabel: 'Camera có AI', colorHex: '#22c55e' }] },
+      ] });
+      if (params.has('shortlisted')) return json({ data: [] });
+      return json({ data: [solution], pagination: { total: 1 } });
+    }));
+    renderScreen();
+    const link = await screen.findByRole('link', { name: 'Chi tiết: ' + solution.title });
+    const card = within(link.closest('li')!);
+    const dotColor = (element: HTMLElement) => element.querySelector<HTMLElement>('[aria-hidden="true"][style]')?.style.backgroundColor ?? null;
+
+    const tag = await card.findByRole('button', { name: 'Camera có AI', pressed: false });
+    expect(dotColor(tag)).toBe('rgb(34, 197, 94)');
+    expect(dotColor(await card.findByText('Du lịch'))).toBe('rgb(59, 130, 246)');
+  });
+
+  it('cùng slug ở hai nhóm: API trả custom trước device thì thẻ giải pháp lấy màu và tên device', async () => {
+    const solution = { ...mockSolutions[0], domain: 'tourism', tags: 'camera', customTags: '' };
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+      const params = new URL(path, window.location.origin).searchParams;
+      // Thứ tự nhóm giống API (ORDER BY group_key): custom_tag đứng trước device_tag.
+      if (path.startsWith('/api/tags')) return json({ data: [
+        { groupKey: 'custom_tag', tags: [{ slug: 'camera', displayLabel: 'Camera nội bộ', colorHex: '#3b82f6' }] },
+        { groupKey: 'device_tag', tags: [{ slug: 'camera', displayLabel: 'Camera có AI', colorHex: '#22c55e' }] },
+      ] });
+      if (params.has('shortlisted')) return json({ data: [] });
+      return json({ data: [solution], pagination: { total: 1 } });
+    }));
+    renderScreen();
+    const link = await screen.findByRole('link', { name: 'Chi tiết: ' + solution.title });
+    const card = within(link.closest('li')!);
+    const tag = await card.findByRole('button', { name: 'Camera có AI', pressed: false });
+    expect(tag.querySelector<HTMLElement>('[aria-hidden="true"][style]')?.style.backgroundColor).toBe('rgb(34, 197, 94)');
   });
 
   it('hiện tất cả thẻ được gắn và dùng chung bộ lọc Thẻ với URL', async () => {

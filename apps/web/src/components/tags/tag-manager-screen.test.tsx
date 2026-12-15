@@ -229,3 +229,99 @@ describe('Quản lý thẻ', () => {
     }
   });
 });
+
+describe('Màu thẻ tự động', () => {
+  const colorOf = (element: HTMLElement) => element.querySelector<HTMLElement>('[aria-hidden="true"]')?.style.backgroundColor ?? null;
+
+  it('dòng thẻ hiện chấm màu; màu gợi ý bỏ màu thẻ khác đang dùng, vẫn giữ màu của thẻ đang sửa', async () => {
+    const other = { ...fixture, id: 8, slug: 'khac', displayLabel: 'Khác', colorHex: '#22c55e' };
+    const pilot = { ...fixture, colorHex: '#3b82f6' };
+    vi.stubGlobal('fetch', vi.fn(async () => json([{ groupKey: 'custom_tag', tags: [pilot, other] }])));
+    render(<TagManagerScreen />);
+
+    const row = (await screen.findByText('Thí điểm')).closest('li')!;
+    expect(colorOf(row)).toBe('rgb(59, 130, 246)');
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa thẻ Thí điểm' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Sửa thẻ' }));
+    expect(dialog.queryByRole('button', { name: 'Chọn màu #22c55e' })).toBeNull();
+    expect(dialog.getByRole('button', { name: 'Chọn màu #3b82f6', pressed: true })).toBeTruthy();
+    expect(dialog.getByRole('button', { name: 'Chọn màu #ef4444' })).toBeTruthy();
+  });
+
+  it('tạo thẻ mặc định Tự động, không còn Không màu; quay về Tự động gửi color_hex null', async () => {
+    const fetch = vi.fn(async () => json({ id: 42, slug: 'the-moi' }));
+    vi.stubGlobal('fetch', fetch);
+    render(<TagEditor />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo thẻ' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Tạo thẻ' }));
+    expect(dialog.queryByRole('button', { name: 'Không màu' })).toBeNull();
+    expect(dialog.getByRole('button', { name: 'Tự động' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(dialog.getByRole('button', { name: 'Chọn màu #3b82f6' }));
+    expect(dialog.getByRole('button', { name: 'Tự động' }).getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(dialog.getByRole('button', { name: 'Tự động' }));
+    fireEvent.change(dialog.getByLabelText('Tên hiển thị'), { target: { value: 'Thẻ mới' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Lưu thẻ' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Tạo thẻ' })).toBeNull());
+
+    expect(fetch).toHaveBeenCalledWith('/api/tags', expect.objectContaining({
+      method: 'POST', body: JSON.stringify({
+        display_label: 'Thẻ mới', color_hex: null, is_active: true, group_key: 'custom_tag',
+      }),
+    }));
+  });
+
+  it('sửa thẻ có màu: hiện màu hiện tại; Tự động gửi color_hex null khi lưu', async () => {
+    const pilot = { ...fixture, colorHex: '#3b82f6' };
+    const fetch = vi.fn(async (_path: string, init?: RequestInit) => (
+      init?.method === 'PATCH' ? json({ id: 7, slug: 'pilot' }) : json([{ groupKey: pilot.groupKey, tags: [pilot] }])
+    ));
+    vi.stubGlobal('fetch', fetch);
+    render(<TagManagerScreen />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sửa thẻ Thí điểm' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Sửa thẻ' }));
+    expect(dialog.getByRole('button', { name: 'Chọn màu #3b82f6', pressed: true })).toBeTruthy();
+    fireEvent.click(dialog.getByRole('button', { name: 'Tự động' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Lưu thẻ' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Sửa thẻ' })).toBeNull());
+
+    expect(fetch).toHaveBeenCalledWith('/api/tags/7', expect.objectContaining({
+      method: 'PATCH', body: JSON.stringify({ display_label: 'Thí điểm', color_hex: null, is_active: true }),
+    }));
+  });
+
+  it('409 TAG_COLOR_CONFLICT hiện thông báo của server, giữ form mở và nhập liệu', async () => {
+    const message = 'Màu #3b82f6 đang thuộc thẻ Khác. Chọn màu khác.';
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(
+      JSON.stringify({ error: { code: 'TAG_COLOR_CONFLICT', message } }),
+      { status: 409 },
+    )));
+    render(<TagEditor />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo thẻ' }));
+    const dialog = screen.getByRole('dialog', { name: 'Tạo thẻ' });
+    fireEvent.change(within(dialog).getByLabelText('Tên hiển thị'), { target: { value: 'Thẻ mới' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Chọn màu #3b82f6' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu thẻ' }));
+
+    expect((await within(dialog).findByRole('alert')).textContent).toBe(message);
+    expect(screen.getByRole('dialog', { name: 'Tạo thẻ' })).toBeTruthy();
+    expect((within(dialog).getByLabelText('Tên hiển thị') as HTMLInputElement).value).toBe('Thẻ mới');
+  });
+
+  it('sửa custom/camera vẫn ẩn màu của device/camera cùng slug (loại theo thẻ, không theo slug)', async () => {
+    const customPilot = { ...fixture, id: 7, groupKey: 'custom_tag', colorHex: '#3b82f6' };
+    const devicePilot = { ...fixture, id: 9, groupKey: 'device_tag', displayLabel: 'Thí điểm thiết bị', colorHex: '#22c55e' };
+    vi.stubGlobal('fetch', vi.fn(async () => json([
+      { groupKey: 'custom_tag', tags: [customPilot] },
+      { groupKey: 'device_tag', tags: [devicePilot] },
+    ])));
+    render(<TagManagerScreen />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sửa thẻ Thí điểm' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Sửa thẻ' }));
+    expect(dialog.queryByRole('button', { name: 'Chọn màu #22c55e' })).toBeNull();
+    expect(dialog.getByRole('button', { name: 'Chọn màu #3b82f6', pressed: true })).toBeTruthy();
+  });
+});

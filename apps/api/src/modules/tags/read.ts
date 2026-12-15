@@ -1,10 +1,6 @@
 import type { Pool } from 'pg';
 import type { TagDefinitionDTO, TagGroupDTO, TagGroupKey, TagItemDTO } from '@aih/contracts';
-import { solutionTagLabels, stringList, tagSlugs } from '../solutions/list-query.ts';
-
-function lower(value: string): string {
-  return value.toLowerCase();
-}
+import { solutionTagLabels, stringList, tagLookupKey, tagSlugs } from '../solutions/list-query.ts';
 
 /** Nhóm trùng tên một cột của solution: giá trị nằm ở cột đó, không nằm trong mảng tag. */
 const COLUMN_GROUPS = ['domain', 'tech_type', 'scale_tier'] as const;
@@ -45,14 +41,14 @@ function appendUndefinedTags(
 ): void {
   // Khớp definition ở bất kỳ nhóm nào (kể cả đang ẩn) thì không trả lặp.
   const defined = new Set(
-    definitions.flatMap((tag) => [tag.slug, tag.display_label, ...stringList(tag.aliases)]).map(lower),
+    definitions.flatMap((tag) => [tag.slug, tag.display_label, ...stringList(tag.aliases)]).map((name) => tagLookupKey(name)),
   );
 
   for (const { column, groupKey } of FREE_TAG_SOURCES) {
     const found = new Map<string, string>();
     for (const row of liveSolutions) {
       for (const value of stringList(row[column])) {
-        const key = lower(value);
+        const key = tagLookupKey(value);
         if (!defined.has(key) && !found.has(key)) found.set(key, value);
       }
     }
@@ -81,7 +77,7 @@ export async function readTagGroups(pool: Pool, scope: TagCountScope = {}): Prom
   const liveSolutions: CountedSolution[] = [];
   for (const row of solutionResult.rows) {
     if (row.is_archived) continue;
-    liveSolutions.push({ ...row, filterTags: new Set(tagSlugs(row, labels).map(lower)) });
+    liveSolutions.push({ ...row, filterTags: new Set(tagSlugs(row, labels).map((name) => tagLookupKey(name))) });
   }
   const countedSolutions = liveSolutions.filter((row) => (
     (scope.read === undefined || (row.is_read ?? false) === scope.read) &&
@@ -94,9 +90,9 @@ export async function readTagGroups(pool: Pool, scope: TagCountScope = {}): Prom
   for (const tag of tagResult.rows) {
     const aliases = stringList(tag.aliases);
     const column = COLUMN_GROUPS.find((name) => name === tag.group_key);
-    const acceptedNames = new Set([tag.slug, tag.display_label, ...aliases].map(lower));
+    const acceptedNames = new Set([tag.slug, tag.display_label, ...aliases].map((name) => tagLookupKey(name)));
     const count = countedSolutions.filter((row) => (
-      column ? acceptedNames.has(lower(row[column] ?? '')) : row.filterTags.has(lower(tag.slug))
+      column ? acceptedNames.has(tagLookupKey(row[column] ?? '')) : row.filterTags.has(tagLookupKey(tag.slug))
     )).length;
     const item: TagItemDTO = {
       id: tag.id,

@@ -17,7 +17,7 @@ const TAGS: Tag[] = [
   { groupKey: 'scale_tier', slug: 'large', displayLabel: 'Lớn', colorHex: '#d32f2f', sortOrder: 3, isActive: true, aliases: [] },
   // Nhóm custom_tag
   { groupKey: 'custom_tag', slug: 'chatbot', displayLabel: 'Chatbot', colorHex: '#6a1b9a', sortOrder: 1, isActive: true, aliases: [] },
-  { groupKey: 'custom_tag', slug: 'automation', displayLabel: 'Tự động hóa', colorHex: '#1565c0', sortOrder: 2, isActive: true, aliases: [] },
+  { groupKey: 'custom_tag', slug: 'automation', displayLabel: 'Tự động hóa', colorHex: '#00838f', sortOrder: 2, isActive: true, aliases: [] },
 ];
 
 const SOLUTIONS: Solution[] = [

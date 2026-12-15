@@ -1,81 +1,94 @@
 {
-  "specVersion": "16.0.0",
-  "scopeVersion": 66,
-  "generatedAt": "2026-12-14T10:30:54+07:00",
+  "specVersion": "18.0.0",
+  "scopeVersion": 68,
+  "generatedAt": "2026-12-14T19:08:06+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/detail-feasibility-syncs-shortlist",
+  "workItem": "feature/tag-unique-colors",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-27",
-    "R-28"
+    "R-18",
+    "R-35"
   ],
   "changeRequests": [
-    "CR-056"
+    "CR-058"
   ],
   "supersedes": {
-    "specVersion": "15.2.0",
-    "scopeVersion": 65,
-    "workItem": "feature/library-filter-list-scope"
+    "specVersion": "17.0.0",
+    "scopeVersion": 67,
+    "workItem": "bug/library-unlike-not-removed"
   },
   "changed": {
     "files": [
       "SPECIFICATIONS.md",
+      "apps/api/src/__tests__/api-sync.test.ts",
+      "apps/api/src/__tests__/tag-colors.test.ts",
+      "apps/api/src/__tests__/tag-manager.test.ts",
+      "apps/api/src/__tests__/tag-table-fake.ts",
+      "apps/api/src/modules/sync/service.ts",
+      "apps/api/src/modules/tags/colors.ts",
+      "apps/api/src/modules/tags/read.ts",
+      "apps/api/src/modules/tags/write.ts",
+      "apps/api/src/plugins/errors.ts",
+      "apps/api/src/server.ts",
+      "apps/web/src/components/detail/detail-header.tsx",
       "apps/web/src/components/detail/detail-screen.test.tsx",
-      "apps/web/src/components/detail/evaluation-panel.test.tsx",
-      "apps/web/src/components/layout/picks-provider.test.tsx",
-      "apps/web/src/components/layout/picks-provider.tsx",
-      "apps/web/src/lib/use-evaluation.ts",
+      "apps/web/src/components/library/library-filters.test.tsx",
+      "apps/web/src/components/library/library-filters.tsx",
+      "apps/web/src/components/library/library-screen.test.tsx",
+      "apps/web/src/components/library/library-select.test.tsx",
+      "apps/web/src/components/library/library-select.tsx",
+      "apps/web/src/components/library/solution-card.tsx",
+      "apps/web/src/components/tags/tag-dot.test.tsx",
+      "apps/web/src/components/tags/tag-dot.tsx",
+      "apps/web/src/components/tags/tag-editor.tsx",
+      "apps/web/src/components/tags/tag-manager-screen.test.tsx",
+      "apps/web/src/components/tags/tag-manager-screen.tsx",
+      "apps/web/src/lib/use-tags.ts",
       "docs/API_SPEC.md",
       "docs/DESIGN.md",
-      "docs/PERMISSION.md",
+      "packages/core/src/__tests__/tag-color.test.ts",
+      "packages/core/src/index.ts",
+      "packages/core/src/tag-color.ts",
+      "packages/db/src/seed.ts",
       "spec/CHANGELOG.md",
-      "spec/test-scope/archive/test-scope-15.2.0-65.json",
+      "spec/test-scope/archive/test-scope-17.0.0-67.json",
       "spec/test-scope/current.json",
-      "spec/updates/2026-12-14-detail-feasibility-syncs-shortlist.md"
+      "spec/updates/2026-12-14-tag-unique-colors.md"
     ],
     "modules": [
-      "Đánh giá ở Chi tiết",
-      "Danh sách rút gọn",
-      "Số đếm bộ lọc Thư viện"
+      "Danh mục thẻ và gán màu (API)",
+      "Đồng bộ Solutions",
+      "Quản lý thẻ",
+      "Thẻ giải pháp, bộ lọc Thư viện, Chi tiết"
     ]
   },
   "impact": {
     "direct": [
-      "Lưu đánh giá ở Chi tiết có đổi khả thi gửi is_shortlisted trong cùng PATCH (use-evaluation.ts).",
-      "PicksProvider tăng revision Shortlist sau lưu thành công có is_shortlisted, làm mới số đếm và danh sách liên quan không cần tải lại trang."
+      "Gán màu khi API khởi động, trong giao dịch đồng bộ và sau tạo/sửa/gộp thẻ.",
+      "POST/PATCH /api/tags: màu tự động và 409 TAG_COLOR_CONFLICT.",
+      "Chấm màu thẻ ở thẻ giải pháp, bộ lọc, Chi tiết, Quản lý thẻ; form tạo/sửa thẻ."
     ],
     "dependents": [
-      "Nút Shortlist ở đầu trang Chi tiết và số Danh sách rút gọn ở sidebar.",
-      "Danh sách rút gọn, số đếm bộ lọc khi quay lại Thư viện từ Chi tiết (cache CR-051).",
-      "Điều kiện vào Hồ sơ giải pháp khi bài chuyển khỏi Khả thi."
+      "Số đếm của GET /api/tags (so tên nay trim + NFC + không phân biệt hoa thường).",
+      "Thẻ tự do nay có definition: không còn nhãn \"Chưa cấu hình\"; có thể ẩn hoặc gộp.",
+      "Đồng bộ Google Sheets: ánh xạ tên thẻ và alias về slug."
     ],
     "regression": [
-      "Bật/bỏ Shortlist bằng nút ở Thư viện và Chi tiết (CR-044/052); bật từ nút đầu trang chỉ tăng revision đúng 1 lần.",
-      "Lần lưu chỉ sửa ghi chú, bản nháp đang dở, cảnh báo rời trang, not_feasible bắt buộc ghi chú.",
-      "Bài trước/Bài tiếp ở Chi tiết theo ngữ cảnh bộ lọc; lần lưu form không phát sinh GET chi tiết mới."
+      "Gộp thẻ, ẩn/hiện thẻ, đổi nhãn giữ slug.",
+      "Lọc theo thẻ và Lĩnh vực ở Thư viện.",
+      "Tạo và gắn thẻ tùy chỉnh từ Chi tiết."
     ]
   },
   "acceptance": [
-    "Ở Chi tiết, đổi đánh giá sang Khả thi rồi bấm Lưu đánh giá: một request mang cả feasibility=feasible và is_shortlisted=true.",
-    "Đổi sang Cần xem xét hoặc Không khả thi rồi bấm Lưu: cùng request đặt is_shortlisted=false; not_feasible vẫn bắt buộc ghi chú.",
-    "Lần lưu chỉ sửa ghi chú không gửi is_shortlisted, kể cả với bài đang Khả thi mà chưa shortlist.",
-    "Chọn radio mà chưa bấm Lưu thì không có request và không đổi gì.",
-    "Sau khi lưu, nút shortlist ở đầu trang, số ở sidebar, Danh sách rút gọn và số đếm bộ lọc theo giá trị mới, không cần tải lại trang.",
-    "Lưu lỗi: shortlist và đánh giá đã lưu giữ nguyên, form giữ bản nháp và hiện thông báo lỗi; nút đầu trang và số sidebar không đổi.",
-    "Hành vi nút shortlist CR-044/052 không đổi.",
-    "Đã tự chọn khả thi trong form rồi bấm nút Shortlist trước khi Lưu: lần Lưu áp dụng lựa chọn trong form cho cả khả thi và shortlist.",
-    "Bấm Lưu khi PATCH Shortlist từ nút đầu trang còn đang chờ: Lưu chờ PATCH đó xong rồi mới gửi PATCH đánh giá.",
-    "Lưu Khả thi, sau đó bỏ Shortlist, rồi chỉ sửa ghi chú và Lưu: không đưa Shortlist trở lại."
+    "Sau khi API khởi động hoặc đồng bộ xong, mọi thẻ trong GET /api/tags (giá trị tối đa 120 ký tự) có colorHex và không hai thẻ nào trùng (không phân biệt hoa thường).",
+    "Màu đã chọn tay và không trùng được giữ nguyên qua nhiều lần khởi động và đồng bộ.",
+    "Tạo thẻ không chọn màu: nhận màu chưa thẻ nào dùng.",
+    "Đồng bộ có thẻ Sheet mới hoặc Lĩnh vực mới: thẻ có màu ngay sau lượt đồng bộ.",
+    "Tạo hoặc sửa thẻ với màu đang thuộc thẻ khác: 409, form giữ mở, thông báo nêu tên thẻ giữ màu.",
+    "Sửa thẻ chỉ đổi nhãn: màu không đổi. Chọn \"Tự động\": nhận màu khác chưa dùng.",
+    "Không còn lựa chọn \"Không màu\"; màu gợi ý chỉ gồm màu chưa thẻ nào dùng.",
+    "Cùng một thẻ hiện cùng một màu ở thẻ giải pháp, lựa chọn và chip lọc, Chi tiết và Quản lý thẻ; tên có definition ở cả hai nhóm thì ba nơi đầu theo device_tag, Quản lý thẻ hiện màu riêng của từng dòng.",
+    "Lĩnh vực có chấm màu ở badge trên thẻ, bộ lọc và Chi tiết; biểu đồ Phân tích và bản in Hồ sơ không đổi."
   ],
-  "verification": {
-    "reviewer": "STRICT PASS",
-    "specValidator": "PASS (cuối pha)",
-    "browserSmoke": "CHƯA CHẠY — database local không chạy; không coi là đã kiểm"
-  },
-  "residual": [
-    "Smoke trình duyệt chưa chạy. Cần chạy khi database local sẵn sàng: Chi tiết → Lưu đánh giá (Khả thi / Cần xem xét / Không khả thi) → kiểm nút Shortlist đầu trang, số sidebar, Danh sách rút gọn, số đếm bộ lọc khi quay về Thư viện, và không tải lại trang.",
-    "Test hiện dùng server API giả trong component test; chưa xác nhận trên API/DB thật (PATCH ghi đúng is_shortlisted cùng feasibility).",
-    "Gọi PATCH /api/solutions/:id/evaluation trực tiếp không chịu quy tắc CR-056 (theo spec, không phải lỗi). Test không được kỳ vọng API tự đồng bộ Shortlist."
-  ],
-  "risk": "medium"
+  "risk": "high"
 }

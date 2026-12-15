@@ -11,7 +11,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api, ApiError } from '@/lib/api-client';
+import { takenColors } from '@/lib/use-tags';
 import { refreshResources, useResource } from '@/lib/use-resource';
+import { TagDot } from './tag-dot';
 import { TagEditor } from './tag-editor';
 import { groupLabel, MANAGED_TAG_GROUPS } from './tag-fields';
 import { TagMergeDialog } from './tag-merge-dialog';
@@ -45,8 +47,8 @@ function VisibilityButton({ tag, notify }: { tag: TagItemDTO; notify: (message: 
   );
 }
 
-function TagRow({ tag, group, notify }: {
-  tag: TagItemDTO; group: TagGroupDTO; notify: (message: string, failed?: boolean) => void;
+function TagRow({ tag, group, groups, notify }: {
+  tag: TagItemDTO; group: TagGroupDTO; groups: TagGroupDTO[]; notify: (message: string, failed?: boolean) => void;
 }) {
   const candidates = MANAGED_TAG_GROUPS.has(group.groupKey) && tag.id !== null
     ? group.tags.filter((item) => item.id !== null && item.id !== tag.id)
@@ -54,13 +56,17 @@ function TagRow({ tag, group, notify }: {
   return (
     <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 sm:flex-nowrap">
       <p className="flex min-w-0 flex-1 items-center gap-2">
-        {tag.colorHex ? <span aria-hidden="true" className="size-3 shrink-0 rounded-sm border border-line" style={{ backgroundColor: tag.colorHex }} /> : null}
+        <TagDot color={tag.colorHex} swatch />
         <span className="min-w-0 truncate font-semibold">{tag.displayLabel}</span>
         <span className="min-w-0 truncate font-mono text-xs text-ink-muted">{tag.slug}</span>
       </p>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <VisibilityButton key={String(tag.isActive)} tag={tag} notify={notify} />
-        <TagEditor tag={tag} onSaved={() => notify('Đã lưu thẻ.')} />
+        <TagEditor
+          tag={tag}
+          takenColors={takenColors(groups, { id: tag.id, groupKey: group.groupKey, slug: tag.slug })}
+          onSaved={() => notify('Đã lưu thẻ.')}
+        />
         {candidates.length > 0 ? <TagMergeDialog source={tag} candidates={candidates} onSaved={() => notify('Đã gộp thẻ.')} /> : null}
       </div>
     </li>
@@ -80,7 +86,7 @@ function TagLists({ groups, groupFilter, query, inUse, notify }: {
       <section key={group.groupKey} className="min-w-0 rounded-[var(--radius-lg)] border border-line bg-surface">
         <h2 className="border-b border-line px-4 py-3 font-semibold [overflow-wrap:anywhere]">{groupLabel(group.groupKey)}</h2>
         <ul className="divide-y divide-line">
-          {visible.map((tag) => <TagRow key={tag.id ?? tag.slug} group={group} tag={tag} notify={notify} />)}
+          {visible.map((tag) => <TagRow key={tag.id ?? tag.slug} group={group} groups={groups} tag={tag} notify={notify} />)}
         </ul>
       </section>,
     );
@@ -106,7 +112,7 @@ export function TagManagerScreen() {
 
   return (
     <div className="min-w-0">
-      <PageHead title="Quản lý thẻ" action={<TagEditor onSaved={() => notify('Đã tạo thẻ.')} />} />
+      <PageHead title="Quản lý thẻ" action={<TagEditor takenColors={takenColors(groups)} onSaved={() => notify('Đã tạo thẻ.')} />} />
       <div className="mb-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
         <label className="grid gap-1 text-sm font-medium">Tìm thẻ
           <Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />

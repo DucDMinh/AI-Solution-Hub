@@ -22,6 +22,11 @@ interface Picks {
   readCount: number | undefined;
   readRevision: number;
   pickRevisions: Record<PickField, number>;
+  /**
+   * Tăng khi Danh sách rút gọn đổi mà không đi qua `refreshResources`: bật bằng nút và mọi lượt lưu qua form Chi tiết.
+   * Bỏ bằng nút đã có `refreshResources` nên không tăng, tránh hai GET danh sách (CR-057).
+   */
+  shortlistListRevision: number;
   toggleShortlist: (solution: SolutionDTO) => void;
   toggleLike: (solution: SolutionDTO) => void;
   toggleRead: (solution: SolutionDTO) => void;
@@ -145,6 +150,7 @@ export function PicksProvider({ children }: { children: React.ReactNode }) {
   const likeCount = useOptimisticCount(liked.status === 'ready' ? liked.data : undefined);
   const readCount = useOptimisticCount(read.status === 'ready' ? read.data : undefined);
   const [pickRevisions, setPickRevisions] = React.useState({ isLiked: 0, isRead: 0, isShortlisted: 0 });
+  const [shortlistListRevision, setShortlistListRevision] = React.useState(0);
   const portfolioPicks = usePortfolioPicks();
   const toast = useToast();
 
@@ -154,6 +160,8 @@ export function PicksProvider({ children }: { children: React.ReactNode }) {
     if (patch.is_shortlisted !== undefined) {
       setPickRevisions((revisions) => ({ ...revisions, isShortlisted: revisions.isShortlisted + 1 }));
     }
+    // Form Chi tiết không đi qua refreshResources, nên lượt lưu nào đổi Shortlist cũng phải báo Thư viện tải lại (CR-057).
+    if (patch.is_shortlisted !== undefined) setShortlistListRevision((count) => count + 1);
     return solution;
   }
 
@@ -169,6 +177,8 @@ export function PicksProvider({ children }: { children: React.ReactNode }) {
       counter?.settle(delta, edits.order.current);
       if (field === 'isLiked') liked.refresh();
       if (field === 'isRead') read.refresh();
+      // Bỏ Shortlist đã có refreshResources (trong edits.togglePick), chỉ bật cần báo Thư viện ở đây.
+      if (field === 'isShortlisted' && delta > 0) setShortlistListRevision((count) => count + 1);
       setPickRevisions((revisions) => ({ ...revisions, [field]: revisions[field] + 1 }));
     } catch {
       counter?.cancel(delta);
@@ -190,6 +200,7 @@ export function PicksProvider({ children }: { children: React.ReactNode }) {
     readCount: readCount.displayed,
     readRevision: pickRevisions.isRead,
     pickRevisions,
+    shortlistListRevision,
     toggleShortlist: (solution) => void toggle(solution, 'isShortlisted'),
     toggleLike: (solution) => void toggle(solution, 'isLiked'),
     toggleRead: (solution) => void toggle(solution, 'isRead'),

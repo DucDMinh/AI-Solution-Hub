@@ -1,6 +1,7 @@
 import type { Pool, PoolClient } from 'pg';
 import { hasValidHeader, parseSheetRows, type ParsedSheet, type SheetSolution, type SheetTagDefinition } from '@aih/core';
 import { ApiError } from '../../plugins/errors.ts';
+import { assignTagColors } from '../tags/colors.ts';
 import { SheetsError, type SheetsClient } from './sheets-client.ts';
 import type { NewsSheetsClient } from './news-sheets-client.ts';
 import { syncNews, type NewsOutcome } from './news-sync.ts';
@@ -147,6 +148,8 @@ async function applySheet(pool: Pool, client: SheetsClient, syncId: number, seen
       ].filter(Boolean).join(' '));
     }
     const counts = await writeSolutions(tx, parsed);
+    // Thẻ Sheet mới (device_tag) có definition và màu ngay trong giao dịch này, dưới cùng lock thẻ.
+    await assignTagColors(tx);
     return { status: 'success', totalRows: parsed.totalRows, ...counts, errorMessage: rowErrorSummary(parsed) };
   });
 }

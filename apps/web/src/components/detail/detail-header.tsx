@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
 import { PickButtons } from '@/components/library/pick-buttons';
+import { TagDot } from '@/components/tags/tag-dot';
 import { TagEditor } from '@/components/tags/tag-editor';
 import { Badge } from '@/components/ui/badge';
 import { FEASIBILITY, parseSources, splitPipe, STATUS, TECH_LABEL } from '@/lib/solution-view';
-import { findTag, labelFor, tagOptions, useTagGroups } from '@/lib/use-tags';
+import { findTag, labelFor, resolveTag, tagOptions, takenColors, useTagGroups } from '@/lib/use-tags';
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -19,12 +20,19 @@ export function DetailHeader({ solution, backHref }: { solution: SolutionDTO; ba
   const feasibility = FEASIBILITY[solution.feasibility];
   const status = STATUS[solution.status];
   const groups = useTagGroups();
+  const allTags = tagOptions(groups, 'device_tag', 'custom_tag');
   const tagGroups = [
     { key: 'device_tag', slugs: [...new Set(splitPipe(solution.tags))] },
     { key: 'custom_tag', slugs: [...new Set(splitPipe(solution.customTags))] },
   ];
-  const meta = [
-    ['Lĩnh vực', labelFor(tagOptions(groups, 'domain'), solution.domain)],
+  const domainTag = findTag(tagOptions(groups, 'domain'), solution.domain);
+  const meta: [string, React.ReactNode][] = [
+    ['Lĩnh vực', (
+      <span className="inline-flex items-center gap-1.5">
+        <TagDot color={domainTag?.colorHex} />
+        {labelFor(tagOptions(groups, 'domain'), solution.domain)}
+      </span>
+    )],
     ['Công nghệ', findTag(tagOptions(groups, 'tech_type'), solution.techType)?.displayLabel ?? TECH_LABEL[solution.techType]],
     ['Địa điểm', solution.location],
     ['Năm triển khai', solution.deployYear || 'Chưa có'],
@@ -52,11 +60,12 @@ export function DetailHeader({ solution, backHref }: { solution: SolutionDTO; ba
             {tagGroups.flatMap(({ key, slugs }) => {
               const options = tagOptions(groups, key);
               return slugs.map((slug) => {
-                const tag = findTag(options, slug);
+                // Tên: theo định nghĩa của nhóm bài, không có thì tra chéo. Màu: luôn theo resolveTag (device trước) để khớp thẻ giải pháp và bộ lọc.
+                const tag = findTag(options, slug) ?? findTag(allTags, slug);
                 return (
                   <li key={`${key}:${slug}`} className="max-w-full">
                     <Badge variant="outline" className="max-w-full gap-1.5 [overflow-wrap:anywhere]">
-                      {tag?.colorHex ? <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: tag.colorHex }} /> : null}
+                      <TagDot color={resolveTag(groups, slug)?.colorHex} />
                       {tag?.displayLabel ?? slug}
                     </Badge>
                   </li>
@@ -65,7 +74,7 @@ export function DetailHeader({ solution, backHref }: { solution: SolutionDTO; ba
             })}
           </ul>
         ) : null}
-        <TagEditor key={solution.id} solutionId={solution.id} />
+        <TagEditor key={solution.id} solutionId={solution.id} takenColors={takenColors(groups)} />
       </div>
       <dl className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
         {meta.map(([label, value]) => (

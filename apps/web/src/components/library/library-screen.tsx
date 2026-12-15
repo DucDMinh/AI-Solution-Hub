@@ -10,7 +10,7 @@ import { useFilterCounts, useHomeToolbarTotal, useOtherTabTotal } from '@/lib/fi
 import {
   canonicalTabQuery, clearedQuery, DEFAULT_PAGE_SIZE, homeTab, libraryQueryString, libraryReadScope, librarySection, PAGE_SIZE_OPTIONS,
   parseLibraryQuery, readStoredPageSize, readView, solutionsApiQueryString, writePageSize, writeView,
-  toggleLibraryTag, type LibraryQuery, type LibraryTab, type LibraryView, type ReadScope,
+  toggleLibraryTag, type LibraryQuery, type LibraryTab, type LibraryView,
 } from '@/lib/library-query';
 import { libraryFiltersQueryString, librarySectionHref, rememberLibraryFilters } from '@/lib/library-section-filters';
 import { useResource } from '@/lib/use-resource';
@@ -21,7 +21,7 @@ import { LibraryPagination } from './library-pagination';
 import { LibraryTabs, TAB_PANEL_ID, tabId } from './library-tabs';
 import { LibraryToolbar } from './library-toolbar';
 import { SolutionGrid, SolutionGridSkeleton } from './solution-grid';
-import { keepsInReadScope } from './visible-solutions';
+import { keepsInLibraryView } from './visible-solutions';
 
 type Page = { data: SolutionDTO[]; pagination: { total: number; totalPages: number } };
 type LoadedPage = Page & { fetchedBefore: number };
@@ -112,11 +112,10 @@ interface ResultsProps {
   onClear: () => void;
   onToggleTag: (slug: string) => void;
   otherTab?: OtherTab;
-  readScope: ReadScope;
 }
 
 /** Hiển thị một trang của danh sách trong phạm vi đang mở. */
-function Results({ onClear, resource, data, otherTab, readScope, ...gridProps }: ResultsProps) {
+function Results({ onClear, resource, data, otherTab, ...gridProps }: ResultsProps) {
   const { query } = gridProps;
   const { withEdits } = usePicks();
   const total = data?.pagination.total ?? 0;
@@ -125,8 +124,8 @@ function Results({ onClear, resource, data, otherTab, readScope, ...gridProps }:
   if (resource.status === 'error') return <ErrorCallout message="Không tải được danh sách giải pháp." onRetry={resource.reload} />;
   if (!data) return <SolutionGridSkeleton />;
   if (total === 0) return <EmptyResults query={query} onClear={onClear} otherTab={otherTab} />;
-  // Bài vừa đổi Đã đọc rời danh sách ngay, trước khi API trả về (CR-051).
-  const shown = data.data.filter((solution) => keepsInReadScope(withEdits(solution, data.fetchedBefore), readScope));
+  // Bài vừa đổi Đã đọc, Thích, Shortlist hoặc Khả thi rời danh sách ngay, trước khi API trả về (CR-051, CR-057).
+  const shown = data.data.filter((solution) => keepsInLibraryView(withEdits(solution, data.fetchedBefore), query));
   // Trang vượt tổng hoặc cả trang vừa bị ẩn: giữ skeleton tới khi tải lại xong, không báo "không có kết quả" sai.
   if (shown.length === 0) {
     // Cả trang bị ẩn và lượt tải nền lỗi: cho thử lại thay vì skeleton mãi; đang tải nền thì vẫn skeleton.
@@ -139,7 +138,7 @@ function Results({ onClear, resource, data, otherTab, readScope, ...gridProps }:
 
 export function LibraryScreen() {
   const { query, setQuery, switchSection, setPage, changePageSize, view, changeView } = useLibraryState();
-  const { order, readRevision, pickRevisions, pendingPicks } = usePicks();
+  const { order, readRevision, pickRevisions, pendingPicks, shortlistListRevision } = usePicks();
   const groups = useTagGroups({ swr: true });
   const readScope = libraryReadScope(query);
   const section = librarySection(query);
@@ -166,14 +165,23 @@ export function LibraryScreen() {
   const toolbarRef = React.useRef<HTMLElement>(null);
   const resultsRef = React.useRef<HTMLDivElement>(null);
   const focusedResult = React.useRef<{ element: Element; query: string; order: number } | null>(null);
-  const seenReadRevision = React.useRef(readRevision);
-  // Bài rời danh sách ngay khi bấm Đã đọc (CR-051), nên lúc effect chạy focus đã mất: nhớ phần tử focus gần nhất.
+  // Bài rời danh sách ngay khi bấm (CR-051, CR-057), nên lúc effect chạy focus đã mất: nhớ phần tử focus gần nhất.
   const lastResultFocus = React.useRef<Element | null>(null);
   const refreshList = resource.refresh;
+  const likedRevision = pickRevisions.isLiked;
+  // Mỗi revision theo dõi riêng: đổi mục không đổi revision nên không kích hoạt tải lại (CR-057).
+  const seenRevisions = React.useRef({ read: readRevision, liked: likedRevision, added: shortlistListRevision });
+  // Đổi Shortlist qua form Chi tiết hoặc bật bằng nút tải lại ở đây; bỏ bằng nút đã có refreshResources nên không tải lại hai lần.
+  const followsLiked = Boolean(query.liked);
+  const followsShortlist = Boolean(query.shortlisted || query.feasibility);
 
   React.useEffect(() => {
-    if (seenReadRevision.current === readRevision) return;
-    seenReadRevision.current = readRevision;
+    const seen = seenRevisions.current;
+    seenRevisions.current = { read: readRevision, liked: likedRevision, added: shortlistListRevision };
+    const changed = seen.read !== readRevision
+      || (followsLiked && seen.liked !== likedRevision)
+      || (followsShortlist && seen.added !== shortlistListRevision);
+    if (!changed) return;
     const active = document.activeElement;
     const lost = lastResultFocus.current;
     const element = active && resultsRef.current?.contains(active) ? active : lost?.isConnected === false ? lost : null;
@@ -183,7 +191,10 @@ export function LibraryScreen() {
       refreshOtherTotal();
       refreshHomeTotal();
     }
-  }, [apiQuery, order, readRevision, tab, refreshList, refreshOtherTotal, refreshHomeTotal]);
+  }, [
+    apiQuery, order, readRevision, likedRevision, shortlistListRevision, followsLiked, followsShortlist,
+    tab, refreshList, refreshOtherTotal, refreshHomeTotal,
+  ]);
 
   React.useLayoutEffect(() => {
     const focus = focusedResult.current;
@@ -296,7 +307,6 @@ export function LibraryScreen() {
           onClear={() => setQuery(clearedQuery)}
           onToggleTag={(slug) => setQuery((current) => toggleLibraryTag(current, slug))}
           otherTab={otherTabHint}
-          readScope={readScope}
         />
       </div>
       {pagination ? <LibraryPagination

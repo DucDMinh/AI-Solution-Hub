@@ -65,7 +65,11 @@ describe('Quản lý thẻ', () => {
       { sql: 'UPDATE ai_solutions SET tags_json = $2::jsonb WHERE id = $1', params: ['a', '["new","keep"]'] },
     ]);
     expect(calls.find(({ sql }) => sql.startsWith('UPDATE tag_definitions'))?.params).toEqual([2, '["old","Tên cũ","older"]']);
-    expect(calls.slice(-2).map(({ sql }) => sql)).toEqual(['DELETE FROM tag_definitions WHERE id = ANY($1::int[])', 'COMMIT']);
+    const rewriteAt = calls.findIndex(({ sql }) => sql.startsWith('UPDATE ai_solutions'));
+    const deleteAt = calls.findIndex(({ sql }) => sql.startsWith('DELETE FROM tag_definitions'));
+    expect(calls[deleteAt]?.params).toEqual([[1]]);
+    expect(deleteAt).toBeGreaterThan(rewriteAt);
+    expect(calls.at(-1)?.sql).toBe('COMMIT');
   });
 
   it('giữ slug và liên kết khi đổi thông tin hiển thị và ẩn thẻ', async () => {
@@ -82,7 +86,7 @@ describe('Quản lý thẻ', () => {
     expect(calls.find(({ sql }) => sql.startsWith('UPDATE tag_definitions'))?.params).toEqual([
       1, 'Tên mới', '#123456', 2, false, '["Tên cũ"]',
     ]);
-    expect(calls.some(({ sql }) => sql.includes('ai_solutions'))).toBe(false);
+    expect(calls.some(({ sql }) => /^(UPDATE|INSERT|DELETE)/.test(sql) && sql.includes('ai_solutions'))).toBe(false);
   });
 
   it('khi cấu hình thẻ tổng hợp, giữ giá trị đang gắn và tra đúng nhóm nguồn', async () => {
