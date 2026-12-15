@@ -6,10 +6,13 @@ import { fail, registerErrors } from './plugins/errors.ts';
 import { registerRequestContext } from './plugins/request-context.ts';
 import type { NewsSheetsClient } from './modules/sync/news-sheets-client.ts';
 import type { SheetsClient } from './modules/sync/sheets-client.ts';
+import type { Notifier } from './modules/notifications/config.ts';
 
 declare module 'fastify' {
   interface FastifyInstance {
     pool: Pool;
+    /** Test inject notifier giả; production để `null` và route đọc env Telegram tại request. */
+    notifier: Notifier | null;
     /**
      * Pool session (env `DATABASE_URL_SESSION`, session mode 5432) cho mọi lệnh `cron.*` (CR-028).
      * `null` = chưa cấu hình → route trả 503; KHÔNG fallback về `DATABASE_URL` (pooler 6543 không
@@ -32,6 +35,8 @@ export interface BuildAppOptions {
   sheetsClient?: SheetsClient;
   /** Test truyền client Tin tức giả; thiếu thì route đọc env (trừ khi đã inject `sheetsClient`). */
   newsSheetsClient?: NewsSheetsClient;
+  /** Test truyền notifier giả; thiếu thì route đọc env Telegram (trừ khi đã inject `sheetsClient`). */
+  notifier?: Notifier;
   /** Test truyền token cron; thiếu thì route đọc env `SYNC_CRON_TOKEN` (CR-027). */
   syncCronToken?: string;
 }
@@ -50,6 +55,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.decorate('syncSchedulePool', syncSchedulePool);
   app.decorate('sheetsClient', options.sheetsClient ?? null);
   app.decorate('newsSheetsClient', options.newsSheetsClient ?? null);
+  app.decorate('notifier', options.notifier ?? null);
   app.decorate('syncCronToken', options.syncCronToken ?? null);
   registerErrors(app);
   await registerRequestContext(app);
