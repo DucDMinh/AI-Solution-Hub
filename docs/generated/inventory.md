@@ -3,21 +3,22 @@
 > ⚠️ AUTO-GENERATED — **không sửa tay**. Chạy lại:
 > `pnpm docs:inventory` hoặc `node scripts/generate-inventory.mjs`.
 
-- Git: `43a15a7`
+- Git: `8cf96ed`
 - Source roots: `apps`, `packages`
-- Total files: 299
+- Total files: 309
 
 ## By extension
 
 | Ext | Count |
 |-----|-------|
-| `.ts` | 147 |
+| `.ts` | 156 |
 | `.tsx` | 115 |
 | `.json` | 24 |
 | `.sql` | 10 |
 | `.css` | 1 |
 | `.md` | 1 |
 | `.mjs` | 1 |
+| `.tsbuildinfo` | 1 |
 
 ## Files
 
@@ -52,15 +53,18 @@
 - `apps\api\src\__tests__\api-sync-notify.test.ts`
 - `apps\api\src\__tests__\api-sync-schedule.test.ts`
 - `apps\api\src\__tests__\api-sync.test.ts`
+- `apps\api\src\__tests__\api-telegram-webhook.test.ts`
 - `apps\api\src\__tests__\api-updated-range.test.ts`
 - `apps\api\src\__tests__\mock-pool.ts`
 - `apps\api\src\__tests__\notification-message.test.ts`
 - `apps\api\src\__tests__\notification-outbox.test.ts`
 - `apps\api\src\__tests__\notification-telegram-bot.test.ts`
-- `apps\api\src\__tests__\notification-telegram.test.ts`
 - `apps\api\src\__tests__\tag-colors.test.ts`
 - `apps\api\src\__tests__\tag-manager.test.ts`
 - `apps\api\src\__tests__\tag-table-fake.ts`
+- `apps\api\src\__tests__\telegram-subscriptions-db.test.ts`
+- `apps\api\src\__tests__\telegram-subscriptions-e2e.test.ts`
+- `apps\api\src\__tests__\telegram-webhook-script.test.ts`
 
 ### apps/api/src/modules/news
 
@@ -72,11 +76,16 @@
 
 ### apps/api/src/modules/notifications
 
+- `apps\api\src\modules\notifications\commands.ts`
 - `apps\api\src\modules\notifications\config.ts`
 - `apps\api\src\modules\notifications\message.ts`
 - `apps\api\src\modules\notifications\outbox.ts`
+- `apps\api\src\modules\notifications\replies.ts`
+- `apps\api\src\modules\notifications\reply-limit.ts`
+- `apps\api\src\modules\notifications\routes.ts`
+- `apps\api\src\modules\notifications\subscriptions.ts`
 - `apps\api\src\modules\notifications\telegram-bot.ts`
-- `apps\api\src\modules\notifications\telegram-client.ts`
+- `apps\api\src\modules\notifications\webhook-auth.ts`
 
 ### apps/api/src/modules/solutions
 
@@ -112,6 +121,10 @@
 - `apps\api\src\plugins\errors.ts`
 - `apps\api\src\plugins\request-context.ts`
 
+### apps/api/src/scripts
+
+- `apps\api\src\scripts\telegram-webhook.ts`
+
 ### apps/web
 
 - `apps\web\components.json`
@@ -120,6 +133,7 @@
 - `apps\web\package.json`
 - `apps\web\postcss.config.mjs`
 - `apps\web\tsconfig.json`
+- `apps\web\tsconfig.tsbuildinfo`
 
 ### apps/web/src
 

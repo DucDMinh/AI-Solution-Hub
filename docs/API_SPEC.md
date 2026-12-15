@@ -417,7 +417,7 @@ Các add-ons ở R-41 (evaluation history, detailed sync logs, URL checks, filte
 
 ### POST `/api/telegram/webhook` (CR-060, R-36)
 
-Telegram gửi JSON với header `X-Telegram-Bot-Api-Secret-Token`. API xác thực header trước khi đọc body, giới hạn body 64 KiB và xử lý tin nhắn riêng, callback từ chat riêng và sự kiện bot bị chặn trong chat riêng.
+Telegram gửi JSON với header `X-Telegram-Bot-Api-Secret-Token`; giá trị phải khớp biến `TELEGRAM_WEBHOOK_SECRET` của API. Địa chỉ webhook và danh sách lệnh bot được đặt bằng script `telegram:webhook` của `@aih/api` (`set`, `info`, `delete`). API xác thực header trước khi đọc body, giới hạn body 64 KiB và xử lý tin nhắn riêng, callback từ chat riêng và sự kiện bot bị chặn trong chat riêng.
 
 | HTTP | Response |
 |---|---|

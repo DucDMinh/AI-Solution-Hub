@@ -313,7 +313,7 @@ Nguồn theo dõi: `spec/changes/BACKLOG.md`.
 - Ai cũng đọc được ghi chú nội bộ, sửa đánh giá, chạy sync (kể cả archive).
 - Secrets chỉ đọc từ env:
   `DATABASE_URL`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SHEET_ID`, `GOOGLE_NEWS_SHEET_ID`,
-  `TELEGRAM_BOT_TOKEN`, `GEMINI_API_KEY`, Supabase keys.
+  `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `GEMINI_API_KEY`, Supabase keys.
 - `DATABASE_URL_STAGING` và `DATABASE_URL_PROD` phải khác nhau.
 - Cấm `db push`, `migrate reset`, seed/reset trên staging/prod.
 - CI: `.github/workflows/ci.yml`.

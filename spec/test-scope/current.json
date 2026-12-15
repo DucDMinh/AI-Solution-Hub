@@ -4,7 +4,7 @@
   "generatedAt": "2026-12-15T15:00:00+07:00",
   "trigger": "feature-update",
   "workItem": "feature/telegram-subscriptions",
-  "implementationStatus": "planned",
+  "implementationStatus": "implemented",
   "specRefs": ["R-02", "R-03", "R-18", "R-36", "R-37", "R-40"],
   "changeRequests": ["CR-060"],
   "supersedes": {

@@ -120,7 +120,7 @@ Dữ liệu giải pháp trên Sheet khó tra cứu đa chiều và dễ làm m�
 
 - `sheet-sync`: parse, validate, UPSERT, archive/restore, sync logs.
 - `status-outbox`: push E/V/W, retry, optimistic version, history.
-- `notification-delivery`: sửa bởi CR-059, chạy trong API sau mỗi đợt đồng bộ, không phải job worker.
+- Thông báo Telegram (module `notifications/`, sửa bởi CR-059 và CR-060): chạy trong API sau mỗi đợt đồng bộ, không phải job worker.
 - `export-runner`: PDF/HTML/MD/Excel; Playwright cho PDF.
 - `source-url-check`: Phase 4, chỉ cảnh báo.
 - `backup-restore`: Phase 4, toàn DB + managed files, retention ≥30 ngày.

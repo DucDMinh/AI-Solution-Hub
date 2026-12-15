@@ -178,6 +178,7 @@ Web (Vercel) và API (Render) công khai trên internet, không có kiểm soát
 - Sửa/ghi đè được feasibility, ghi chú, shortlist; không biết ai sửa và không khôi phục được từ app.
 - Chạy được đồng bộ Google Sheet, gồm cả việc archive mục không còn trong Sheet.
 - Không giới hạn tần suất gọi; kiểm tra Origin không phải kiểm soát truy cập; không có `robots.txt`/`noindex`.
+- Ngoại lệ: lượt đồng bộ của cron và webhook Telegram xác thực bằng header bí mật (`SYNC_CRON_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`), không thuộc mô hình công khai này.
 
 Không đưa dữ liệu nhạy cảm vào hệ thống. Chi tiết: `docs/PERMISSION.md`, `SPECIFICATIONS.md` §13 mục 14.
 

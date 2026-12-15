@@ -6733,7 +6733,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <ul>
           <li>PostgreSQL advisory lock prevents concurrent cron and manual sync</li>
           <li>Worker catches up one missed slot within 24 hours without duplicate catch-up runs</li>
-          <li>Telegram is sent after each sync; Email is deferred; notified_at requires every enabled channel to succeed</li>
+          <li>Telegram is sent after each sync to each subscriber (own domains); users subscribe via /start and the bot receives commands through the secured webhook POST /api/telegram/webhook; Email is deferred; notified_at is set once every subscriber has received or dropped the item</li>
         </ul>
       </div>
     </div>

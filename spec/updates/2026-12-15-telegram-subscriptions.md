@@ -1,8 +1,8 @@
 # CR-060 — Đăng ký bot Telegram, chọn theo lĩnh vực
 
-**spec_version:** 19.0.0 → 20.0.0 (MAJOR) · **test scope:** 69 → 70 (planned) · **Trigger:** feature-update.
+**spec_version:** 19.0.0 → 20.0.0 (MAJOR) · **test scope:** 69 → 70 (implemented) · **Trigger:** feature-update.
 
-Change request: `spec/changes/2026-12-15-telegram-subscriptions.md`. Chưa implement.
+Change request: `spec/changes/archive/2026-12-15-telegram-subscriptions.md`. Đã implement, phase 3 merge tại `8cf96ed`.
 
 **Requirements:**
 - SỬA R-36: người nhận là người đăng ký bot; lệnh `/start`, `/linhvuc`, `/stop`, `/help`; chọn theo lĩnh vực; webhook; giới hạn gửi; dữ liệu cá nhân; `notified_at`.

@@ -325,8 +325,8 @@ Migration `0008_notification_deliveries` (CR-059) giữ cấu trúc dưới đâ
 
 - Unique (`solution_id`,`channel`).
 - Index (`channel`,`state`).
-- Gửi lại `pending`, `failed` và `sending` quá hạn; không resend channel đã `sent`. Bài bị archive trước khi gửi thì `cancelled`.
-- `ai_solutions.notified_at` set khi mọi dòng của solution đều `sent`.
+- (Lịch sử CR-059, nay không còn được ghi) Gửi lại `pending`, `failed` và `sending` quá hạn; không resend channel đã `sent`. Bài bị archive trước khi gửi thì `cancelled`.
+- (Lịch sử CR-059) `ai_solutions.notified_at` set khi mọi dòng của solution đều `sent`. Từ CR-060 quy tắc `notified_at` theo §14.
 
 ## 12. Phase 4 Logical Additions
 
