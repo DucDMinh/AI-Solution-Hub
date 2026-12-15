@@ -391,7 +391,6 @@ describe('POST /api/sync: thông báo Telegram (mock)', () => {
 
   it('route không inject notifier thì không đọc env Telegram (test không gọi Telegram thật)', async () => {
     vi.stubEnv('TELEGRAM_BOT_TOKEN', '123:fake');
-    vi.stubEnv('TELEGRAM_CHAT_ID', 'legacy-unused');
     vi.stubEnv('WEB_BASE_URL', WEB_BASE_URL);
     const { response, calls } = await runSyncApp({
       rows: [HEADER, sheetRow('fresh')],
@@ -506,6 +505,8 @@ describe.skipIf(GATE_URL === '')('gate Postgres thật: thông báo Telegram', (
   });
 
   afterAll(async () => {
+    // Dọn dữ liệu để file gate chạy sau không thấy lĩnh vực hay người đăng ký còn sót.
+    await pool.query('TRUNCATE telegram_subscribers, telegram_deliveries, ai_solutions, sync_logs, tag_definitions RESTART IDENTITY CASCADE');
     await pool.end();
   });
 

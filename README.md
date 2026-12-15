@@ -78,7 +78,7 @@ SPECIFICATIONS.md
 - Đồng bộ `status` hai chiều bằng Transactional Outbox + LWW + status history.
 - List/Grid, filter AND/OR, full-text + tag search và trang chi tiết `/solutions/:id`.
 - Evaluation/shortlist, Portfolio PDF/HTML/Markdown.
-- Tag Manager và thông báo giải pháp mới qua Telegram ngay sau mỗi đợt đồng bộ (R-36, CR-059; không dồn tới 08:15). Email hoãn chờ OPEN-01.
+- Tag Manager và thông báo giải pháp mới qua Telegram ngay sau mỗi đợt đồng bộ (R-36, CR-060; không dồn tới 08:15). Người dùng nhắn `/start` với bot để đăng ký, `/linhvuc` để chọn lĩnh vực, `/stop` để dừng; bot nhận lệnh qua webhook (`TELEGRAM_WEBHOOK_SECRET`). Đặt webhook và lệnh bot bằng `pnpm --filter @aih/api run telegram:webhook` (`set --url <URL API https>`, `info`, `delete`); không cần lấy chat id. Email hoãn chờ OPEN-01.
 - Phase 4: detailed history/logs, URL checks, Excel, dashboard và backup/restore.
 
 ## Tự động đồng bộ (Supabase pg_cron)
