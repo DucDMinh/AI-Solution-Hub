@@ -6,10 +6,21 @@ import { buildApp } from '../app.ts';
 import type { Notifier } from '../modules/notifications/config.ts';
 import { dispatchPending, enqueueNewSolutions } from '../modules/notifications/outbox.ts';
 import type { SendResult, TelegramClient } from '../modules/notifications/telegram-client.ts';
+import { runSync } from '../modules/sync/service.ts';
 import type { SheetsClient } from '../modules/sync/sheets-client.ts';
 import { createMockPool, emptyResult, rowsResult, type QueryCall } from './mock-pool.ts';
 
 const HEADER = [...SHEET_COLUMNS];
+
+// Chặn mọi fetch thật: nếu guard ở route hỏng, test thất bại thay vì gọi api.telegram.org bằng token giả.
+let fetchSpy: ReturnType<typeof vi.fn>;
+beforeEach(() => {
+  fetchSpy = vi.fn(() => Promise.reject(new Error('fetch bị chặn trong test')));
+  vi.stubGlobal('fetch', fetchSpy);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 const WEB_BASE_URL = 'https://aihub.ntasolution.vn';
 const CLAIM_TOKEN = '2026-12-15 08:00:00.123456+00';
 
@@ -119,6 +130,30 @@ async function runSyncApp(options: Options, notifierOverride?: Notifier | null) 
   });
   await app.close();
   return { response, calls };
+}
+
+interface NotifyLog {
+  message: string;
+  level: 'warn' | 'error';
+}
+
+/** Gọi runSync trực tiếp để đọc đúng kênh log: lỗi thông báo không được rơi vào onError của đồng bộ. */
+async function runSyncWithNotifyLog(options: Options) {
+  const { pool, calls } = createMockPool(statefulHandler(options));
+  const errors: unknown[] = [];
+  const notifyLogs: NotifyLog[] = [];
+  const result = await runSync(
+    pool,
+    sheetsFrom(options.rows ?? [HEADER]),
+    (error) => { errors.push(error); },
+    null,
+    'manual',
+    {
+      notifier: options.notifier ?? fakeNotifier().notifier,
+      onNotifyError: (message, level) => { notifyLogs.push({ message, level }); },
+    },
+  );
+  return { result, errors, notifyLogs, calls };
 }
 
 function indexOfSql(calls: QueryCall[], predicate: (sql: string) => boolean): number {
@@ -359,6 +394,35 @@ describe('POST /api/sync: thông báo Telegram (mock)', () => {
 
     expect(response.statusCode).toBe(200);
     expect(calls.some((call) => call.sql.includes('notification_deliveries'))).toBe(false);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('thông báo lỗi (429, ghi hàng chờ) đi qua nhãn riêng của thông báo, không qua onError của đồng bộ', async () => {
+    const { notifier } = fakeNotifier(() => ({ status: 'rate_limited' }));
+    const { result, errors, notifyLogs } = await runSyncWithNotifyLog({
+      notifier,
+      rows: [HEADER, sheetRow('fresh')],
+      claimRows: [claimRow(1, 'fresh')],
+    });
+
+    expect(result.status).toBe('success');
+    expect(errors).toHaveLength(0);
+    expect(notifyLogs).toHaveLength(1);
+    expect(notifyLogs[0]).toMatchObject({ level: 'warn' });
+    expect(notifyLogs[0]?.message).toContain('HTTP 429');
+  });
+
+  it('ghi hàng chờ thông báo lỗi: log mức error qua nhãn thông báo, đợt đồng bộ vẫn success', async () => {
+    const { notifier } = fakeNotifier();
+    const { result, errors, notifyLogs } = await runSyncWithNotifyLog({
+      notifier,
+      enqueueFails: true,
+      rows: [HEADER, sheetRow('fresh')],
+    });
+
+    expect(result.status).toBe('success');
+    expect(errors).toHaveLength(0);
+    expect(notifyLogs).toEqual([{ level: 'error', message: expect.stringContaining('Ghi hàng chờ thông báo') }]);
   });
 });
 

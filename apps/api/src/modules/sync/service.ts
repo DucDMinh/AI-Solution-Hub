@@ -42,6 +42,17 @@ interface SolutionWrite {
 /** Ghi bài mới vào thông báo, trong cùng transaction của đợt đồng bộ. */
 type EnqueueNew = (tx: PoolClient, solutionIds: string[]) => Promise<void>;
 
+/**
+ * Log riêng của thông báo: lỗi gửi/hàng chờ Telegram không phải lỗi đồng bộ (đợt vẫn `success`),
+ * nên không được đi qua `onError` (nhãn "sync failed") để người vận hành phân biệt được.
+ */
+export type NotifyErrorLogger = (message: string, level: 'warn' | 'error') => void;
+
+export interface NotifyOptions {
+  notifier: Notifier;
+  onNotifyError: NotifyErrorLogger;
+}
+
 const NOTIFY_SAVEPOINT = 'notify_enqueue';
 
 /** Nguồn kích hoạt lượt đồng bộ — ghi vào `sync_logs.trigger_type` (CR-027). */
@@ -139,7 +150,7 @@ async function finishRun(client: Pool, result: SyncResult): Promise<void> {
  * Lỗi enqueue thông báo không được làm hỏng đợt đồng bộ: chỉ rollback đúng savepoint này rồi báo log,
  * còn upsert Solutions vẫn commit như chưa có thông báo.
  */
-async function enqueueInSavepoint(tx: PoolClient, solutionIds: string[], syncId: number, onError: (error: unknown) => void): Promise<void> {
+async function enqueueInSavepoint(tx: PoolClient, solutionIds: string[], syncId: number, onNotifyError: NotifyErrorLogger): Promise<void> {
   if (solutionIds.length === 0) return;
   await tx.query(`SAVEPOINT ${NOTIFY_SAVEPOINT}`);
   try {
@@ -147,8 +158,12 @@ async function enqueueInSavepoint(tx: PoolClient, solutionIds: string[], syncId:
     await tx.query(`RELEASE SAVEPOINT ${NOTIFY_SAVEPOINT}`);
   } catch (error) {
     await tx.query(`ROLLBACK TO SAVEPOINT ${NOTIFY_SAVEPOINT}`);
-    onError(error);
+    onNotifyError(`Ghi hàng chờ thông báo lỗi: ${describeError(error)}`, 'error');
   }
+}
+
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : 'lỗi không xác định';
 }
 
 /**
@@ -227,11 +242,11 @@ export async function runSync(
   onError: (error: unknown) => void,
   newsClient: NewsSheetsClient | null = null,
   triggerType: SyncTrigger = 'manual',
-  notifier: Notifier | null = null,
+  notify: NotifyOptions | null = null,
 ): Promise<SyncResult> {
   const syncId = await claimRun(pool, triggerType);
-  const enqueueNew: EnqueueNew | null = notifier
-    ? (tx, solutionIds) => enqueueInSavepoint(tx, solutionIds, syncId, onError)
+  const enqueueNew: EnqueueNew | null = notify
+    ? (tx, solutionIds) => enqueueInSavepoint(tx, solutionIds, syncId, notify.onNotifyError)
     : null;
   const solutions = await syncSolutions(pool, client, syncId, onError, enqueueNew);
   const news = newsClient ? await syncNews(pool, newsClient, syncId, onError) : null;
@@ -244,9 +259,9 @@ export async function runSync(
     // Dữ liệu đã commit; vẫn trả kết quả thật. Log kẹt `running` tự hết hạn sau STALE_AFTER_MINUTES.
     onError(error);
   }
-  if (finished && notifier) {
+  if (finished && notify) {
     // dispatchPending không ném; lỗi gửi nằm trong dòng `sent`/`failed` và được gửi lại ở đợt sau.
-    await dispatchPending(pool, notifier, (message) => onError(new Error(message)));
+    await dispatchPending(pool, notify.notifier, (message) => notify.onNotifyError(message, 'warn'));
   }
   return result;
 }
