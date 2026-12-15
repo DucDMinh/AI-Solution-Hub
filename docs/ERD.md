@@ -96,7 +96,7 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 | `custom_tags` | JSONB | Custom tag slug array |
 | `evaluated_at` | TIMESTAMPTZ nullable | Lần lưu evaluation gần nhất |
 | `synced_at` | TIMESTAMPTZ | Lần sync gần nhất |
-| `notified_at` | TIMESTAMPTZ nullable | Chỉ set khi Telegram + Email sent |
+| `notified_at` | TIMESTAMPTZ nullable | Set khi mọi kênh đang bật đã `sent` (hiện chỉ Telegram, CR-059). Dòng có trước CR-059 giữ NULL: không dùng cột này để chọn bài gửi |
 | `is_archived` | BOOLEAN default false | Technical archive khi mất khỏi Sheet |
 
 ### Invariants
@@ -106,7 +106,7 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 - Sync không ghi đè `feasibility`, `internal_note`, `is_shortlisted`, `is_liked`, `is_read`, `custom_tags`.
 - `is_archived=true`: ẩn khỏi main list, khóa status, vẫn xem/evaluate/shortlist/tag; cấm Portfolio mới.
 - `status` và `is_archived` là hai khái niệm độc lập.
-- `notified_at IS NULL` + active + bài mới thực sự là điều kiện eligibility cho digest.
+- Bài được thông báo là bài có dòng trong `notification_deliveries` (chỉ `id` mới của đợt đồng bộ, CR-059); `notified_at IS NULL` không phải điều kiện chọn bài.
 
 ### Query indexes tối thiểu
 
@@ -114,7 +114,7 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 - `feasibility`, `scale_tier`, `is_shortlisted`, `tech_type`, `domain` cho filters.
 - (`is_archived`, `feasibility`) cho Portfolio eligibility.
 - `sheet_updated_at`, `added_date`, `id` hỗ trợ sort/tie-break.
-- `notified_at`, `is_archived` cho notification selection.
+- Index (`notified_at`, `is_archived`) có từ migration 0002; CR-059 không chọn bài theo index này.
 - Full-text/trigram index strategy cho 6 trường + tag predicate được quyết trong migration task, phải test query plan trên dữ liệu thật.
 
 ## 5. `tag_definitions`
@@ -305,22 +305,25 @@ Index (`state`,`created_at`) cho worker. Retry tạo file mới, không overwrit
 
 ## 11. `notification_deliveries`
 
-| Field | Type đề xuất | Rules |
+Migration `0008_notification_deliveries` (CR-059). Luồng đồng bộ chưa ghi vào bảng này (phase 2).
+
+| Field | Type | Rules |
 |---|---|---|
-| `id` | UUID/identity PK | |
-| `digest_date` | DATE | Ngày digest theo Asia/Ho_Chi_Minh |
-| `solution_id` | FK → `ai_solutions.id` | Required |
-| `channel` | VARCHAR(16) | `telegram|email` |
-| `state` | VARCHAR(16) | `pending|sent|failed` |
-| `retry_count` | INTEGER default 0 | |
-| `last_error` | TEXT nullable | Sanitized provider error |
+| `id` | serial PK | Cũng là thứ tự gửi |
+| `solution_id` | VARCHAR(120) FK → `ai_solutions.id` | Required, ON DELETE CASCADE |
+| `channel` | VARCHAR(16) | `telegram` (Email hoãn, chờ OPEN-01) |
+| `state` | VARCHAR(16) default `pending` | `pending|sending|sent|failed|cancelled` |
+| `retry_count` | INTEGER default 0 | Không giới hạn |
+| `last_error` | TEXT nullable | Đã lọc secret |
+| `sync_log_id` | INTEGER nullable | Đợt đồng bộ đưa vào hàng chờ, không FK |
+| `claimed_at` | TIMESTAMPTZ nullable | Quyền sở hữu của lượt gửi, hết hạn sau 5 phút |
 | `sent_at` | TIMESTAMPTZ nullable | Per-channel success |
 | `created_at` / `updated_at` | TIMESTAMPTZ | Operational audit |
 
-- Unique (`digest_date`,`solution_id`,`channel`).
-- Index (`state`,`channel`) cho retry.
-- Retry chỉ channel failed/pending; không resend channel đã sent.
-- `ai_solutions.notified_at` chỉ set khi cả Telegram và Email rows của solution đều `sent`.
+- Unique (`solution_id`,`channel`).
+- Index (`channel`,`state`).
+- Gửi lại `pending`, `failed` và `sending` quá hạn; không resend channel đã `sent`. Bài bị archive trước khi gửi thì `cancelled`.
+- `ai_solutions.notified_at` set khi mọi dòng của solution đều `sent`.
 
 ## 12. Phase 4 Logical Additions
 

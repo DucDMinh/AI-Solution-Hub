@@ -262,10 +262,11 @@ pagination `page=1`, `pageSize=20`, tối đa 100.
 | `news_sync_results` | Kết quả đồng bộ Tin tức theo lượt |
 | `news_clusters`, `news_deals` | Cụm tin và deal chi tiết của Tin tức, thay thế mỗi lần sync (CR-035) |
 | `app_users`, `auth_sessions` | Còn trong DB nhưng **không dùng** (CR-004) |
-| `status_outbox`, `status_history`, `portfolio_exports`, `notification_deliveries` | Có trong thiết kế ERD, **chưa triển khai** |
+| `notification_deliveries` | Hàng chờ thông báo Telegram (CR-059, migration 0008); luồng đồng bộ chưa dùng |
+| `status_outbox`, `status_history`, `portfolio_exports` | Có trong thiết kế ERD, **chưa triển khai** |
 
 Migration thực tế: `0001_auth`, `0002_solutions`, `0003_sync_logs`,
-`0004_descriptive_sheet_text`, `0005_news_pricing`, `0006_news_clusters_deals`.
+`0004_descriptive_sheet_text`, `0005_news_pricing`, `0006_news_clusters_deals`, `0007_solution_like_read`, `0008_notification_deliveries`.
 
 ---
 
