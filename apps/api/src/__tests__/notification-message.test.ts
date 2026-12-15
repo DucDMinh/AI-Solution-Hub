@@ -76,4 +76,18 @@ describe('buildNoticeMessages', () => {
   it('không có bài thì không tạo tin nào', () => {
     expect(buildNoticeMessages([], WEB_BASE_URL)).toEqual([]);
   });
+
+  it('G2: lĩnh vực rất dài vẫn giữ tin ≤ 4096 ký tự, link còn nguyên', () => {
+    const longDomain = 'Lĩnh vực '.repeat(600);
+    const longId = `sol-${'x'.repeat(110)}`;
+    const messages = buildNoticeMessages(
+      [noticeItem(8, { title: '性'.repeat(3000), domainLabel: longDomain, solutionId: longId })],
+      WEB_BASE_URL,
+    );
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0].deliveryIds).toEqual([8]);
+    expect(messages[0].text.length).toBeLessThanOrEqual(TELEGRAM_MESSAGE_LIMIT);
+    expect(messages[0].text).toContain(`${WEB_BASE_URL}/solutions/${longId}`);
+  });
 });

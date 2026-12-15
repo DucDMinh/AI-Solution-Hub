@@ -67,7 +67,7 @@ function entryText(title: string, domainLabel: string, link: string): string {
   return `${title}\nLĩnh vực: ${domainLabel}\n${link}`;
 }
 
-// Một giải pháp không bao giờ bị tách; chỉ tên bị cắt khi cả bài vượt ngân sách một tin.
+// Một giải pháp không bao giờ bị tách; tên bị cắt khi cả bài vượt ngân sách một tin.
 function fitEntry(item: NoticeItem, webBaseUrl: string, budget: number): FittedEntry {
   const link = solutionLink(webBaseUrl, item.solutionId);
   const full = entryText(item.title, item.domainLabel, link);
@@ -76,10 +76,17 @@ function fitEntry(item: NoticeItem, webBaseUrl: string, budget: number): FittedE
 }
 
 function shortenedEntry(item: NoticeItem, link: string, budget: number): string {
-  const tailLength = entryText('', item.domainLabel, link).length;
+  const domainLabel = fitDomainLabel(item.domainLabel, link, budget);
+  const tailLength = entryText('', domainLabel, link).length;
   const titleRoom = Math.max(0, budget - tailLength - ELLIPSIS.length);
   const title = truncateToLength(item.title, titleRoom) + ELLIPSIS;
-  return entryText(title, item.domainLabel, link);
+  return entryText(title, domainLabel, link);
+}
+
+// Lĩnh vực chỉ bị cắt khi chính nó cộng link vượt ngân sách (để chừa chỗ cho "…" của tên).
+function fitDomainLabel(domainLabel: string, link: string, budget: number): string {
+  const fixedLength = entryText('', '', link).length;
+  return truncateToLength(domainLabel, Math.max(0, budget - fixedLength - ELLIPSIS.length));
 }
 
 function toMessage(entries: FittedEntry[]): NoticeMessage {

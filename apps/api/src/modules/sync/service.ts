@@ -2,6 +2,8 @@ import type { Pool, PoolClient } from 'pg';
 import { hasValidHeader, parseSheetRows, type ParsedSheet, type SheetSolution, type SheetTagDefinition } from '@aih/core';
 import { ApiError } from '../../plugins/errors.ts';
 import { assignTagColors } from '../tags/colors.ts';
+import type { Notifier } from '../notifications/config.ts';
+import { dispatchPending, enqueueNewSolutions } from '../notifications/outbox.ts';
 import { SheetsError, type SheetsClient } from './sheets-client.ts';
 import type { NewsSheetsClient } from './news-sheets-client.ts';
 import { syncNews, type NewsOutcome } from './news-sync.ts';
@@ -28,6 +30,19 @@ export interface SyncResult {
 
 type Counts = Pick<SyncResult, 'newAdded' | 'updatedRows' | 'restoredRows'>;
 type SolutionsOutcome = Omit<SyncResult, 'syncId' | 'news'>;
+
+interface SolutionWrite {
+  counts: Counts;
+  /** Id bài mới (chưa có trong DB), đúng thứ tự dòng trên Sheet. */
+  newIds: string[];
+  /** DB đã có giải pháp trước đợt này; DB trống (lần nạp đầu) thì không thông báo cả đợt. */
+  hadSolutionsBefore: boolean;
+}
+
+/** Ghi bài mới vào thông báo, trong cùng transaction của đợt đồng bộ. */
+type EnqueueNew = (tx: PoolClient, solutionIds: string[]) => Promise<void>;
+
+const NOTIFY_SAVEPOINT = 'notify_enqueue';
 
 /** Nguồn kích hoạt lượt đồng bộ — ghi vào `sync_logs.trigger_type` (CR-027). */
 export type SyncTrigger = 'cron' | 'manual';
@@ -80,7 +95,7 @@ function upsertParams(item: SheetSolution): unknown[] {
   ];
 }
 
-async function writeSolutions(client: PoolClient, parsed: ParsedSheet): Promise<Counts> {
+async function writeSolutions(client: PoolClient, parsed: ParsedSheet): Promise<SolutionWrite> {
   for (const domain of parsed.newDomains) {
     await client.query(
       `INSERT INTO tag_definitions (group_key, slug, display_label) VALUES ('domain', $1, $2)
@@ -91,10 +106,13 @@ async function writeSolutions(client: PoolClient, parsed: ParsedSheet): Promise<
   const existing = await client.query<{ id: string; is_archived: boolean }>('SELECT id, is_archived FROM ai_solutions');
   const archivedById = new Map(existing.rows.map((row) => [row.id, row.is_archived]));
   const counts: Counts = { newAdded: 0, updatedRows: 0, restoredRows: 0 };
+  const newIds: string[] = [];
   for (const item of parsed.solutions) {
     const archived = archivedById.get(item.id);
-    if (archived === undefined) counts.newAdded += 1;
-    else if (archived) counts.restoredRows += 1;
+    if (archived === undefined) {
+      counts.newAdded += 1;
+      newIds.push(item.id);
+    } else if (archived) counts.restoredRows += 1;
     else counts.updatedRows += 1;
     await client.query(UPSERT_SQL, upsertParams(item));
   }
@@ -102,7 +120,7 @@ async function writeSolutions(client: PoolClient, parsed: ParsedSheet): Promise<
     'UPDATE ai_solutions SET is_archived = TRUE, synced_at = NOW() WHERE is_archived = FALSE AND NOT (id = ANY($1::text[]))',
     [parsed.solutions.map((item) => item.id)],
   );
-  return counts;
+  return { counts, newIds, hadSolutionsBefore: existing.rows.length > 0 };
 }
 
 function rowErrorSummary(parsed: ParsedSheet): string | null {
@@ -118,10 +136,32 @@ async function finishRun(client: Pool, result: SyncResult): Promise<void> {
 }
 
 /**
+ * Lỗi enqueue thông báo không được làm hỏng đợt đồng bộ: chỉ rollback đúng savepoint này rồi báo log,
+ * còn upsert Solutions vẫn commit như chưa có thông báo.
+ */
+async function enqueueInSavepoint(tx: PoolClient, solutionIds: string[], syncId: number, onError: (error: unknown) => void): Promise<void> {
+  if (solutionIds.length === 0) return;
+  await tx.query(`SAVEPOINT ${NOTIFY_SAVEPOINT}`);
+  try {
+    await enqueueNewSolutions(tx, solutionIds, syncId);
+    await tx.query(`RELEASE SAVEPOINT ${NOTIFY_SAVEPOINT}`);
+  } catch (error) {
+    await tx.query(`ROLLBACK TO SAVEPOINT ${NOTIFY_SAVEPOINT}`);
+    onError(error);
+  }
+}
+
+/**
  * Fetch, parse và ghi toàn bộ Solutions trong một transaction. Ném lỗi trước khi ghi nếu dữ liệu nguồn không tin được.
  * Không ghi kết quả vào `sync_logs`: dòng log phải còn `running` cho tới hết bước Tin tức (xem `runSync`).
  */
-async function applySheet(pool: Pool, client: SheetsClient, syncId: number, seen: { totalRows: number }): Promise<SolutionsOutcome> {
+async function applySheet(
+  pool: Pool,
+  client: SheetsClient,
+  syncId: number,
+  seen: { totalRows: number },
+  enqueueNew: EnqueueNew | null,
+): Promise<SolutionsOutcome> {
   const [header, ...rows] = await client.readRows();
   if (!hasValidHeader(header)) throw new SheetsError('Dòng header của tab Solutions không đúng 21 cột A–U.');
 
@@ -147,18 +187,26 @@ async function applySheet(pool: Pool, client: SheetsClient, syncId: number, seen
         rowErrorSummary(parsed),
       ].filter(Boolean).join(' '));
     }
-    const counts = await writeSolutions(tx, parsed);
+    const written = await writeSolutions(tx, parsed);
+    // Lần nạp đầu (DB trống) không thông báo cả đợt: toàn bộ bài là "mới" nhưng không phải bài mới của Sheet.
+    if (enqueueNew && written.hadSolutionsBefore) await enqueueNew(tx, written.newIds);
     // Thẻ Sheet mới (device_tag) có definition và màu ngay trong giao dịch này, dưới cùng lock thẻ.
     await assignTagColors(tx);
-    return { status: 'success', totalRows: parsed.totalRows, ...counts, errorMessage: rowErrorSummary(parsed) };
+    return { status: 'success', totalRows: parsed.totalRows, ...written.counts, errorMessage: rowErrorSummary(parsed) };
   });
 }
 
 /** Không bao giờ ném: lỗi được đổi thành kết quả `failed` để bước Tin tức vẫn chạy. */
-async function syncSolutions(pool: Pool, client: SheetsClient, syncId: number, onError: (error: unknown) => void): Promise<SolutionsOutcome> {
+async function syncSolutions(
+  pool: Pool,
+  client: SheetsClient,
+  syncId: number,
+  onError: (error: unknown) => void,
+  enqueueNew: EnqueueNew | null,
+): Promise<SolutionsOutcome> {
   const seen = { totalRows: 0 };
   try {
-    return await applySheet(pool, client, syncId, seen);
+    return await applySheet(pool, client, syncId, seen, enqueueNew);
   } catch (error) {
     if (!(error instanceof SheetsError)) onError(error);
     return {
@@ -171,6 +219,7 @@ async function syncSolutions(pool: Pool, client: SheetsClient, syncId: number, o
 /**
  * Một claim, một advisory lock, một dòng `sync_logs`. Solutions rồi Tin tức (độc lập, lỗi bên này không
  * kéo bên kia), và `finishRun` đúng một lần ở cuối để dòng log còn `running` suốt cả lượt (chặn lượt POST khác).
+ * Gửi Telegram chạy SAU `finishRun` để không giữ khóa đồng bộ; nếu `finishRun` lỗi thì không gửi.
  */
 export async function runSync(
   pool: Pool,
@@ -178,16 +227,26 @@ export async function runSync(
   onError: (error: unknown) => void,
   newsClient: NewsSheetsClient | null = null,
   triggerType: SyncTrigger = 'manual',
+  notifier: Notifier | null = null,
 ): Promise<SyncResult> {
   const syncId = await claimRun(pool, triggerType);
-  const solutions = await syncSolutions(pool, client, syncId, onError);
+  const enqueueNew: EnqueueNew | null = notifier
+    ? (tx, solutionIds) => enqueueInSavepoint(tx, solutionIds, syncId, onError)
+    : null;
+  const solutions = await syncSolutions(pool, client, syncId, onError, enqueueNew);
   const news = newsClient ? await syncNews(pool, newsClient, syncId, onError) : null;
   const result: SyncResult = { syncId, ...solutions, ...(news ? { news } : {}) };
+  let finished = false;
   try {
     await finishRun(pool, result);
+    finished = true;
   } catch (error) {
     // Dữ liệu đã commit; vẫn trả kết quả thật. Log kẹt `running` tự hết hạn sau STALE_AFTER_MINUTES.
     onError(error);
+  }
+  if (finished && notifier) {
+    // dispatchPending không ném; lỗi gửi nằm trong dòng `sent`/`failed` và được gửi lại ở đợt sau.
+    await dispatchPending(pool, notifier, (message) => onError(new Error(message)));
   }
   return result;
 }

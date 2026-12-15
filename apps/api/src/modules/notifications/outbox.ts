@@ -64,7 +64,7 @@ const CLAIM_SQL = `
     )
     RETURNING d.id, d.solution_id, d.claimed_at
   )
-  SELECT c.id, c.solution_id, s.title, COALESCE(t.display_label, s.domain) AS domain_label,
+  SELECT c.id, c.solution_id, s.title, COALESCE(NULLIF(t.display_label, ''), s.domain) AS domain_label,
     c.claimed_at::text AS claim_token
   FROM claimed c
   JOIN ai_solutions s ON s.id = c.solution_id
