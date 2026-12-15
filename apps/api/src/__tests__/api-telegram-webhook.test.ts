@@ -232,6 +232,50 @@ describe('Telegram webhook', () => {
     expect(bot.sendMessage).toHaveBeenCalledTimes(11);
   });
 
+  it('caps sends in the same window after concurrent subscriber reads finish', async () => {
+    let now = 0;
+    let reads = 0;
+    let firstBatchReady!: () => void;
+    let secondBatchReady!: () => void;
+    let releaseReads!: () => void;
+    const firstReads = new Promise<void>((resolve) => { firstBatchReady = resolve; });
+    const secondReads = new Promise<void>((resolve) => { secondBatchReady = resolve; });
+    const dbGate = new Promise<void>((resolve) => { releaseReads = resolve; });
+
+    const { app, bot } = await setup(async (sql) => {
+      if (sql.startsWith('SELECT created_at::text')) {
+        reads += 1;
+        if (reads === 5) firstBatchReady();
+        if (reads === 10) secondBatchReady();
+        await dbGate;
+      }
+      return emptyResult();
+    }, true, () => now);
+
+    const sendStarts: number[] = [];
+    bot.sendMessage.mockImplementation(async () => {
+      sendStarts.push(now);
+      return { status: 'sent' };
+    });
+
+    const messages = (offset: number) => Array.from({ length: 5 }, (_, index) =>
+      post(app, message('hello', 'private', chat.id + offset + index)),
+    );
+    const requests = [...messages(0)];
+    try {
+      await firstReads;
+      now = 1001;
+      requests.push(...messages(5));
+      await secondReads;
+    } finally {
+      releaseReads();
+    }
+    const responses = await Promise.all(requests);
+    expect(responses.map(({ statusCode }) => statusCode)).toEqual(Array(10).fill(200));
+    expect(sendStarts).toEqual(Array(5).fill(1001));
+  });
+
+
   it('limits guidance for ordinary messages per chat and five sends per second globally', async () => {
     let now = 0;
     const { app, bot } = await setup(undefined, true, () => now);

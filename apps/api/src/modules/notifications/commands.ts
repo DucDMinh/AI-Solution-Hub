@@ -58,9 +58,10 @@ async function processMessage(pool: Pool, bot: TelegramBot, message: Message, ta
     }
   }
 
-  if (!takeReply(chatId, command === undefined)) return;
   // /stop already deleted its registration; no later reply can delete a new one.
   const registeredAt = command === 'stop' ? undefined : await observedRegistration(pool, chatId);
+  // Charge the window for the actual send, after every database wait.
+  if (!takeReply(chatId, command === undefined)) return;
   if (await sendReply(bot, chatId, text, markup) && registeredAt) {
     await unsubscribeObserved(pool, chatId, registeredAt);
   }
