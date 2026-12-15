@@ -124,7 +124,7 @@ Archived đổi status → `ARCHIVED_STATUS_LOCKED`. Version mismatch → `STATU
 
 ### Notifications
 
-- Telegram/Email secrets chỉ ở Worker environment.
+- Token bot và chat id Telegram chỉ ở environment của API (CR-059), không ghi vào repo, log hay response; secret Email chốt khi làm kênh Email.
 - Notification chỉ chứa thông tin solution cần thiết và deep-link `/solutions/:id`; không chứa service secrets.
 - Deep-link mở thẳng nội dung.
 

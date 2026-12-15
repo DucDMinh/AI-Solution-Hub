@@ -120,7 +120,7 @@ Dữ liệu giải pháp trên Sheet khó tra cứu đa chiều và dễ làm m�
 
 - `sheet-sync`: parse, validate, UPSERT, archive/restore, sync logs.
 - `status-outbox`: push E/V/W, retry, optimistic version, history.
-- `notification-delivery`: digest 08:15, per-channel retry/dedupe.
+- `notification-delivery`: sửa bởi CR-059, chạy trong API sau mỗi đợt đồng bộ, không phải job worker.
 - `export-runner`: PDF/HTML/MD/Excel; Playwright cho PDF.
 - `source-url-check`: Phase 4, chỉ cảnh báo.
 - `backup-restore`: Phase 4, toàn DB + managed files, retention ≥30 ngày.
@@ -158,9 +158,9 @@ Giữ toàn bộ business model tại SPEC R-17..R-19. Bổ sung các bảng imp
 
 ### 7.4 `notification_deliveries`
 
-- `id`, `digest_date`, `solution_id`, `channel=telegram|email`, `state=pending|sent|failed`, `retry_count`, `last_error`, `sent_at`, timestamps.
-- Unique (`digest_date`, `solution_id`, `channel`) để chống duplicate delivery.
-- `ai_solutions.notified_at` chỉ set khi cả hai channel của solution ở trạng thái `sent`.
+- Sửa bởi CR-059; cấu trúc hiện hành ở `docs/ERD.md` §11: `solution_id`, `channel`, `state=pending|sending|sent|failed|cancelled`, `retry_count`, `last_error`, `sync_log_id`, `claimed_at`, `sent_at`, timestamps.
+- Unique (`solution_id`, `channel`) để chống duplicate delivery.
+- `ai_solutions.notified_at` set khi mọi kênh đang bật của solution đã `sent`.
 
 ### 7.5 Business invariants
 
@@ -265,7 +265,7 @@ API validate input/eligibility → tạo export job → Worker render file mới
 
 ### 10.5 Notification
 
-Cron 08:15 tạo delivery rows cho bài mới eligible. Telegram/Email gửi độc lập; retry chỉ channel lỗi. `notified_at` chỉ set khi cả hai thành công. Bài từ 14:15/20:15/Sync Now cộng dồn tới 08:15; restored/update/lỗi lẻ không notify.
+Sửa bởi CR-059 (`SPECIFICATIONS.md` R-36): mỗi đợt đồng bộ có bài mới sẽ tạo delivery rows và gửi ngay một tin Telegram tổng hợp; Email hoãn; restored/update/lỗi lẻ không notify.
 
 ## 11. Error Handling
 
@@ -275,7 +275,7 @@ Cron 08:15 tạo delivery rows cho bài mới eligible. Telegram/Email gửi đ�
 - Optimistic-lock mismatch yêu cầu reload, không silent overwrite.
 - Worker restart chỉ catch-up một slot gần nhất trong 24h; không chồng catch-up.
 - Export lỗi không tạo metadata “success” giả; retry tạo file mới.
-- Notification chưa đủ hai channel thì chưa set `notified_at`.
+- Notification chưa gửi xong mọi kênh đang bật thì chưa set `notified_at`.
 - Mutation lỗi trên UI giữ dữ liệu đang nhập.
 
 ## 12. Security & Secrets
@@ -313,7 +313,7 @@ Mỗi layer/phase vẫn cần review và human checkpoint theo `AGENTS.md`; desi
 - Register, multi-user, RBAC, cổng khách/đối tác, approval workflow.
 - Portfolio V2/V3 version management.
 - Auto-delete solution/source khi URL lỗi.
-- Notification ở 14:15/20:15/Sync Now hoặc cho restored/update/lỗi lẻ.
+- Notification cho restored/update/lỗi lẻ.
 - KPI/SLA chưa được Product Owner xác nhận.
 - Gemini trước Phase 4 hoặc khi chưa có API key + xác nhận.
 

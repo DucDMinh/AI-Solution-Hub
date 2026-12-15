@@ -412,5 +412,5 @@ Các add-ons ở R-41 (evaluation history, detailed sync logs, URL checks, filte
 - Google Service Account và Supabase service-role key chỉ tồn tại server-side.
 - App/Worker chỉ ghi Google Sheet columns E/V/W.
 - External media/source URLs được validate scheme; URL-check Phase 4 phải chống SSRF và không tự xóa nguồn.
-- Notification (CR-059, chưa nối vào đồng bộ): mỗi `(solution_id, channel)` có delivery row riêng; gửi lại phần chưa `sent`; `ai_solutions.notified_at` set khi mọi kênh đang bật đã `sent` (khớp `docs/ERD.md §11`).
+- Notification (CR-059): `POST /api/sync` và `POST /api/sync/cron` gửi tin Telegram sau khi đồng bộ xong, nên có thể trả lời chậm thêm tới khoảng 30 giây; response không đổi và lỗi Telegram hoặc lỗi ghi hàng chờ không đổi kết quả đợt. Mỗi `(solution_id, channel)` có delivery row riêng; chỉ gửi lại phần chưa `sent`; `ai_solutions.notified_at` set khi mọi kênh đang bật đã `sent` (khớp `docs/ERD.md §11`).
 - Logs/telemetry không chứa password, Service Account JSON, database URL hoặc notification secrets.

@@ -262,7 +262,7 @@ pagination `page=1`, `pageSize=20`, tối đa 100.
 | `news_sync_results` | Kết quả đồng bộ Tin tức theo lượt |
 | `news_clusters`, `news_deals` | Cụm tin và deal chi tiết của Tin tức, thay thế mỗi lần sync (CR-035) |
 | `app_users`, `auth_sessions` | Còn trong DB nhưng **không dùng** (CR-004) |
-| `notification_deliveries` | Hàng chờ thông báo Telegram (CR-059, migration 0008); luồng đồng bộ chưa dùng |
+| `notification_deliveries` | Hàng chờ thông báo Telegram (CR-059, migration 0008); đợt đồng bộ ghi và gửi khi API đã cấu hình bot |
 | `status_outbox`, `status_history`, `portfolio_exports` | Có trong thiết kế ERD, **chưa triển khai** |
 
 Migration thực tế: `0001_auth`, `0002_solutions`, `0003_sync_logs`,
@@ -286,7 +286,7 @@ Migration thực tế: `0001_auth`, `0002_solutions`, `0003_sync_logs`,
 
 - Cron/worker tự động (CR-027 đang chờ làm bằng Supabase pg_cron).
 - Ghi ngược status về Sheet, Outbox, LWW, status history, đổi status trên App.
-- Thông báo Telegram/Email tổng hợp 08:15.
+- Thông báo qua Email (Telegram đã làm ở CR-059, gửi sau mỗi đợt đồng bộ).
 - Export Portfolio phía server (PDF/HTML/MD), lưu Storage, lịch sử/tải lại/xóa.
 - Backup/restore DB + Storage.
 - Kiểm tra URL nguồn, export Excel theo filter, dashboard Phase 4 đầy đủ, Gemini search.
@@ -334,7 +334,7 @@ Nguồn theo dõi: `spec/changes/BACKLOG.md`.
 - `README.md` và phần đầu `SPECIFICATIONS.md` đang mô tả trạng thái cũ ("chưa có app code"),
   nên đọc kèm `docs/generated/inventory.md` và code thực tế.
 - Sync hiện **thủ công**, chưa tự động; nếu cần vận hành thật nên ưu tiên CR-027.
-- `apps/worker` chưa có gì, nên các phần cron/notification/PDF server chưa thể chạy.
+- `apps/worker` chưa có gì, nên các phần cron/PDF server chạy trong worker chưa thể chạy (thông báo Telegram chạy trong API).
 - Thông báo vẫn là mục "Sắp có" trên sidebar.
 - Rủi ro bảo mật là lớn nhưng đã được chấp nhận có chủ đích; không nên đưa dữ liệu nhạy cảm vào hệ thống.
 

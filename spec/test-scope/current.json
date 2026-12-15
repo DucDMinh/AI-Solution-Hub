@@ -4,7 +4,7 @@
   "generatedAt": "2026-12-15T09:00:00+07:00",
   "trigger": "feature-update",
   "workItem": "feature/telegram-new-solution-notify",
-  "implementationStatus": "planned",
+  "implementationStatus": "implemented",
   "specRefs": [
     "R-36",
     "R-40"
@@ -69,7 +69,8 @@
     "notified_at được set khi Telegram gửi xong.",
     "Token không xuất hiện trong log, last_error hay response.",
     "Ghi sync_logs lỗi: đợt đó không gửi, đợt sau gửi.",
-    "Giải pháp bị archive trước khi gửi được: không gửi, notified_at để trống."
+    "Giải pháp bị archive trước khi gửi được: không gửi, notified_at để trống.",
+    "Ghi hàng chờ thông báo lỗi (ví dụ chưa áp migration 0008): đồng bộ vẫn thành công và ghi đủ dữ liệu; bài của đợt đó không được thông báo, chỉ ghi log."
   ],
   "risk": "high"
 }

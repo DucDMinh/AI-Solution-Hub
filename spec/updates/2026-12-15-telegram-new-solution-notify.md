@@ -1,8 +1,8 @@
 # CR-059 — Thông báo giải pháp mới qua Telegram
 
-**spec_version:** 18.0.0 → 19.0.0 (MAJOR) · **test scope:** 68 → 69 (planned) · **Trigger:** feature-update.
+**spec_version:** 18.0.0 → 19.0.0 (MAJOR) · **test scope:** 68 → 69 (implemented) · **Trigger:** feature-update.
 
-User yêu cầu và chốt 4 điểm ngày 2026-12-15. Chi tiết: `spec/changes/2026-12-15-telegram-new-solution-notify.md`. Chưa implement.
+User yêu cầu và chốt 4 điểm ngày 2026-12-15. Chi tiết: `spec/changes/2026-12-15-telegram-new-solution-notify.md`. Đã implement và merge tại `28b9a92`.
 
 **Requirements:**
 - SỬA R-36: gửi sau mỗi đợt đồng bộ; Telegram trước, Email hoãn; một tin tổng hợp mỗi đợt; chat riêng theo môi trường; quy tắc gửi lại; định nghĩa `notified_at`.

@@ -305,7 +305,7 @@ Index (`state`,`created_at`) cho worker. Retry tạo file mới, không overwrit
 
 ## 11. `notification_deliveries`
 
-Migration `0008_notification_deliveries` (CR-059). Luồng đồng bộ chưa ghi vào bảng này (phase 2).
+Migration `0008_notification_deliveries` (CR-059). Đợt đồng bộ ghi hàng chờ trong transaction Solutions khi API đã cấu hình Telegram.
 
 | Field | Type | Rules |
 |---|---|---|

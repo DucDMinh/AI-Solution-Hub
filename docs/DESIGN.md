@@ -24,7 +24,7 @@ Canonical requirements: `SPECIFICATIONS.md` v1.0.1 R-01..R-42 và `docs/BRD.md` 
 |---|---|
 | Next.js / Vercel | Frontend và same-origin `/api/*` rewrite |
 | Fastify / Render | Typed business API (không xác thực), transactions |
-| Node Worker / Render | Cron, Sheet sync, Outbox, notifications, PDF/Excel, backup |
+| Node Worker / Render | Cron, Sheet sync, Outbox, PDF/Excel, backup (thông báo Telegram nằm trong API, CR-059) |
 | Supabase PostgreSQL | Business data, jobs, Outbox/history, deliveries (bảng auth còn nhưng không dùng) |
 | Supabase Storage | Immutable Portfolio exports và managed backups |
 
@@ -58,7 +58,7 @@ Vercel proxy `/api/*` giữ web và API same-origin; không có cookie hay phiê
 | Sort | `sheet_updated_at` → `added_date` → `id`; feasibility rank khi chọn Khả thi trước |
 | Archived | Xem/evaluate/shortlist/tag được; khóa status, cấm Portfolio mới |
 | Cron | pg_cron 3 mốc/ngày (08:15/14:15/20:15 VN) + advisory lock; **không catch-up** mốc bị lỡ (R-44) |
-| Notification | Telegram + Email delivery riêng; retry chỉ channel lỗi |
+| Notification | Telegram từ API sau mỗi đợt đồng bộ (CR-059); Email hoãn; delivery riêng theo channel, chỉ gửi lại phần chưa gửi |
 | Export | Background jobs; file mới bất biến; delete export không xóa solution |
 | UI stack | shadcn/ui + Tailwind; dependency bổ sung phải có lý do rõ |
 
@@ -101,7 +101,7 @@ Email provider/recipients/secrets là quyết định mở duy nhất, phải ch
 3. **Evaluation:** API validate → single transaction; not_feasible bắt buộc lý do.
 4. **Status:** solution + history + Outbox cùng transaction → Worker ghi E/V/W và retry.
 5. **Portfolio:** chỉ feasible + active → Worker tạo file mới → Storage + metadata; export bất biến.
-6. **Notification:** Cron 08:15 tạo per-channel deliveries; `notified_at` chỉ set khi cả hai channel sent.
+6. **Notification (CR-059, as-built):** khi đủ `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `WEB_BASE_URL`, đợt đồng bộ ghi delivery cho `id` mới ngay trong transaction Solutions (bọc `SAVEPOINT`: lỗi ghi hàng chờ không làm đợt thất bại). Sau khi `sync_logs` đã ghi kết quả, API gửi một tin tổng hợp qua Telegram (tối đa 30 giây mỗi lượt); phần chưa gửi được thử lại ở đợt sau; `notified_at` set khi mọi channel đang bật đã `sent`. Email hoãn (OPEN-01).
 
 Ở chế độ List của Library, thẻ đặt thumbnail hoặc placeholder 16:9 cạnh tiêu đề và mô tả. Chỉ số, địa điểm và thao tác nằm bên dưới và dùng toàn chiều ngang. Grid hiển thị ảnh toàn chiều ngang ở đầu thẻ.
 
