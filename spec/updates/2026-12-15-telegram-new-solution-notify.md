@@ -14,6 +14,8 @@ User yêu cầu và chốt 4 điểm ngày 2026-12-15. Chi tiết: `spec/changes
 
 **Mặc định đã được user xác nhận khi duyệt plan (2026-12-15):** không gửi bù bài xuất hiện khi chưa cấu hình; nạp lần đầu vào DB trống không gửi; không rõ Telegram đã nhận thì gửi lại; thử lại không giới hạn số lần, kể cả qua đợt Solutions thất bại; huỷ bài bị archive trước khi gửi; cắt tên bài quá dài. URL web production: `https://aihub.ntasolution.vn`.
 
+**User chốt sau phase 1:** ghi hàng chờ lỗi không làm đợt đồng bộ thất bại; bài của đợt đó không được thông báo, chỉ ghi log.
+
 **Hệ quả của thử lại không giới hạn:** không có cảnh báo chủ động khi một tin kẹt mãi (chỉ xem qua log và `last_error`); `POST /api/sync` công khai nên gọi lặp lúc Telegram đang lỗi sẽ gọi lại Telegram mỗi lần.
 
 **Ảnh hưởng:** luồng đồng bộ Solutions (cron và manual), schema (bảng mới `notification_deliveries`, migration 0008), biến môi trường API trên Render. Web không đổi.
