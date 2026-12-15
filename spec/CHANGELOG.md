@@ -4,6 +4,7 @@
 
 | Version | Ngày | Loại | Thay đổi | Scope sinh |
 |---|---|---|---|---|
+| 19.0.0 | 2026-12-15 | MAJOR | CR-059: thông báo giải pháp mới qua bot Telegram ngay sau mỗi đợt đồng bộ (bỏ mốc 08:15 và dồn bài), một tin tổng hợp mỗi đợt, chat riêng theo môi trường; Email hoãn. Sửa R-36/R-40/§13 mục 8; thêm §13 mục 36. Chưa implement. | 69 |
 | 18.0.0 | 2026-12-14 | MAJOR | CR-058: mỗi thẻ một màu riêng, thẻ mới (tạo tay hoặc từ đồng bộ) tự được gán màu; thẻ chỉ có trong dữ liệu được tạo definition; chọn màu trùng bị từ chối (409); bỏ "Không màu"; chấm màu ở thẻ giải pháp, bộ lọc, Chi tiết. Sửa R-18/R-35/§13 mục 11. | 68 |
 | 17.0.0 | 2026-12-14 | MAJOR | CR-057: bài không còn khớp mục Đã thích, Danh sách rút gọn, Đã đọc hoặc bộ lọc Khả thi đang chọn rời danh sách ngay, API chạy ngầm, lỗi thì hoàn lại; lưu xong tải lại nền. Đảo quy tắc "lần tải kế tiếp" của R-50. Sửa R-20/R-27/R-50/R-51. Implemented. | 67 |
 | 16.0.0 | 2026-12-14 | MAJOR | CR-056: Lưu đánh giá ở Chi tiết có đổi khả thi thì đồng bộ Danh sách rút gọn trong cùng request (Khả thi thêm vào; Cần xem xét/Không khả thi bỏ ra); chỉ sửa ghi chú không đụng. Đảo câu của CR-052 trong R-27. Sửa R-27/R-28. Đã implement; reviewer STRICT PASS, spec-validator PASS cuối pha; smoke trình duyệt chưa chạy (database local không chạy). | 66 |

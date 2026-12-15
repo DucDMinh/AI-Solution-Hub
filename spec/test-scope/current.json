@@ -1,94 +1,75 @@
 {
-  "specVersion": "18.0.0",
-  "scopeVersion": 68,
-  "generatedAt": "2026-12-14T19:08:06+07:00",
+  "specVersion": "19.0.0",
+  "scopeVersion": 69,
+  "generatedAt": "2026-12-15T09:00:00+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/tag-unique-colors",
-  "implementationStatus": "implemented",
+  "workItem": "feature/telegram-new-solution-notify",
+  "implementationStatus": "planned",
   "specRefs": [
-    "R-18",
-    "R-35"
+    "R-36",
+    "R-40"
   ],
   "changeRequests": [
-    "CR-058"
+    "CR-059"
   ],
   "supersedes": {
-    "specVersion": "17.0.0",
-    "scopeVersion": 67,
-    "workItem": "bug/library-unlike-not-removed"
+    "specVersion": "18.0.0",
+    "scopeVersion": 68,
+    "workItem": "feature/tag-unique-colors"
   },
   "changed": {
     "files": [
-      "SPECIFICATIONS.md",
-      "apps/api/src/__tests__/api-sync.test.ts",
-      "apps/api/src/__tests__/tag-colors.test.ts",
-      "apps/api/src/__tests__/tag-manager.test.ts",
-      "apps/api/src/__tests__/tag-table-fake.ts",
+      "packages/db/src/schema/notifications.ts",
+      "packages/db/drizzle/0008_notification_deliveries.sql",
+      "apps/api/src/modules/notifications/",
       "apps/api/src/modules/sync/service.ts",
-      "apps/api/src/modules/tags/colors.ts",
-      "apps/api/src/modules/tags/read.ts",
-      "apps/api/src/modules/tags/write.ts",
-      "apps/api/src/plugins/errors.ts",
-      "apps/api/src/server.ts",
-      "apps/web/src/components/detail/detail-header.tsx",
-      "apps/web/src/components/detail/detail-screen.test.tsx",
-      "apps/web/src/components/library/library-filters.test.tsx",
-      "apps/web/src/components/library/library-filters.tsx",
-      "apps/web/src/components/library/library-screen.test.tsx",
-      "apps/web/src/components/library/library-select.test.tsx",
-      "apps/web/src/components/library/library-select.tsx",
-      "apps/web/src/components/library/solution-card.tsx",
-      "apps/web/src/components/tags/tag-dot.test.tsx",
-      "apps/web/src/components/tags/tag-dot.tsx",
-      "apps/web/src/components/tags/tag-editor.tsx",
-      "apps/web/src/components/tags/tag-manager-screen.test.tsx",
-      "apps/web/src/components/tags/tag-manager-screen.tsx",
-      "apps/web/src/lib/use-tags.ts",
-      "docs/API_SPEC.md",
-      "docs/DESIGN.md",
-      "packages/core/src/__tests__/tag-color.test.ts",
-      "packages/core/src/index.ts",
-      "packages/core/src/tag-color.ts",
-      "packages/db/src/seed.ts",
-      "spec/CHANGELOG.md",
-      "spec/test-scope/archive/test-scope-17.0.0-67.json",
-      "spec/test-scope/current.json",
-      "spec/updates/2026-12-14-tag-unique-colors.md"
+      "apps/api/src/modules/sync/routes.ts",
+      "apps/api/src/app.ts",
+      ".env.example",
+      "render.yaml",
+      "packages/db/src/schema/index.ts",
+      "packages/db/drizzle/meta/0008_snapshot.json",
+      "packages/db/drizzle/meta/_journal.json",
+      "packages/db/src/__tests__/schema.test.ts",
+      "apps/api/src/__tests__/notification-message.test.ts",
+      "apps/api/src/__tests__/notification-outbox.test.ts",
+      "apps/api/src/__tests__/api-sync-notify.test.ts",
+      "README.md",
+      ".devops/environments.md"
     ],
     "modules": [
-      "Danh mục thẻ và gán màu (API)",
       "Đồng bộ Solutions",
-      "Quản lý thẻ",
-      "Thẻ giải pháp, bộ lọc Thư viện, Chi tiết"
+      "Thông báo Telegram (API)",
+      "Database",
+      "Cấu hình triển khai"
     ]
   },
   "impact": {
     "direct": [
-      "Gán màu khi API khởi động, trong giao dịch đồng bộ và sau tạo/sửa/gộp thẻ.",
-      "POST/PATCH /api/tags: màu tự động và 409 TAG_COLOR_CONFLICT.",
-      "Chấm màu thẻ ở thẻ giải pháp, bộ lọc, Chi tiết, Quản lý thẻ; form tạo/sửa thẻ."
+      "Gửi Telegram sau đợt đồng bộ có giải pháp mới (cron và manual).",
+      "Trạng thái gửi theo giải pháp và kênh, gửi lại phần lỗi, notified_at."
     ],
     "dependents": [
-      "Số đếm của GET /api/tags (so tên nay trim + NFC + không phân biệt hoa thường).",
-      "Thẻ tự do nay có definition: không còn nhãn \"Chưa cấu hình\"; có thể ẩn hoặc gộp.",
-      "Đồng bộ Google Sheets: ánh xạ tên thẻ và alias về slug."
+      "POST /api/sync và POST /api/sync/cron: response không đổi, thời gian phản hồi dài thêm tối đa khoảng 30 giây khi có tin cần gửi.",
+      "Trường notifiedAt trong DTO giải pháp nay có giá trị."
     ],
     "regression": [
-      "Gộp thẻ, ẩn/hiện thẻ, đổi nhãn giữ slug.",
-      "Lọc theo thẻ và Lĩnh vực ở Thư viện.",
-      "Tạo và gắn thẻ tùy chỉnh từ Chi tiết."
+      "Đồng bộ Solutions và Tin tức khi không cấu hình Telegram.",
+      "Đếm new/updated/restored, guard 30% dòng lỗi, khóa chống chạy song song.",
+      "Deep link /solutions/:id."
     ]
   },
   "acceptance": [
-    "Sau khi API khởi động hoặc đồng bộ xong, mọi thẻ trong GET /api/tags (giá trị tối đa 120 ký tự) có colorHex và không hai thẻ nào trùng (không phân biệt hoa thường).",
-    "Màu đã chọn tay và không trùng được giữ nguyên qua nhiều lần khởi động và đồng bộ.",
-    "Tạo thẻ không chọn màu: nhận màu chưa thẻ nào dùng.",
-    "Đồng bộ có thẻ Sheet mới hoặc Lĩnh vực mới: thẻ có màu ngay sau lượt đồng bộ.",
-    "Tạo hoặc sửa thẻ với màu đang thuộc thẻ khác: 409, form giữ mở, thông báo nêu tên thẻ giữ màu.",
-    "Sửa thẻ chỉ đổi nhãn: màu không đổi. Chọn \"Tự động\": nhận màu khác chưa dùng.",
-    "Không còn lựa chọn \"Không màu\"; màu gợi ý chỉ gồm màu chưa thẻ nào dùng.",
-    "Cùng một thẻ hiện cùng một màu ở thẻ giải pháp, lựa chọn và chip lọc, Chi tiết và Quản lý thẻ; tên có definition ở cả hai nhóm thì ba nơi đầu theo device_tag, Quản lý thẻ hiện màu riêng của từng dòng.",
-    "Lĩnh vực có chấm màu ở badge trên thẻ, bộ lọc và Chi tiết; biểu đồ Phân tích và bản in Hồ sơ không đổi."
+    "Đợt đồng bộ có giải pháp mới: chat của môi trường nhận tin gồm tên (quá dài thì cắt bớt), lĩnh vực, link /solutions/:id.",
+    "Không gửi cho bài đã có, bài cập nhật, bài khôi phục, Tin tức, và nạp lần đầu vào DB trống.",
+    "Thiếu token, chat id hoặc URL web: không gửi, không xếp hàng, đồng bộ chạy như cũ.",
+    "Tin quá dài được tách; mỗi giải pháp xuất hiện đúng một lần.",
+    "Telegram lỗi hoặc timeout: sync_logs và response không đổi; đợt sau gửi lại đúng phần chưa gửi cho tới khi gửi được.",
+    "Hai lượt chạy gần nhau không gửi trùng phần đã xác nhận gửi.",
+    "notified_at được set khi Telegram gửi xong.",
+    "Token không xuất hiện trong log, last_error hay response.",
+    "Ghi sync_logs lỗi: đợt đó không gửi, đợt sau gửi.",
+    "Giải pháp bị archive trước khi gửi được: không gửi, notified_at để trống."
   ],
   "risk": "high"
 }

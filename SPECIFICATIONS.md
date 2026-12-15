@@ -1,6 +1,6 @@
 ---
-spec_version: 18.0.0
-updated_at: 2026-12-14
+spec_version: 19.0.0
+updated_at: 2026-12-15
 ---
 
 # SPECIFICATIONS — AI Solutions Hub
@@ -406,9 +406,19 @@ Xuất PDF, HTML độc lập và Markdown. Lưu file trên Supabase Storage và
 Quản lý tag động qua `tag_definitions`; tạo tag ở trang quản trị hoặc ngay trang chi tiết; sửa label không đổi slug; đổi màu, ẩn/hiện. **CR-058:** chọn màu đang thuộc thẻ khác bị từ chối (409 `TAG_COLOR_CONFLICT`, thông báo nêu tên thẻ đó); không còn lựa chọn "Không màu": bỏ trống hoặc `color_hex: null` nghĩa là gán màu tự động. Màu thẻ hiện bằng chấm màu cạnh tên ở thẻ giải pháp (thẻ và badge Lĩnh vực), lựa chọn và chip lọc Lĩnh vực/Thẻ, Chi tiết giải pháp (thẻ và Lĩnh vực) và Quản lý thẻ; biểu đồ Phân tích và bản in Hồ sơ giải pháp không đổi. Tên thẻ chỉ phải khác nhau trong cùng nhóm; khi một tên có definition ở cả `device_tag` và `custom_tag`, thẻ giải pháp, bộ lọc và Chi tiết dùng màu của `device_tag`, còn Quản lý thẻ hiện màu riêng của từng definition. Giao diện quản lý thẻ không hiển thị hay cho sửa "thứ tự" của thẻ (mỗi thẻ một dòng: chấm màu, tên hiển thị, slug và nút thao tác); cột `sort_order` trong DB/API giữ nguyên cho việc sắp xếp. Gộp tag chỉ trong cùng nhóm (Sheet với Sheet, custom với custom), lưu alias để tránh tạo trùng lại ở các lần sync sau.  
 **Nguồn:** `docs/BRD.md:919-929`.
 
-### R-36 — Thông báo tổng hợp 08:15
-Chỉ sau Cron 08:15 giờ Việt Nam, gửi Telegram + Email khi có giải pháp mới thực sự, `notified_at IS NULL` và `is_archived=FALSE`. Bài mới từ Cron 14:15/20:15/Sync Now được cộng dồn tới 08:15 hôm sau; không gửi ngay ở các trigger này. Nội dung tóm tắt danh sách và deep-link `/solutions/:id`. Không gửi cho restored rows, thay đổi bài cũ hoặc lỗi sync riêng lẻ. Mỗi giải pháp có delivery row riêng cho từng channel; retry chỉ ở channel `failed|pending`, không gửi lại channel đã `sent`; `notified_at` chỉ được set khi cả Telegram và Email của giải pháp đều `sent`.  
-**Nguồn:** `docs/BRD.md:931-951`.
+### R-36 — Thông báo giải pháp mới qua Telegram
+**CR-059 (chưa implement):** thay quy tắc "chỉ sau Cron 08:15, dồn bài, gửi Telegram + Email".
+
+- **Thời điểm:** ngay sau mỗi đợt đồng bộ, cả tự động (`cron`) lẫn gọi tay (`POST /api/sync`), khi dữ liệu đã commit và kết quả đợt đã ghi vào `sync_logs`; ghi `sync_logs` lỗi thì không gửi ở đợt đó, phần chờ để đợt sau. Không dồn bài tới mốc giờ cố định. Việc gửi nằm ngoài khóa đồng bộ (R-10 chỉ áp cho phần đồng bộ), nên đợt kế tiếp có thể bắt đầu khi đang gửi; hai lượt gửi không được nhận cùng một phần chờ.
+- **Giải pháp mới:** `id` chưa từng có trong `ai_solutions` (được đếm vào `new_added`, R-11). Không thông báo cho bản ghi khôi phục, thay đổi bài cũ, lỗi đồng bộ hay dữ liệu Tin tức. Giải pháp đã có trong DB trước khi bật thông báo không bao giờ được gửi. Đợt đồng bộ vào DB chưa có giải pháp nào (nạp lần đầu) không tạo thông báo.
+- **Nội dung:** một tin tổng hợp mỗi đợt, mỗi giải pháp gồm tên, lĩnh vực (tên hiển thị) và link `/solutions/:id`. Văn bản thuần; bài xếp theo thứ tự được đưa vào hàng chờ gửi. Lĩnh vực không có tên hiển thị thì dùng slug. Vượt giới hạn độ dài tin Telegram thì tách nhiều tin, không cắt một giải pháp thành hai tin; riêng một giải pháp dài hơn một tin thì cắt bớt tên, giữ nguyên link. Không có gì cần gửi thì không gửi.
+- **Cấu hình theo môi trường:** mỗi môi trường một chat riêng. API cần đủ token bot, chat id và URL web; thiếu bất kỳ giá trị nào thì không gửi và không xếp hàng chờ, nên giải pháp mới xuất hiện trong thời gian đó không được gửi bù khi bật sau.
+- **Lỗi và gửi lại:** Telegram lỗi hoặc quá thời gian chờ không làm đợt đồng bộ thất bại và không đổi kết quả trong `sync_logs`. Thời gian chờ là 10 giây mỗi lời gọi Telegram, tổng cộng tối đa 30 giây mỗi lượt gửi, nên `POST /api/sync` có thể trả lời chậm thêm tới khoảng 30 giây. Token bot không được xuất hiện trong log, `last_error` hay response. Trạng thái gửi lưu theo từng giải pháp và từng kênh; phần đã gửi không gửi lại; phần chưa gửi được thử lại ở cuối đợt đồng bộ kế tiếp (kể cả đợt không có bài mới hoặc Solutions thất bại), cho tới khi gửi được. Một tin lỗi không chặn các tin còn lại; riêng khi Telegram báo giới hạn tần suất (HTTP 429) hoặc lượt gửi hết thời gian cho phép thì dừng lượt, phần chưa gửi chờ đợt sau. Không có bộ hẹn giờ retry riêng; câu "không retry" ở R-44 nói về lời gọi cron, không áp cho việc này. Giải pháp bị archive trước khi gửi được thì huỷ, `notified_at` để trống. Khi không biết Telegram đã nhận hay chưa (quá thời gian chờ, tiến trình dừng giữa chừng) thì gửi lại, nên tin có thể trùng, kể cả nhiều lần nếu Telegram liên tục phản hồi quá chậm.
+- **`notified_at`:** được set khi mọi kênh đang bật của giải pháp đã gửi xong. Khi chỉ bật Telegram thì Telegram gửi xong là đủ.
+- **Email: hoãn**, chờ OPEN-01. Khi làm, Email là một kênh thêm với trạng thái gửi riêng; lỗi ở kênh này không gửi lại kênh kia.
+- **User đã xác nhận khi duyệt plan (2026-12-15)**, ngoài 4 điểm đã chốt: không gửi bù bài xuất hiện khi chưa cấu hình; nạp lần đầu vào DB trống không gửi; không rõ Telegram đã nhận thì gửi lại; thử lại không giới hạn số lần, kể cả qua đợt Solutions thất bại, không phân biệt lỗi tạm hay vĩnh viễn và không cảnh báo chủ động (chỉ xem qua log và `last_error`); huỷ bài bị archive trước khi gửi; cắt tên bài quá dài. URL web production dùng trong tin: `https://aihub.ntasolution.vn`.
+
+**Nguồn:** `docs/BRD.md:962-983,1095-1098`. CR-059 thay FR-NOTI-001, BR-023, phần kênh Email bắt buộc ngay và dòng "không gửi ở đợt 14:15, 20:15 và Sync Now" ở mục ngoài phạm vi của BRD, cùng mọi câu khác trong BRD nói thông báo gửi lúc 08:15 (kể cả mục 14 của phạm vi và mô tả `notifiedAt`); giờ đồng bộ không thuộc phần bị thay. FR-NOTI-002 và FR-NOTI-003 giữ nguyên. `docs/BRD.md` chưa được sửa; spec này thay thế các phần đó. Chi tiết: `spec/updates/2026-12-15-telegram-new-solution-notify.md`.
 
 ## 10. API nghiệp vụ dự kiến
 
@@ -432,7 +442,7 @@ Gồm Portfolio Builder + 6 preset, PDF/HTML/MD với `operationDetails` và `in
 **Nguồn:** `docs/BRD.md:1127-1130`.
 
 ### R-40 — Phase 3: Tag & Notification
-Gồm Tag Manager đầy đủ và thông báo Telegram/Email tổng hợp 08:15 cho giải pháp mới.  
+Gồm Tag Manager đầy đủ và thông báo giải pháp mới (R-36): Telegram sau mỗi đợt đồng bộ (CR-059); Email hoãn chờ OPEN-01.  
 **Nguồn:** `docs/BRD.md:1131-1133`.
 
 ### R-41 — Phase 4: Add-ons
@@ -456,7 +466,7 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 5. **Sort và tag search:** sort mặc định `sheet_updated_at` → `added_date` → `id`; full-text 6 trường OR tag predicate `slug`/`display_label`; filter AND giữa các nhóm và giữa các giá trị nhóm Thẻ, OR trong các nhóm còn lại.
 6. **Outbox/LWW:** enum kết thúc duy nhất là `cancelled`; `skipped` trong BRD chỉ là alias mô tả, không phải enum riêng. Timestamp không offset được hiểu là `Asia/Ho_Chi_Minh` rồi chuyển UTC; hai timestamp bằng nhau thì giữ giá trị trong DB.
 7. **Archived:** ẩn khỏi danh sách chính; vẫn xem/evaluate/shortlist/tag; khóa đổi status; không vào Portfolio mới. Không có tham số `includeArchived` và không có chế độ quản trị riêng.
-8. **Thông báo:** Telegram hoạt động ngay; Email provider/người nhận/secrets chốt trước Phase 3 (OPEN-01). Mỗi giải pháp có delivery row riêng theo channel; retry chỉ channel lỗi; `notified_at` chỉ set khi cả Telegram và Email đều `sent`.
+8. **Thông báo (sửa bởi CR-059):** Telegram gửi ngay sau mỗi đợt đồng bộ; Email hoãn, provider/người nhận/secrets chốt trước khi làm (OPEN-01). Mỗi giải pháp có delivery row riêng theo channel; retry chỉ channel lỗi; `notified_at` set khi mọi channel đang bật đều `sent`.
 9. **Docs/config:** BRD là canonical cho business intent; API_SPEC/ERD/PERMISSION/DESIGN là design baseline và phải reconcile với code/migrations sau implementation; `.context/project-config.md` chứa giá trị runtime (pnpm, branch `staging`, Vercel/Render, model mapping). Ngoại lệ CR-004: về đăng nhập/tài khoản, spec này thay thế BRD.
 10. **Domain (CR-001, 2026-12-08):** `ai_solutions.domain` lưu mã slug (`tourism`, `fnb`, `heritage`…); tên hiển thị lấy từ `tag_definitions` nhóm `domain`. Giá trị cột C của Sheet viết theo slug, `display_label` hoặc alias đều được ánh xạ về slug; tham số lọc `domain` nhận slug (R-17, R-18, R-21).
 11. **Tag ngoài danh mục (CR-001, 2026-12-08):** `GET /api/tags` trả cả tag có trong `tags_json`/`custom_tags` nhưng chưa có definition, kèm số lượng (R-21, R-37; `docs/BRD.md` FR-FILTER-003). **CR-058:** khi gán màu, các giá trị này được tạo definition (R-18).
@@ -499,6 +509,7 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 33. **CR-051 (2026-12-11, user chốt phương án):** Thư viện giữ dữ liệu đã tải trong bộ nhớ theo đúng điều kiện request, hiện lại ngay rồi tải nền một lần; không thêm thư viện. Thích và Đã đọc đổi số ở sidebar ngay, Đã đọc đưa bài ra khỏi danh sách trước khi API trả về, lỗi thì hoàn lại; Danh sách rút gọn giữ hành vi hiện tại; R-50 không đổi về thời điểm thẻ rời mục Đã thích (hai điểm cuối về Danh sách rút gọn và R-50 đã được CR-057 thay, mục 34). Không đổi API/DB/contract. Chi tiết: `spec/updates/2026-12-11-library-tab-cache.md`.
 34. **CR-057 (2026-12-14, user yêu cầu):** mọi thay đổi bằng nút trên thẻ Thư viện hiện ngay trên giao diện, API chạy ngầm, lỗi thì hoàn lại. Bài không còn khớp mục Đã thích, Danh sách rút gọn, Đã đọc hoặc bộ lọc Khả thi đang chọn thì rời danh sách ngay; lưu xong thì danh sách, tổng số, phân trang và số đếm tải lại nền. Không đổi API/DB/contract. Chi tiết: `spec/updates/2026-12-14-library-unlike-not-removed.md`.
 35. **CR-058 (2026-12-14, user yêu cầu và duyệt plan):** mỗi thẻ một màu riêng, thẻ mới tự được gán màu. Đổi hai quy tắc cũ: thẻ chỉ có trong dữ liệu nay được tạo definition (không còn nhãn "Chưa cấu hình" sau khi gán, trừ giá trị trên 120 ký tự nêu ở R-18); bỏ lựa chọn "Không màu". Áp dụng R-18, R-35. Chi tiết: `spec/updates/2026-12-14-tag-unique-colors.md`.
+36. **CR-059 (2026-12-15, user chốt 4 điểm và duyệt plan):** (1) gửi ngay sau mỗi đợt đồng bộ, bỏ mốc 08:15 và dồn bài; (2) Telegram trước, Email hoãn nhưng chừa chỗ thêm kênh; (3) mỗi môi trường một chat riêng, không cấu hình thì không gửi; (4) một tin tổng hợp mỗi đợt, quá dài thì tách. Giải pháp đã có trong DB không gửi lại. Đưa phần Telegram của thông báo ra khỏi danh sách hoãn ở mục 12. Cần migration thêm bảng `notification_deliveries`. **Chưa implement tại thời điểm phát hành (scope 69).** Chi tiết: `spec/updates/2026-12-15-telegram-new-solution-notify.md`.
 
 ### Còn mở — gate
 
