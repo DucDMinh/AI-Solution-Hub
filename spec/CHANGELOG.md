@@ -4,6 +4,7 @@
 
 | Version | Ngày | Loại | Thay đổi | Scope sinh |
 |---|---|---|---|---|
+| 20.0.0 | 2026-12-15 | MAJOR | CR-060: ai cũng đăng ký được bot Telegram bằng `/start`, dừng bằng `/stop`, chọn theo lĩnh vực; webhook nhận lệnh; bỏ `TELEGRAM_CHAT_ID`; gửi lại tối đa 7 ngày. Sửa R-02/R-03/R-18/R-36/R-37/R-40/§13 mục 8; thêm §13 mục 37. Chưa implement. | 70 |
 | 19.0.0 | 2026-12-15 | MAJOR | CR-059: thông báo giải pháp mới qua bot Telegram ngay sau mỗi đợt đồng bộ (bỏ mốc 08:15 và dồn bài), một tin tổng hợp mỗi đợt, chat riêng theo môi trường; Email hoãn. Sửa R-36/R-40/§13 mục 8; thêm §13 mục 36. Đã implement và merge tại `28b9a92`. | 69 |
 | 18.0.0 | 2026-12-14 | MAJOR | CR-058: mỗi thẻ một màu riêng, thẻ mới (tạo tay hoặc từ đồng bộ) tự được gán màu; thẻ chỉ có trong dữ liệu được tạo definition; chọn màu trùng bị từ chối (409); bỏ "Không màu"; chấm màu ở thẻ giải pháp, bộ lọc, Chi tiết. Sửa R-18/R-35/§13 mục 11. | 68 |
 | 17.0.0 | 2026-12-14 | MAJOR | CR-057: bài không còn khớp mục Đã thích, Danh sách rút gọn, Đã đọc hoặc bộ lọc Khả thi đang chọn rời danh sách ngay, API chạy ngầm, lỗi thì hoàn lại; lưu xong tải lại nền. Đảo quy tắc "lần tải kế tiếp" của R-50. Sửa R-20/R-27/R-50/R-51. Implemented. | 67 |

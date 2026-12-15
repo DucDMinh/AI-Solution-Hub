@@ -1,0 +1,76 @@
+{
+  "specVersion": "19.0.0",
+  "scopeVersion": 69,
+  "generatedAt": "2026-12-15T09:00:00+07:00",
+  "trigger": "feature-update",
+  "workItem": "feature/telegram-new-solution-notify",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-36",
+    "R-40"
+  ],
+  "changeRequests": [
+    "CR-059"
+  ],
+  "supersedes": {
+    "specVersion": "18.0.0",
+    "scopeVersion": 68,
+    "workItem": "feature/tag-unique-colors"
+  },
+  "changed": {
+    "files": [
+      "packages/db/src/schema/notifications.ts",
+      "packages/db/drizzle/0008_notification_deliveries.sql",
+      "apps/api/src/modules/notifications/",
+      "apps/api/src/modules/sync/service.ts",
+      "apps/api/src/modules/sync/routes.ts",
+      "apps/api/src/app.ts",
+      ".env.example",
+      "render.yaml",
+      "packages/db/src/schema/index.ts",
+      "packages/db/drizzle/meta/0008_snapshot.json",
+      "packages/db/drizzle/meta/_journal.json",
+      "packages/db/src/__tests__/schema.test.ts",
+      "apps/api/src/__tests__/notification-message.test.ts",
+      "apps/api/src/__tests__/notification-outbox.test.ts",
+      "apps/api/src/__tests__/notification-telegram.test.ts",
+      "apps/api/src/__tests__/api-sync-notify.test.ts",
+      "README.md"
+    ],
+    "modules": [
+      "Đồng bộ Solutions",
+      "Thông báo Telegram (API)",
+      "Database",
+      "Cấu hình triển khai"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Gửi Telegram sau đợt đồng bộ có giải pháp mới (cron và manual).",
+      "Trạng thái gửi theo giải pháp và kênh, gửi lại phần lỗi, notified_at."
+    ],
+    "dependents": [
+      "POST /api/sync và POST /api/sync/cron: response không đổi, thời gian phản hồi dài thêm tối đa khoảng 30 giây khi có tin cần gửi.",
+      "Trường notifiedAt trong DTO giải pháp nay có giá trị."
+    ],
+    "regression": [
+      "Đồng bộ Solutions và Tin tức khi không cấu hình Telegram.",
+      "Đếm new/updated/restored, guard 30% dòng lỗi, khóa chống chạy song song.",
+      "Deep link /solutions/:id."
+    ]
+  },
+  "acceptance": [
+    "Đợt đồng bộ có giải pháp mới: chat của môi trường nhận tin gồm tên (quá dài thì cắt bớt), lĩnh vực, link /solutions/:id.",
+    "Không gửi cho bài đã có, bài cập nhật, bài khôi phục, Tin tức, và nạp lần đầu vào DB trống.",
+    "Thiếu token, chat id hoặc URL web: không gửi, không xếp hàng, đồng bộ chạy như cũ.",
+    "Tin quá dài được tách; mỗi giải pháp xuất hiện đúng một lần.",
+    "Telegram lỗi hoặc timeout: sync_logs và response không đổi; đợt sau gửi lại đúng phần chưa gửi cho tới khi gửi được.",
+    "Hai lượt chạy gần nhau không gửi trùng phần đã xác nhận gửi.",
+    "notified_at được set khi Telegram gửi xong.",
+    "Token không xuất hiện trong log, last_error hay response.",
+    "Ghi sync_logs lỗi: đợt đó không gửi, đợt sau gửi.",
+    "Giải pháp bị archive trước khi gửi được: không gửi, notified_at để trống.",
+    "Ghi hàng chờ thông báo lỗi (ví dụ chưa áp migration 0008): đồng bộ vẫn thành công và ghi đủ dữ liệu; bài của đợt đó không được thông báo, chỉ ghi log."
+  ],
+  "risk": "high"
+}
