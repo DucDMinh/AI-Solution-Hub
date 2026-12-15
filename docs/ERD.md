@@ -26,6 +26,9 @@
 | `export_jobs` | Background export jobs | Có thể tạo `portfolio_exports` |
 | `portfolio_exports` | Config + metadata export bất biến | Tham chiếu ordered solution IDs |
 | `notification_deliveries` | Delivery theo solution + channel | N — 1 `ai_solutions` |
+| `telegram_subscribers` | Người đăng ký bot Telegram | 1 — N lĩnh vực và lượt gửi |
+| `telegram_subscriber_domains` | Lĩnh vực mỗi người đăng ký chọn | N — 1 `telegram_subscribers` |
+| `telegram_deliveries` | Lượt gửi theo chat và giải pháp | N — 1 `telegram_subscribers`, N — 1 `ai_solutions` |
 
 Không có bảng roles/permissions hoặc user ownership: hệ thống không có tài khoản hay xác thực.
 
@@ -343,3 +346,16 @@ Không tạo Gemini-related persistence ngoài nhu cầu thực tế khi chưa �
 - Cấm `db push`, `migrate reset`, seed/reset hoặc clone data giữa môi trường cho staging/prod.
 - Destructive changes (`DROP`, đổi type, `SET NOT NULL`, unique/FK trên data cũ, enum phá hoại, bulk backfill) phải gắn `HIGH_RISK_MIGRATION`, kiểm staging và có rollback plan trước khi xem xét production.
 - Fresh migration test + upgrade migration test chạy trên DB riêng trước close-out schema tasks.
+
+## 14. Đăng ký thông báo Telegram
+
+Migration `0009_telegram_subscriptions` (CR-060) thêm ba bảng.
+
+| Bảng | Cột | Ràng buộc |
+|---|---|---|
+| `telegram_subscribers` | `chat_id` BIGINT, `all_domains` BOOLEAN, `created_at` / `updated_at` TIMESTAMPTZ | `chat_id` là PK. `all_domains` mặc định `true`, hai mốc thời gian mặc định `now()`. Tất cả NOT NULL. |
+| `telegram_subscriber_domains` | `chat_id` BIGINT, `domain_slug` VARCHAR(120) | PK (`chat_id`, `domain_slug`), FK `chat_id` → `telegram_subscribers.chat_id` với ON DELETE CASCADE. |
+| `telegram_deliveries` | `id` SERIAL, `chat_id` BIGINT, `solution_id` VARCHAR(120), `state` VARCHAR(16), `retry_count` INTEGER, `created_at` / `updated_at` TIMESTAMPTZ | `id` là PK. `state` mặc định `pending`, `retry_count` mặc định `0`, hai mốc thời gian mặc định `now()`. Tất cả NOT NULL. |
+| `telegram_deliveries` | `last_error` TEXT, `sync_log_id` INTEGER, `claimed_at` / `sent_at` TIMESTAMPTZ | Nullable. `sync_log_id` lưu mã đợt đồng bộ, không có FK. |
+
+`telegram_deliveries` có FK `chat_id` → `telegram_subscribers.chat_id` và `solution_id` → `ai_solutions.id`, đều ON DELETE CASCADE. Unique (`chat_id`, `solution_id`), index (`state`, `chat_id`) và index (`solution_id`).
