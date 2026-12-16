@@ -4,7 +4,7 @@
   "generatedAt": "2026-12-16T12:00:00+07:00",
   "trigger": "feature-update",
   "workItem": "feature/shortlist-marks-read-detail-sticky-actions",
-  "implementationStatus": "planned",
+  "implementationStatus": "implemented",
   "specRefs": [
     "R-12",
     "R-20",
