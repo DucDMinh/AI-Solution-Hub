@@ -71,6 +71,7 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 | `domain` | VARCHAR(64) | Sheet C; lưu mã slug, label ở `tag_definitions` nhóm `domain` |
 | `tech_type` | VARCHAR(32) | `hybrid|software` |
 | `status` | VARCHAR(16) | `new|archive`, sync hai chiều |
+| `scrolled_at` | TIMESTAMPTZ nullable | CR-064, thời điểm lần đầu ghi nhận đã lướt qua trên Trang chủ. Bản ghi có sẵn nhận NULL. Đồng bộ Sheet bảo toàn cột này. |
 | `status_updated_at` | TIMESTAMPTZ nullable | Chuẩn hóa UTC cho LWW |
 | `status_updated_by` | VARCHAR(16) nullable | `app|sheet` |
 | `status_version` | INTEGER default 1 | Optimistic lock, tăng khi App đổi status |

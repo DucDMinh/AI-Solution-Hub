@@ -112,6 +112,7 @@ Query parameters:
 | Tech | `techType` | `hybrid`, `software`; một hoặc nhiều giá trị phân tách dấu phẩy |
 | Tags | `tags` | Các mã thẻ phân cách bằng dấu phẩy. Giải pháp phải có đủ tất cả mã đã chọn trong tập thẻ thiết bị và thẻ tùy chỉnh gộp chung (CR-024). |
 | Status | `status` | `new`, `archive`; một hoặc nhiều giá trị phân tách dấu phẩy |
+| Trang chủ | `home` | `1` áp dụng trạng thái phân tab của Trang chủ cho lọc và payload. Bài thuộc Lưu trữ khi trạng thái Sheet là `archive` hoặc có `scrolled_at` (CR-064). Bỏ qua tham số để dùng trạng thái nguồn. |
 | Feasibility | `feasibility` | `pending`, `feasible`, `not_feasible`; một hoặc nhiều giá trị phân tách dấu phẩy |
 | Scale | `scaleTier` | `small`, `medium`, `large`; một hoặc nhiều giá trị phân tách dấu phẩy |
 | Shortlist | `shortlisted` | `true` hoặc `false` |
@@ -149,6 +150,12 @@ Không xác thực. Trả toàn bộ solution detail, sources/images/videos/tags
 - Optional query context giữ filter/search/sort cho `previousId`/`nextId`.
 - Nếu giải pháp không nằm trong danh sách theo ngữ cảnh lọc (ví dụ bài đã đọc với `read=false`), cả `previousId` và `nextId` là `null`.
 - `404` nếu `id` không tồn tại.
+
+### POST `/api/solutions/scrolled`
+
+CR-064. Body `{"ids":["solution-id"]}` nhận 1–100 ID, mỗi ID từ 1–120 ký tự và không chứa NUL. Trả `200 {"data":{"updated":n}}` với số bản ghi mới được đánh dấu. Bài chưa đọc, còn hoạt động, có trạng thái nguồn `new` và chưa có dấu được ghi `scrolled_at`. ID trùng, không tồn tại hoặc đã được xử lý không tăng số đếm. Một lần ghi có cập nhật sẽ vô hiệu cache giải pháp trên API instance đó.
+
+Trạng thái phân tab dùng chung qua `home=1` trên danh sách, điều hướng Chi tiết và phạm vi đếm thẻ. Dấu tồn tại sau khi đồng bộ Sheet và độc lập với thao tác Đã đọc.
 
 ### PATCH `/api/solutions/:id/evaluation`
 

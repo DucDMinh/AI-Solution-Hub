@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import type { TagDefinitionDTO, TagGroupDTO, TagGroupKey, TagItemDTO } from '@aih/contracts';
 import { solutionTagLabels, stringList, tagLookupKey, tagSlugs } from '../solutions/list-query.ts';
+import { homeStatus } from '../solutions/home-status.ts';
 
 /** Nhóm trùng tên một cột của solution: giá trị nằm ở cột đó, không nằm trong mảng tag. */
 const COLUMN_GROUPS = ['domain', 'tech_type', 'scale_tier'] as const;
@@ -13,10 +14,12 @@ type SolutionTagRow = Record<(typeof COLUMN_GROUPS)[number], string | null> & {
   is_shortlisted?: boolean;
   is_liked?: boolean;
   status: string;
+  scrolled_at?: string | Date | null;
 };
 
 /** Phạm vi đếm số bài; `undefined` ở mỗi trường nghĩa là không lọc theo trường đó. */
 export interface TagCountScope {
+  home?: boolean;
   read?: boolean;
   shortlisted?: boolean;
   liked?: boolean;
@@ -70,7 +73,7 @@ export async function readTagGroups(pool: Pool, scope: TagCountScope = {}): Prom
   const [tagResult, solutionResult] = await Promise.all([
     pool.query<TagDefinitionDTO>('SELECT * FROM tag_definitions ORDER BY group_key, sort_order, display_label'),
     pool.query<SolutionTagRow>(`SELECT domain, tech_type, scale_tier, tags_json, custom_tags, is_archived,
-      is_read, is_shortlisted, is_liked, status FROM ai_solutions`),
+      is_read, is_shortlisted, is_liked, status, scrolled_at FROM ai_solutions`),
   ]);
 
   const labels = solutionTagLabels([...tagResult.rows].sort((a, b) => a.id - b.id));
@@ -83,7 +86,7 @@ export async function readTagGroups(pool: Pool, scope: TagCountScope = {}): Prom
     (scope.read === undefined || (row.is_read ?? false) === scope.read) &&
     (scope.shortlisted === undefined || (row.is_shortlisted ?? false) === scope.shortlisted) &&
     (scope.liked === undefined || (row.is_liked ?? false) === scope.liked) &&
-    (!scope.statuses || scope.statuses.includes(row.status))
+    (!scope.statuses || scope.statuses.includes(scope.home ? homeStatus(row) : row.status))
   ));
 
   const groups = new Map<TagGroupKey, TagItemDTO[]>();

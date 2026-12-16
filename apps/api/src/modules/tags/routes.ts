@@ -9,8 +9,8 @@ const routes: FastifyPluginAsync = async (app) => {
   const pool = (app as typeof app & { pool: Pool }).pool;
 
   app.get('/api/tags', async (request) => {
-    const { read, status, shortlisted, liked } = TagCountQuerySchema.parse(request.query);
-    return ok(await readTagGroups(pool, { read, statuses: status, shortlisted, liked }));
+    const { read, status, shortlisted, liked, home } = TagCountQuerySchema.parse(request.query);
+    return ok(await readTagGroups(pool, { read, statuses: status, shortlisted, liked, home: home === '1' }));
   });
 
   // Ba route ghi vô hiệu cache ảnh chụp Solutions trong finally: thẻ đổi nhãn/màu/alias ảnh hưởng mọi danh sách.
