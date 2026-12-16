@@ -10,6 +10,7 @@ import { usePicks } from '@/components/layout/picks-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, apiEnvelope } from '@/lib/api-client';
 import { detailApiQueryString } from '@/lib/library-query';
+import { afterScrolledWrites } from '@/lib/scrolled-solutions';
 import { imageUrls } from '@/lib/solution-view';
 import { useResource } from '@/lib/use-resource';
 import { ContentSections } from './content-sections';
@@ -53,6 +54,8 @@ export function DetailScreen({ id, query }: { id: string; query: string }) {
   const { order, withEdits } = usePicks();
   const detail = useResource(url, async () => {
     const fetchedBefore = order.current;
+    const pending = new URLSearchParams(detailApiQueryString(query)).has('home') && afterScrolledWrites();
+    if (pending) await pending;
     return { ...await apiEnvelope<Detail>(url), fetchedBefore };
   });
 

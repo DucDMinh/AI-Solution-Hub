@@ -221,7 +221,10 @@ export function solutionsApiQueryString(query: LibraryQuery): string {
   params.set('pageSize', String(query.pageSize));
   setApiBooleanFilters(params, query);
   // Trang chủ luôn gửi tab, kể cả Mới, để danh sách và phân trang nằm trong đúng một tab (CR-050).
-  if (isHomeQuery(query)) params.set('status', homeTab(query));
+  if (isHomeQuery(query)) {
+    params.set('status', homeTab(query));
+    params.set('home', '1');
+  }
   return params.toString();
 }
 
@@ -243,7 +246,7 @@ export function librarySection(query: ReadContext): LibrarySection {
 
 /** Điều kiện nền để đếm lựa chọn lọc cho từng mục (CR-055). */
 export function libraryFacetParams(section: LibrarySection): string {
-  if (section === 'home') return `read=false&status=${encodeURIComponent(HOME_COUNT_STATUS)}`;
+  if (section === 'home') return `read=false&status=${encodeURIComponent(HOME_COUNT_STATUS)}&home=1`;
   return `${section}=true`;
 }
 
@@ -269,7 +272,9 @@ function setApiBooleanFilters(params: URLSearchParams, query: ReadContext) {
 /** Query của Chi tiết giữ bộ lọc URL, đổi cờ sang định dạng API. */
 export function detailApiQueryString(query: string): string {
   const params = new URLSearchParams(query);
-  setApiBooleanFilters(params, Object.fromEntries(params));
+  const context = Object.fromEntries(params);
+  setApiBooleanFilters(params, context);
+  if (isHomeQuery(context) && (context.status === 'new' || context.status === 'archive')) params.set('home', '1');
   const text = params.toString();
   return text ? `?${text}` : '';
 }

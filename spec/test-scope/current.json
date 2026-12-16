@@ -1,105 +1,76 @@
 {
-  "specVersion": "21.0.0",
-  "scopeVersion": 71,
-  "generatedAt": "2026-12-16T12:00:00+07:00",
+  "specVersion": "21.1.0",
+  "scopeVersion": 72,
+  "generatedAt": "2026-12-16T07:16:36.839Z",
   "trigger": "feature-update",
-  "workItem": "feature/shortlist-marks-read-detail-sticky-actions",
+  "workItem": "feature/auto-archive-scrolled-solutions",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-12",
     "R-20",
-    "R-24",
-    "R-27",
-    "R-50",
+    "R-14",
     "R-51"
   ],
   "changeRequests": [
-    "CR-061"
+    "CR-064"
   ],
-  "supersedes": {
-    "specVersion": "20.0.0",
-    "scopeVersion": 70,
-    "workItem": "feature/telegram-subscriptions"
-  },
   "changed": {
     "files": [
-      "apps/api/src/__tests__/api-mvp.test.ts",
-      "apps/api/src/__tests__/api-solutions-read-order.test.ts",
-      "apps/api/src/__tests__/api-sync.test.ts",
-      "apps/api/src/modules/solutions/evaluation.ts",
+      "SPECIFICATIONS.md",
+      "apps/api/src/__tests__/api-updated-range.test.ts",
+      "apps/api/src/modules/solutions/home-status.ts",
       "apps/api/src/modules/solutions/list-query.ts",
-      "apps/web/src/components/detail/detail-action-bar.test.tsx",
-      "apps/web/src/components/detail/detail-action-bar.tsx",
-      "apps/web/src/components/detail/detail-header.tsx",
-      "apps/web/src/components/detail/detail-screen.test.tsx",
+      "apps/api/src/modules/solutions/routes.ts",
+      "apps/api/src/modules/tags/read.ts",
+      "apps/api/src/modules/tags/routes.ts",
       "apps/web/src/components/detail/detail-screen.tsx",
-      "apps/web/src/components/detail/evaluation-panel.test.tsx",
-      "apps/web/src/components/layout/picks-provider.test.tsx",
-      "apps/web/src/components/layout/picks-provider.tsx",
-      "apps/web/src/components/library/library-cache.test.tsx",
       "apps/web/src/components/library/library-filters.test.tsx",
-      "apps/web/src/components/library/library-leave-list.test.tsx",
-      "apps/web/src/components/library/library-scoped-facets.test.tsx",
       "apps/web/src/components/library/library-screen.test.tsx",
       "apps/web/src/components/library/library-screen.tsx",
-      "apps/web/src/components/library/library-toolbar.test.tsx",
-      "apps/web/src/components/library/library-toolbar.tsx",
-      "apps/web/src/components/library/pick-buttons.test.tsx",
-      "apps/web/src/components/library/pick-buttons.tsx",
-      "apps/web/src/components/library/solution-card.tsx",
-      "apps/web/src/lib/use-evaluation.ts",
-      "apps/web/src/lib/use-solution-edits.test.ts",
-      "apps/web/src/lib/use-solution-edits.ts",
+      "apps/web/src/components/library/library-tabs.test.tsx",
+      "apps/web/src/components/library/solution-grid.tsx",
+      "apps/web/src/components/library/use-scrolled-solutions.test.tsx",
+      "apps/web/src/components/library/use-scrolled-solutions.ts",
+      "apps/web/src/lib/filter-counts.ts",
+      "apps/web/src/lib/layer0-lib.test.ts",
+      "apps/web/src/lib/library-query.ts",
+      "apps/web/src/lib/scrolled-solutions.ts",
       "docs/API_SPEC.md",
       "docs/DESIGN.md",
       "docs/ERD.md",
-      "packages/db/drizzle/0010_solution_read_at.sql",
-      "packages/db/drizzle/meta/0010_snapshot.json",
+      "packages/contracts/src/filters.ts",
+      "packages/db/drizzle/0011_solution_scrolled_at.sql",
+      "packages/db/drizzle/meta/0011_snapshot.json",
       "packages/db/drizzle/meta/_journal.json",
       "packages/db/src/__tests__/schema.test.ts",
-      "packages/db/src/schema/solutions.ts"
+      "packages/db/src/schema/solutions.ts",
+      "spec/CHANGELOG.md",
+      "spec/test-scope/current.json",
+      "spec/updates/2026-12-16-auto-archive-scrolled-solutions.md"
     ],
     "modules": [
-      "Database",
-      "Danh sách và Chi tiết giải pháp (API)",
-      "Thao tác Thích/Shortlist/Đã đọc (web)",
-      "Thẻ giải pháp Library",
-      "Trang Chi tiết"
+      "Library",
+      "Solutions API",
+      "Sheet sync",
+      "Database"
     ]
   },
   "impact": {
     "direct": [
-      "Bật Shortlist ở thẻ Library hoặc thanh nút Chi tiết lưu is_shortlisted, feasibility=feasible và is_read=true cùng một request; bài rời Trang chủ ngay; số Đã đọc ở sidebar tăng 1 khi bài chưa đọc.",
-      "Bỏ Shortlist không bỏ Đã đọc.",
-      "Mục Đã đọc (read=1) xếp theo thời điểm đọc: Mới nhất = đọc gần nhất, Cũ nhất = đọc lâu nhất; bài chưa có thời điểm xếp sau.",
-      "Chi tiết có thanh nút dính ở góc phải với Thích, Danh sách rút gọn, Đã đọc; không còn nút Shortlist riêng ở đầu trang.",
-      "Tiêu đề thẻ (lưới và danh sách) là liên kết mở Chi tiết, giữ ngữ cảnh bộ lọc."
+      "Ghi nhận thẻ đi hết qua mép trên khi cuộn xuống ở List và Grid",
+      "Đọc lại từ trình duyệt khác thấy trạng thái dùng chung"
     ],
     "dependents": [
-      "Lưu đánh giá ở Chi tiết (CR-056): đổi sang Khả thi vẫn tự thêm Shortlist và nay cũng đánh dấu đã đọc; đổi sang Cần xem xét/Không khả thi bỏ Shortlist, không bỏ Đã đọc; chỉ sửa ghi chú không đổi Shortlist hay Đã đọc.",
-      "Bài trước/Bài tiếp ở Chi tiết trong ngữ cảnh Đã đọc theo thứ tự đọc gần nhất; Trang chủ vẫn bỏ bài đã đọc.",
-      "Số đếm Đã đọc, Danh sách rút gọn ở sidebar và bộ lọc theo mục (CR-051/055/057).",
-      "Đồng bộ Google Sheets không ghi đè is_read và read_at (R-12)."
+      "Số đếm theo tab, phân trang, bộ lọc và điều hướng Chi tiết"
     ],
     "regression": [
-      "Thích, Đã đọc, Shortlist trên thẻ Library: optimistic UI, hoàn lại khi lỗi, thẻ rời danh sách ngay (CR-057).",
-      "Bỏ Đã thích khỏi mục Đã thích, bỏ Shortlist khỏi Danh sách rút gọn.",
-      "Trang chủ không hiện bài đã đọc; Đã thích và Danh sách rút gọn vẫn hiện bài đã đọc (R-51).",
-      "Liên kết Chi tiết, thẻ lọc trên thẻ; thân thẻ ngoài tiêu đề không bấm được (CR-045).",
-      "Lưu đánh giá, bắt buộc ghi chú khi không khả thi, đồng bộ Shortlist (CR-056).",
-      "Sắp xếp Mới nhất/Cũ nhất/Khả thi trước ở Trang chủ, Đã thích, Danh sách rút gọn không đổi.",
-      "Đồng bộ Solutions không đổi dữ liệu người dùng; thông báo Telegram không đổi."
+      "Đã đọc, Shortlist và bài mất khỏi Sheet",
+      "Đồng bộ Sheet bảo toàn dấu và vẫn cập nhật trạng thái nguồn"
     ]
   },
   "acceptance": [
-    "Bấm Danh sách rút gọn trên thẻ Library: bài vào Danh sách rút gọn và thành Đã đọc ngay; API lỗi thì hoàn lại cả hai và số sidebar về như cũ.",
-    "Bấm Danh sách rút gọn khi bài đã đọc sẵn: read_at không đổi, thứ tự trong mục Đã đọc không đổi.",
-    "Lưu đánh giá ở Chi tiết đổi sang Khả thi: bài vào Danh sách rút gọn và thành Đã đọc cùng một request; đổi sang Cần xem xét hoặc Không khả thi bỏ Shortlist nhưng giữ Đã đọc; chỉ sửa ghi chú không đổi cả hai; lỗi thì không đổi gì.",
-    "Bấm Đã đọc đặt read_at; bỏ Đã đọc xoá read_at.",
-    "Mục Đã đọc: bài đánh dấu đọc gần nhất đứng đầu; bài đã đọc trước CR-061 hiển thị sau, không lỗi.",
-    "Chi tiết: thanh nút dính ở góc phải có đúng ba nút Thích, Danh sách rút gọn, Đã đọc; còn thấy khi cuộn; đồng bộ với thẻ Library và sidebar; không che nội dung trên mobile.",
-    "Tiêu đề thẻ ở Grid và List là liên kết đúng href của liên kết Chi tiết; ảnh, mô tả, badge không bấm được.",
-    "Đồng bộ Sheet không ghi đè is_read và read_at."
+    "Thẻ từng thấy và đã đi hết qua mép trên được lưu khi cuộn xuống; thẻ chưa qua hết giữ ở Mới.",
+    "Không đổi bố cục khi đang cuộn; đổi tab hoặc quay lại thấy đúng trạng thái.",
+    "Hai trình duyệt thấy cùng kết quả sau tải lại; lưu lặp an toàn; không đổi Đã đọc."
   ],
   "risk": "high"
 }

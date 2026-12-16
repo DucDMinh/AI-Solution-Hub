@@ -59,7 +59,7 @@ describe('library-query', () => {
     });
     expect(query).toMatchObject({ techType: 'software,hybrid', status: 'archive', feasibility: 'pending,feasible' });
     expect(query.scaleTier).toBeUndefined();
-    expect(solutionsApiQueryString(query)).toBe('techType=software%2Chybrid&feasibility=pending%2Cfeasible&page=1&pageSize=10&read=false&status=archive');
+    expect(solutionsApiQueryString(query)).toBe('techType=software%2Chybrid&feasibility=pending%2Cfeasible&page=1&pageSize=10&read=false&status=archive&home=1');
   });
 
   it('link cũ một giá trị giữ nguyên; shortlisted không nhận danh sách', () => {
@@ -76,8 +76,8 @@ describe('library-query', () => {
     expect(parseLibraryQuery({ page: '1.5' }).page).toBe(1);
     expect(parseLibraryQuery({ page: '999' }).page).toBe(999);
     expect(libraryQueryString(parseLibraryQuery({ page: '3' }))).toBe('?page=3');
-    expect(solutionsApiQueryString(parseLibraryQuery({ page: '3' }))).toBe('page=3&pageSize=10&read=false&status=new');
-    expect(solutionsApiQueryString(parseLibraryQuery({}))).toBe('page=1&pageSize=10&read=false&status=new');
+    expect(solutionsApiQueryString(parseLibraryQuery({ page: '3' }))).toBe('page=3&pageSize=10&read=false&status=new&home=1');
+    expect(solutionsApiQueryString(parseLibraryQuery({}))).toBe('page=1&pageSize=10&read=false&status=new&home=1');
   });
 
   it('pageSize URL hợp lệ 5/10/15/20/25/30; sai/rỗng/ngoài danh sách (7) về mặc định; parse không đọc localStorage (SSR-safe)', () => {
@@ -109,14 +109,14 @@ describe('library-query', () => {
     expect(libraryQueryString({ ...base, pageSize: 5 })).toBe('?pageSize=5');
     expect(libraryQueryString({ ...base, page: 3, pageSize: 15 })).toBe('?page=3&pageSize=15');
     expect(libraryQueryString({ ...base, page: 3, pageSize: 15 }, { includePage: false })).toBe('');
-    expect(solutionsApiQueryString({ ...base, page: 2, pageSize: 5 })).toBe('page=2&pageSize=5&read=false&status=new');
+    expect(solutionsApiQueryString({ ...base, page: 2, pageSize: 5 })).toBe('page=2&pageSize=5&read=false&status=new&home=1');
   });
 
   it('link Chi tiết bỏ page và pageSize nhưng giữ filter và khoảng ngày', () => {
     const query = parseLibraryQuery({ search: 'Huế', page: '4', updatedFrom: '2026-01-01', updatedTo: '2026-01-31' });
     expect(libraryQueryString(query, { includePage: false })).toBe('?search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31');
     expect(libraryQueryString(query)).toBe('?search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31&page=4');
-    expect(solutionsApiQueryString(query)).toBe('search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31&page=4&pageSize=10&read=false&status=new');
+    expect(solutionsApiQueryString(query)).toBe('search=Hu%E1%BA%BF&updatedFrom=2026-01-01&updatedTo=2026-01-31&page=4&pageSize=10&read=false&status=new&home=1');
   });
 
   it('ngày rác bị bỏ, ngày thật giữ nguyên', () => {
@@ -179,14 +179,14 @@ describe('tab Mới / Lưu trữ (CR-050)', () => {
   });
 
   it('API trang chủ luôn gửi status theo tab', () => {
-    expect(solutionsApiQueryString(parseLibraryQuery({}))).toBe('page=1&pageSize=10&read=false&status=new');
-    expect(solutionsApiQueryString(parseLibraryQuery({ status: 'archive' }))).toBe('page=1&pageSize=10&read=false&status=archive');
+    expect(solutionsApiQueryString(parseLibraryQuery({}))).toBe('page=1&pageSize=10&read=false&status=new&home=1');
+    expect(solutionsApiQueryString(parseLibraryQuery({ status: 'archive' }))).toBe('page=1&pageSize=10&read=false&status=archive&home=1');
   });
 
   it('đếm tab không mở: pageSize=1 giữ tìm kiếm và bộ lọc, đổi tab', () => {
     const query = parseLibraryQuery({ search: 'Huế', techType: 'software', status: 'archive', page: '4' });
     expect(solutionsApiQueryString({ ...query, status: 'new', page: 1, pageSize: 1 }))
-      .toBe('search=Hu%E1%BA%BF&techType=software&page=1&pageSize=1&read=false&status=new');
+      .toBe('search=Hu%E1%BA%BF&techType=software&page=1&pageSize=1&read=false&status=new&home=1');
   });
 
   it('đổi tab hoặc bộ lọc giữ tab; bật rồi tắt Đã chọn từ Lưu trữ về tab Mới', () => {

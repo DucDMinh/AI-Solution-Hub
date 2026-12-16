@@ -21,6 +21,8 @@ import { LibraryPagination } from './library-pagination';
 import { LibraryTabs, TAB_PANEL_ID, tabId } from './library-tabs';
 import { LibraryToolbar } from './library-toolbar';
 import { SolutionGrid, SolutionGridSkeleton } from './solution-grid';
+import { afterScrolledWrites } from '@/lib/scrolled-solutions';
+import { useScrolledSolutions } from './use-scrolled-solutions';
 import { keepsInLibraryView } from './visible-solutions';
 
 type Page = { data: SolutionDTO[]; pagination: { total: number; totalPages: number } };
@@ -159,11 +161,14 @@ export function LibraryScreen() {
   // SWR (CR-051): quay lại tab/bộ lọc đã xem thì hiện ngay trang cũ, rồi tải nền; `fetchedBefore` đi kèm trang cache.
   const resource = useResource(`solutions?${apiQuery}`, async (): Promise<LoadedPage> => {
     const fetchedBefore = order.current;
+    const pending = tab && afterScrolledWrites();
+    if (pending) await pending;
     return { ...await apiEnvelope<Page>(`/api/solutions?${apiQuery}`), fetchedBefore };
   }, { swr: true });
   const data = resource.status === 'ready' ? resource.data : undefined;
   const toolbarRef = React.useRef<HTMLElement>(null);
   const resultsRef = React.useRef<HTMLDivElement>(null);
+  const scrolled = useScrolledSolutions(resultsRef, tab === 'new' && !resource.stale, data, view);
   const focusedResult = React.useRef<{ element: Element; query: string; order: number } | null>(null);
   // Bài rời danh sách ngay khi bấm (CR-051, CR-057), nên lúc effect chạy focus đã mất: nhớ phần tử focus gần nhất.
   const lastResultFocus = React.useRef<Element | null>(null);
@@ -310,6 +315,13 @@ export function LibraryScreen() {
           otherTab={otherTabHint}
         />
       </div>
+      {scrolled.hasError && <ErrorCallout message="Không lưu được các giải pháp đã lướt qua." onRetry={() => {
+        scrolled.retry();
+        if (tab === 'archive') {
+          resource.refresh();
+          refreshOtherTotal();
+        }
+      }} />}
       {pagination ? <LibraryPagination
         page={query.page}
         total={pagination.total}
