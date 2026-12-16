@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { PicksProvider } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { PickButtons } from './pick-buttons';
@@ -27,9 +27,18 @@ describe('PickButtons', () => {
     expect(screen.getAllByRole('button')).toHaveLength(3);
   });
 
-  it('header Chi tiết chỉ hiện Shortlist', () => {
-    render(<PicksProvider><PickButtons solution={solution} only="shortlist" showLabel /></PicksProvider>);
-    expect(screen.getByRole('button', { name: 'Danh sách rút gọn: Giải pháp A', pressed: true })).toBeTruthy();
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+  it('Đã đọc bị vô hiệu khi Shortlist của bài đang chờ lưu, không gửi is_read:false (CR-061)', () => {
+    const fetcher = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(() => new Promise<Response>(() => {}));
+    vi.stubGlobal('fetch', fetcher);
+    const unread = { ...mockSolutions[0], title: 'Giải pháp A', isShortlisted: false, isLiked: false, isRead: false };
+    render(<PicksProvider><PickButtons solution={unread} showLabel /></PicksProvider>);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Danh sách rút gọn: Giải pháp A' }));
+    const read = screen.getByRole('button', { name: 'Đã đọc: Giải pháp A' });
+    expect(read.getAttribute('aria-disabled')).toBe('true');
+
+    fireEvent.click(read);
+    const bodies = fetcher.mock.calls.map(([, init]) => JSON.parse(String(init?.body ?? 'null')) as { is_read?: boolean } | null);
+    expect(bodies.some((body) => body?.is_read === false)).toBe(false);
   });
 });

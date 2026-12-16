@@ -1,70 +1,68 @@
 {
-  "specVersion": "20.0.0",
-  "scopeVersion": 70,
-  "generatedAt": "2026-12-15T15:00:00+07:00",
+  "specVersion": "21.4.0",
+  "scopeVersion": 75,
+  "generatedAt": "2026-12-16T10:14:04.000Z",
   "trigger": "feature-update",
-  "workItem": "feature/telegram-subscriptions",
+  "workItem": "feature/solutions-list-sql-pushdown",
   "implementationStatus": "implemented",
-  "specRefs": ["R-02", "R-03", "R-18", "R-36", "R-37", "R-40"],
-  "changeRequests": ["CR-060"],
-  "supersedes": {
-    "specVersion": "19.0.0",
-    "scopeVersion": 69,
-    "workItem": "feature/telegram-new-solution-notify"
-  },
+  "specRefs": [
+    "R-12",
+    "R-20",
+    "R-21",
+    "R-25",
+    "R-27",
+    "R-37",
+    "R-50",
+    "R-51",
+    "R-52"
+  ],
+  "changeRequests": [
+    "CR-062"
+  ],
   "changed": {
     "files": [
-      "packages/db/src/schema/telegram.ts",
-      "packages/db/drizzle/0009_telegram_subscriptions.sql",
-      "apps/api/src/modules/notifications/",
-      "apps/api/src/modules/tags/write.ts",
-      "apps/api/src/modules/sync/service.ts",
-      "apps/api/src/modules/sync/routes.ts",
-      "apps/api/src/plugins/errors.ts",
-      "apps/api/src/app.ts",
-      "apps/api/src/scripts/telegram-webhook.ts",
-      ".env.example",
-      "render.yaml",
-      ".devops/environments.md",
-      "README.md"
+      "SPECIFICATIONS.md",
+      "spec/updates/2026-12-16-solutions-list-sql-pushdown.md",
+      "apps/api/src/modules/solutions/routes.ts",
+      "apps/api/src/modules/solutions/solution-cache.ts",
+      "apps/api/src/modules/solutions/solution-columns.ts",
+      "apps/api/src/modules/tags/read.ts",
+      "apps/api/src/modules/tags/routes.ts"
     ],
-    "modules": ["Webhook và đăng ký Telegram", "Gửi thông báo", "Đồng bộ Solutions", "Gộp thẻ lĩnh vực", "Database", "Cấu hình triển khai"]
+    "modules": [
+      "Library (danh sách, đếm, tab Mới/Lưu trữ)",
+      "Chi tiết (previousId/nextId)",
+      "Tags API (GET /api/tags)"
+    ]
   },
   "impact": {
     "direct": [
-      "Lệnh /start, /linhvuc, /stop, /help và nút chọn lĩnh vực.",
-      "POST /api/telegram/webhook: xác thực bằng header secret.",
-      "Gửi theo từng người đăng ký và lĩnh vực, giới hạn tần suất, huỷ đăng ký người chặn bot, hết hạn sau 7 ngày."
+      "Danh sách GET /api/solutions: lọc, tìm kiếm, sắp xếp, phân trang chạy trên chỉ mục nhẹ; pha 2 đọc đầy đủ các bài của trang",
+      "Đếm pageSize=1 và số đếm cạnh bộ lọc, tab Mới/Lưu trữ",
+      "Chi tiết GET /api/solutions/:id: previousId/nextId từ chỉ mục, dòng đọc tươi từ DB",
+      "GET /api/tags đếm từ cùng ảnh chụp cache",
+      "Vô hiệu ảnh chụp sau PATCH evaluation, POST scrolled, sync, ghi thẻ và backfill thẻ"
     ],
     "dependents": [
-      "POST /api/sync và POST /api/sync/cron: response không đổi, có thể chậm thêm khoảng 30 giây.",
-      "Gộp thẻ lĩnh vực ở Quản lý thẻ chuyển lựa chọn đăng ký.",
-      "Trường notifiedAt trong DTO giải pháp đổi quy tắc set."
+      "fetchAllSolutions của Analytics/Portfolio (đọc theo trang 100 bài)",
+      "Sắp xếp mục Đã đọc theo read_at (CR-061) và phân loại Mới/Lưu trữ theo scrolled_at (CR-064) trên đường hai pha",
+      "Tải lại nền sau Lưu đánh giá và sau thao tác thẻ trên Thư viện"
     ],
     "regression": [
-      "Đồng bộ Solutions và Tin tức khi chưa cấu hình bot.",
-      "Đếm new/updated/restored, guard 30% dòng lỗi, khóa chống chạy song song.",
-      "Tạo, sửa, gộp thẻ.",
-      "Guard Origin cho mutation và các API công khai hiện có.",
-      "Giữ nguyên hành vi R-10 (chống chạy trùng), R-12 (không ghi đè dữ liệu người dùng), R-14 (guard dòng lỗi), R-44 (lượt cron)."
+      "Mọi tổ hợp lọc hiện có: tag AND, domain OR, khoảng ngày theo giờ VN, feasibility NULL = pending, tìm kiếm có dấu và không dấu",
+      "Bài is_archived bị loại khỏi danh sách, đếm và điều hướng ở mọi tab; Chi tiết của bài đó vẫn mở được (đọc dòng trực tiếp)",
+      "Thứ tự kết quả, pagination và previousId/nextId không đổi",
+      "Sync ghi dữ liệu xong: danh sách và số đếm phản ánh ngay; ghi ngoài API chỉ hiện sau tối đa TTL",
+      "Contract không đổi: shape response, pagination, mã lỗi"
     ]
   },
   "acceptance": [
-    "/start trong chat riêng đăng ký, trả một tin chào, không gửi bài cũ; gọi lặp không đổi lựa chọn.",
-    "Thao tác từ nhóm, supergroup, channel bị bỏ qua: không lưu, không trả lời.",
-    "Người chưa chọn gì nhận mọi lĩnh vực, kể cả lĩnh vực mới; người chọn riêng chỉ nhận lĩnh vực đã chọn.",
-    "Gửi lại cùng một thao tác nút không đảo lựa chọn; bỏ lĩnh vực thì huỷ phần chờ của lĩnh vực đó.",
-    "/stop xoá đăng ký, lựa chọn và trạng thái gửi của người đó.",
-    "Đợt đồng bộ có bài mới: mỗi người nhận một tin tổng hợp đúng lĩnh vực; không gửi trùng phần đã xác nhận gửi.",
-    "403 hoặc chat not found: huỷ đăng ký; người khác vẫn nhận.",
-    "429: chờ nếu vừa ngân sách, không thì dừng lượt, phần chưa gửi gửi ở đợt sau.",
-    "Phần chưa gửi quá 7 ngày bị huỷ; dòng đã xong quá 30 ngày bị xoá.",
-    "notified_at set khi có phần đã gửi và không còn phần chờ; không có người đăng ký thì để trống.",
-    "Webhook: chưa cấu hình 503, thiếu header 401, sai secret 403, lỗi database 5xx, update lạ 200.",
-    "Gộp lĩnh vực chuyển lựa chọn sang slug đích.",
-    "Thiếu token hoặc WEB_BASE_URL: đồng bộ chạy như cũ, không xếp hàng.",
-    "Token, secret, chat id không xuất hiện trong log hay response.",
-    "Spam lệnh hoặc tin thường: bot ngừng gửi tin trả lời khi quá giới hạn, lệnh vẫn có hiệu lực; nút bấm vẫn cập nhật bàn phím."
+    "Contract GET /api/solutions, GET /api/solutions/:id và GET /api/tags không đổi (cùng query, shape, pagination, thứ tự)",
+    "Truy vấn pha chỉ mục không chứa cột nặng; request pageSize=1 đọc tối đa một dòng đầy đủ",
+    "Sau PATCH evaluation hoặc ghi thẻ qua API, danh sách, số đếm và GET /api/tags phản ánh ở request kế tiếp",
+    "Ghi ngoài API (SQL tay) hoặc từ instance khác: hiện sau tối đa 5 phút (SOLUTION_INDEX_TTL_MS mặc định 300000)",
+    "SOLUTION_INDEX_TTL_MS=0 tắt cache: kết quả trùng với bản có cache",
+    "Kiểm trên môi trường đã áp migration 0010 (read_at) và 0011 (scrolled_at); DB thiếu một trong hai cột thì không coi là PASS"
   ],
-  "risk": "high"
+  "risk": "medium"
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
 import type { RawSolutionRow } from '../modules/solutions/list-query.ts';
-import { createMockPool, emptyResult, rowsResult, type MockHandler } from './mock-pool.ts';
+import { createMockPool, emptyResult, rowsResult, solutionsTableHandler, type MockHandler } from './mock-pool.ts';
+import { DETAIL_ROW_SQL, LIST_INDEX_SQL, PAGE_ROWS_SQL } from '../modules/solutions/solution-columns.ts';
 
 /**
  * CR-016: `updatedFrom`/`updatedTo` lọc `sheet_updated_at` theo ngày lịch
@@ -65,8 +66,46 @@ const rows: SolutionRow[] = [
 // Sort mặc định `newest`: giảm dần theo sheet_updated_at, NULL (time=0) đứng cuối.
 const allIds = ['after', 'end', 'mid', 'start', 'before', 'empty'];
 
+it('CR-064 publishes the shared scroll archive and preserves source status', async () => {
+  const row = solutionRow({ id: 'scrolled-1', tags_json: ['sensor'] });
+  const { pool, calls } = createMockPool((sql, params) => {
+    if (sql.startsWith('UPDATE ai_solutions SET scrolled_at')) {
+      expect(params).toEqual([[row.id]]);
+      expect(sql).toContain('scrolled_at IS NULL');
+      if (row.scrolled_at) return emptyResult();
+      row.scrolled_at = new Date();
+      return { rows: [], rowCount: 1 };
+    }
+    if (sql === LIST_INDEX_SQL || sql === PAGE_ROWS_SQL || sql === DETAIL_ROW_SQL) return solutionsTableHandler([row])(sql, params);
+    return emptyResult();
+  });
+  const app = await buildApp({ pool });
+  const get = (query: string) => app.inject({ url: `/api/solutions?${query}` });
+  const post = (ids: string[]) => app.inject({ method: 'POST', url: '/api/solutions/scrolled', payload: { ids } });
+  try {
+    expect((await get('home=1&status=new')).json().data).toHaveLength(1);
+    expect((await post([])).statusCode).toBe(400);
+    expect((await post(['invalid\0id'])).statusCode).toBe(400);
+    expect(calls.filter(({ sql }) => sql.startsWith('UPDATE'))).toHaveLength(0);
+    expect((await post([row.id])).json()).toEqual({ data: { updated: 1 } });
+    expect((await get('home=1&status=new')).json().data).toHaveLength(0);
+    expect((await get('home=1&status=archive')).json().data).toMatchObject([{ id: row.id, status: 'archive', isRead: false }]);
+    expect((await get('status=new')).json().data).toMatchObject([{ id: row.id, status: 'new' }]);
+    const detail = await app.inject({ url: `/api/solutions/${row.id}?home=1&status=archive` });
+    expect(detail.json().data.status).toBe('archive');
+    const tags = await app.inject({ url: '/api/tags?home=1&status=archive' });
+    expect(tags.json().data).toMatchObject([{ tags: [{ slug: 'sensor', count: 1 }] }]);
+    const snapshotLoads = calls.filter(({ sql }) => sql === LIST_INDEX_SQL).length;
+    expect((await post([row.id])).json()).toEqual({ data: { updated: 0 } });
+    await get('home=1&status=archive');
+    expect(calls.filter(({ sql }) => sql === LIST_INDEX_SQL)).toHaveLength(snapshotLoads);
+  } finally {
+    await app.close();
+  }
+});
+
 const handler: MockHandler = (sql, params) => {
-  if (sql === 'SELECT * FROM ai_solutions') return rowsResult(rows);
+  if (sql === LIST_INDEX_SQL || sql === PAGE_ROWS_SQL) return solutionsTableHandler(rows)(sql, params);
   if (sql === 'SELECT * FROM ai_solutions WHERE id = $1 LIMIT 1') return rowsResult(rows.filter((row) => row.id === params[0]));
   return emptyResult();
 };

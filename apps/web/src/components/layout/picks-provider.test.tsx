@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { EvaluationPatch, SolutionDTO } from '@aih/contracts';
 import { DetailScreen } from '@/components/detail/detail-screen';
+import { EvaluationPanel } from '@/components/detail/evaluation-panel';
 import { LibraryScreen } from '@/components/library/library-screen';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { refreshResources } from '@/lib/use-resource';
@@ -343,5 +344,132 @@ describe('PicksProvider: quay lại Thư viện sau lưu ở Chi tiết (CR-056)
     act(() => hold.release());
     expect(await screen.findByText(rowA.title)).toBeTruthy();
     expect(screen.getByText(rowB.title)).toBeTruthy();
+  });
+});
+
+/** Số Đã đọc: GET `read=true` đếm được giữ lại để test quyết định thời điểm server trả về. */
+function stubReadCount() {
+  const save = deferred<Response>();
+  const reads: Deferred<Response>[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+    if (init?.method === 'PATCH') return save.promise;
+    if (path.startsWith('/api/solutions?read=true')) {
+      const get = deferred<Response>();
+      reads.push(get);
+      return get.promise;
+    }
+    if (path.includes('shortlisted=true')) return json({ data: [] });
+    return json({ data: [], pagination: { total: 0 } });
+  }));
+  return { save, reads };
+}
+
+const unreadRow = { ...mockSolutions[0], id: 'unread', isShortlisted: false, feasibility: 'pending' as const, isLiked: false, isRead: false, internalNote: undefined };
+const readRow = { ...unreadRow, id: 'read', isRead: true };
+
+function ReadProbe({ row }: { row: SolutionDTO }) {
+  const picks = usePicks();
+  return (
+    <>
+      <span data-testid="read">{picks.readCount ?? 'chưa có'}</span>
+      <button type="button" onClick={() => picks.toggleShortlist(row)}>Bật Shortlist</button>
+    </>
+  );
+}
+
+function PanelProbe({ row }: { row: SolutionDTO }) {
+  const picks = usePicks();
+  return (
+    <>
+      <span data-testid="read">{picks.readCount ?? 'chưa có'}</span>
+      <EvaluationPanel solution={row} />
+    </>
+  );
+}
+
+async function mountWithReadCount(view: React.ReactElement, reads: Deferred<Response>[]) {
+  render(<PicksProvider>{view}</PicksProvider>);
+  await waitFor(() => expect(reads).toHaveLength(1));
+  await act(async () => reads[0]?.resolve(json({ data: [], pagination: { total: 5 } })));
+  expect(screen.getByTestId('read').textContent).toBe('5');
+}
+
+describe('PicksProvider: bật Shortlist cũng đánh dấu Đã đọc (CR-061)', () => {
+  const read = () => screen.getByTestId('read').textContent;
+  const savedRow = (row: SolutionDTO) => json({ data: { ...row, isShortlisted: true, feasibility: 'feasible', isRead: true } });
+
+  it('bài chưa đọc: số Đã đọc +1 ngay, lưu xong không nháy ngược và giữ số khi tải lại', async () => {
+    const { save, reads } = stubReadCount();
+    await mountWithReadCount(<ReadProbe row={unreadRow} />, reads);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bật Shortlist' }));
+    expect(read()).toBe('6');
+
+    await act(async () => save.resolve(savedRow(unreadRow)));
+    expect(read()).toBe('6');
+    await waitFor(() => expect(reads).toHaveLength(2));
+    await act(async () => reads[1]?.resolve(json({ data: [], pagination: { total: 6 } })));
+    expect(read()).toBe('6');
+  });
+
+  it('bài đã đọc sẵn: bật Shortlist không đổi số Đã đọc và không tải lại số', async () => {
+    const { save, reads } = stubReadCount();
+    await mountWithReadCount(<ReadProbe row={readRow} />, reads);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bật Shortlist' }));
+    expect(read()).toBe('5');
+    await act(async () => save.resolve(savedRow(readRow)));
+    expect(read()).toBe('5');
+    expect(reads).toHaveLength(1);
+  });
+
+  it('lưu lỗi: số Đã đọc hoàn lại về số cũ', async () => {
+    const { save, reads } = stubReadCount();
+    await mountWithReadCount(<ReadProbe row={unreadRow} />, reads);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bật Shortlist' }));
+    expect(read()).toBe('6');
+    await act(async () => save.resolve(json({ error: { code: 'INTERNAL', message: 'Lỗi lưu' } }, 500)));
+    await waitFor(() => expect(read()).toBe('5'));
+  });
+});
+
+describe('PicksProvider: lưu form Khả thi ở Chi tiết cập nhật số Đã đọc (CR-061, 6b)', () => {
+  const read = () => screen.getByTestId('read').textContent;
+
+  it('bài chưa đọc: số Đã đọc tăng sau khi tải lại, không cần tải lại trang', async () => {
+    const { save, reads } = stubReadCount();
+    await mountWithReadCount(<PanelProbe row={unreadRow} />, reads);
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Khả thi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu đánh giá' }));
+    await act(async () => save.resolve(json({ data: { ...unreadRow, feasibility: 'feasible', isShortlisted: true, isRead: true } })));
+    await waitFor(() => expect(reads).toHaveLength(2));
+    await act(async () => reads[1]?.resolve(json({ data: [], pagination: { total: 6 } })));
+    expect(read()).toBe('6');
+  });
+
+  it('lưu lỗi: số Đã đọc giữ nguyên và không tải lại số', async () => {
+    const { save, reads } = stubReadCount();
+    await mountWithReadCount(<PanelProbe row={unreadRow} />, reads);
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Khả thi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu đánh giá' }));
+    await act(async () => save.resolve(json({ error: { code: 'INTERNAL', message: 'Lỗi lưu' } }, 500)));
+    await screen.findByRole('alert');
+    expect(read()).toBe('5');
+    expect(reads).toHaveLength(1);
+  });
+
+  it('bài đã đọc sẵn: lưu Khả thi không đổi số Đã đọc sau khi tải lại', async () => {
+    const { save, reads } = stubReadCount();
+    await mountWithReadCount(<PanelProbe row={readRow} />, reads);
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Khả thi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu đánh giá' }));
+    await act(async () => save.resolve(json({ data: { ...readRow, feasibility: 'feasible', isShortlisted: true, isRead: true } })));
+    await waitFor(() => expect(reads).toHaveLength(2));
+    await act(async () => reads[1]?.resolve(json({ data: [], pagination: { total: 5 } })));
+    expect(read()).toBe('5');
   });
 });

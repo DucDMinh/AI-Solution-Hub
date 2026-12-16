@@ -4,7 +4,6 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
-import { PickButtons } from '@/components/library/pick-buttons';
 import { TagDot } from '@/components/tags/tag-dot';
 import { TagEditor } from '@/components/tags/tag-editor';
 import { Badge } from '@/components/ui/badge';
@@ -49,10 +48,7 @@ export function DetailHeader({ solution, backHref }: { solution: SolutionDTO; ba
         <Badge variant={status.variant}>{status.label}</Badge>
         {solution.isArchived ? <Badge variant="danger">Thiếu khỏi Sheet</Badge> : null}
       </div>
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-        <h1 className="min-w-0 max-w-full text-[clamp(1.75rem,1.5rem+1vw,2.5rem)] leading-tight font-bold">{solution.title}</h1>
-        <PickButtons solution={solution} only="shortlist" showLabel />
-      </div>
+      <h1 className="mt-3 min-w-0 max-w-full text-[clamp(1.75rem,1.5rem+1vw,2.5rem)] leading-tight font-bold">{solution.title}</h1>
       <p className="mt-2 max-w-[68ch] text-[1.0625rem] leading-relaxed whitespace-pre-wrap text-ink-muted">{solution.summary}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {tagGroups.some(({ slugs }) => slugs.length > 0) ? (

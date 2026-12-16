@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
-import { createMockPool, emptyResult, rowsResult, type MockHandler } from './mock-pool.ts';
+import { createMockPool, emptyResult, rowsResult, solutionsTableHandler, type MockHandler } from './mock-pool.ts';
+import { LIST_INDEX_SQL, PAGE_ROWS_SQL } from '../modules/solutions/solution-columns.ts';
 
 function row(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -29,7 +30,7 @@ function solutionsHandler(rows: Array<Record<string, unknown>>, definitions: unk
     }
     if (sql.includes('WHERE id = $1')) return rowsResult(found ? [found] : []);
     if (sql.includes('FROM tag_definitions ORDER BY')) return rowsResult(definitions);
-    if (sql.includes('tags_json, custom_tags, is_archived') || sql === 'SELECT * FROM ai_solutions') return rowsResult(rows);
+    if (sql === LIST_INDEX_SQL || sql === PAGE_ROWS_SQL) return solutionsTableHandler(rows)(sql, params);
     return emptyResult();
   };
 }
@@ -118,6 +119,12 @@ describe('PATCH /api/solutions/:id/evaluation', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json().data).toMatchObject({ isShortlisted: true, feasibility: 'feasible', internalNote: 'Đắt' });
     expect(update?.params).toEqual(['a', 'feasible', 'Đắt', true, true, false, true]);
+  });
+
+  it('CR-061: read_at đặt trong cùng UPDATE theo is_read đang lưu (không thêm tham số)', async () => {
+    const { update } = await patchEvaluation(row(), { is_read: true });
+    expect(update?.sql).toContain('read_at = CASE WHEN NOT $7::boolean THEN NULL WHEN is_read THEN read_at ELSE NOW() END');
+    expect(update?.params).toHaveLength(7);
   });
 });
 

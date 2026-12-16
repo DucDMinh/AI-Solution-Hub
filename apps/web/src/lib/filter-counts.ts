@@ -3,6 +3,7 @@
 import { apiEnvelope } from './api-client';
 import { FILTER_VALUES, HOME_COUNT_STATUS, libraryFacetParams, solutionsApiQueryString, type LibraryQuery, type LibrarySection, type LibraryTab } from './library-query';
 import { useResource } from './use-resource';
+import { afterScrolledWrites } from './scrolled-solutions';
 
 /** `status` không nằm ở đây: tab trang chủ là điều kiện nền, không phải một lựa chọn để đếm (CR-050). */
 const COUNTED_KEYS = ['techType', 'feasibility', 'scaleTier'] as const;
@@ -77,12 +78,18 @@ export function useHomeToolbarTotal(query: LibraryQuery, enabled: boolean) {
  */
 export function useOtherTabTotal(query: LibraryQuery, tab: LibraryTab, enabled: boolean) {
   const url = `/api/solutions?${solutionsApiQueryString({ ...query, status: tab, page: 1, pageSize: 1 })}`;
-  const resource = useResource(`other-tab-total:${enabled ? url : 'off'}`, async () => (
-    enabled ? (await apiEnvelope<CountEnvelope>(url)).pagination.total : undefined
-  ), { swr: true });
+  const resource = useResource(`other-tab-total:${enabled ? url : 'off'}`, async () => {
+    if (!enabled) return undefined;
+    const pending = afterScrolledWrites();
+    if (pending) await pending;
+    return (await apiEnvelope<CountEnvelope>(url)).pagination.total;
+  }, { swr: true });
   return {
     status: resource.status,
     total: resource.status === 'ready' ? resource.data : undefined,
     refresh: resource.refresh,
+    // CR-066: tự chuyển tab chỉ dựa vào số đếm đã tải lại thành công, không dùng cache cũ hay lượt tải nền lỗi.
+    stale: resource.stale,
+    refreshFailed: resource.refreshFailed,
   };
 }

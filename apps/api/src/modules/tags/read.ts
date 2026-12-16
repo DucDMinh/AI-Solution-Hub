@@ -1,11 +1,12 @@
-import type { Pool } from 'pg';
 import type { TagDefinitionDTO, TagGroupDTO, TagGroupKey, TagItemDTO } from '@aih/contracts';
 import { solutionTagLabels, stringList, tagLookupKey, tagSlugs } from '../solutions/list-query.ts';
+import { homeStatus } from '../solutions/home-status.ts';
 
 /** Nhóm trùng tên một cột của solution: giá trị nằm ở cột đó, không nằm trong mảng tag. */
 const COLUMN_GROUPS = ['domain', 'tech_type', 'scale_tier'] as const;
 
-type SolutionTagRow = Record<(typeof COLUMN_GROUPS)[number], string | null> & {
+/** Cột chỉ mục nhẹ (`LIST_INDEX_COLUMNS`) mà việc đếm cần; hàng đầy đủ của solution cũng thoả kiểu này. */
+export type SolutionTagRow = Record<(typeof COLUMN_GROUPS)[number], string | null> & {
   tags_json: unknown;
   custom_tags: unknown;
   is_archived: boolean;
@@ -13,10 +14,12 @@ type SolutionTagRow = Record<(typeof COLUMN_GROUPS)[number], string | null> & {
   is_shortlisted?: boolean;
   is_liked?: boolean;
   status: string;
+  scrolled_at?: string | Date | null;
 };
 
 /** Phạm vi đếm số bài; `undefined` ở mỗi trường nghĩa là không lọc theo trường đó. */
 export interface TagCountScope {
+  home?: boolean;
   read?: boolean;
   shortlisted?: boolean;
   liked?: boolean;
@@ -35,7 +38,7 @@ const FREE_TAG_SOURCES = [
 /** Thêm vào cuối nhóm các tag chỉ có trong dữ liệu (SPECIFICATIONS §13 mục 11). */
 function appendUndefinedTags(
   groups: Map<TagGroupKey, TagItemDTO[]>,
-  definitions: TagDefinitionDTO[],
+  definitions: readonly TagDefinitionDTO[],
   liveSolutions: CountedSolution[],
   countedSolutions: CountedSolution[],
 ): void {
@@ -66,16 +69,18 @@ function appendUndefinedTags(
   }
 }
 
-export async function readTagGroups(pool: Pool, scope: TagCountScope = {}): Promise<TagGroupDTO[]> {
-  const [tagResult, solutionResult] = await Promise.all([
-    pool.query<TagDefinitionDTO>('SELECT * FROM tag_definitions ORDER BY group_key, sort_order, display_label'),
-    pool.query<SolutionTagRow>(`SELECT domain, tech_type, scale_tier, tags_json, custom_tags, is_archived,
-      is_read, is_shortlisted, is_liked, status FROM ai_solutions`),
-  ]);
+/** Đầu vào đếm thẻ: định nghĩa đã sắp như `GET /api/tags`, và chỉ mục nhẹ của mọi bài (kể cả archived). */
+export interface TagCountSnapshot {
+  definitions: readonly TagDefinitionDTO[];
+  rows: readonly SolutionTagRow[];
+}
 
-  const labels = solutionTagLabels([...tagResult.rows].sort((a, b) => a.id - b.id));
+/** Nhóm và đếm thẻ từ snapshot cache, không I/O. Logic đếm giữ nguyên bản đọc DB trước đây (CR-062). */
+export function buildTagGroups(snapshot: TagCountSnapshot, scope: TagCountScope = {}): TagGroupDTO[] {
+  const { definitions } = snapshot;
+  const labels = solutionTagLabels([...definitions].sort((a, b) => a.id - b.id));
   const liveSolutions: CountedSolution[] = [];
-  for (const row of solutionResult.rows) {
+  for (const row of snapshot.rows) {
     if (row.is_archived) continue;
     liveSolutions.push({ ...row, filterTags: new Set(tagSlugs(row, labels).map((name) => tagLookupKey(name))) });
   }
@@ -83,11 +88,11 @@ export async function readTagGroups(pool: Pool, scope: TagCountScope = {}): Prom
     (scope.read === undefined || (row.is_read ?? false) === scope.read) &&
     (scope.shortlisted === undefined || (row.is_shortlisted ?? false) === scope.shortlisted) &&
     (scope.liked === undefined || (row.is_liked ?? false) === scope.liked) &&
-    (!scope.statuses || scope.statuses.includes(row.status))
+    (!scope.statuses || scope.statuses.includes(scope.home ? homeStatus(row) : row.status))
   ));
 
   const groups = new Map<TagGroupKey, TagItemDTO[]>();
-  for (const tag of tagResult.rows) {
+  for (const tag of definitions) {
     const aliases = stringList(tag.aliases);
     const column = COLUMN_GROUPS.find((name) => name === tag.group_key);
     const acceptedNames = new Set([tag.slug, tag.display_label, ...aliases].map((name) => tagLookupKey(name)));
@@ -109,6 +114,6 @@ export async function readTagGroups(pool: Pool, scope: TagCountScope = {}): Prom
     list.push(item);
     groups.set(tag.group_key, list);
   }
-  appendUndefinedTags(groups, tagResult.rows, liveSolutions, countedSolutions);
+  appendUndefinedTags(groups, definitions, liveSolutions, countedSolutions);
   return [...groups.entries()].map(([groupKey, tags]) => ({ groupKey, tags }));
 }

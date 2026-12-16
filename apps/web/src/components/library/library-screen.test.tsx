@@ -73,8 +73,8 @@ function stubShortlist(solution: SolutionDTO) {
     if (path.endsWith('pageSize=100')) return json({ data: [] });
     if (/pageSize=1(&|$)/.test(path)) return json({ data: [], pagination: { total: 1 } });
     if (init?.method === 'PATCH') {
-      const patch = JSON.parse(String(init.body)) as { is_shortlisted: boolean; feasibility?: SolutionDTO['feasibility'] };
-      stored = { ...stored, isShortlisted: patch.is_shortlisted, feasibility: patch.feasibility ?? stored.feasibility };
+      const patch = JSON.parse(String(init.body)) as { is_shortlisted: boolean; feasibility?: SolutionDTO['feasibility']; is_read?: boolean };
+      stored = { ...stored, isShortlisted: patch.is_shortlisted, feasibility: patch.feasibility ?? stored.feasibility, isRead: patch.is_read ?? stored.isRead };
       return json({ data: stored });
     }
     return json({ data: [stored], pagination: { total: 1 } });
@@ -114,10 +114,11 @@ describe('LibraryScreen', () => {
     renderScreen();
     expect(screen.getAllByTestId('card-skeleton')).toHaveLength(6);
     expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ })).toHaveLength(8);
-    const bookmark = screen.getByRole('button', { name: `Danh sách rút gọn: ${mockSolutions[0].title}` });
-    expect(bookmark.getAttribute('aria-pressed')).toBe('false');
-    fireEvent.click(bookmark);
-    expect(bookmark.getAttribute('aria-pressed')).toBe('true');
+    // Trên Trang chủ bật Shortlist làm thẻ rời ngay (CR-061/CR-057), nên kiểm nút Thích (không rời Trang chủ).
+    const like = screen.getByRole('button', { name: `Thích: ${mockSolutions[0].title}` });
+    expect(like.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(like);
+    expect(like.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('mặc định 10 bài/trang: trang 1 có 10 bài, không tải trang sau', async () => {
@@ -205,7 +206,7 @@ describe('LibraryScreen', () => {
     expect(window.location.search).toBe('?updatedFrom=2026-01-01&updatedTo=2026-01-31');
     await waitFor(() =>
       expect(fetchMock.mock.calls.map(([path]) => path)).toContain(
-        '/api/solutions?updatedFrom=2026-01-01&updatedTo=2026-01-31&page=1&pageSize=10&read=false&status=new',
+        '/api/solutions?updatedFrom=2026-01-01&updatedTo=2026-01-31&page=1&pageSize=10&read=false&status=new&home=1',
       ),
     );
   });
@@ -360,7 +361,7 @@ describe('LibraryScreen', () => {
     await waitFor(() => expect(listCallsOf(fetchMock)).toBe(listCallsBefore + 1));
     const patches = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH');
     expect(patches.map(([path, init]) => [path, JSON.parse(String(init?.body))])).toEqual([
-      [`/api/solutions/${solution.id}/evaluation`, { is_shortlisted: true, feasibility: 'feasible' }],
+      [`/api/solutions/${solution.id}/evaluation`, { is_shortlisted: true, feasibility: 'feasible', is_read: true }],
     ]);
     expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
   });
@@ -515,21 +516,28 @@ describe('LibraryScreen', () => {
     expect(selectedTags()).toBeNull();
   });
 
-  it('chỉ liên kết Chi tiết mở Chi tiết, thân thẻ không còn lớp phủ bấm (CR-045)', async () => {
+  it('tiêu đề và Chi tiết cùng mở một trang; thân thẻ không phải liên kết (CR-045, CR-061)', async () => {
     const solution = mockSolutions[0];
     stubApi(() => json({ data: [solution], pagination: { total: 1 } }));
     renderScreen();
 
-    const link = await screen.findByRole('link', { name: `Chi tiết: ${solution.title}` });
+    const detail = await screen.findByRole('link', { name: `Chi tiết: ${solution.title}` });
+    const title = screen.getByRole('link', { name: solution.title });
+    expect(title.getAttribute('href')).toBe(detail.getAttribute('href'));
+    expect(new URL(title.getAttribute('href')!, 'http://localhost').searchParams.has('page')).toBe(false);
+    expect((await cardOf(solution.title)).getAllByRole('link')).toHaveLength(2);
     expect(screen.getAllByRole('link', { name: /^Chi tiết:/ })).toHaveLength(1);
-    expect(link.className).not.toContain('after:');
-    expect(link.closest('[class*="isolate"]')).toBeNull();
+    expect(detail.className).not.toContain('after:');
+    expect(detail.closest('[class*="isolate"]')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Xem dạng danh sách' }));
-    const listLink = await screen.findByRole('link', { name: `Chi tiết: ${solution.title}` });
+    const listDetail = await screen.findByRole('link', { name: `Chi tiết: ${solution.title}` });
+    const listTitle = screen.getByRole('link', { name: solution.title });
+    expect(listTitle.getAttribute('href')).toBe(listDetail.getAttribute('href'));
+    expect((await cardOf(solution.title)).getAllByRole('link')).toHaveLength(2);
     expect(screen.getAllByRole('link', { name: /^Chi tiết:/ })).toHaveLength(1);
-    expect(listLink.className).not.toContain('after:');
-    expect(listLink.closest('[class*="isolate"]')).toBeNull();
+    expect(listDetail.className).not.toContain('after:');
+    expect(listDetail.closest('[class*="isolate"]')).toBeNull();
   });
 
   it('chỉ đặt ảnh cạnh tiêu đề ở dạng danh sách, phần thông tin dưới vẫn dùng cả thẻ', async () => {

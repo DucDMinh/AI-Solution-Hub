@@ -48,6 +48,7 @@ export const ReadFilterQuerySchema = z.object({ read: optionalBooleanQuery });
 
 /** `GET /api/tags`: các điều kiện chỉ thu hẹp số đếm. */
 export const TagCountQuerySchema = ReadFilterQuerySchema.extend({
+  home: z.literal('1').optional(),
   status: commaList(StatusSchema).optional(),
   shortlisted: optionalBooleanQuery,
   liked: optionalBooleanQuery,
@@ -62,6 +63,7 @@ export const TagCountQuerySchema = ReadFilterQuerySchema.extend({
  * Không có tham số tagMode, không có includeArchived.
  */
 export const SolutionFilterQuerySchema = PaginationQuerySchema.merge(ReadFilterQuerySchema).extend({
+  home: z.literal('1').optional(),
   domain: z.string().optional(),
   techType: commaList(TechTypeSchema).optional(),
   tags: z.string().optional(),

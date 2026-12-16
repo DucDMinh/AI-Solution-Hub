@@ -1,14 +1,17 @@
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { PicksProvider } from '@/components/layout/picks-provider';
+import { PicksProvider, usePicks } from '@/components/layout/picks-provider';
+import type { SolutionDTO } from '@aih/contracts';
 import { refreshResources } from '@/lib/use-resource';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { LibraryScreen } from './library-screen';
 
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('') }));
+const url = vi.hoisted(() => ({ search: '' }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
 
 afterEach(() => {
+  url.search = '';
   cleanup();
   vi.unstubAllGlobals();
   window.localStorage.clear();
@@ -134,5 +137,78 @@ describe('LibraryScreen quay lại từ cache (CR-051)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
     expect(await screen.findByRole('button', { name: 'Đã đọc: Bài 10' })).toBeTruthy();
+  });
+});
+
+/** Server giả có trạng thái: PATCH ghi vào `stored`, GET lọc theo `read` và `shortlisted` như API thật. */
+function stubStatefulServer(stored: SolutionDTO[]) {
+  vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+    if (init?.method === 'PATCH') {
+      const id = path.split('/')[3] ?? '';
+      const patch = JSON.parse(String(init.body)) as { is_read?: boolean; is_shortlisted?: boolean; feasibility?: SolutionDTO['feasibility'] };
+      const target = stored.find((item) => item.id === id)!;
+      if (patch.is_read !== undefined) target.isRead = patch.is_read;
+      if (patch.is_shortlisted !== undefined) target.isShortlisted = patch.is_shortlisted;
+      if (patch.feasibility !== undefined) target.feasibility = patch.feasibility;
+      return json({ data: { ...target } });
+    }
+    if (path.startsWith('/api/tags')) return json({ data: [] });
+    const [, query = ''] = path.split('?');
+    const params = new URLSearchParams(query);
+    const read = params.get('read');
+    const matched = stored.filter((item) => {
+      if (read !== null && item.isRead !== (read === 'true')) return false;
+      return params.get('shortlisted') !== 'true' || item.isShortlisted;
+    });
+    const size = Number(params.get('pageSize') ?? 10);
+    return json({ data: matched.slice(0, size), pagination: { total: matched.length, totalPages: Math.max(1, Math.ceil(matched.length / size)) } });
+  }));
+}
+
+function ReadCount() {
+  return <output aria-label="Số bài đã đọc">{usePicks().readCount}</output>;
+}
+
+/** Giữ PicksProvider và số Đã đọc ở sidebar; chỉ mount lại LibraryScreen khi đổi mục, như khi bấm sidebar. */
+function ReadCountHarness({ show }: { show: boolean }) {
+  return (
+    <PicksProvider>
+      <ReadCount />
+      {show ? <LibraryScreen /> : null}
+    </PicksProvider>
+  );
+}
+
+describe('CR-061: bật Shortlist đánh dấu Đã đọc và cache CR-051', () => {
+  it('sau bật Shortlist, quay lại Đã đọc: số đúng ngay, bài hiện sau đúng một lượt tải nền, không kẹt trang cache cũ', async () => {
+    const [first, second] = mockSolutions;
+    const stored = [first!, second!].map((item) => ({ ...item, isRead: false, isShortlisted: false, feasibility: 'pending' as const }));
+    stubStatefulServer(stored);
+    const { rerender } = render(<ReadCountHarness show />);
+    await screen.findByRole('button', { name: `Đã đọc: ${first!.title}` });
+    const readNumber = () => screen.getByLabelText('Số bài đã đọc').textContent;
+    const goTo = (search: string) => {
+      url.search = search;
+      rerender(<ReadCountHarness show={false} />);
+      rerender(<ReadCountHarness show />);
+    };
+
+    // Mở Đã đọc trước để trang cache của mục này đang rỗng, rồi quay về Trang chủ.
+    goTo('read=1');
+    await waitFor(() => expect(screen.queryAllByTestId('card-skeleton')).toHaveLength(0));
+    expect(readNumber()).toBe('0');
+    goTo('');
+    await screen.findByRole('button', { name: `Đã đọc: ${first!.title}` });
+
+    fireEvent.click(screen.getByRole('button', { name: `Danh sách rút gọn: ${first!.title}` }));
+    expect(screen.queryByRole('button', { name: `Đã đọc: ${first!.title}` })).toBeNull();
+    expect(readNumber()).toBe('1');
+    await waitFor(() => expect(stored[0]!.isRead).toBe(true));
+    expect(readNumber()).toBe('1');
+
+    goTo('read=1');
+    expect(readNumber()).toBe('1');
+    expect(await screen.findByRole('button', { name: `Đã đọc: ${first!.title}` })).toBeTruthy();
+    expect(readNumber()).toBe('1');
   });
 });

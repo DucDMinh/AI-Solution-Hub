@@ -112,6 +112,7 @@ Query parameters:
 | Tech | `techType` | `hybrid`, `software`; một hoặc nhiều giá trị phân tách dấu phẩy |
 | Tags | `tags` | Các mã thẻ phân cách bằng dấu phẩy. Giải pháp phải có đủ tất cả mã đã chọn trong tập thẻ thiết bị và thẻ tùy chỉnh gộp chung (CR-024). |
 | Status | `status` | `new`, `archive`; một hoặc nhiều giá trị phân tách dấu phẩy |
+| Trang chủ | `home` | `1` áp dụng trạng thái phân tab của Trang chủ cho lọc và payload. Bài thuộc Lưu trữ khi trạng thái Sheet là `archive` hoặc có `scrolled_at` (CR-064). Bỏ qua tham số để dùng trạng thái nguồn. |
 | Feasibility | `feasibility` | `pending`, `feasible`, `not_feasible`; một hoặc nhiều giá trị phân tách dấu phẩy |
 | Scale | `scaleTier` | `small`, `medium`, `large`; một hoặc nhiều giá trị phân tách dấu phẩy |
 | Shortlist | `shortlisted` | `true` hoặc `false` |
@@ -125,6 +126,7 @@ Query parameters:
 - Các nhóm lọc kết hợp AND. Các giá trị trong nhóm Thẻ kết hợp AND. Các giá trị trong từng nhóm còn lại kết hợp OR. API không có tham số `tagMode`.
 - `techType`, `status`, `feasibility`, `scaleTier` (CR-012): ví dụ `feasibility=feasible,pending`. Một giá trị lạ hoặc phần tử rỗng trong danh sách, tham số rỗng, hoặc lặp lại tên tham số đều trả `400 VALIDATION_ERROR` (`packages/contracts/src/filters.ts`).
 - Solution chưa từng đánh giá (cột `feasibility` NULL) được coi là `pending`, giống payload trả về: khớp `feasibility=pending` và khi `sort=feasible_first` đứng cùng hạng `pending`, trước `not_feasible`.
+- **CR-061 — sắp theo đọc khi `read=true`:** `sort` không đổi giá trị, chỉ đổi khóa so sánh. `newest`: `read_at` giảm dần, rồi tie-break chung. `oldest`: `read_at` tăng dần, rồi tie-break của `oldest`. `feasible_first`: hạng khả thi trước, trong cùng hạng `read_at` giảm dần, rồi tie-break chung. Solution có `read_at` NULL (chưa đọc hoặc đọc trước migration 0010) luôn xếp sau cùng ở cả hai chiều. `read` không truyền hoặc `read=false` giữ thứ tự cũ. `previousId`/`nextId` của `GET /api/solutions/:id` dùng cùng thứ tự này.
 - Lọc ngày cập nhật (CR-016): `updatedFrom`/`updatedTo` nhận `YYYY-MM-DD` là ngày lịch thật (`2026-02-31`, `2026-13-01`, `abc` → `400 VALIDATION_ERROR`), chuỗi rỗng = không truyền. Khoảng lọc trên `sheet_updated_at` theo ngày lịch giờ Việt Nam (UTC+7), bao gồm hai đầu (từ 00:00 `updatedFrom` đến 23:59:59.999 `updatedTo`); một đầu vẫn lọc được; bản ghi `sheet_updated_at` NULL bị loại khi bật lọc; `updatedFrom` sau `updatedTo` trả `200` với danh sách rỗng. AND với search và các nhóm filter khác (`apps/api/src/modules/solutions/list-query.ts`).
 - Trường `domain` trong response (list/detail) là mã slug; tên hiển thị lấy từ `GET /api/tags` nhóm `domain` (`SPECIFICATIONS.md` §13 mục 10).
 - **As-built (2026-12-08):** slug hoá domain (slug/display_label/alias → slug) diễn ra **lúc ingest** ở `packages/core/src/sheet/parse.ts`; filter list chỉ so **slug** trên cột `domain` (`apps/api/src/modules/solutions/list-query.ts`). `shortlisted=true` lọc theo `is_shortlisted`.
@@ -133,14 +135,29 @@ Query parameters:
 - Sort tie-break bắt buộc theo Design §9 để previous/next ổn định.
 - **CR-050:** danh sách chỉ sắp theo `sort` đang chọn, kèm tie-break ở trên; bỏ quy tắc `status=new` luôn đứng trước `archive`. `previousId`/`nextId` dùng cùng thứ tự. Trang chủ Library gửi `status=new` hoặc `status=archive` theo tab nên mỗi tab chỉ có một trạng thái.
 
+- **CR-062 (đọc hai pha) và CR-063 (cache đọc), as-built:** `GET /api/solutions` và phần điều hướng (`previousId`/`nextId`) của `GET /api/solutions/:id` không truy vấn lại cả bảng ở mỗi request. Ảnh chụp trong bộ nhớ API gồm chỉ mục nhẹ của `ai_solutions` (`LIST_INDEX_SQL`, không có `summary`, `reason`, `operation_details`, `metrics_json`, `metrics_raw`, `sources_json`, `images_json`, `videos_json`) và toàn bộ `tag_definitions` theo thứ tự `GET /api/tags`. Pha 1 lọc, sắp xếp, đếm và phân trang trên ảnh chụp. Pha 2 đọc đầy đủ cột (`SELECT * ... WHERE id = ANY($1::text[])`) chỉ cho các id của trang hiện tại. Bài bị xoá giữa hai pha bị bỏ khỏi trang mà không báo lỗi. Contract, thứ tự và kết quả không đổi. Nhiều request đồng thời lúc cache lạnh chỉ sinh một lần đọc mỗi bảng.
+  - Cần migration `0010` (`read_at`) và `0011` (`scrolled_at`) trên DB đích trước khi chạy bản này; chỉ mục nhẹ đọc cả hai cột.
+  - TTL: `SOLUTION_INDEX_TTL_MS` (mặc định `300000` ms). `0` tắt cache và mỗi request đọc lại. Giá trị không hợp lệ về mặc định. Một lượt tải treo quá 30 giây không còn chặn các request sau.
+  - Điểm vô hiệu, ảnh chụp bị bỏ ngay: `PATCH /api/solutions/:id/evaluation` (kể cả khi `updateEvaluation` trả lỗi như `NOTE_REQUIRED` hoặc `404`; lỗi kiểm tra body trước khi vào đường ghi không vô hiệu); `POST /api/solutions/scrolled` khi `updated > 0`; đồng bộ Sheet, một lần sau khi Solutions commit và một lần sau khi gửi thông báo (kể cả lượt thất bại; `409 SYNC_RUNNING` và `503 SYNC_NOT_CONFIGURED` không vô hiệu); `POST /api/tags`, `PATCH /api/tags/:id`, `POST /api/tags/merge`; backfill màu thẻ lúc khởi động, khi kết thúc (thành công hay lỗi).
+  - Giới hạn đã biết: (a) ghi ngoài API (SQL tay, migration, instance khác) chỉ hiện sau tối đa TTL. Pha 1 có thể cũ trong khoảng đó, còn pha 2 đọc tươi nên một trang có thể chứa bài vừa đổi trạng thái và không còn khớp bộ lọc cho tới khi hết TTL. (b) `GET /api/tags` cũng cũ tối đa TTL với ghi ngoài API. Mỗi môi trường chạy một instance (`render.yaml: plan: free`), nên không có ảnh chụp dùng chung giữa các instance.
+  - Dòng solution trả ra luôn đọc tươi từ DB; chỉ thứ tự, bộ lọc, số đếm, phân trang và điều hướng lấy từ ảnh chụp. Môi trường chạy test ghi thẳng DB rồi đọc qua API nên đặt `SOLUTION_INDEX_TTL_MS=0`.
+  - Mỗi lượt tải ghi một dòng log `solution_cache_load` (số dòng, thời gian, lý do), không chứa dữ liệu dòng. Mã nguồn: `apps/api/src/modules/solutions/solution-cache.ts`; cột chỉ mục: `apps/api/src/modules/solutions/solution-columns.ts`.
+
 ### GET `/api/solutions/:id`
 
 Không xác thực. Trả toàn bộ solution detail, sources/images/videos/tags và navigation context.
 
+- Dòng solution trả ra luôn đọc tươi từ DB (một truy vấn theo `id`); chỉ `previousId`/`nextId` lấy từ ảnh chụp cache (CR-063).
 - Archived vẫn trả detail để deep-link/read/evaluation.
 - Optional query context giữ filter/search/sort cho `previousId`/`nextId`.
 - Nếu giải pháp không nằm trong danh sách theo ngữ cảnh lọc (ví dụ bài đã đọc với `read=false`), cả `previousId` và `nextId` là `null`.
 - `404` nếu `id` không tồn tại.
+
+### POST `/api/solutions/scrolled`
+
+CR-064. Body `{"ids":["solution-id"]}` nhận 1–100 ID, mỗi ID từ 1–120 ký tự và không chứa NUL. Trả `200 {"data":{"updated":n}}` với số bản ghi mới được đánh dấu. Bài chưa đọc, còn hoạt động, có trạng thái nguồn `new` và chưa có dấu được ghi `scrolled_at`. ID trùng, không tồn tại hoặc đã được xử lý không tăng số đếm. Một lần ghi có cập nhật sẽ vô hiệu cache giải pháp trên API instance đó.
+
+Trạng thái phân tab dùng chung qua `home=1` trên danh sách, điều hướng Chi tiết và phạm vi đếm thẻ. Dấu tồn tại sau khi đồng bộ Sheet và độc lập với thao tác Đã đọc.
 
 ### PATCH `/api/solutions/:id/evaluation`
 
@@ -149,6 +166,7 @@ Không xác thực. As-built (CR-002):
 - Body chứa ít nhất một trường trong `feasibility`, `internal_note` (string tối đa 10000 hoặc null; rỗng lưu null) và các cờ boolean `is_shortlisted`, `is_liked`, `is_read`. Trường khác, kể cả `status`/`status_version`, trả `400 VALIDATION_ERROR`.
 - Khi gửi `feasibility` hoặc `internal_note`, trạng thái `not_feasible` cần ghi chú sau cập nhật (body, hoặc đang lưu nếu body không gửi). Ghi chú rỗng trả `400 NOTE_REQUIRED`.
 - `evaluated_at` chỉ đổi khi giá trị feasibility/note thay đổi. Archived vẫn đánh giá/shortlist được.
+- **CR-061 — `read_at`:** ghi trong cùng transaction. `is_read: true` trên bài chưa đọc đặt `read_at = NOW()`; bài đã đọc sẵn giữ `read_at`; `is_read: false` đặt `read_at = NULL`. PATCH không gửi `is_read` thì `read_at` không đổi. `read_at` không có trong payload `Solution` (DTO không đổi).
 - Có thể gửi cùng `is_shortlisted: true` và `feasibility: "feasible"` để đưa bài vào shortlist và đặt Khả thi trong một transaction. Ghi chú hiện có được giữ nếu không gửi `internal_note`.
 - CR-056: form đánh giá ở Chi tiết gửi kèm `is_shortlisted` khi đổi khả thi. Đây là hành vi của web; API không tự suy `is_shortlisted` từ `feasibility`.
 - `200 {data: Solution}`; `404 SOLUTION_NOT_FOUND`.
@@ -312,6 +330,8 @@ Endpoint công khai cấp danh sách chọn cụm. Query dùng cùng phân trang
 Không xác thực. Trả tag definitions và solution counts, nhóm theo `group_key`.
 
 Tham số tùy chọn `read=true|false` giới hạn `count` theo trạng thái đọc. Các nhóm và thẻ vẫn lấy từ định nghĩa thẻ và toàn bộ giải pháp chưa archived, kể cả thẻ có số đếm bằng 0 trong phạm vi đã lọc.
+
+As-built CR-062: số đếm lấy từ cùng ảnh chụp cache với `GET /api/solutions` (§5, CR-063). Trong TTL endpoint không đọc lại `ai_solutions` hoặc `tag_definitions`; ghi ngoài API chỉ hiện sau tối đa TTL.
 
 **CR-050:** tham số tùy chọn `status` giới hạn `count` theo trạng thái giải pháp, cùng quy tắc kiểm tra với `GET /api/solutions`: `new`, `archive`, một hoặc nhiều giá trị phân tách dấu phẩy; giá trị lạ, phần tử rỗng, tham số rỗng hoặc lặp tên tham số trả `400 VALIDATION_ERROR`. `status` kết hợp AND với `read`, chỉ đổi `count`, không đổi danh sách nhóm/thẻ trả về. Không truyền thì đếm cả hai trạng thái như trước. Trang chủ Library gửi `read=false&status=new|archive`.
 

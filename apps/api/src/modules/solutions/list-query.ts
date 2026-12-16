@@ -1,4 +1,5 @@
 import { SolutionFilterQuerySchema, type SolutionFilterQuery, type TagDefinitionDTO } from '@aih/contracts';
+import { homeStatus } from './home-status.ts';
 
 export interface RawSolutionRow {
   id: string;
@@ -6,6 +7,7 @@ export interface RawSolutionRow {
   domain: string;
   tech_type: string;
   status: string;
+  scrolled_at?: string | Date | null;
   added_date: string | Date;
   sheet_updated_at: string | Date | null;
   synced_at: string | Date | null;
@@ -14,6 +16,7 @@ export interface RawSolutionRow {
   is_shortlisted: boolean;
   is_liked?: boolean;
   is_read?: boolean;
+  read_at?: string | Date | null;
   scale_tier: string | null;
   internal_note: string | null;
   hardware: string | null;
@@ -142,7 +145,49 @@ function feasibleFirstCompare(a: RawSolutionRow, b: RawSolutionRow): number {
   return feasibilityRank(a.feasibility) - feasibilityRank(b.feasibility) || baseCompare(a, b);
 }
 
-function comparatorFor(sort: SolutionFilterQuery['sort']): (a: RawSolutionRow, b: RawSolutionRow) => number {
+/**
+ * `read_at` NULL (chưa đọc, hoặc đọc trước migration 0010 không backfill) luôn xếp sau cả hai chiều.
+ * Không dùng `time()` vì nó coi NULL là 0 và sẽ đẩy bài đó lên đầu khi sắp tăng dần.
+ */
+function readAtMillis(value: string | Date | null | undefined): number | null {
+  if (!value) return null;
+  const millis = value instanceof Date ? value.getTime() : new Date(value).getTime();
+  return Number.isNaN(millis) ? null : millis;
+}
+
+function readAtCompare(a: RawSolutionRow, b: RawSolutionRow, direction: 'newest' | 'oldest'): number {
+  const aReadAt = readAtMillis(a.read_at);
+  const bReadAt = readAtMillis(b.read_at);
+  if (aReadAt === null && bReadAt === null) return 0;
+  if (aReadAt === null) return 1;
+  if (bReadAt === null) return -1;
+  return direction === 'newest' ? bReadAt - aReadAt : aReadAt - bReadAt;
+}
+
+function readNewestCompare(a: RawSolutionRow, b: RawSolutionRow): number {
+  return readAtCompare(a, b, 'newest') || baseCompare(a, b);
+}
+
+function readOldestCompare(a: RawSolutionRow, b: RawSolutionRow): number {
+  return readAtCompare(a, b, 'oldest') || oldestCompare(a, b);
+}
+
+function readFeasibleFirstCompare(a: RawSolutionRow, b: RawSolutionRow): number {
+  return feasibilityRank(a.feasibility) - feasibilityRank(b.feasibility)
+    || readAtCompare(a, b, 'newest')
+    || baseCompare(a, b);
+}
+
+/** Ngữ cảnh Đã đọc (read=true) sắp theo thời điểm đọc; `read` khác thì giữ thứ tự cũ (CR-061). */
+function comparatorFor(
+  sort: SolutionFilterQuery['sort'],
+  readScope: boolean,
+): (a: RawSolutionRow, b: RawSolutionRow) => number {
+  if (readScope) {
+    if (sort === 'oldest') return readOldestCompare;
+    if (sort === 'feasible_first') return readFeasibleFirstCompare;
+    return readNewestCompare;
+  }
   if (sort === 'oldest') return oldestCompare;
   if (sort === 'feasible_first') return feasibleFirstCompare;
   return baseCompare;
@@ -196,7 +241,7 @@ export function filterAndSortSolutions<T extends RawSolutionRow>(
     if (updatedRange && !withinUpdatedRange(row.sheet_updated_at, updatedRange)) return false;
     if (domains.length > 0 && !hasAny([row.domain], domains)) return false;
     if (!matchesAny(query.techType, row.tech_type)) return false;
-    if (!matchesAny(query.status, row.status)) return false;
+    if (!matchesAny(query.status, query.home === '1' ? homeStatus(row) : row.status)) return false;
     if (!matchesAny(query.feasibility, effectiveFeasibility(row.feasibility))) return false;
     if (!matchesAny(query.scaleTier, row.scale_tier)) return false;
     if (query.shortlisted !== undefined && row.is_shortlisted !== query.shortlisted) return false;
@@ -219,7 +264,7 @@ export function filterAndSortSolutions<T extends RawSolutionRow>(
   });
 
   // Một danh sách duy nhất theo sort đang chọn (CR-050): trạng thái không đẩy bài xuống cuối.
-  return [...filtered].sort(comparatorFor(query.sort));
+  return [...filtered].sort(comparatorFor(query.sort, query.read === true));
 }
 
 export function paginate<T>(items: T[], page: number, pageSize: number): { items: T[]; total: number; totalPages: number } {

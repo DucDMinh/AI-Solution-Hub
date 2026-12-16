@@ -7,15 +7,19 @@ import { usePicks } from '@/components/layout/picks-provider';
 import { cn } from '@/lib/utils';
 
 const TOGGLE = 'flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-[var(--radius-md)] border px-2 text-sm';
+// Thanh Chi tiết (CR-061): từ md xếp dọc, icon trên nhãn; dưới md hàng ngang chỉ biểu tượng.
+const RESPONSIVE_CONTAINER = 'md:flex-col md:items-stretch';
+const RESPONSIVE_TOGGLE = 'md:flex-col md:gap-1 md:px-1 md:text-xs';
 
 interface PickButtonsProps {
   solution: SolutionDTO;
+  /** Nhãn chữ luôn hiện. */
   showLabel?: boolean;
-  /** Chỉ hiện nút Shortlist (header trang chi tiết, R-24); bỏ trống = nút trên thẻ. */
-  only?: 'shortlist';
+  /** Thanh Chi tiết: nhãn chỉ hiện từ md và bố cục dọc từ md; mặc định giữ bố cục hàng ngang của thẻ. */
+  responsive?: boolean;
 }
 
-export function PickButtons({ solution, showLabel = false, only }: PickButtonsProps) {
+export function PickButtons({ solution, showLabel = false, responsive = false }: PickButtonsProps) {
   const picks = usePicks();
   const pending = picks.pendingPicks.get(solution.id);
   const shortlist = {
@@ -29,12 +33,18 @@ export function PickButtons({ solution, showLabel = false, only }: PickButtonsPr
   };
   const read = {
     icon: BookOpenCheck, name: 'Đã đọc', pressed: solution.isRead, toggle: picks.toggleRead,
-    title: solution.isRead ? 'Đánh dấu chưa đọc' : 'Đánh dấu đã đọc', disabled: pending?.isRead !== undefined,
+    title: solution.isRead ? 'Đánh dấu chưa đọc' : 'Đánh dấu đã đọc',
+    // Shortlist đang chờ lưu: PATCH is_read:false gửi sau sẽ xếp sau PATCH Shortlist và cho kết quả Shortlist + chưa đọc.
+    disabled: pending?.isRead !== undefined || pending?.isShortlisted !== undefined,
     keepFocus: true,
   };
-  const buttons = only ? [shortlist] : [like, shortlist, read];
+  const buttons = [like, shortlist, read];
+  const label = (name: string) => {
+    if (responsive) return <span className="hidden md:inline">{name}</span>;
+    return showLabel ? name : null;
+  };
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className={cn('flex flex-wrap gap-2', responsive && RESPONSIVE_CONTAINER)}>
       {buttons.map(({ icon: Icon, name, pressed, toggle, title, disabled, keepFocus }) => (
         <button
           key={name}
@@ -45,10 +55,15 @@ export function PickButtons({ solution, showLabel = false, only }: PickButtonsPr
           disabled={disabled && !keepFocus}
           aria-disabled={disabled && keepFocus ? true : undefined}
           onClick={() => { if (!disabled) toggle(solution); }}
-          className={cn(TOGGLE, pressed ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface', 'disabled:opacity-50 aria-disabled:opacity-50')}
+          className={cn(
+            TOGGLE,
+            responsive && RESPONSIVE_TOGGLE,
+            pressed ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface',
+            'disabled:opacity-50 aria-disabled:opacity-50',
+          )}
         >
           <Icon aria-hidden="true" className="size-5" fill={pressed ? 'currentColor' : 'none'} />
-          {showLabel ? name : null}
+          {label(name)}
         </button>
       ))}
     </div>

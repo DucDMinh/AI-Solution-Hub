@@ -21,6 +21,8 @@ import { LibraryPagination } from './library-pagination';
 import { LibraryTabs, TAB_PANEL_ID, tabId } from './library-tabs';
 import { LibraryToolbar } from './library-toolbar';
 import { SolutionGrid, SolutionGridSkeleton } from './solution-grid';
+import { afterScrolledWrites } from '@/lib/scrolled-solutions';
+import { useScrolledSolutions } from './use-scrolled-solutions';
 import { keepsInLibraryView } from './visible-solutions';
 
 type Page = { data: SolutionDTO[]; pagination: { total: number; totalPages: number } };
@@ -150,7 +152,9 @@ export function LibraryScreen() {
   // Shortlist còn đổi Khả thi. Tách lần ghi này khỏi revision thành viên của mục để cả số đếm enum được cập nhật.
   const counts = useFilterCounts(section, membershipRevision, pickRevisions.isShortlisted);
   const { groups: scopedGroups, ready: scopedTagsReady } = useScopedTagCounts(section, membershipRevision);
-  const { status: otherStatus, total: otherTotal, refresh: refreshOtherTotal } = useOtherTabTotal(query, otherTab, tab !== undefined);
+  const {
+    status: otherStatus, total: otherTotal, refresh: refreshOtherTotal, stale: otherStale, refreshFailed: otherRefreshFailed,
+  } = useOtherTabTotal(query, otherTab, tab !== undefined);
   const { total: homeTotal, refresh: refreshHomeTotal } = useHomeToolbarTotal(query, tab !== undefined);
   // Tổng của tab đang mở vẫn hiện khi chỉ đổi trang/sắp xếp/lọc đang tải, cùng tab (CR-050): không nháy "—".
   const lastOpenTotal = React.useRef<{ tab: LibraryTab; total: number } | undefined>(undefined);
@@ -159,11 +163,14 @@ export function LibraryScreen() {
   // SWR (CR-051): quay lại tab/bộ lọc đã xem thì hiện ngay trang cũ, rồi tải nền; `fetchedBefore` đi kèm trang cache.
   const resource = useResource(`solutions?${apiQuery}`, async (): Promise<LoadedPage> => {
     const fetchedBefore = order.current;
+    const pending = tab && afterScrolledWrites();
+    if (pending) await pending;
     return { ...await apiEnvelope<Page>(`/api/solutions?${apiQuery}`), fetchedBefore };
   }, { swr: true });
   const data = resource.status === 'ready' ? resource.data : undefined;
   const toolbarRef = React.useRef<HTMLElement>(null);
   const resultsRef = React.useRef<HTMLDivElement>(null);
+  const scrolled = useScrolledSolutions(resultsRef, tab === 'new' && !resource.stale, data, view);
   const focusedResult = React.useRef<{ element: Element; query: string; order: number } | null>(null);
   // Bài rời danh sách ngay khi bấm (CR-051, CR-057), nên lúc effect chạy focus đã mất: nhớ phần tử focus gần nhất.
   const lastResultFocus = React.useRef<Element | null>(null);
@@ -264,7 +271,35 @@ export function LibraryScreen() {
   const tabCounts: Record<LibraryTab, number | undefined> = tab === 'archive'
     ? { new: otherTotal, archive: openTotal }
     : { new: openTotal, archive: otherTotal };
-  const changeTab = (next: LibraryTab) => setQuery((current) => ({ ...current, status: next }));
+  const autoSwitchedSignature = React.useRef<string | undefined>(undefined);
+  const stayOnNewSignature = React.useRef<string | undefined>(undefined);
+  const changeTab = (next: LibraryTab) => {
+    // CR-066: người dùng chủ động quay lại Mới sau lượt tự chuyển thì giữ Mới cho bộ lọc hiện tại.
+    const signature = libraryFiltersQueryString(query);
+    if (next === 'new' && autoSwitchedSignature.current === signature) stayOnNewSignature.current = signature;
+    setQuery((current) => ({ ...current, status: next }));
+  };
+  // CR-066: tab Mới hết bài thì tự mở Lưu trữ trang 1, mỗi bộ lọc một lần. Chỉ dựa vào hai tổng đã tải
+  // thành công (không cache cũ, không lượt nền lỗi) và không chạy khi còn thay đổi đang lưu.
+  const lastSignature = React.useRef(libraryFiltersQueryString(query));
+  React.useEffect(() => {
+    if (tab !== 'new' || pendingPicks.size > 0) return;
+    if (resource.status !== 'ready' || resource.stale || resource.refreshFailed) return;
+    if (otherStatus !== 'ready' || otherStale || otherRefreshFailed) return;
+    if (!data || data.pagination.total !== 0 || !otherTotal) return;
+    const signature = libraryFiltersQueryString(query);
+    if (lastSignature.current !== signature) {
+      lastSignature.current = signature;
+      autoSwitchedSignature.current = undefined;
+      stayOnNewSignature.current = undefined;
+    }
+    if (stayOnNewSignature.current === signature) return;
+    autoSwitchedSignature.current = signature;
+    setQuery((current) => ({ ...current, status: 'archive' }));
+  }, [
+    tab, pendingPicks, resource.status, resource.stale, resource.refreshFailed,
+    otherStatus, otherStale, otherRefreshFailed, data, otherTotal, query, setQuery,
+  ]);
   const otherTabHint: OtherTab | undefined = tab === undefined
     ? undefined
     : { tab: otherTab, status: otherStatus, total: otherTotal, onSwitch: changeTab };
@@ -277,6 +312,7 @@ export function LibraryScreen() {
           search={query.search}
           sort={query.sort}
           view={view}
+          readScope={readScope}
           total={tab === undefined ? data?.pagination.total : homeTotal}
           onSearch={(search) => setQuery((current) => ({ ...current, search }))}
           onSort={(sort) => setQuery((current) => ({ ...current, sort }))}
@@ -309,6 +345,13 @@ export function LibraryScreen() {
           otherTab={otherTabHint}
         />
       </div>
+      {scrolled.hasError && <ErrorCallout message="Không lưu được các giải pháp đã lướt qua." onRetry={() => {
+        scrolled.retry();
+        if (tab === 'archive') {
+          resource.refresh();
+          refreshOtherTotal();
+        }
+      }} />}
       {pagination ? <LibraryPagination
         page={query.page}
         total={pagination.total}

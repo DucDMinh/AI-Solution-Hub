@@ -46,6 +46,9 @@ export const aiSolutions = pgTable(
     isShortlisted: boolean('is_shortlisted').notNull().default(false),
     isLiked: boolean('is_liked').notNull().default(false),
     isRead: boolean('is_read').notNull().default(false),
+    // CR-061: thời điểm đánh dấu đọc, NULL = chưa đọc hoặc đọc trước migration 0010 (không backfill).
+    readAt: timestamp('read_at', { withTimezone: true }),
+    scrolledAt: timestamp('scrolled_at', { withTimezone: true }),
     customTags: jsonb('custom_tags').notNull().default([]),
     evaluatedAt: timestamp('evaluated_at', { withTimezone: true }),
     syncedAt: timestamp('synced_at', { withTimezone: true }).notNull().defaultNow(),

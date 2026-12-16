@@ -71,6 +71,7 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 | `domain` | VARCHAR(64) | Sheet C; lưu mã slug, label ở `tag_definitions` nhóm `domain` |
 | `tech_type` | VARCHAR(32) | `hybrid|software` |
 | `status` | VARCHAR(16) | `new|archive`, sync hai chiều |
+| `scrolled_at` | TIMESTAMPTZ nullable | CR-064, thời điểm lần đầu ghi nhận đã lướt qua trên Trang chủ. Bản ghi có sẵn nhận NULL. Đồng bộ Sheet bảo toàn cột này. |
 | `status_updated_at` | TIMESTAMPTZ nullable | Chuẩn hóa UTC cho LWW |
 | `status_updated_by` | VARCHAR(16) nullable | `app|sheet` |
 | `status_version` | INTEGER default 1 | Optimistic lock, tăng khi App đổi status |
@@ -96,6 +97,7 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 | `is_shortlisted` | BOOLEAN default false | Internal, bảo toàn khi sync |
 | `is_liked` | BOOLEAN NOT NULL DEFAULT false | Trạng thái Thích dùng chung, bảo toàn khi sync |
 | `is_read` | BOOLEAN NOT NULL DEFAULT false | Trạng thái Đã đọc dùng chung, bảo toàn khi sync |
+| `read_at` | TIMESTAMPTZ nullable, không default | Thời điểm chuyển sang Đã đọc (CR-061), ghi bởi PATCH evaluation; bỏ đọc thì NULL; bảo toàn khi sync; bài đọc trước migration 0010 giữ NULL (không backfill) |
 | `custom_tags` | JSONB | Custom tag slug array |
 | `evaluated_at` | TIMESTAMPTZ nullable | Lần lưu evaluation gần nhất |
 | `synced_at` | TIMESTAMPTZ | Lần sync gần nhất |
@@ -106,7 +108,8 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 
 - Migration `packages/db/drizzle/0004_descriptive_sheet_text.sql` nới kiểu của `title`, `deploy_year` và `location` lên TEXT, rồi thêm `metrics_raw`. Bản ghi cũ có `metrics_raw` là NULL. API tiếp tục đọc danh sách từ `metrics_json` cho cả bản ghi cũ và mới. Schema Drizzle nằm tại `packages/db/src/schema/solutions.ts`.
 
-- Sync không ghi đè `feasibility`, `internal_note`, `is_shortlisted`, `is_liked`, `is_read`, `custom_tags`.
+- Sync không ghi đè `feasibility`, `internal_note`, `is_shortlisted`, `is_liked`, `is_read`, `read_at`, `custom_tags`.
+- Migration `packages/db/drizzle/0010_solution_read_at.sql` chỉ `ADD COLUMN read_at` (không DEFAULT, không backfill, không DROP). Bài đã `is_read=true` trước đó có `read_at IS NULL`.
 - `is_archived=true`: ẩn khỏi main list, khóa status, vẫn xem/evaluate/shortlist/tag; cấm Portfolio mới.
 - `status` và `is_archived` là hai khái niệm độc lập.
 - CR-060 gửi các bài có hàng chờ đến hạn trong `telegram_deliveries`. Hàng chờ được tạo cho `id` mới của đợt đồng bộ và người đăng ký có lĩnh vực phù hợp.

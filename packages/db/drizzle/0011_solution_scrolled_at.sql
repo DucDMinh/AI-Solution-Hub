@@ -1,0 +1,1 @@
+ALTER TABLE "ai_solutions" ADD COLUMN "scrolled_at" timestamp with time zone;

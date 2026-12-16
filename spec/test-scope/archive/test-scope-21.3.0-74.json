@@ -1,0 +1,40 @@
+{
+  "specVersion": "21.3.0",
+  "scopeVersion": 74,
+  "generatedAt": "2026-12-16T08:12:28.582Z",
+  "trigger": "feature-update",
+  "workItem": "feature/auto-open-archive-when-new-empty",
+  "implementationStatus": "planned",
+  "specRefs": [
+    "R-20"
+  ],
+  "changeRequests": [
+    "CR-066"
+  ],
+  "changed": {
+    "files": [
+      "SPECIFICATIONS.md",
+      "spec/updates/2026-12-16-auto-open-archive-when-new-empty.md"
+    ],
+    "modules": [
+      "Library"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Chuyển tab Mới sang Lưu trữ khi Mới hết bài"
+    ],
+    "dependents": [
+      "URL và bảo toàn bộ lọc, trang 1"
+    ],
+    "regression": [
+      "Trạng thái rỗng, lỗi, cache, chuyển tab thủ công"
+    ]
+  },
+  "acceptance": [
+    "Tự chuyển khi Mới xác nhận tổng 0 và Lưu trữ có kết quả cùng bộ lọc",
+    "Giữ Mới nếu cả hai rỗng hoặc đang tải, lỗi, stale",
+    "Tôn trọng việc chủ động trở lại Mới sau khi tự chuyển"
+  ],
+  "risk": "medium"
+}
