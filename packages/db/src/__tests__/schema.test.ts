@@ -29,7 +29,7 @@ describe('@aih/db schema', () => {
     expect(authSessions.revokedAt).toBeDefined();
   });
 
-  it('ai_solutions đủ 33 trường theo R-17/ERD', () => {
+  it('ai_solutions đủ trường theo R-17/ERD, kể cả read_at (CR-061)', () => {
     const expected: Array<keyof typeof aiSolutions> = [
       'id', 'title', 'domain', 'techType', 'status',
       'statusUpdatedAt', 'statusUpdatedBy', 'statusVersion',
@@ -38,13 +38,20 @@ describe('@aih/db schema', () => {
       'metricsRaw', 'metricsJson', 'sourcesJson', 'operationDetails',
       'imagesJson', 'videosJson', 'tagsJson', 'scaleTier',
       'sheetUpdatedAt', 'feasibility', 'internalNote',
-      'isShortlisted', 'isLiked', 'isRead', 'customTags', 'evaluatedAt', 'syncedAt',
+      'isShortlisted', 'isLiked', 'isRead', 'readAt', 'customTags', 'evaluatedAt', 'syncedAt',
       'notifiedAt', 'isArchived',
     ];
-    expect(expected.length).toBe(35);
+    expect(expected.length).toBe(36);
     for (const col of expected) {
       expect(aiSolutions[col]).toBeDefined();
     }
+  });
+
+  it('read_at là timestamptz nullable, không default (bài đã đọc trước CR-061 giữ NULL)', () => {
+    expect(aiSolutions.readAt.getSQLType()).toBe('timestamp with time zone');
+    expect(aiSolutions.readAt.name).toBe('read_at');
+    expect(aiSolutions.readAt.notNull).toBe(false);
+    expect(aiSolutions.readAt.hasDefault).toBe(false);
   });
 
   it('các cột chữ mô tả đã nới dùng text và metrics_raw cho phép bản ghi cũ', () => {

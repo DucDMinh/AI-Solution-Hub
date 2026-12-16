@@ -460,15 +460,15 @@ describe('Khoảng ngày cập nhật', () => {
 });
 
 describe('Shortlist', () => {
-  it('gửi Shortlist và Khả thi trong cùng PATCH', async () => {
+  it('gửi Shortlist, Khả thi và Đã đọc trong cùng PATCH; trên Trang chủ thẻ rời ngay (CR-061)', async () => {
     const fetchMock = renderLibrary();
     const button = await bookmark();
     await waitFor(() => expect(button.disabled).toBe(false));
     fireEvent.click(button);
-    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('button', { name: `Danh sách rút gọn: ${solution.title}` })).toBeNull();
     const call = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')!;
     expect(call[0]).toBe(`/api/solutions/${solution.id}/evaluation`);
-    expect(JSON.parse(String(call[1]?.body))).toEqual({ is_shortlisted: true, feasibility: 'feasible' });
+    expect(JSON.parse(String(call[1]?.body))).toEqual({ is_shortlisted: true, feasibility: 'feasible', is_read: true });
   });
 
   it('lỗi thì hoàn lại và báo', async () => {
@@ -521,17 +521,20 @@ describe('Đã thích', () => {
   });
 
   it('Like và Shortlist giữ trạng thái riêng khi bấm liên tiếp, lỗi Like không hoàn lại Shortlist', async () => {
+    // Mục Đã đọc: bật Shortlist đặt Đã đọc nên thẻ vẫn ở lại, các nút không bị gỡ khỏi DOM (CR-061).
+    openAt('read=1');
+    const readSolution = { ...solution, isRead: true };
     let releaseLike = () => {};
     const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
       if (path.startsWith('/api/tags') || path.endsWith('pageSize=100')) return json({ data: [] });
-      if (init?.method !== 'PATCH') return json({ data: [solution], pagination: { total: 1 } });
+      if (init?.method !== 'PATCH') return json({ data: [readSolution], pagination: { total: 1 } });
       const patch = JSON.parse(String(init.body)) as { is_liked?: boolean };
       if (patch.is_liked !== undefined) {
         return new Promise<Response>((resolve) => {
           releaseLike = () => resolve(json({ error: { message: 'x' } }, 500));
         });
       }
-      return json({ data: { ...solution, isShortlisted: true, feasibility: 'feasible' } });
+      return json({ data: { ...readSolution, isShortlisted: true, feasibility: 'feasible' } });
     });
     renderWith(fetchMock);
     const like = await screen.findByRole<HTMLButtonElement>('button', { name: `Thích: ${solution.title}` });

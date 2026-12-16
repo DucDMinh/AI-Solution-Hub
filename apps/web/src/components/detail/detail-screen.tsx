@@ -13,6 +13,7 @@ import { detailApiQueryString } from '@/lib/library-query';
 import { imageUrls } from '@/lib/solution-view';
 import { useResource } from '@/lib/use-resource';
 import { ContentSections } from './content-sections';
+import { DetailActionBar } from './detail-action-bar';
 import { DetailHeader } from './detail-header';
 import { EvaluationPanel } from './evaluation-panel';
 import { MediaGallery } from './media-gallery';
@@ -73,21 +74,25 @@ export function DetailScreen({ id, query }: { id: string; query: string }) {
 
   const { previousId, nextId } = detail.data;
   const solution = withEdits(detail.data.data, detail.data.fetchedBefore);
+  // Thanh nút đứng trước trong DOM (dưới md là hàng dính đầu bài); từ md CSS đặt nó vào cột phải (CR-061).
   return (
-    <article className="text-left [overflow-wrap:anywhere]">
-      <DetailHeader solution={solution} backHref={`/${query}`} />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.68fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <MediaGallery key={solution.id} images={imageUrls(solution)} title={solution.title} />
-          <ContentSections solution={solution} />
-          <nav aria-label="Giải pháp liền kề" className="flex flex-wrap justify-between gap-3">
-            <Neighbour id={previousId} query={query} direction="previous" />
-            <Neighbour id={nextId} query={query} direction="next" />
-          </nav>
+    <article className="text-left [overflow-wrap:anywhere] md:grid md:grid-cols-[minmax(0,1fr)_5.5rem] md:gap-x-6">
+      <DetailActionBar solution={solution} />
+      <div className="min-w-0 md:col-start-1 md:row-start-1">
+        <DetailHeader solution={solution} backHref={`/${query}`} />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.68fr)_minmax(0,1fr)]">
+          <div className="flex min-w-0 flex-col gap-6">
+            <MediaGallery key={solution.id} images={imageUrls(solution)} title={solution.title} />
+            <ContentSections solution={solution} />
+            <nav aria-label="Giải pháp liền kề" className="flex flex-wrap justify-between gap-3">
+              <Neighbour id={previousId} query={query} direction="previous" />
+              <Neighbour id={nextId} query={query} direction="next" />
+            </nav>
+          </div>
+          <aside className="flex min-w-0 flex-col gap-4 lg:self-start">
+            <EvaluationPanel key={solution.id} solution={solution} />
+          </aside>
         </div>
-        <aside className="flex min-w-0 flex-col gap-4 lg:self-start">
-          <EvaluationPanel key={solution.id} solution={solution} />
-        </aside>
       </div>
     </article>
   );
