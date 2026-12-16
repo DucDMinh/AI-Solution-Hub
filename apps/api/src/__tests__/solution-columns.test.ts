@@ -122,7 +122,8 @@ function queryFor(options: Option) {
 }
 
 describe('test chiếu tương đương: lọc và sắp xếp trên cột nhẹ bằng trên hàng đầy đủ', () => {
-  it('ma trận sort × read × shortlisted × liked × home × status × search × tags × khoảng ngày cho cùng kết quả', async () => {
+  // Ma trận chạy vài giây; timeout mặc định 5 s không đủ khi cả bộ test chạy song song.
+  it('ma trận sort × read × shortlisted × liked × home × status × search × tags × khoảng ngày cho cùng kết quả', { timeout: 30_000 }, async () => {
     const projected = (await solutionsTableHandler(FULL_ROWS)(LIST_INDEX_SQL, [])).rows as Row[];
     expect(Object.keys(projected[0] ?? {}).every((key) => (LIST_INDEX_COLUMNS as readonly string[]).includes(key))).toBe(true);
 
