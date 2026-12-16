@@ -88,5 +88,8 @@ export function useOtherTabTotal(query: LibraryQuery, tab: LibraryTab, enabled: 
     status: resource.status,
     total: resource.status === 'ready' ? resource.data : undefined,
     refresh: resource.refresh,
+    // CR-066: tự chuyển tab chỉ dựa vào số đếm đã tải lại thành công, không dùng cache cũ hay lượt tải nền lỗi.
+    stale: resource.stale,
+    refreshFailed: resource.refreshFailed,
   };
 }

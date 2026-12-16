@@ -46,10 +46,10 @@ describe('Số đếm tab kia: lỗi và chưa về không được báo như "�
     expect(screen.getByRole('button', { name: 'Sang tab Lưu trữ' })).toBeTruthy();
   });
 
-  it('đếm tab kia về chậm hơn danh sách: giữ skeleton, không báo sai trong lúc chờ', async () => {
+  it('đếm tab kia về chậm hơn danh sách: chưa đủ dữ liệu thì chưa chuyển, số về thì mở Lưu trữ (CR-066)', async () => {
     let release!: () => void;
     const gate = new Promise<void>((resolve) => { release = resolve; });
-    stubTabs({ new: 0, archive: 0 }, {
+    stubTabs({ new: 0, archive: 2 }, {
       readTotal: 3,
       countOverride: (tab) => (tab === 'archive'
         ? gate.then(() => json({ data: [], pagination: { total: 2 } }))
@@ -57,10 +57,12 @@ describe('Số đếm tab kia: lỗi và chưa về không được báo như "�
     });
     renderScreen();
     await waitFor(() => expect(screen.queryAllByTestId('card-skeleton').length).toBeGreaterThan(0));
+    expect(screen.getByRole('tab', { name: /^Mới/ }).getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByText('Không còn giải pháp chưa đọc')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Không có giải pháp ở tab này' })).toBeNull();
     await act(async () => release());
-    expect(await screen.findByText('Tab Lưu trữ có 2 giải pháp khớp với điều kiện đang chọn.')).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('tab', { name: /^Lưu trữ/ }).getAttribute('aria-selected')).toBe('true'));
+    expect((await screen.findAllByRole('link', { name: /^Chi tiết:/ })).length).toBeGreaterThan(0);
     expect(screen.queryByText('Không còn giải pháp chưa đọc')).toBeNull();
   });
 
