@@ -77,7 +77,15 @@ export function SolutionCard({ solution, view, query, domains, tagLabels, onTogg
               <Badge variant="outline">{TECH_LABEL[solution.techType]}</Badge>
               <Badge variant={status.variant}>{status.label}</Badge>
             </div>
-            <h3 className={cn('line-clamp-2 text-[1.0625rem] font-bold', isList && 'break-words')}>{solution.title}</h3>
+            <h3 className={cn('text-[1.0625rem] font-bold', isList && 'break-words')}>
+              {/* Tiêu đề mở Chi tiết (CR-061), cùng đích với liên kết Chi tiết ở chân thẻ; thân thẻ vẫn không bấm được. */}
+              <Link
+                href={href}
+                className="line-clamp-2 min-h-11 rounded-[var(--radius-md)] hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                {solution.title}
+              </Link>
+            </h3>
             <p className={cn('line-clamp-2 text-sm text-ink-soft', isList && 'break-words')}>{solution.summary}</p>
           </div>
           {isList ? (

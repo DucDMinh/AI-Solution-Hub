@@ -205,7 +205,7 @@ describe('DetailScreen', () => {
     expect(await screen.findByRole('heading', { name: solution.title })).toBeTruthy();
     expect(screen.getByText('Giải pháp trước').getAttribute('aria-disabled')).toBe('true');
     expect(screen.getByText('Giải pháp sau').getAttribute('aria-disabled')).toBe('true');
-    expect(screen.queryByRole('button', { name: /^Đã đọc:/ })).toBeNull();
+    expect(screen.getByRole('button', { name: `Đã đọc: ${solution.title}`, pressed: true })).toBeTruthy();
     expect(fetcher.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false);
   });
 
@@ -251,16 +251,32 @@ describe('DetailScreen', () => {
     expect(within(tagList).getByText('pos')).toBeTruthy();
   });
 
-  it('nút shortlist duy nhất nằm trong header, không còn nút hay rail So sánh', async () => {
+  it('thanh dính có đúng ba nút, Shortlist duy nhất trên trang; header không còn nút (CR-061)', async () => {
     const solution = mockSolutions[0];
     renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
 
     // <header> nằm trong <article> nên không có role banner.
     const header = (await screen.findByRole('heading', { name: solution.title })).closest('header')!;
-    expect(within(header).getByRole('button', { name: `Danh sách rút gọn: ${solution.title}` })).toBeTruthy();
+    const bar = screen.getByRole('group', { name: 'Hành động' });
+    expect(within(header).queryByRole('button', { name: /^(Thích|Danh sách rút gọn|Đã đọc):/ })).toBeNull();
+    expect(within(bar).getAllByRole('button')).toHaveLength(3);
+    expect(within(bar).getByRole('button', { name: `Danh sách rút gọn: ${solution.title}` })).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /^Danh sách rút gọn:/ })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: `So sánh: ${solution.title}` })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Hành động' })).toBeNull();
+  });
+
+  it('thanh dính là ô riêng ngoài khối header và nội dung, cùng article (CR-061)', async () => {
+    const solution = mockSolutions[0];
+    renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
+    const header = (await screen.findByRole('heading', { name: solution.title })).closest('header')!;
+    const bar = screen.getByRole('group', { name: 'Hành động' });
+    const column = header.parentElement!;
+    expect(bar.parentElement?.tagName).toBe('ARTICLE');
+    expect(column.contains(bar)).toBe(false);
+    expect(column.querySelector('aside')).not.toBeNull();
+    expect(bar.className).toContain('sticky');
+    expect(bar.className).toContain('md:col-start-2');
   });
 
   it('hiển thị độc lập hai thẻ trùng slug thuộc nhóm Sheet và tùy chỉnh', async () => {
@@ -441,7 +457,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
   it('nháp ghi chú rồi bật Shortlist và Lưu chỉ cập nhật note, giữ Khả thi', async () => {
     const server = renderLive();
     const shortlist = await screen.findByRole('button', { name: `Danh sách rút gọn: ${base.title}` });
-    expect(screen.queryByRole('button', { name: `Thích: ${base.title}` })).toBeNull();
+    expect(screen.getByRole('button', { name: `Thích: ${base.title}` })).toBeTruthy();
     type('ghi chú nháp');
     fireEvent.click(shortlist);
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Khả thi' }).checked).toBe(true);

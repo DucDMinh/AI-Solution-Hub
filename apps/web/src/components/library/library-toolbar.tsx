@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { LayoutGrid, List, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { SORT_OPTIONS, type LibraryView, type Sort } from '@/lib/library-query';
+import { SORT_OPTIONS, type LibraryView, type ReadScope, type Sort } from '@/lib/library-query';
 import { cn } from '@/lib/utils';
 import { LibrarySelect } from './library-select';
 
@@ -66,6 +66,8 @@ interface LibraryToolbarProps {
   search: string;
   sort: Sort;
   view: LibraryView;
+  /** Phạm vi Đã đọc của URL; chỉ `'true'` đổi nhãn sắp xếp (CR-061). */
+  readScope?: ReadScope;
   /** Tổng số giải pháp theo bộ lọc hiện tại (`pagination.total`); `undefined` khi đang tải/lỗi. */
   total?: number;
   onSearch: (value: string) => void;
@@ -78,7 +80,16 @@ const VIEWS = [
   { value: 'list', label: 'Xem dạng danh sách', icon: List },
 ] as const;
 
-export function LibraryToolbar({ search, sort, view, total, onSearch, onSort, onView }: LibraryToolbarProps) {
+const READ_SORT_LABELS: Partial<Record<Sort, string>> = { newest: 'Đọc gần nhất', oldest: 'Đọc cũ nhất' };
+
+/** Trong Đã đọc, Mới nhất/Cũ nhất là ngày đọc: cùng giá trị sort, chỉ đổi nhãn; mục khác giữ nguyên. */
+function sortOptionsFor(readScope: ReadScope | undefined) {
+  if (readScope !== 'true') return SORT_OPTIONS;
+  return SORT_OPTIONS.map((option) => ({ ...option, label: READ_SORT_LABELS[option.value] ?? option.label }));
+}
+
+export function LibraryToolbar({ search, sort, view, readScope, total, onSearch, onSort, onView }: LibraryToolbarProps) {
+  const sortOptions = sortOptionsFor(readScope);
   return (
     <div className="flex flex-wrap items-center gap-2 sm:gap-3">
       <SearchBox value={search} onSearch={onSearch} />
@@ -89,8 +100,8 @@ export function LibraryToolbar({ search, sort, view, total, onSearch, onSort, on
       <LibrarySelect
         pill
         label="Sắp xếp"
-        displayValue={SORT_OPTIONS.find((option) => option.value === sort)?.label ?? SORT_OPTIONS[0].label}
-        options={SORT_OPTIONS}
+        displayValue={sortOptions.find((option) => option.value === sort)?.label ?? sortOptions[0].label}
+        options={sortOptions}
         selected={[sort]}
         onSelect={onSort}
         className="max-w-full"

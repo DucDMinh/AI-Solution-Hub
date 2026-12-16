@@ -516,21 +516,28 @@ describe('LibraryScreen', () => {
     expect(selectedTags()).toBeNull();
   });
 
-  it('chỉ liên kết Chi tiết mở Chi tiết, thân thẻ không còn lớp phủ bấm (CR-045)', async () => {
+  it('tiêu đề và Chi tiết cùng mở một trang; thân thẻ không phải liên kết (CR-045, CR-061)', async () => {
     const solution = mockSolutions[0];
     stubApi(() => json({ data: [solution], pagination: { total: 1 } }));
     renderScreen();
 
-    const link = await screen.findByRole('link', { name: `Chi tiết: ${solution.title}` });
+    const detail = await screen.findByRole('link', { name: `Chi tiết: ${solution.title}` });
+    const title = screen.getByRole('link', { name: solution.title });
+    expect(title.getAttribute('href')).toBe(detail.getAttribute('href'));
+    expect(new URL(title.getAttribute('href')!, 'http://localhost').searchParams.has('page')).toBe(false);
+    expect((await cardOf(solution.title)).getAllByRole('link')).toHaveLength(2);
     expect(screen.getAllByRole('link', { name: /^Chi tiết:/ })).toHaveLength(1);
-    expect(link.className).not.toContain('after:');
-    expect(link.closest('[class*="isolate"]')).toBeNull();
+    expect(detail.className).not.toContain('after:');
+    expect(detail.closest('[class*="isolate"]')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Xem dạng danh sách' }));
-    const listLink = await screen.findByRole('link', { name: `Chi tiết: ${solution.title}` });
+    const listDetail = await screen.findByRole('link', { name: `Chi tiết: ${solution.title}` });
+    const listTitle = screen.getByRole('link', { name: solution.title });
+    expect(listTitle.getAttribute('href')).toBe(listDetail.getAttribute('href'));
+    expect((await cardOf(solution.title)).getAllByRole('link')).toHaveLength(2);
     expect(screen.getAllByRole('link', { name: /^Chi tiết:/ })).toHaveLength(1);
-    expect(listLink.className).not.toContain('after:');
-    expect(listLink.closest('[class*="isolate"]')).toBeNull();
+    expect(listDetail.className).not.toContain('after:');
+    expect(listDetail.closest('[class*="isolate"]')).toBeNull();
   });
 
   it('chỉ đặt ảnh cạnh tiêu đề ở dạng danh sách, phần thông tin dưới vẫn dùng cả thẻ', async () => {

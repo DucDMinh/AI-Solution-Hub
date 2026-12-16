@@ -277,6 +277,7 @@ export function LibraryScreen() {
           search={query.search}
           sort={query.sort}
           view={view}
+          readScope={readScope}
           total={tab === undefined ? data?.pagination.total : homeTotal}
           onSearch={(search) => setQuery((current) => ({ ...current, search }))}
           onSort={(sort) => setQuery((current) => ({ ...current, sort }))}
