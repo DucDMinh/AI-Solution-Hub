@@ -108,6 +108,38 @@ describe('--cache-ttl', () => {
     expect(cached).toBe(1);
   });
 
+  it('đường CLI: --cache-ttl 0 đọc ai_solutions 16 lần, --cache-ttl 300000 chỉ 1 lần', async () => {
+    const countCliListReads = async (cacheTtl: string): Promise<number> => {
+      const db = createCacheDb(SOLUTIONS);
+      const code = await runMeasureEgress({
+        argv: ['--cache-ttl', cacheTtl],
+        env: { DATABASE_URL: 'postgres://user:pw@localhost:5432/db' },
+        logger: collector().logger,
+        openPool: () => db.pool,
+      });
+      expect(code).toBe(0);
+      return db.reads.list;
+    };
+    // Khoá dây TTL của runMeasureEgress: bỏ solutionCache khỏi buildApp thì mặc định 300000 làm TTL 0 không còn lạnh.
+    expect(await countCliListReads('0')).toBe(16);
+    expect(await countCliListReads('300000')).toBe(1);
+  });
+
+  it('URL lần mở Library khớp web: trang chủ, đếm thanh công cụ, tab còn lại, thẻ', async () => {
+    const db = createCacheDb(SOLUTIONS);
+    const log: QueryLog = [];
+    const app = await buildApp({ pool: meterPool(db.pool, log), solutionCache: { ttlMs: 0 } });
+    const inject = vi.spyOn(app, 'inject');
+    await replayLibraryOpen(app, log, { detail: false, fetchAll: false });
+    await app.close();
+
+    const urls = injectedField(inject, 'url').map(String);
+    expect(urls).toContain('/api/solutions?page=1&pageSize=10&read=false&status=new');
+    expect(urls).toContain('/api/solutions?page=1&pageSize=1&read=false&status=new%2Carchive');
+    expect(urls).toContain('/api/solutions?page=1&pageSize=1&read=false&status=archive');
+    expect(urls).toContain('/api/tags?read=false&status=new%2Carchive');
+  });
+
   it('báo cáo ghi TTL đã dùng trong JSON', async () => {
     const db = createCacheDb(SOLUTIONS);
     const out = collector();

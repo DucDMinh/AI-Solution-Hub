@@ -66,7 +66,8 @@ export class MeasureError extends Error {}
 
 const DEFAULT_REPLAY: ReplayOptions = { detail: true, fetchAll: true };
 const SQL_PREVIEW_CHARS = 120;
-const LIBRARY_PAGE_SIZE = 30;
+// DEFAULT_PAGE_SIZE của Library (library-query.ts, CR-029).
+const LIBRARY_PAGE_SIZE = 10;
 const FETCH_ALL_PAGE_SIZE = 100;
 // Chặn cứng giống fetchAllSolutions phía web, phòng API trả trang đầy mãi.
 const FETCH_ALL_MAX_PAGES = 1000;
@@ -81,9 +82,10 @@ const USAGE = [
 const MISSING_DB_MESSAGE = 'Thiếu biến môi trường DATABASE_URL. Đặt biến trong shell rồi chạy lại.';
 const GROUP_LABELS: Record<MeasureGroup, string> = { library: 'Mở Library', detail: 'Chi tiết', fetchAll: 'Tải tất cả' };
 
-// Tái tạo từ filter-counts.ts, picks-provider.tsx và library-screen.tsx (không import được vì kéo React).
+// Đối chiếu từng URL với web (library-query.ts solutionsApiQueryString/libraryFacetParams, filter-counts.ts,
+// picks-provider.tsx, use-tags.ts). Không import được vì các module kéo React nên là hằng số; web đổi thì sửa tại đây.
 // `home=1` của CR-064 chưa có trong schema HEAD nên chưa đưa vào; khi merge CR-064 thì thêm vào đây.
-const HOME_SCOPE = 'read=false&status=new,archive';
+const HOME_SCOPE = 'read=false&status=new%2Carchive';
 const FACETS: ReadonlyArray<readonly [string, string]> = [
   ['techType', 'hybrid'], ['techType', 'software'],
   ['feasibility', 'feasible'], ['feasibility', 'pending'], ['feasibility', 'not_feasible'],
@@ -134,10 +136,10 @@ function libraryOpenSpecs(): RequestSpec[] {
     group: 'library', label, path: '/api/solutions', url: `/api/solutions?${query}`,
   });
   return [
-    list(`page=1&pageSize=${LIBRARY_PAGE_SIZE}&${HOME_SCOPE}`),
+    list(`page=1&pageSize=${LIBRARY_PAGE_SIZE}&read=false&status=new`),
     ...FACETS.map(facet),
-    counter('Tổng thanh công cụ', 'page=1&pageSize=1&status=new,archive'),
-    counter('Tổng tab còn lại', 'page=1&pageSize=1&status=archive'),
+    counter('Tổng thanh công cụ', `page=1&pageSize=1&${HOME_SCOPE}`),
+    counter('Tổng tab còn lại', 'page=1&pageSize=1&read=false&status=archive'),
     counter('Shortlist', 'shortlisted=true&pageSize=100'),
     counter('Đã thích', 'liked=true&pageSize=1'),
     counter('Đã đọc', 'read=true&pageSize=1'),
@@ -299,6 +301,8 @@ export function formatReport(report: EgressReport): string[] {
     lines.push(formatTotals(`[${GROUP_LABELS[request.group]}] ${request.label}`, request));
   }
   lines.push('');
+  lines.push('Lưu ý: "Tải tất cả" thuộc Analytics/Portfolio (fetchAllSolutions), không thuộc lần mở Library; "Tổng cộng" gồm cả nhóm này.');
+  lines.push('');
   for (const group of Object.keys(GROUP_LABELS) as MeasureGroup[]) {
     lines.push(formatTotals(`Tổng ${GROUP_LABELS[group]}`, report.groups[group]));
   }
@@ -407,7 +411,13 @@ if (isEntry) {
     info: (line) => console.log(line),
     error: (line) => console.error(line),
   };
-  void runMeasureEgress({ argv: process.argv.slice(2), env: process.env, logger }).then((code) => {
-    process.exitCode = code;
-  });
+  void runMeasureEgress({ argv: process.argv.slice(2), env: process.env, logger })
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch(() => {
+      // Không in message: lỗi đóng pool có thể mang chuỗi kết nối.
+      console.error('Đo thất bại khi đóng kết nối DB.');
+      process.exitCode = 1;
+    });
 }
