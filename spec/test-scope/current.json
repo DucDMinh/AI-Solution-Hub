@@ -1,76 +1,47 @@
 {
-  "specVersion": "21.1.0",
-  "scopeVersion": 72,
-  "generatedAt": "2026-12-16T07:16:36.839Z",
+  "specVersion": "21.2.0",
+  "scopeVersion": 73,
+  "generatedAt": "2026-12-16T07:46:58.945Z",
   "trigger": "feature-update",
-  "workItem": "feature/auto-archive-scrolled-solutions",
+  "workItem": "feature/archive-visible-cards-at-bottom",
   "implementationStatus": "implemented",
   "specRefs": [
     "R-20",
-    "R-14",
     "R-51"
   ],
   "changeRequests": [
-    "CR-064"
+    "CR-065"
   ],
   "changed": {
     "files": [
       "SPECIFICATIONS.md",
-      "apps/api/src/__tests__/api-updated-range.test.ts",
-      "apps/api/src/modules/solutions/home-status.ts",
-      "apps/api/src/modules/solutions/list-query.ts",
-      "apps/api/src/modules/solutions/routes.ts",
-      "apps/api/src/modules/tags/read.ts",
-      "apps/api/src/modules/tags/routes.ts",
-      "apps/web/src/components/detail/detail-screen.tsx",
-      "apps/web/src/components/library/library-filters.test.tsx",
-      "apps/web/src/components/library/library-screen.test.tsx",
-      "apps/web/src/components/library/library-screen.tsx",
       "apps/web/src/components/library/library-tabs.test.tsx",
-      "apps/web/src/components/library/solution-grid.tsx",
       "apps/web/src/components/library/use-scrolled-solutions.test.tsx",
       "apps/web/src/components/library/use-scrolled-solutions.ts",
-      "apps/web/src/lib/filter-counts.ts",
-      "apps/web/src/lib/layer0-lib.test.ts",
-      "apps/web/src/lib/library-query.ts",
-      "apps/web/src/lib/scrolled-solutions.ts",
-      "docs/API_SPEC.md",
       "docs/DESIGN.md",
-      "docs/ERD.md",
-      "packages/contracts/src/filters.ts",
-      "packages/db/drizzle/0011_solution_scrolled_at.sql",
-      "packages/db/drizzle/meta/0011_snapshot.json",
-      "packages/db/drizzle/meta/_journal.json",
-      "packages/db/src/__tests__/schema.test.ts",
-      "packages/db/src/schema/solutions.ts",
       "spec/CHANGELOG.md",
       "spec/test-scope/current.json",
-      "spec/updates/2026-12-16-auto-archive-scrolled-solutions.md"
+      "spec/updates/2026-12-16-archive-visible-cards-at-bottom.md"
     ],
     "modules": [
-      "Library",
-      "Solutions API",
-      "Sheet sync",
-      "Database"
+      "Library"
     ]
   },
   "impact": {
     "direct": [
-      "Ghi nhận thẻ đi hết qua mép trên khi cuộn xuống ở List và Grid",
-      "Đọc lại từ trình duyệt khác thấy trạng thái dùng chung"
+      "Nhận biết thẻ ở đáy tab Mới trong Grid và List"
     ],
     "dependents": [
-      "Số đếm theo tab, phân trang, bộ lọc và điều hướng Chi tiết"
+      "Ghi dấu dùng chung và tải lại Lưu trữ"
     ],
     "regression": [
-      "Đã đọc, Shortlist và bài mất khỏi Sheet",
-      "Đồng bộ Sheet bảo toàn dấu và vẫn cập nhật trạng thái nguồn"
+      "Ghi nhận thẻ đi hết qua mép trên, chống ghi lặp và Đã đọc"
     ]
   },
   "acceptance": [
-    "Thẻ từng thấy và đã đi hết qua mép trên được lưu khi cuộn xuống; thẻ chưa qua hết giữ ở Mới.",
-    "Không đổi bố cục khi đang cuộn; đổi tab hoặc quay lại thấy đúng trạng thái.",
-    "Hai trình duyệt thấy cùng kết quả sau tải lại; lưu lặp an toàn; không đổi Đã đọc."
+    "Hai thẻ cuối hiện trọn khi cuộn xuống tới đáy được ghi nhận.",
+    "Thẻ chỉ hiện một phần ở đáy, cuộn lên và sự kiện không đổi vị trí không kích hoạt ngoại lệ.",
+    "Không xê dịch danh sách khi cuộn; đổi tab hoặc quay lại thấy thẻ đã ghi nhận ở Lưu trữ."
   ],
-  "risk": "high"
+  "risk": "medium"
 }

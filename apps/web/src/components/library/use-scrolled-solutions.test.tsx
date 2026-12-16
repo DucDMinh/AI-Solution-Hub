@@ -1,25 +1,64 @@
 import * as React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { afterScrolledWrites } from '@/lib/scrolled-solutions';
 import { useScrolledSolutions } from './use-scrolled-solutions';
 
 afterEach(() => {
+  cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-function Grid({ show = true }: { show?: boolean }) {
+function Grid({ show = true, extra = false, view = 'grid' }: { show?: boolean; extra?: boolean; view?: 'grid' | 'list' }) {
   const ref = React.useRef<HTMLDivElement>(null);
-  const { hasError, retry } = useScrolledSolutions(ref, true, null, 'grid');
+  const { hasError, retry } = useScrolledSolutions(ref, true, null, view);
   return (
     <div ref={ref}>
       {show && <div data-scroll-solution="a" />}
       <div data-scroll-solution="b" />
+      {extra && <div data-scroll-solution="c" />}
+      {extra && <div data-scroll-solution="d" />}
       {hasError && <button onClick={retry}>Thử lại</button>}
     </div>
   );
 }
+
+it.each(['grid', 'list'] as const)('lưu cả hai thẻ hiện trọn khi cuộn tới đáy (%s)', async (view) => {
+  const scrollRoot = document.documentElement;
+  Object.defineProperty(document, 'scrollingElement', { configurable: true, value: scrollRoot });
+  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(500);
+  vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(1000);
+  vi.stubGlobal('scrollY', 500);
+  const positions: Record<string, number> = { a: 120, b: view === 'grid' ? 120 : 235, c: 50, d: 450 };
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return this.tagName === 'HEADER'
+      ? new DOMRect(0, 0, 100, 70)
+      : new DOMRect(0, positions[this.dataset.scrollSolution ?? ''], 100, 100);
+  });
+  const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { updated: 2 } })));
+  vi.stubGlobal('fetch', fetchMock);
+  try {
+    render(<><header className="sticky" /><Grid extra view={view} /></>);
+    fireEvent.scroll(window);
+    vi.stubGlobal('scrollY', 400);
+    fireEvent.scroll(window);
+    vi.stubGlobal('scrollY', 495);
+    fireEvent.scroll(window);
+    expect(fetchMock).not.toHaveBeenCalled();
+    vi.stubGlobal('scrollY', 499.5);
+    fireEvent.scroll(window);
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/solutions/scrolled', expect.objectContaining({
+      body: JSON.stringify({ ids: ['a', 'b'] }),
+    }));
+    vi.stubGlobal('scrollY', 500);
+    fireEvent.scroll(window);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await afterScrolledWrites();
+  } finally {
+    Reflect.deleteProperty(document, 'scrollingElement');
+  }
+});
 
 it('lưu thẻ đã từng hiện và cuộn qua hết, bỏ qua thẻ chưa thấy, thử lại khi lỗi', async () => {
   vi.stubGlobal('scrollY', 0);

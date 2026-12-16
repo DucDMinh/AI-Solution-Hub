@@ -4,6 +4,7 @@
 
 | Version | Ngày | Loại | Thay đổi | Scope sinh |
 |---|---|---|---|---|
+| 21.2.0 | 2026-12-16 | MINOR | CR-065: khi cuộn tới đáy tab Mới, ghi nhận thẻ hiện trọn. Sửa R-20. Đã triển khai trong mã nguồn. | 73 |
 | 21.1.0 | 2026-12-16 | MINOR | CR-064: tự chuyển thẻ đã lướt qua từ Mới sang Lưu trữ với trạng thái dùng chung, tách khỏi Đã đọc. Sửa R-20. Đã triển khai trong mã nguồn. | 72 |
 | 21.0.0 | 2026-12-16 | MAJOR | CR-061: bật Shortlist cũng đánh dấu Đã đọc (bỏ Shortlist không bỏ Đã đọc); mục Đã đọc xếp bài đọc gần nhất lên đầu theo cột mới `read_at` (migration 0010); Chi tiết có thanh nút dính ở góc phải với Thích, Danh sách rút gọn, Đã đọc (đảo một phần CR-044 D9, bỏ nút Shortlist ở đầu trang); tiêu đề thẻ là liên kết Chi tiết (đảo CR-045 cho tiêu đề). Sửa R-12/R-20/R-24/R-27/R-50/R-51; thêm §13 mục 38. Lần Lưu đánh giá ở Chi tiết đổi sang Khả thi cũng đánh dấu đã đọc. Đã implement. | 71 |
 | 20.0.0 | 2026-12-15 | MAJOR | CR-060: ai cũng đăng ký được bot Telegram bằng `/start`, dừng bằng `/stop`, chọn theo lĩnh vực; webhook nhận lệnh; bỏ `TELEGRAM_CHAT_ID`; gửi lại tối đa 7 ngày. Sửa R-02/R-03/R-18/R-36/R-37/R-40/§13 mục 8; thêm §13 mục 37. Đã implement. | 70 |

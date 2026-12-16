@@ -1,5 +1,5 @@
 ---
-spec_version: 21.1.0
+spec_version: 21.2.0
 updated_at: 2026-12-16
 ---
 
@@ -226,6 +226,8 @@ Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`; tran
 **Nguồn:** `docs/BRD.md:675-688,741-757`.
 
 **CR-064 — Lưu trữ khi lướt qua:** Chỉ tại tab Mới, khi cuộn xuống, thẻ từng xuất hiện trong vùng nhìn và đi hẳn qua mép trên được ghi nhận đã lướt qua. Thẻ chưa qua hết mép trên vẫn ở Mới. Không cần bộ đếm thời gian hay mở Chi tiết. Danh sách đang cuộn giữ vị trí thẻ. Khi đổi tab hoặc quay lại Trang chủ, bài đã lướt qua thuộc Lưu trữ nếu còn khớp điều kiện lọc. Trạng thái lưu trong DB, dùng chung giữa người truy cập, tồn tại sau tải lại và đồng bộ Sheet. Bài thuộc Lưu trữ khi trạng thái nguồn là `archive` hoặc đã lướt qua. Đồng bộ tiếp tục cập nhật trạng thái nguồn, giữ dấu đã lướt qua và quy tắc ẩn bản ghi mất khỏi Sheet (R-14). Dấu đã lướt qua độc lập với Đã đọc (R-51) và không ghi ngược lên Sheet.
+
+**CR-065 — Ngoại lệ khi cuộn tới đáy:** Khi người dùng cuộn xuống tới đáy trang danh sách ở tab Mới, ghi nhận các thẻ đang hiện trọn trong vùng nhìn thấy, kể cả cả hai thẻ ở hàng cuối. Giữ nguyên điều kiện đi hết qua mép trên với những thẻ đã lướt qua. Thẻ chỉ hiện một phần ở đáy không được ghi nhận theo ngoại lệ. Áp dụng cho Grid và List, không dùng bộ đếm thời gian, giữ vị trí thẻ khi cuộn. Trạng thái dùng chung và thời điểm cập nhật danh sách tiếp tục theo CR-064.
 
 **CR-037 — Mở Chi tiết từ thẻ giải pháp:** Trong lưới và danh sách Library, liên kết **Chi tiết** trên thẻ mở đúng trang Chi tiết với cùng ngữ cảnh bộ lọc; liên kết dùng được bằng bàn phím. **CR-045:** thân thẻ (ảnh hoặc ảnh thay thế, tiêu đề, mô tả, khoảng trống, badge, chỉ số, địa điểm) không còn là vùng bấm mở Chi tiết; chỉ liên kết **Chi tiết** mở Chi tiết. Các nút Danh sách rút gọn, Hồ sơ giải pháp, Đánh giá và các thẻ lọc tiếp tục thực hiện thao tác riêng. **CR-061:** riêng tiêu đề nay là liên kết mở Chi tiết (đoạn CR-061 ngay dưới).
 

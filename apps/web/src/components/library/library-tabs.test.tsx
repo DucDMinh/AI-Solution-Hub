@@ -29,7 +29,9 @@ function renderScreen() {
 it('giữ thẻ ở Mới khi cuộn và đợi ghi xong trước khi tải Lưu trữ', async () => {
   vi.stubGlobal('scrollY', 0);
   let top = 20;
+  const measureVisibleCard = vi.fn();
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.dataset.scrollSolution === mockSolutions[0].id && top >= 0) measureVisibleCard();
     return new DOMRect(0, this.dataset.scrollSolution ? top : 0, 100, 100);
   });
   const totals = { new: 1, archive: 0 };
@@ -47,7 +49,7 @@ it('giữ thẻ ở Mới khi cuộn và đợi ghi xong trước khi tải Lưu
   );
   vi.stubGlobal('fetch', fetchMock);
   const { container } = renderScreen();
-  await waitFor(() => expect(container.querySelector('[data-scroll-solution]')).not.toBeNull());
+  await waitFor(() => expect(measureVisibleCard).toHaveBeenCalled());
   top = -101;
   vi.stubGlobal('scrollY', 250);
   fireEvent.scroll(window);
