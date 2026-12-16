@@ -2,12 +2,17 @@ import type { Pool } from 'pg';
 import type { TagDefinitionDTO } from '@aih/contracts';
 import { solutionTagLabels, type RawSolutionRow } from './list-query.ts';
 import type { SolutionRowForSerialize } from './serialize.ts';
+import { LIST_INDEX_SQL, TAG_LABELS_SQL } from './solution-columns.ts';
 
-// Cache ảnh chụp đọc `ai_solutions` và `tag_definitions` theo instance (CR-063). Mỗi môi trường một
-// instance (render.yaml: plan free). Ghi ngoài API (SQL tay, instance khác) chỉ hiện sau tối đa TTL.
-// Dòng trả ra dùng chung giữa các request nên bị đóng băng: code sửa dòng sẽ ném TypeError thay vì làm hỏng cache.
+// Cache ảnh chụp đọc chỉ mục nhẹ của `ai_solutions` (LIST_INDEX_SQL) và `tag_definitions` theo instance
+// (CR-063, CR-062). Mỗi môi trường một instance (render.yaml: plan free). Ghi ngoài API (SQL tay, instance
+// khác) chỉ hiện sau tối đa TTL. Dòng trả ra dùng chung giữa các request nên bị đóng băng: code sửa dòng
+// sẽ ném TypeError thay vì làm hỏng cache.
 
 export type SolutionRow = RawSolutionRow & SolutionRowForSerialize;
+
+/** Hàng chỉ mục nhẹ đúng `LIST_INDEX_COLUMNS`; hàng đầy đủ cho trang hiện tại đi qua `PAGE_ROWS_SQL`. */
+export type IndexRow = RawSolutionRow;
 
 export type SolutionCacheReason = 'cold' | 'ttl' | 'invalidated' | 'disabled';
 
@@ -19,7 +24,7 @@ export interface SolutionCacheLoadStats {
 }
 
 export interface SolutionCacheSnapshot {
-  rows: SolutionRow[];
+  rows: IndexRow[];
   /** Map không đóng băng được bằng Object.freeze; mỗi lượt tải dựng Map riêng nên các lượt không chia sẻ. */
   tagLabels: Map<string, string[]>;
   loadedAt: number;
@@ -42,7 +47,7 @@ export interface SolutionCache {
 type TagDefinitionRow = Pick<TagDefinitionDTO, 'group_key' | 'slug' | 'display_label' | 'aliases'>;
 
 interface Tables {
-  solutions: SolutionRow[];
+  solutions: IndexRow[];
   definitions: TagDefinitionRow[];
 }
 
@@ -70,18 +75,18 @@ interface CacheDeps {
 const DEFAULT_TTL_MS = 300_000;
 const DEFAULT_LOAD_TIMEOUT_MS = 30_000;
 
-/** Đọc hai bảng song song; đúng hai truy vấn của đường đọc cũ để test định tuyến SQL không đổi. */
+/** Đọc chỉ mục nhẹ và nhãn thẻ song song; pha 1 không đọc cột nặng (CR-062). */
 async function readTables(pool: Pool): Promise<Tables> {
   const [solutions, definitions] = await Promise.all([
-    pool.query<SolutionRow>('SELECT * FROM ai_solutions'),
-    pool.query<TagDefinitionRow>('SELECT group_key, slug, display_label, aliases FROM tag_definitions ORDER BY id'),
+    pool.query<IndexRow>(LIST_INDEX_SQL),
+    pool.query<TagDefinitionRow>(TAG_LABELS_SQL),
   ]);
   return { solutions: solutions.rows, definitions: definitions.rows };
 }
 
 /** Copy từng dòng rồi đóng băng: không đóng băng mảng/dòng gốc của pg (có thể là fixture của test). */
-function freezeRows(rows: SolutionRow[]): SolutionRow[] {
-  return Object.freeze(rows.map((row) => Object.freeze({ ...row }))) as SolutionRow[];
+function freezeRows(rows: IndexRow[]): IndexRow[] {
+  return Object.freeze(rows.map((row) => Object.freeze({ ...row }))) as IndexRow[];
 }
 
 function reasonForLoad(state: CacheState, deps: CacheDeps): SolutionCacheReason {

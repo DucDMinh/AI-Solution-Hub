@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
 import type { RawSolutionRow } from '../modules/solutions/list-query.ts';
-import { createMockPool, emptyResult, rowsResult, type MockHandler } from './mock-pool.ts';
+import { createMockPool, emptyResult, rowsResult, solutionsTableHandler, type MockHandler } from './mock-pool.ts';
+import { LIST_INDEX_SQL, PAGE_ROWS_SQL } from '../modules/solutions/solution-columns.ts';
 
 /**
  * CR-012: techType/status/feasibility/scaleTier nhận danh sách phân tách dấu phẩy
@@ -62,7 +63,7 @@ const rows: SolutionRow[] = [
 ];
 
 const handler: MockHandler = (sql, params) => {
-  if (sql === 'SELECT * FROM ai_solutions') return rowsResult(rows);
+  if (sql === LIST_INDEX_SQL || sql === PAGE_ROWS_SQL) return solutionsTableHandler(rows)(sql, params);
   if (sql === 'SELECT * FROM ai_solutions WHERE id = $1 LIMIT 1') return rowsResult(rows.filter((row) => row.id === params[0]));
   return emptyResult();
 };
@@ -100,7 +101,7 @@ describe('CR-050: sort chung cho cả hai trạng thái', () => {
     solutionRow({ id: 'new-middle', sheet_updated_at: updated(7) }),
   ];
   const mixedHandler: MockHandler = (sql, params) => {
-    if (sql === 'SELECT * FROM ai_solutions') return rowsResult(mixed);
+    if (sql === LIST_INDEX_SQL || sql === PAGE_ROWS_SQL) return solutionsTableHandler(mixed)(sql, params);
     if (sql === 'SELECT * FROM ai_solutions WHERE id = $1 LIMIT 1') return rowsResult(mixed.filter((row) => row.id === params[0]));
     return emptyResult();
   };
@@ -173,7 +174,7 @@ describe('CR-024: lọc theo tất cả thẻ đang chọn', () => {
     solutionRow({ id: 'hidden', tags_json: ['camera'], custom_tags: ['indoor'], is_archived: true }),
   ];
   const taggedHandler: MockHandler = (sql, params) => {
-    if (sql === 'SELECT * FROM ai_solutions') return rowsResult(taggedRows);
+    if (sql === LIST_INDEX_SQL || sql === PAGE_ROWS_SQL) return solutionsTableHandler(taggedRows)(sql, params);
     if (sql === 'SELECT * FROM ai_solutions WHERE id = $1 LIMIT 1') {
       return rowsResult(taggedRows.filter((row) => row.id === params[0]));
     }

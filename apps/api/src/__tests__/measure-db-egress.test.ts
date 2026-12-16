@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../app.ts';
-import { meterPool, measureEgress, parseMeasureArgs, replayLibraryOpen, runMeasureEgress, type QueryLog } from '../scripts/measure-db-egress.ts';
+import { meterPool, measureEgress, parseMeasureArgs, previewSql, replayLibraryOpen, runMeasureEgress, type QueryLog } from '../scripts/measure-db-egress.ts';
 import { createCacheDb, DETAIL_SQL, LIST_SQL, solutionRow } from './solution-cache-fixture.ts';
 import { createMockPool, rowsResult } from './mock-pool.ts';
 
@@ -68,7 +68,7 @@ describe('replayLibraryOpen', () => {
     const detail = measures.filter((measure) => measure.group === 'detail');
     const fetchAll = measures.filter((measure) => measure.group === 'fetchAll');
     expect(detail).toHaveLength(1);
-    // TTL 0: Chi tiết vừa đọc 1 dòng vừa đọc lại cả bảng để tính previousId/nextId.
+    // TTL 0: Chi tiết vừa đọc 1 dòng vừa đọc lại chỉ mục nhẹ để tính previousId/nextId.
     expect(detail[0]?.sql).toContain(DETAIL_SQL);
     expect(detail[0]?.queries).toBe(3);
     expect(fetchAll).toHaveLength(1);
@@ -97,7 +97,7 @@ describe('--cache-ttl', () => {
     const app = await buildApp({ pool: meterPool(db.pool, log), solutionCache: { ttlMs: cacheTtlMs } });
     await measureEgress(app, log, cacheTtlMs);
     await app.close();
-    return log.filter((query) => query.sql === LIST_SQL).length;
+    return log.filter((query) => query.sql === previewSql(LIST_SQL)).length;
   }
 
   it('TTL 0 đọc bảng nhiều lần hơn TTL 300000 trên cùng chuỗi request', async () => {
