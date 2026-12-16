@@ -1,10 +1,11 @@
 // Pool giả dùng chung cho test cache đọc Solutions (CR-063): đếm số lần đọc mỗi bảng và giữ dữ liệu
 // trong bộ nhớ để PATCH/sync/thẻ ghi thật vào đó, GET kế tiếp đọc lại thấy thay đổi.
 import { buildApp, type BuildAppOptions } from '../app.ts';
-import { createMockPool, emptyResult, rowsResult, type MockHandler, type MockResult, type QueryCall } from './mock-pool.ts';
+import { createMockPool, emptyResult, rowsResult, solutionsTableHandler, type MockHandler, type MockResult, type QueryCall } from './mock-pool.ts';
 import type { createFakeTagTable } from './tag-table-fake.ts';
+import { LIST_INDEX_SQL, PAGE_ROWS_SQL } from '../modules/solutions/solution-columns.ts';
 
-export const LIST_SQL = 'SELECT * FROM ai_solutions';
+export const LIST_SQL = LIST_INDEX_SQL;
 export const DETAIL_SQL = 'SELECT * FROM ai_solutions WHERE id = $1 LIMIT 1';
 export const TAG_DEFINITIONS_SQL = 'SELECT group_key, slug, display_label, aliases FROM tag_definitions ORDER BY id';
 
@@ -61,8 +62,9 @@ export function createCacheDb(solutions: Row[], options: CacheDbOptions = {}) {
     if (sql === LIST_SQL) {
       reads.list += 1;
       if (options.listDelayMs) await new Promise((done) => setTimeout(done, options.listDelayMs));
-      return rowsResult(solutions);
+      return solutionsTableHandler(solutions)(sql, params);
     }
+    if (sql === PAGE_ROWS_SQL) return solutionsTableHandler(solutions)(sql, params);
     if (sql === DETAIL_SQL) {
       reads.detail += 1;
       return rowsResult(solutions.filter((row) => row.id === params[0]).slice(0, 1));

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
-import { createMockPool, emptyResult, rowsResult, type MockHandler } from './mock-pool.ts';
+import { createMockPool, emptyResult, rowsResult, solutionsTableHandler, type MockHandler } from './mock-pool.ts';
+import { LIST_INDEX_SQL, PAGE_ROWS_SQL } from '../modules/solutions/solution-columns.ts';
 
 function row(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -29,7 +30,8 @@ function solutionsHandler(rows: Array<Record<string, unknown>>, definitions: unk
     }
     if (sql.includes('WHERE id = $1')) return rowsResult(found ? [found] : []);
     if (sql.includes('FROM tag_definitions ORDER BY')) return rowsResult(definitions);
-    if (sql.includes('tags_json, custom_tags, is_archived') || sql === 'SELECT * FROM ai_solutions') return rowsResult(rows);
+    if (sql.includes('tags_json, custom_tags, is_archived')) return rowsResult(rows);
+    if (sql === LIST_INDEX_SQL || sql === PAGE_ROWS_SQL) return solutionsTableHandler(rows)(sql, params);
     return emptyResult();
   };
 }

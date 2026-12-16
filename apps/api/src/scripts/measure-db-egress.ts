@@ -96,7 +96,8 @@ function sqlOf(text: QueryText): string {
   return typeof text === 'string' ? text : text.text;
 }
 
-function previewSql(sql: string): string {
+/** Câu SQL như báo cáo ghi (đã gộp khoảng trắng và cắt 120 ký tự): so khớp với câu gốc phải đi qua hàm này. */
+export function previewSql(sql: string): string {
   return sql.replace(/\s+/g, ' ').trim().slice(0, SQL_PREVIEW_CHARS);
 }
 

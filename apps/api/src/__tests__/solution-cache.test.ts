@@ -3,8 +3,9 @@ import {
   createSolutionCache, parseSolutionCacheTtl, type SolutionCacheLoadStats,
 } from '../modules/solutions/solution-cache.ts';
 import { createMockPool, rowsResult, type MockHandler } from './mock-pool.ts';
+import { LIST_INDEX_SQL } from '../modules/solutions/solution-columns.ts';
 
-const SOLUTIONS_SQL = 'SELECT * FROM ai_solutions';
+const SOLUTIONS_SQL = LIST_INDEX_SQL;
 const TAGS_SQL = 'SELECT group_key, slug, display_label, aliases FROM tag_definitions ORDER BY id';
 
 interface Deferred<T> {

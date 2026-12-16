@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
 import type { RawSolutionRow } from '../modules/solutions/list-query.ts';
-import { createMockPool, emptyResult, rowsResult, type MockHandler } from './mock-pool.ts';
+import { createMockPool, emptyResult, rowsResult, solutionsTableHandler, type MockHandler } from './mock-pool.ts';
+import { LIST_INDEX_SQL, PAGE_ROWS_SQL } from '../modules/solutions/solution-columns.ts';
 
 /**
  * Acceptance test-scope v4 mục 2: `GET /api/solutions?domain=<slug>`.
@@ -59,10 +60,10 @@ const DOMAIN_DEFINITIONS = [
 ];
 
 function listHandler(rows: SolutionRow[]): MockHandler {
-  return (sql) => {
+  return (sql, params) => {
     if (sql.includes('FROM tag_definitions WHERE is_active = TRUE')) return rowsResult(DOMAIN_DEFINITIONS);
     if (sql.trim() === 'SELECT 1') return emptyResult();
-    if (sql === 'SELECT * FROM ai_solutions') return rowsResult(rows);
+    if (sql === LIST_INDEX_SQL || sql === PAGE_ROWS_SQL) return solutionsTableHandler(rows)(sql, params);
     return emptyResult();
   };
 }

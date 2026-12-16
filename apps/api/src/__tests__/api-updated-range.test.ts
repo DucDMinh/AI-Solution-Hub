@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
 import type { RawSolutionRow } from '../modules/solutions/list-query.ts';
-import { createMockPool, emptyResult, rowsResult, type MockHandler } from './mock-pool.ts';
+import { createMockPool, emptyResult, rowsResult, solutionsTableHandler, type MockHandler } from './mock-pool.ts';
+import { DETAIL_ROW_SQL, LIST_INDEX_SQL, PAGE_ROWS_SQL } from '../modules/solutions/solution-columns.ts';
 
 /**
  * CR-016: `updatedFrom`/`updatedTo` lọc `sheet_updated_at` theo ngày lịch
@@ -75,7 +76,8 @@ it('CR-064 publishes the shared scroll archive and preserves source status', asy
       row.scrolled_at = new Date();
       return { rows: [], rowCount: 1 };
     }
-    if (sql.includes('FROM ai_solutions')) return rowsResult([row]);
+    if (sql === LIST_INDEX_SQL || sql === PAGE_ROWS_SQL || sql === DETAIL_ROW_SQL) return solutionsTableHandler([row])(sql, params);
+    if (sql.startsWith('SELECT domain, tech_type')) return rowsResult([row]);
     return emptyResult();
   });
   const app = await buildApp({ pool });
@@ -94,17 +96,17 @@ it('CR-064 publishes the shared scroll archive and preserves source status', asy
     expect(detail.json().data.status).toBe('archive');
     const tags = await app.inject({ url: '/api/tags?home=1&status=archive' });
     expect(tags.json().data).toMatchObject([{ tags: [{ slug: 'sensor', count: 1 }] }]);
-    const snapshotLoads = calls.filter(({ sql }) => sql === 'SELECT * FROM ai_solutions').length;
+    const snapshotLoads = calls.filter(({ sql }) => sql === LIST_INDEX_SQL).length;
     expect((await post([row.id])).json()).toEqual({ data: { updated: 0 } });
     await get('home=1&status=archive');
-    expect(calls.filter(({ sql }) => sql === 'SELECT * FROM ai_solutions')).toHaveLength(snapshotLoads);
+    expect(calls.filter(({ sql }) => sql === LIST_INDEX_SQL)).toHaveLength(snapshotLoads);
   } finally {
     await app.close();
   }
 });
 
 const handler: MockHandler = (sql, params) => {
-  if (sql === 'SELECT * FROM ai_solutions') return rowsResult(rows);
+  if (sql === LIST_INDEX_SQL || sql === PAGE_ROWS_SQL) return solutionsTableHandler(rows)(sql, params);
   if (sql === 'SELECT * FROM ai_solutions WHERE id = $1 LIMIT 1') return rowsResult(rows.filter((row) => row.id === params[0]));
   return emptyResult();
 };

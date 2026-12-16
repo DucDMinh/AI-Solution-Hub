@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
-import { createMockPool, emptyResult, rowsResult, type MockHandler } from './mock-pool.ts';
+import { createMockPool, emptyResult, rowsResult, solutionsTableHandler, type MockHandler } from './mock-pool.ts';
+import { LIST_INDEX_SQL, PAGE_ROWS_SQL } from '../modules/solutions/solution-columns.ts';
 
 // CR-061 / R-51: trong ngữ cảnh Đã đọc, thứ tự theo read_at; read_at NULL (bài đọc trước migration 0010) xếp sau cùng.
 function row(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -20,7 +21,7 @@ function solutionsHandler(rows: Array<Record<string, unknown>>): MockHandler {
   return (sql, params) => {
     const found = rows.find((item) => item.id === params[0]);
     if (sql.includes('WHERE id = $1')) return rowsResult(found ? [found] : []);
-    if (sql === 'SELECT * FROM ai_solutions') return rowsResult(rows);
+    if (sql === LIST_INDEX_SQL || sql === PAGE_ROWS_SQL) return solutionsTableHandler(rows)(sql, params);
     if (sql.includes('FROM tag_definitions ORDER BY')) return rowsResult([]);
     return emptyResult();
   };
