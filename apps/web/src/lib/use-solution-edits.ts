@@ -15,6 +15,13 @@ function latest<T>(saved: Saved<T> | undefined, fetchedBefore: number, fromServe
   return saved && saved.order > fetchedBefore ? saved.value : fromServer;
 }
 
+/** Bật Shortlist cũng đánh dấu Đã đọc trong cùng request (CR-061); bỏ Shortlist không đụng `is_read`. */
+function shortlistPatch(on: boolean): EvaluationPatch {
+  return on
+    ? { is_shortlisted: true, feasibility: 'feasible', is_read: true }
+    : { is_shortlisted: false, feasibility: 'pending' };
+}
+
 export function useSolutionEdits() {
   const order = React.useRef(0);
   const [saved, setSaved] = React.useState(new Map<string, SavedFields>());
@@ -66,7 +73,7 @@ export function useSolutionEdits() {
     const next = !solution[field];
     const patch: EvaluationPatch = field === 'isLiked' ? { is_liked: next } :
       field === 'isRead' ? { is_read: next } :
-      { is_shortlisted: next, feasibility: next ? 'feasible' : 'pending' };
+      shortlistPatch(next);
     setPick(id, field, next);
     try {
       await saveEvaluation(id, patch);
@@ -91,7 +98,8 @@ export function useSolutionEdits() {
       internalNote: latest(fields?.internalNote, fetchedBefore, solution.internalNote),
       isShortlisted: pendingShortlist ?? latest(fields?.isShortlisted, fetchedBefore, solution.isShortlisted),
       isLiked: picks?.isLiked ?? latest(fields?.isLiked, fetchedBefore, solution.isLiked),
-      isRead: picks?.isRead ?? latest(fields?.isRead, fetchedBefore, solution.isRead),
+      // Bật Shortlist đang chờ thì bài coi như đã đọc (CR-061), để Trang chủ rời thẻ ngay (CR-057).
+      isRead: picks?.isRead ?? (pendingShortlist ? true : latest(fields?.isRead, fetchedBefore, solution.isRead)),
     };
   }
 

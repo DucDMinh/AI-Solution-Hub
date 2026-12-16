@@ -55,15 +55,15 @@ describe('EvaluationPanel', () => {
     expect(bodies()).toEqual([{ feasibility: 'not_feasible', internal_note: 'Chi phí cao', is_shortlisted: false }]);
   });
 
-  it('chọn Khả thi gửi đúng 1 PATCH kèm is_shortlisted=true', async () => {
+  it('chọn Khả thi gửi đúng 1 PATCH kèm is_shortlisted=true và is_read=true (CR-061)', async () => {
     const base = { ...solution, isShortlisted: false };
-    const saved = { ...base, feasibility: 'feasible' as const, isShortlisted: true };
+    const saved = { ...base, feasibility: 'feasible' as const, isShortlisted: true, isRead: true };
     const { patches, bodies } = setup(() => json({ data: saved }), base);
     choose('Khả thi');
     save();
     await waitSaved();
     expect(patches()).toHaveLength(1);
-    expect(bodies()).toEqual([{ feasibility: 'feasible', is_shortlisted: true }]);
+    expect(bodies()).toEqual([{ feasibility: 'feasible', is_shortlisted: true, is_read: true }]);
   });
 
   it.each([
@@ -81,6 +81,7 @@ describe('EvaluationPanel', () => {
     save();
     await waitSaved();
     expect(bodies()).toEqual([expected]);
+    expect(bodies()[0]).not.toHaveProperty('is_read');
   });
 
   it('chỉ sửa ghi chú của bài Khả thi chưa shortlist không gửi is_shortlisted', async () => {
@@ -91,6 +92,7 @@ describe('EvaluationPanel', () => {
     await waitSaved();
     expect(bodies()).toEqual([{ internal_note: 'mới' }]);
     expect(bodies()[0]).not.toHaveProperty('is_shortlisted');
+    expect(bodies()[0]).not.toHaveProperty('is_read');
   });
 
   it('chọn radio khác rồi chọn lại giá trị đã lưu: lần lưu sau chỉ gửi ghi chú', async () => {

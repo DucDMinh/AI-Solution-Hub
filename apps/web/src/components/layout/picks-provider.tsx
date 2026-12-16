@@ -162,26 +162,45 @@ export function PicksProvider({ children }: { children: React.ReactNode }) {
     }
     // Form Chi tiết không đi qua refreshResources, nên lượt lưu nào đổi Shortlist cũng phải báo Thư viện tải lại (CR-057).
     if (patch.is_shortlisted !== undefined) setShortlistListRevision((count) => count + 1);
+    // Form đánh dấu Đã đọc (CR-061): tải lại số đếm thay vì cộng lạc quan, để số không nháy ngược.
+    if (patch.is_read !== undefined) {
+      setPickRevisions((revisions) => ({ ...revisions, isRead: revisions.isRead + 1 }));
+      read.refresh();
+    }
     return solution;
   }
 
   async function toggle(solution: SolutionDTO, field: PickField) {
-    const counter = field === 'isLiked' ? likeCount : field === 'isRead' ? readCount : undefined;
     const delta = solution[field] ? -1 : 1;
-    counter?.start(delta);
+    // CR-061: bật Shortlist cũng đánh dấu Đã đọc, nên bài chưa đọc làm số Đã đọc +1 ngay; bỏ Shortlist không đổi số này.
+    const marksRead = field === 'isShortlisted' && delta > 0 && !solution.isRead;
+    const readDelta = field === 'isRead' ? delta : marksRead ? 1 : 0;
+    const likeDelta = field === 'isLiked' ? delta : 0;
+    // Chỉ gọi khi có chênh lệch, để danh sách lưu của bộ đếm không ghi thêm mục 0.
+    if (likeDelta) likeCount.start(likeDelta);
+    if (readDelta) readCount.start(readDelta);
+    const cancelCounts = () => {
+      if (likeDelta) likeCount.cancel(likeDelta);
+      if (readDelta) readCount.cancel(readDelta);
+    };
     try {
       if (!(await edits.togglePick(solution, field))) {
-        counter?.cancel(delta);
+        cancelCounts();
         return;
       }
-      counter?.settle(delta, edits.order.current);
+      if (likeDelta) likeCount.settle(likeDelta, edits.order.current);
+      if (readDelta) readCount.settle(readDelta, edits.order.current);
       if (field === 'isLiked') liked.refresh();
-      if (field === 'isRead') read.refresh();
+      if (readDelta !== 0) read.refresh();
       // Bỏ Shortlist đã có refreshResources (trong edits.togglePick), chỉ bật cần báo Thư viện ở đây.
       if (field === 'isShortlisted' && delta > 0) setShortlistListRevision((count) => count + 1);
-      setPickRevisions((revisions) => ({ ...revisions, [field]: revisions[field] + 1 }));
+      setPickRevisions((revisions) => {
+        const bumped = { ...revisions, [field]: revisions[field] + 1 };
+        if (marksRead) bumped.isRead = revisions.isRead + 1;
+        return bumped;
+      });
     } catch {
-      counter?.cancel(delta);
+      cancelCounts();
       toast(SAVE_ERRORS[field]);
     }
   }

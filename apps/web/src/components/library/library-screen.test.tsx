@@ -73,8 +73,8 @@ function stubShortlist(solution: SolutionDTO) {
     if (path.endsWith('pageSize=100')) return json({ data: [] });
     if (/pageSize=1(&|$)/.test(path)) return json({ data: [], pagination: { total: 1 } });
     if (init?.method === 'PATCH') {
-      const patch = JSON.parse(String(init.body)) as { is_shortlisted: boolean; feasibility?: SolutionDTO['feasibility'] };
-      stored = { ...stored, isShortlisted: patch.is_shortlisted, feasibility: patch.feasibility ?? stored.feasibility };
+      const patch = JSON.parse(String(init.body)) as { is_shortlisted: boolean; feasibility?: SolutionDTO['feasibility']; is_read?: boolean };
+      stored = { ...stored, isShortlisted: patch.is_shortlisted, feasibility: patch.feasibility ?? stored.feasibility, isRead: patch.is_read ?? stored.isRead };
       return json({ data: stored });
     }
     return json({ data: [stored], pagination: { total: 1 } });
@@ -114,10 +114,11 @@ describe('LibraryScreen', () => {
     renderScreen();
     expect(screen.getAllByTestId('card-skeleton')).toHaveLength(6);
     expect(await screen.findAllByRole('link', { name: /^Chi tiết:/ })).toHaveLength(8);
-    const bookmark = screen.getByRole('button', { name: `Danh sách rút gọn: ${mockSolutions[0].title}` });
-    expect(bookmark.getAttribute('aria-pressed')).toBe('false');
-    fireEvent.click(bookmark);
-    expect(bookmark.getAttribute('aria-pressed')).toBe('true');
+    // Trên Trang chủ bật Shortlist làm thẻ rời ngay (CR-061/CR-057), nên kiểm nút Thích (không rời Trang chủ).
+    const like = screen.getByRole('button', { name: `Thích: ${mockSolutions[0].title}` });
+    expect(like.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(like);
+    expect(like.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('mặc định 10 bài/trang: trang 1 có 10 bài, không tải trang sau', async () => {
@@ -360,7 +361,7 @@ describe('LibraryScreen', () => {
     await waitFor(() => expect(listCallsOf(fetchMock)).toBe(listCallsBefore + 1));
     const patches = fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH');
     expect(patches.map(([path, init]) => [path, JSON.parse(String(init?.body))])).toEqual([
-      [`/api/solutions/${solution.id}/evaluation`, { is_shortlisted: true, feasibility: 'feasible' }],
+      [`/api/solutions/${solution.id}/evaluation`, { is_shortlisted: true, feasibility: 'feasible', is_read: true }],
     ]);
     expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
   });

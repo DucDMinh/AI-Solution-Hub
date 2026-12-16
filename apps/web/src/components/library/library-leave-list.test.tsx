@@ -218,18 +218,20 @@ describe('Thư viện gỡ thẻ ngay khi không còn khớp (CR-057)', () => {
     if (count === 1) expect(await screen.findByText('Không tìm thấy giải pháp phù hợp')).toBeTruthy();
   });
 
-  it('AC3: lọc Khả thi nhiều giá trị, bật Shortlist làm bài vẫn khớp thì ở lại và tải lại nền', async () => {
+  it('AC3: lọc Khả thi nhiều giá trị: bật Thích thẻ vẫn ở lại; bật Shortlist (đặt Đã đọc) rời Trang chủ ngay, đúng một lượt tải lại sau khi lưu (CR-061)', async () => {
     const { api } = mountAt('feasibility=pending,feasible', [row(1)]);
+    fireEvent.click(await likeButton('Bài 1'));
+    await act(() => api.settle('ok'));
+    expect(link('Bài 1')).not.toBeNull();
+
     const bookmark = await bookmarkButton('Bài 1');
     const before = listCalls(api).length;
-
     fireEvent.click(bookmark);
-    expect(link('Bài 1')).not.toBeNull();
+    expect(link('Bài 1')).toBeNull();
 
     await act(() => api.settle('ok'));
     await waitFor(() => expect(listCalls(api)).toHaveLength(before + 1));
-    expect(link('Bài 1')).not.toBeNull();
-    expect((await bookmarkButton('Bài 1')).getAttribute('aria-pressed')).toBe('true');
+    expect(link('Bài 1')).toBeNull();
   });
 
   it('AC4: /?liked=1&shortlisted=1 bỏ Shortlist rời ngay và tải lại danh sách', async () => {
@@ -312,18 +314,74 @@ describe('Thư viện gỡ thẻ ngay khi không còn khớp (CR-057)', () => {
     await waitFor(() => expect(link('Bài 1')).not.toBeNull());
   });
 
-  it('AC8: trang chủ không lọc theo Thích hay Shortlist nên bấm không tải lại danh sách', async () => {
+  it('AC8: trang chủ: bật Thích thẻ vẫn ở lại và không tải lại; bật Shortlist làm thẻ rời ngay và đúng một lượt tải lại (CR-061)', async () => {
     const { api } = mountAt('', [row(1)]);
     const like = await likeButton('Bài 1');
     const before = listCalls(api).length;
 
     fireEvent.click(like);
     await act(() => api.settle('ok'));
-    fireEvent.click(await bookmarkButton('Bài 1'));
-    await act(() => api.settle('ok'));
-
     expect(link('Bài 1')).not.toBeNull();
     expect(listCalls(api)).toHaveLength(before);
+
+    fireEvent.click(await bookmarkButton('Bài 1'));
+    expect(link('Bài 1')).toBeNull();
+    await act(() => api.settle('ok'));
+    await waitFor(() => expect(listCalls(api)).toHaveLength(before + 1));
+    expect(link('Bài 1')).toBeNull();
+  });
+
+  it('CR-061 AC4: trang chủ bật Shortlist rời thẻ ngay; lưu lỗi thì thẻ hiện lại với nút và Khả thi cũ', async () => {
+    const { api } = mountAt('', [row(1)]);
+    fireEvent.click(await bookmarkButton('Bài 1'));
+    expect(link('Bài 1')).toBeNull();
+
+    await act(() => api.settle('fail'));
+    expect(await screen.findByText('Không lưu được danh sách rút gọn. Thử lại sau.')).toBeTruthy();
+    expect(link('Bài 1')).not.toBeNull();
+    expect((await bookmarkButton('Bài 1')).getAttribute('aria-pressed')).toBe('false');
+    expect(link('Bài 1')?.closest('li')?.textContent).toContain('Cần xem xét');
+  });
+
+  it.each([
+    ['Đã thích', 'liked=1', { isLiked: true }],
+    ['Đã đọc', 'read=1', { isRead: true }],
+  ])('CR-061 AC5: mục %s, bật Shortlist thẻ vẫn ở lại', async (_label, search, state) => {
+    const { api } = mountAt(search, [row(1, state)]);
+    fireEvent.click(await bookmarkButton('Bài 1'));
+    expect(link('Bài 1')).not.toBeNull();
+
+    await act(() => api.settle('ok'));
+    expect(link('Bài 1')).not.toBeNull();
+    expect((await bookmarkButton('Bài 1')).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('CR-061 6c: lưu Khả thi ở Chi tiết (đặt Đã đọc) rồi về Trang chủ: bài không còn trên Trang chủ, không cần tải lại trang', async () => {
+    const { api, view } = mountAt('', [row(1)]);
+    await screen.findByRole('link', { name: 'Chi tiết: Bài 1' });
+
+    const saving = latest!.saveEvaluation('row-1', { feasibility: 'feasible', is_shortlisted: true, is_read: true });
+    await waitFor(() => expect(api.pending()).toBe(1));
+    view.rerender(<Shell show={false} />);
+    await act(() => api.settle('ok'));
+    await saving;
+
+    view.rerender(<Shell show />);
+    expect(link('Bài 1')).toBeNull();
+  });
+
+  it('CR-061 6c: lưu Khả thi ở Chi tiết lỗi thì bài vẫn hiện trên Trang chủ', async () => {
+    const { api, view } = mountAt('', [row(1)]);
+    await screen.findByRole('link', { name: 'Chi tiết: Bài 1' });
+
+    const saving = latest!.saveEvaluation('row-1', { feasibility: 'feasible', is_shortlisted: true, is_read: true }).then(() => 'ok', () => 'lỗi');
+    await waitFor(() => expect(api.pending()).toBe(1));
+    view.rerender(<Shell show={false} />);
+    await act(() => api.settle('fail'));
+    expect(await saving).toBe('lỗi');
+
+    view.rerender(<Shell show />);
+    expect(link('Bài 1')).not.toBeNull();
   });
 
   it('AC9: đổi mục chỉ tải danh sách của mục mới, không phát thêm request', async () => {
