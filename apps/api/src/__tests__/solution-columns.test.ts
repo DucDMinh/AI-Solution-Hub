@@ -1,14 +1,41 @@
 import { getTableColumns } from 'drizzle-orm';
-import { aiSolutions } from '@aih/db';
+import { aiSolutions, tagDefinitions } from '@aih/db';
+import { TagDefinitionSchema } from '@aih/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   filterAndSortSolutions, parseListQuery, solutionTagLabels, type RawSolutionRow,
 } from '../modules/solutions/list-query.ts';
-import { LIST_INDEX_COLUMNS, LIST_INDEX_SQL } from '../modules/solutions/solution-columns.ts';
+import {
+  LIST_INDEX_COLUMNS, LIST_INDEX_SQL, TAG_DEFINITION_COLUMNS, TAG_DEFINITION_ORDER_BY, TAG_LABELS_SQL,
+} from '../modules/solutions/solution-columns.ts';
 import { solutionsTableHandler } from './mock-pool.ts';
 
 const HEAVY_COLUMNS = ['summary', 'reason', 'operation_details', 'metrics_json', 'metrics_raw', 'sources_json', 'images_json', 'videos_json'];
 const DB_COLUMNS = Object.values(getTableColumns(aiSolutions)).map((column) => column.name);
+const TAG_DB_COLUMNS = Object.values(getTableColumns(tagDefinitions)).map((column) => column.name);
+
+describe('TAG_DEFINITION_COLUMNS / TAG_LABELS_SQL (snapshot thẻ, CR-062 task-04)', () => {
+  it('mọi cột tồn tại trong bảng Drizzle tag_definitions', () => {
+    for (const column of TAG_DEFINITION_COLUMNS) expect(TAG_DB_COLUMNS, column).toContain(column);
+  });
+
+  it('đúng 8 trường TagDefinitionDTO mà buildTagGroups và cache đọc, không thừa không thiếu', () => {
+    expect([...TAG_DEFINITION_COLUMNS].sort()).toEqual(Object.keys(TagDefinitionSchema.shape).sort());
+    expect(new Set(TAG_DEFINITION_COLUMNS).size).toBe(TAG_DEFINITION_COLUMNS.length);
+  });
+
+  it('mọi cột ORDER BY tồn tại và khoá đúng thứ tự group_key, sort_order, display_label', () => {
+    for (const column of TAG_DEFINITION_ORDER_BY) expect(TAG_DB_COLUMNS, column).toContain(column);
+    expect([...TAG_DEFINITION_ORDER_BY]).toEqual(['group_key', 'sort_order', 'display_label']);
+  });
+
+  it('TAG_LABELS_SQL ghép đúng từ hai danh sách trên, không có *', () => {
+    expect(TAG_LABELS_SQL).toBe(
+      `SELECT ${TAG_DEFINITION_COLUMNS.join(', ')} FROM tag_definitions ORDER BY group_key, sort_order, display_label`,
+    );
+    expect(TAG_LABELS_SQL).not.toContain('*');
+  });
+});
 
 describe('LIST_INDEX_COLUMNS', () => {
   it('mọi cột tồn tại trong bảng Drizzle ai_solutions (tên cột DB)', () => {

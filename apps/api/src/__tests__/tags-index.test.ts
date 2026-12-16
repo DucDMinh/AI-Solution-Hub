@@ -3,7 +3,9 @@ import type { TagDefinitionDTO, TagGroupDTO } from '@aih/contracts';
 import { buildTagGroups, type TagCountScope } from '../modules/tags/read.ts';
 import { tagLookupKey, type RawSolutionRow } from '../modules/solutions/list-query.ts';
 import { createSolutionCache } from '../modules/solutions/solution-cache.ts';
-import { LIST_INDEX_COLUMNS, LIST_INDEX_SQL, TAG_LABELS_SQL } from '../modules/solutions/solution-columns.ts';
+import {
+  LIST_INDEX_COLUMNS, LIST_INDEX_SQL, PAGE_ROWS_SQL, TAG_LABELS_SQL,
+} from '../modules/solutions/solution-columns.ts';
 import { createMockPool, rowsResult } from './mock-pool.ts';
 import { createCacheDb, solutionRow, startApp } from './solution-cache-fixture.ts';
 import { createFakeTagTable } from './tag-table-fake.ts';
@@ -96,6 +98,11 @@ describe('GET /api/tags đọc từ cùng snapshot với /api/solutions', () => 
     }
     await app.close();
     expect(db.reads).toEqual({ list: 1, detail: 0, tags: 1 });
+    // Mọi câu chạm hai bảng, không chỉ câu khớp nguyên chuỗi: SELECT thừa trong route (kể cả /api/tags) làm test đỏ.
+    const solutionSql = db.calls.map((call) => call.sql).filter((sql) => sql.includes('FROM ai_solutions'));
+    const tagSql = db.calls.map((call) => call.sql).filter((sql) => sql.includes('FROM tag_definitions'));
+    expect(solutionSql).toEqual([LIST_INDEX_SQL, PAGE_ROWS_SQL]);
+    expect(tagSql).toEqual([TAG_LABELS_SQL]);
   });
 
   it('PATCH đánh giá đổi is_read: GET /api/tags?read=true đếm lại ở lượt kế tiếp', async () => {
