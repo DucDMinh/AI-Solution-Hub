@@ -1,13 +1,18 @@
 // @vitest-environment node
 // Gate CR-062 task-05: đối chiếu đường đọc hai pha, Chi tiết, /api/tags và các đường ghi chạm cột mới
-// trên Postgres THẬT (không mock). Mặc định bị bỏ qua; bật bằng AIH_PG_GATE_URL trỏ vào container gate local.
-// Test TRUNCATE và ghi dữ liệu nên từ chối mọi host khác 127.0.0.1 / localhost / [::1].
+// trên Postgres THẬT (không mock). Mặc định bị bỏ qua; bật bằng AIH_PG_GATE_URL.
+// Test TRUNCATE và ghi dữ liệu nên guard chỉ nhận đúng một đích: localhost, database `aih_gate`, không query/fragment.
+// Cách chạy (container dùng xong thì `docker stop aih-solidx-gate`, không DB nào khác):
+//   docker run --rm -d --name aih-solidx-gate -e POSTGRES_PASSWORD=gate -p 127.0.0.1:55433:5432 postgres:16
+//   docker exec aih-solidx-gate psql -U postgres -c "CREATE DATABASE aih_gate"
+//   cd packages/db && DATABASE_URL=postgresql://postgres:gate@127.0.0.1:55433/aih_gate pnpm exec tsx src/migrate.ts
+//   cd <gốc repo> && AIH_PG_GATE_URL=postgresql://postgres:gate@127.0.0.1:55433/aih_gate pnpm exec vitest run apps/api/src/__tests__/solutions-real-pg.gate.test.ts
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import { Pool } from 'pg';
+import { Client, Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { TagCountQuerySchema, type TagDefinitionDTO } from '@aih/contracts';
 import { buildApp } from '../app.ts';
@@ -23,7 +28,10 @@ import { meterPool, previewSql, type QueryLog } from '../scripts/measure-db-egre
 
 const GATE_URL = process.env.AIH_PG_GATE_URL ?? '';
 const MIGRATIONS_DIR = fileURLToPath(new URL('../../../../packages/db/drizzle', import.meta.url));
+const GATE_DATABASE = 'aih_gate';
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+// `pg` tách ngoặc vuông của IPv6 khi đọc host, nên so khớp sau khi phân tích dùng dạng không ngoặc.
+const PG_LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 // Cột jsonb trong fixture: mọi giá trị phải được mã hoá JSON, kể cả chuỗi vô hướng.
 const JSONB_COLUMNS = new Set(['tags_json', 'custom_tags', 'metrics_json', 'sources_json', 'images_json', 'videos_json', 'aliases']);
 const REQUIRED_COLUMNS = ['read_at', 'scrolled_at'] as const;
@@ -128,16 +136,43 @@ const TAG_DEFINITIONS: Record<string, unknown>[] = [
   { group_key: 'scale_tier', slug: 'large', display_label: 'Lớn', color_hex: null, sort_order: 3, is_active: true, aliases: [] },
 ];
 
-/** Chỉ chấp nhận host local: test này TRUNCATE và ghi dữ liệu. Thông báo không in URL (có mật khẩu). */
-function assertLocalGateUrl(url: string): void {
-  let host: string;
+/**
+ * Lý do từ chối chuỗi kết nối gate, hoặc null nếu được nhận. Không bao giờ trả về URL (có mật khẩu).
+ * Gate TRUNCATE nên chỉ nhận đúng một đích: localhost, database `aih_gate`, không query/fragment, một ký tự @.
+ */
+export function gateUrlRejection(raw: string): string | null {
+  if (raw.trim() === '') return 'AIH_PG_GATE_URL đang rỗng.';
+  if (raw.split('@').length !== 2) return 'AIH_PG_GATE_URL phải có đúng một ký tự @ (chặn userinfo lạ).';
+  let url: URL;
   try {
-    host = new URL(url).hostname;
+    url = new URL(raw);
   } catch {
-    throw new Error('AIH_PG_GATE_URL không phải URL hợp lệ.');
+    return 'AIH_PG_GATE_URL không phải URL hợp lệ.';
   }
-  if (!LOCAL_HOSTS.has(host)) {
-    throw new Error('AIH_PG_GATE_URL phải trỏ vào 127.0.0.1 hoặc localhost: gate này TRUNCATE và ghi dữ liệu.');
+  if (url.protocol !== 'postgres:' && url.protocol !== 'postgresql:') {
+    return 'AIH_PG_GATE_URL phải dùng giao thức postgres: hoặc postgresql:.';
+  }
+  if (url.search !== '' || url.hash !== '') {
+    return 'AIH_PG_GATE_URL không được có query string hoặc fragment (pg đọc được host từ ?host=).';
+  }
+  if (!LOCAL_HOSTS.has(url.hostname)) return 'AIH_PG_GATE_URL phải trỏ vào 127.0.0.1, localhost hoặc [::1].';
+  if (url.pathname !== `/${GATE_DATABASE}`) return `AIH_PG_GATE_URL phải trỏ vào database ${GATE_DATABASE}.`;
+  return pgSeesSameTarget(raw);
+}
+
+/**
+ * Kiểm chéo bằng chính parser của pg: `Client` đọc chuỗi kết nối trong constructor, không mở kết nối.
+ * Nếu pg thấy host hoặc database khác URL đã kiểm thì từ chối.
+ */
+function pgSeesSameTarget(raw: string): string | null {
+  try {
+    const client = new Client({ connectionString: raw });
+    if (!PG_LOCAL_HOSTS.has(client.host) || client.database !== GATE_DATABASE) {
+      return 'Parser của pg đọc chuỗi AIH_PG_GATE_URL ra đích khác, từ chối.';
+    }
+    return null;
+  } catch {
+    return 'AIH_PG_GATE_URL không phân tích được bằng pg.';
   }
 }
 
@@ -229,6 +264,11 @@ function idsOf(body: Body): string[] {
   return (body.data as { id: string }[]).map((row) => row.id);
 }
 
+async function scrolledAt(pool: Pool, id: string): Promise<Date | null> {
+  const result = await pool.query<{ scrolled_at: Date | null }>('SELECT scrolled_at FROM ai_solutions WHERE id = $1', [id]);
+  return result.rows[0]?.scrolled_at ?? null;
+}
+
 /** Tích các tổ hợp có tối đa `maxActive` chiều không mặc định. */
 function combosUpTo(dimensions: Option[][], maxActive: number): Option[] {
   const out: Option[] = [];
@@ -252,6 +292,41 @@ function bytesOf(log: QueryLog, sqls: string[]): number {
   return log.filter((query) => wanted.has(query.sql)).reduce((sum, query) => sum + query.bytes, 0);
 }
 
+// Guard nằm ngoài describe.skipIf nên `pnpm run test` mặc định luôn khoá các ca này; không mở kết nối mạng.
+describe('guard AIH_PG_GATE_URL (không cần DB)', () => {
+  const ACCEPTED: Array<[string, string]> = [
+    ['127.0.0.1', 'postgresql://postgres:gate@127.0.0.1:55433/aih_gate'],
+    ['localhost', 'postgres://postgres:gate@localhost:55433/aih_gate'],
+    ['[::1]', 'postgresql://postgres:gate@[::1]:55433/aih_gate'],
+  ];
+  const REJECTED: Array<[string, string]> = [
+    ['chuỗi rỗng', ''],
+    ['không phải URL', 'khong phai url'],
+    ['giao thức khác', 'mysql://postgres:gate@127.0.0.1:55433/aih_gate'],
+    ['?host= trỏ xa', 'postgresql://postgres:gate@127.0.0.1:55433/aih_gate?host=db.example.invalid'],
+    ['?hostaddr=', 'postgresql://postgres:gate@127.0.0.1:55433/aih_gate?hostaddr=203.0.113.10'],
+    ['fragment', 'postgresql://postgres:gate@127.0.0.1:55433/aih_gate#x'],
+    ['host từ xa', 'postgresql://postgres:gate@db.example.invalid:5432/aih_gate'],
+    ['IP ngoài localhost', 'postgresql://postgres:gate@10.0.0.5:55433/aih_gate'],
+    ['localhost.evil.com', 'postgresql://postgres:gate@localhost.evil.com:55433/aih_gate'],
+    ['userinfo @evil.com', 'postgresql://postgres:gate@evil.com@127.0.0.1:55433/aih_gate'],
+    ['database postgres (DB dev)', 'postgresql://postgres:gate@127.0.0.1:55433/postgres'],
+    ['database khác aih_gate', 'postgresql://postgres:gate@127.0.0.1:55433/aih_dev'],
+  ];
+
+  it.each(ACCEPTED)('nhận đích local %s', (_label, url) => {
+    expect(gateUrlRejection(url)).toBeNull();
+  });
+
+  it.each(REJECTED)('từ chối %s, thông báo không in URL', (_label, url) => {
+    const reason = gateUrlRejection(url);
+    expect(reason).toEqual(expect.any(String));
+    // Chuỗi rỗng không có nội dung để lộ; các ca khác thông báo không được chứa URL gốc.
+    if (url !== '') expect(reason).not.toContain(url);
+    expect(reason).not.toMatch(/:\/\//);
+  });
+});
+
 describe.skipIf(GATE_URL === '')('Postgres thật: gate CR-062 task-05', () => {
   let pool: Pool | null = null;
 
@@ -261,7 +336,8 @@ describe.skipIf(GATE_URL === '')('Postgres thật: gate CR-062 task-05', () => {
   }
 
   beforeAll(async () => {
-    assertLocalGateUrl(GATE_URL);
+    const rejection = gateUrlRejection(GATE_URL);
+    if (rejection) throw new Error(rejection);
     pool = new Pool({ connectionString: GATE_URL });
     await migrate(drizzle(pool), { migrationsFolder: MIGRATIONS_DIR });
     await assertRequiredColumns(pool);
@@ -277,7 +353,7 @@ describe.skipIf(GATE_URL === '')('Postgres thật: gate CR-062 task-05', () => {
 
   it('ma trận lọc (tối đa hai chiều không mặc định) × trang 1 và trang 2 pageSize=1: data và pagination bằng tham chiếu SELECT *', async () => {
     const ref = await loadReference(db());
-    const app = await buildApp({ pool: db(), solutionCache: { ttlMs: 0 } });
+    const app = await buildApp({ pool: db(), syncSchedulePool: db(),solutionCache: { ttlMs: 0 } });
     const mismatches: string[] = [];
     let checked = 0;
     try {
@@ -301,7 +377,7 @@ describe.skipIf(GATE_URL === '')('Postgres thật: gate CR-062 task-05', () => {
 
   it('Chi tiết: data, previousId, nextId bằng tham chiếu cho mọi bài với bốn bộ lọc', async () => {
     const ref = await loadReference(db());
-    const app = await buildApp({ pool: db(), solutionCache: { ttlMs: 0 } });
+    const app = await buildApp({ pool: db(), syncSchedulePool: db(),solutionCache: { ttlMs: 0 } });
     const mismatches: string[] = [];
     try {
       for (const row of ref.rows) {
@@ -321,7 +397,7 @@ describe.skipIf(GATE_URL === '')('Postgres thật: gate CR-062 task-05', () => {
 
   it('GET /api/tags bằng buildTagGroups trên SELECT * và tag_definitions đầy đủ (ORDER BY nhóm, thứ tự, nhãn)', async () => {
     const ref = await loadReference(db());
-    const app = await buildApp({ pool: db(), solutionCache: { ttlMs: 0 } });
+    const app = await buildApp({ pool: db(), syncSchedulePool: db(),solutionCache: { ttlMs: 0 } });
     const mismatches: string[] = [];
     try {
       for (const raw of TAG_QUERIES) {
@@ -339,7 +415,7 @@ describe.skipIf(GATE_URL === '')('Postgres thật: gate CR-062 task-05', () => {
 
   it('pha 1 của một request đọc ít byte hơn SELECT * cùng hàng', async () => {
     const log: QueryLog = [];
-    const app = await buildApp({ pool: meterPool(db(), log), solutionCache: { ttlMs: 0 } });
+    const app = await buildApp({ pool: meterPool(db(), log), syncSchedulePool: db(), solutionCache: { ttlMs: 0 } });
     try {
       const response = await app.inject({ method: 'GET', url: '/api/solutions?pageSize=1' });
       expect(response.statusCode).toBe(200);
@@ -347,6 +423,9 @@ describe.skipIf(GATE_URL === '')('Postgres thật: gate CR-062 task-05', () => {
       const phase2 = bytesOf(log, [PAGE_ROWS_SQL]);
       const selectStar = Buffer.byteLength(JSON.stringify((await db().query('SELECT * FROM ai_solutions')).rows));
       console.info(`[gate] byte: pha1=${phase1} pha2(1 dòng)=${phase2} SELECT*=${selectStar}`);
+      // Khẳng định cả hai pha đã được đo: nếu bytesOf không khớp câu nào thì phase1 = 0 sẽ qua bất đẳng thức.
+      expect(phase1).toBeGreaterThan(0);
+      expect(phase2).toBeGreaterThan(0);
       expect(phase1).toBeLessThan(selectStar);
     } finally {
       await app.close();
@@ -355,7 +434,7 @@ describe.skipIf(GATE_URL === '')('Postgres thật: gate CR-062 task-05', () => {
 
   it('ghi ngoài API: danh sách cũ tối đa một TTL, Chi tiết đọc tươi ngay; sau TTL danh sách thấy', async () => {
     let clock = 1_000_000;
-    const app = await buildApp({ pool: db(), solutionCache: { ttlMs: 300_000, now: () => clock } });
+    const app = await buildApp({ pool: db(), syncSchedulePool: db(),solutionCache: { ttlMs: 300_000, now: () => clock } });
     try {
       const before = await getJson(app, '/api/solutions?read=true&pageSize=100');
       await db().query("UPDATE ai_solutions SET is_read = true, read_at = NOW() WHERE id = 'SOL-12'");
@@ -378,17 +457,20 @@ describe.skipIf(GATE_URL === '')('Postgres thật: gate CR-062 task-05', () => {
   });
 
   it('POST /api/solutions/scrolled ($1::varchar[]): ghi đúng bài đủ điều kiện, cache vô hiệu, home=1 thấy trạng thái mới', async () => {
-    const app = await buildApp({ pool: db(), solutionCache: { ttlMs: 300_000, now: () => 1_000_000 } });
+    const app = await buildApp({ pool: db(), syncSchedulePool: db(),solutionCache: { ttlMs: 300_000, now: () => 1_000_000 } });
     try {
       await getJson(app, '/api/solutions?home=1&status=new&pageSize=100');
+      const scrolledBefore = await scrolledAt(db(), 'sol_02');
+      expect(scrolledBefore).not.toBeNull();
       const response = await app.inject({
         method: 'POST',
         url: '/api/solutions/scrolled',
-        payload: { ids: ['Sol_05', 'sol-08-b', 'sol-01', 'SOL-03-a', 'khong-co'] },
+        payload: { ids: ['Sol_05', 'sol-08-b', 'sol_02', 'SOL-03-a', 'khong-co'] },
       });
       expect(response.statusCode).toBe(200);
-      // Sol-01 đã có scrolled_at, SOL-03-a đang archive, khong-co không tồn tại: chỉ hai bài được ghi.
+      // sol_02 đã có scrolled_at (giữ nguyên), SOL-03-a đang archive, khong-co không tồn tại: chỉ hai bài được ghi.
       expect(response.json()).toEqual({ data: { updated: 2 } });
+      expect(await scrolledAt(db(), 'sol_02')).toEqual(scrolledBefore);
 
       const ref = await loadReference(db());
       const newScope = await getJson(app, '/api/solutions?home=1&status=new&pageSize=100');
@@ -403,7 +485,7 @@ describe.skipIf(GATE_URL === '')('Postgres thật: gate CR-062 task-05', () => {
   });
 
   it('PATCH đánh giá: ghi qua API vô hiệu cache ngay trong TTL, danh sách và Chi tiết thấy giá trị mới', async () => {
-    const app = await buildApp({ pool: db(), solutionCache: { ttlMs: 300_000, now: () => 1_000_000 } });
+    const app = await buildApp({ pool: db(), syncSchedulePool: db(),solutionCache: { ttlMs: 300_000, now: () => 1_000_000 } });
     try {
       await getJson(app, '/api/solutions?liked=true&pageSize=100');
       const patch = await app.inject({
@@ -425,8 +507,8 @@ describe.skipIf(GATE_URL === '')('Postgres thật: gate CR-062 task-05', () => {
     }
   });
 
-  it('PATCH không đúng quy tắc trả 400 và không ghi (đường ghi vẫn vô hiệu cache)', async () => {
-    const app = await buildApp({ pool: db(), solutionCache: { ttlMs: 300_000, now: () => 1_000_000 } });
+  it('PATCH không đúng quy tắc trả 400 và không ghi', async () => {
+    const app = await buildApp({ pool: db(), syncSchedulePool: db(),solutionCache: { ttlMs: 300_000, now: () => 1_000_000 } });
     try {
       const patch = await app.inject({
         method: 'PATCH',
