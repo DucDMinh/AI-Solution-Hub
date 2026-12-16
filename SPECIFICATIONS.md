@@ -1,5 +1,5 @@
 ---
-spec_version: 21.2.0
+spec_version: 21.3.0
 updated_at: 2026-12-16
 ---
 
@@ -250,6 +250,7 @@ Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`; tran
 - **Số bài trên tab:** mỗi tab có số bài khớp tìm kiếm, bộ lọc và khoảng ngày hiện tại; tab không mở đếm bằng truy vấn `pageSize=1` (CR-021). Pill tổng trên thanh lọc đếm kết quả khớp tìm kiếm, bộ lọc và khoảng ngày của cả hai tab (CR-053).
 - **Xóa lọc** (và nút xóa bộ lọc/tìm kiếm ở trạng thái rỗng) giữ tab đang mở.
 - **Trạng thái rỗng:** tab đang mở rỗng nhưng tab kia còn kết quả thì nói rõ và cho chuyển sang tab kia. Chỉ báo "Không còn giải pháp chưa đọc" khi cả hai tab đều không còn bài; khi cả hai tab rỗng vì điều kiện lọc thì báo không có kết quả như trước.
+- **CR-066 — Tự mở Lưu trữ:** Khi Trang chủ đang mở Mới, danh sách vừa tải thành công xác nhận tổng số bài khớp điều kiện bằng 0 và số đếm mới của Lưu trữ theo cùng điều kiện lớn hơn 0, tự mở Lưu trữ ở trang 1. Giữ tìm kiếm, bộ lọc, khoảng ngày, sắp xếp, số bài mỗi trang và kiểu hiển thị. Khi cả hai tab rỗng, tiếp tục hiển thị trạng thái rỗng hiện có. Không chuyển theo dữ liệu cache cũ, lỗi tải hay thẻ tạm ẩn trong khi lưu. Nếu người dùng chủ động trở lại Mới sau khi tự chuyển, giữ lựa chọn đó trong lượt truy cập Trang chủ với cùng bộ lọc; khi đổi bộ lọc hoặc vào lại Trang chủ, xét lại điều kiện. Không tự chuyển ngược từ Lưu trữ.
 - **Bàn phím và tiếp cận:** tab dùng `role="tablist"`, `tab`, `tabpanel` với `aria-selected`; phím mũi tên trái/phải đổi tab; vùng chạm tối thiểu 44 px; dùng design token sẵn có và responsive.
 - **Đã đọc, Đã thích, Danh sách rút gọn:** không có tab và không có heading nhóm; một danh sách gộp cả hai trạng thái, sắp xếp chỉ theo lựa chọn sắp xếp đang chọn. Ba màn này bỏ qua `status` và bỏ tham số đó khỏi URL, để ngữ cảnh Chi tiết không lọc theo trạng thái. Chuyển từ trang chủ sang một trong ba màn rồi quay lại (bỏ điều kiện) thì trang chủ mở tab Mới.
 - Liên kết "Trạng thái" ở màn Phân tích (`/?status=new|archive`) mở đúng tab tương ứng.

@@ -1,27 +1,20 @@
 {
-  "specVersion": "21.2.0",
-  "scopeVersion": 73,
-  "generatedAt": "2026-12-16T07:46:58.945Z",
+  "specVersion": "21.3.0",
+  "scopeVersion": 74,
+  "generatedAt": "2026-12-16T08:12:28.582Z",
   "trigger": "feature-update",
-  "workItem": "feature/archive-visible-cards-at-bottom",
-  "implementationStatus": "implemented",
+  "workItem": "feature/auto-open-archive-when-new-empty",
+  "implementationStatus": "planned",
   "specRefs": [
-    "R-20",
-    "R-51"
+    "R-20"
   ],
   "changeRequests": [
-    "CR-065"
+    "CR-066"
   ],
   "changed": {
     "files": [
       "SPECIFICATIONS.md",
-      "apps/web/src/components/library/library-tabs.test.tsx",
-      "apps/web/src/components/library/use-scrolled-solutions.test.tsx",
-      "apps/web/src/components/library/use-scrolled-solutions.ts",
-      "docs/DESIGN.md",
-      "spec/CHANGELOG.md",
-      "spec/test-scope/current.json",
-      "spec/updates/2026-12-16-archive-visible-cards-at-bottom.md"
+      "spec/updates/2026-12-16-auto-open-archive-when-new-empty.md"
     ],
     "modules": [
       "Library"
@@ -29,19 +22,19 @@
   },
   "impact": {
     "direct": [
-      "Nhận biết thẻ ở đáy tab Mới trong Grid và List"
+      "Chuyển tab Mới sang Lưu trữ khi Mới hết bài"
     ],
     "dependents": [
-      "Ghi dấu dùng chung và tải lại Lưu trữ"
+      "URL và bảo toàn bộ lọc, trang 1"
     ],
     "regression": [
-      "Ghi nhận thẻ đi hết qua mép trên, chống ghi lặp và Đã đọc"
+      "Trạng thái rỗng, lỗi, cache, chuyển tab thủ công"
     ]
   },
   "acceptance": [
-    "Hai thẻ cuối hiện trọn khi cuộn xuống tới đáy được ghi nhận.",
-    "Thẻ chỉ hiện một phần ở đáy, cuộn lên và sự kiện không đổi vị trí không kích hoạt ngoại lệ.",
-    "Không xê dịch danh sách khi cuộn; đổi tab hoặc quay lại thấy thẻ đã ghi nhận ở Lưu trữ."
+    "Tự chuyển khi Mới xác nhận tổng 0 và Lưu trữ có kết quả cùng bộ lọc",
+    "Giữ Mới nếu cả hai rỗng hoặc đang tải, lỗi, stale",
+    "Tôn trọng việc chủ động trở lại Mới sau khi tự chuyển"
   ],
   "risk": "medium"
 }
