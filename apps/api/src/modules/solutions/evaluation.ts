@@ -18,11 +18,13 @@ async function applyPatch(client: PoolClient, id: string, patch: EvaluationPatch
   const evaluationChanged =
     (feasibility ?? 'pending') !== (row.feasibility ?? 'pending') || (note ?? '') !== (row.internal_note ?? '');
 
+  // CR-061: read_at dùng is_read ĐANG LƯU (giá trị cũ trong SET): bỏ đọc xoá, đã đọc sẵn giữ nguyên, chưa đọc → đặt bây giờ.
   const updated = await client.query<SolutionRowForSerialize>(
     `UPDATE ai_solutions
      SET feasibility = $2, internal_note = $3, is_shortlisted = $4,
          evaluated_at = CASE WHEN $5::boolean THEN NOW() ELSE evaluated_at END,
-         is_liked = $6, is_read = $7
+         is_liked = $6, is_read = $7,
+         read_at = CASE WHEN NOT $7::boolean THEN NULL WHEN is_read THEN read_at ELSE NOW() END
      WHERE id = $1
      RETURNING *`,
     [

@@ -119,6 +119,12 @@ describe('PATCH /api/solutions/:id/evaluation', () => {
     expect(response.json().data).toMatchObject({ isShortlisted: true, feasibility: 'feasible', internalNote: 'Đắt' });
     expect(update?.params).toEqual(['a', 'feasible', 'Đắt', true, true, false, true]);
   });
+
+  it('CR-061: read_at đặt trong cùng UPDATE theo is_read đang lưu (không thêm tham số)', async () => {
+    const { update } = await patchEvaluation(row(), { is_read: true });
+    expect(update?.sql).toContain('read_at = CASE WHEN NOT $7::boolean THEN NULL WHEN is_read THEN read_at ELSE NOW() END');
+    expect(update?.params).toHaveLength(7);
+  });
 });
 
 describe('GET /api/solutions — bộ lọc Thích và Đã đọc', () => {
