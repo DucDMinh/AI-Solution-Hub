@@ -133,10 +133,17 @@ Query parameters:
 - Sort tie-break bắt buộc theo Design §9 để previous/next ổn định.
 - **CR-050:** danh sách chỉ sắp theo `sort` đang chọn, kèm tie-break ở trên; bỏ quy tắc `status=new` luôn đứng trước `archive`. `previousId`/`nextId` dùng cùng thứ tự. Trang chủ Library gửi `status=new` hoặc `status=archive` theo tab nên mỗi tab chỉ có một trạng thái.
 
+- **CR-063 (cache đọc, as-built):** `GET /api/solutions` và phần điều hướng (`previousId`/`nextId`) của `GET /api/solutions/:id` đọc từ một ảnh chụp trong bộ nhớ API (cả `ai_solutions` và `tag_definitions`) thay vì truy vấn DB ở mỗi request. Contract, thứ tự và kết quả không đổi. Nhiều request đồng thời lúc cache lạnh chỉ sinh một lần đọc mỗi bảng.
+  - Ảnh chụp hết hạn sau `SOLUTION_INDEX_TTL_MS` (mặc định `300000` ms; `0` tắt cache và mỗi request đọc lại như trước; giá trị không hợp lệ về mặc định). Một lượt tải treo quá 30 giây không còn chặn các request sau.
+  - Ảnh chụp bị vô hiệu ngay sau: `PATCH /api/solutions/:id/evaluation` (kể cả khi trả lỗi); đồng bộ Sheet (một lần ngay sau khi Solutions commit, trước khi trạng thái hết `running`, và một lần nữa sau khi gửi thông báo, kể cả lượt thất bại; `409 SYNC_RUNNING` và `503 SYNC_NOT_CONFIGURED` không vô hiệu); `POST /api/tags`, `PATCH /api/tags/:id`, `POST /api/tags/merge`; và khi backfill màu thẻ lúc khởi động kết thúc.
+  - Dữ liệu ghi ngoài API (SQL tay, migration, instance khác) chỉ hiện sau tối đa TTL. Môi trường chạy test ghi thẳng DB rồi đọc qua API nên đặt `SOLUTION_INDEX_TTL_MS=0`.
+  - Mỗi lượt tải ghi một dòng log `solution_cache_load` (số dòng, thời gian, lý do), không chứa dữ liệu dòng. Mã nguồn: `apps/api/src/modules/solutions/solution-cache.ts`.
+
 ### GET `/api/solutions/:id`
 
 Không xác thực. Trả toàn bộ solution detail, sources/images/videos/tags và navigation context.
 
+- Dòng solution trả ra luôn đọc tươi từ DB (một truy vấn theo `id`); chỉ `previousId`/`nextId` lấy từ ảnh chụp cache (CR-063).
 - Archived vẫn trả detail để deep-link/read/evaluation.
 - Optional query context giữ filter/search/sort cho `previousId`/`nextId`.
 - Nếu giải pháp không nằm trong danh sách theo ngữ cảnh lọc (ví dụ bài đã đọc với `read=false`), cả `previousId` và `nextId` là `null`.
