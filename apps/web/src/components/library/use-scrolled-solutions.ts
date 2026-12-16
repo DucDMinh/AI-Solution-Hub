@@ -37,14 +37,21 @@ export function useScrolledSolutions(
     const sample = () => {
       const scrollingDown = window.scrollY > lastScroll;
       lastScroll = window.scrollY;
+      const scrollRoot = document.scrollingElement;
+      const reachedBottom = scrollingDown && scrollRoot
+        && scrollRoot.scrollHeight > scrollRoot.clientHeight
+        && lastScroll + scrollRoot.clientHeight >= scrollRoot.scrollHeight - 1;
       const viewportTop = Math.max(0, topbar?.getBoundingClientRect().bottom ?? 0);
+      const viewportBottom = document.documentElement.clientHeight || window.innerHeight;
       const passed: string[] = [];
       for (const card of container.querySelectorAll<HTMLElement>('[data-scroll-solution]')) {
         const id = card.dataset.scrollSolution;
         if (!id || !card.isConnected || submitted.current.has(id)) continue;
         const { top, bottom } = card.getBoundingClientRect();
         if (bottom > viewportTop && top < window.innerHeight) seen.add(card);
-        if (scrollingDown && bottom <= viewportTop && seen.has(card)) passed.push(id);
+        const passedTop = scrollingDown && bottom <= viewportTop && seen.has(card);
+        const visibleAtBottom = reachedBottom && top >= viewportTop && bottom <= viewportBottom && bottom > top;
+        if (passedTop || visibleAtBottom) passed.push(id);
       }
       if (passed.length) submit(passed);
     };
