@@ -460,4 +460,16 @@ describe('PicksProvider: lưu form Khả thi ở Chi tiết cập nhật số Đ
     expect(read()).toBe('5');
     expect(reads).toHaveLength(1);
   });
+
+  it('bài đã đọc sẵn: lưu Khả thi không đổi số Đã đọc sau khi tải lại', async () => {
+    const { save, reads } = stubReadCount();
+    await mountWithReadCount(<PanelProbe row={readRow} />, reads);
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Khả thi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu đánh giá' }));
+    await act(async () => save.resolve(json({ data: { ...readRow, feasibility: 'feasible', isShortlisted: true, isRead: true } })));
+    await waitFor(() => expect(reads).toHaveLength(2));
+    await act(async () => reads[1]?.resolve(json({ data: [], pagination: { total: 5 } })));
+    expect(read()).toBe('5');
+  });
 });
