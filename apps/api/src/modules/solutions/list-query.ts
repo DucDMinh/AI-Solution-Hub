@@ -14,6 +14,7 @@ export interface RawSolutionRow {
   is_shortlisted: boolean;
   is_liked?: boolean;
   is_read?: boolean;
+  read_at?: string | Date | null;
   scale_tier: string | null;
   internal_note: string | null;
   hardware: string | null;
@@ -142,7 +143,49 @@ function feasibleFirstCompare(a: RawSolutionRow, b: RawSolutionRow): number {
   return feasibilityRank(a.feasibility) - feasibilityRank(b.feasibility) || baseCompare(a, b);
 }
 
-function comparatorFor(sort: SolutionFilterQuery['sort']): (a: RawSolutionRow, b: RawSolutionRow) => number {
+/**
+ * `read_at` NULL (chưa đọc, hoặc đọc trước migration 0010 không backfill) luôn xếp sau cả hai chiều.
+ * Không dùng `time()` vì nó coi NULL là 0 và sẽ đẩy bài đó lên đầu khi sắp tăng dần.
+ */
+function readAtMillis(value: string | Date | null | undefined): number | null {
+  if (!value) return null;
+  const millis = value instanceof Date ? value.getTime() : new Date(value).getTime();
+  return Number.isNaN(millis) ? null : millis;
+}
+
+function readAtCompare(a: RawSolutionRow, b: RawSolutionRow, direction: 'newest' | 'oldest'): number {
+  const aReadAt = readAtMillis(a.read_at);
+  const bReadAt = readAtMillis(b.read_at);
+  if (aReadAt === null && bReadAt === null) return 0;
+  if (aReadAt === null) return 1;
+  if (bReadAt === null) return -1;
+  return direction === 'newest' ? bReadAt - aReadAt : aReadAt - bReadAt;
+}
+
+function readNewestCompare(a: RawSolutionRow, b: RawSolutionRow): number {
+  return readAtCompare(a, b, 'newest') || baseCompare(a, b);
+}
+
+function readOldestCompare(a: RawSolutionRow, b: RawSolutionRow): number {
+  return readAtCompare(a, b, 'oldest') || oldestCompare(a, b);
+}
+
+function readFeasibleFirstCompare(a: RawSolutionRow, b: RawSolutionRow): number {
+  return feasibilityRank(a.feasibility) - feasibilityRank(b.feasibility)
+    || readAtCompare(a, b, 'newest')
+    || baseCompare(a, b);
+}
+
+/** Ngữ cảnh Đã đọc (read=true) sắp theo thời điểm đọc; `read` khác thì giữ thứ tự cũ (CR-061). */
+function comparatorFor(
+  sort: SolutionFilterQuery['sort'],
+  readScope: boolean,
+): (a: RawSolutionRow, b: RawSolutionRow) => number {
+  if (readScope) {
+    if (sort === 'oldest') return readOldestCompare;
+    if (sort === 'feasible_first') return readFeasibleFirstCompare;
+    return readNewestCompare;
+  }
   if (sort === 'oldest') return oldestCompare;
   if (sort === 'feasible_first') return feasibleFirstCompare;
   return baseCompare;
@@ -219,7 +262,7 @@ export function filterAndSortSolutions<T extends RawSolutionRow>(
   });
 
   // Một danh sách duy nhất theo sort đang chọn (CR-050): trạng thái không đẩy bài xuống cuối.
-  return [...filtered].sort(comparatorFor(query.sort));
+  return [...filtered].sort(comparatorFor(query.sort, query.read === true));
 }
 
 export function paginate<T>(items: T[], page: number, pageSize: number): { items: T[]; total: number; totalPages: number } {
