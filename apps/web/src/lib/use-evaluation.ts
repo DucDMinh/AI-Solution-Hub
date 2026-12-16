@@ -42,10 +42,13 @@ export function useEvaluation({ solution, saveEvaluation }: UseEvaluationOptions
     setNotice(undefined);
     try {
       // CR-056: chỉ khi form đổi khả thi thì kéo Shortlist theo; lần chỉ sửa ghi chú không gửi khóa này.
+      // CR-061: đổi sang Khả thi thì đánh dấu đã đọc trong cùng request; các giá trị khác không gửi `is_read`, để không bỏ Đã đọc.
+      const becomesFeasible = draft.feasibility === 'feasible';
       await saveEvaluation(solution.id, {
         feasibility: draft.feasibility,
         internal_note: draft.note,
-        is_shortlisted: draft.feasibility === undefined ? undefined : draft.feasibility === 'feasible',
+        is_shortlisted: draft.feasibility === undefined ? undefined : becomesFeasible,
+        ...(becomesFeasible ? { is_read: true } : {}),
       });
       setDraft({});
       setNotice({ kind: 'saved', text: SAVED_EVALUATION_MESSAGE });

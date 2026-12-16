@@ -336,6 +336,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
     feasibility?: typeof base.feasibility | 'feasible' | 'not_feasible';
     internal_note?: string;
     is_shortlisted?: boolean;
+    is_read?: boolean;
   };
 
   /**
@@ -363,6 +364,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
         feasibility: patch.feasibility ?? server.data.feasibility,
         internalNote: patch.internal_note ?? server.data.internalNote,
         isShortlisted: patch.is_shortlisted ?? server.data.isShortlisted,
+        isRead: patch.is_read ?? server.data.isRead,
       };
       return json({ data: server.data });
     };
@@ -448,7 +450,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
     await screen.findByText('Đã lưu đánh giá.');
 
     expect(server.patches).toEqual([
-      { is_shortlisted: true, feasibility: 'feasible' },
+      { is_shortlisted: true, feasibility: 'feasible', is_read: true },
       { internal_note: 'ghi chú nháp' },
     ]);
     expect(server.data).toMatchObject({ feasibility: 'feasible', isShortlisted: true, internalNote: 'ghi chú nháp' });
@@ -516,7 +518,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
       saveForm();
       await waitFor(() => expect(pressed()).toBe('false'));
       expect(server.patches).toEqual([
-        { feasibility: 'feasible', is_shortlisted: true },
+        { feasibility: 'feasible', is_shortlisted: true, is_read: true },
         { feasibility: 'pending', is_shortlisted: false },
       ]);
     });
@@ -569,7 +571,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
       await waitFor(() => expect(server.patches).toHaveLength(2));
       await screen.findByText('Đã lưu đánh giá.');
       expect(server.patches).toEqual([
-        { is_shortlisted: true, feasibility: 'feasible' },
+        { is_shortlisted: true, feasibility: 'feasible', is_read: true },
         { feasibility: 'pending', is_shortlisted: false },
       ]);
       expect(pressed()).toBe('false');
@@ -589,7 +591,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
       await act(async () => server.releasePatch());
       await screen.findByText('Đã lưu đánh giá.');
       expect(server.patches).toEqual([
-        { is_shortlisted: true, feasibility: 'feasible' },
+        { is_shortlisted: true, feasibility: 'feasible', is_read: true },
         { feasibility: 'not_feasible', internal_note: 'Chi phí cao', is_shortlisted: false },
       ]);
       expect(pressed()).toBe('false');
@@ -608,7 +610,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
       saveForm();
       await waitFor(() => expect(server.patches).toHaveLength(3));
       expect(server.patches).toEqual([
-        { feasibility: 'feasible', is_shortlisted: true },
+        { feasibility: 'feasible', is_shortlisted: true, is_read: true },
         { is_shortlisted: false, feasibility: 'pending' },
         { internal_note: 'ghi chú sau' },
       ]);
