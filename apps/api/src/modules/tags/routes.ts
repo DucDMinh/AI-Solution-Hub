@@ -2,15 +2,17 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { Pool } from 'pg';
 import { TagCountQuerySchema, TagCreateSchema, TagMergeSchema, TagPatchSchema, TagPathIdSchema } from '@aih/contracts';
 import { ok } from '../../plugins/errors.ts';
-import { readTagGroups } from './read.ts';
+import { buildTagGroups } from './read.ts';
 import { createTag, mergeTags, patchTag } from './write.ts';
 
 const routes: FastifyPluginAsync = async (app) => {
   const pool = (app as typeof app & { pool: Pool }).pool;
 
+  // Đếm từ cùng snapshot cache với `/api/solutions`: trong TTL không đọc lại ai_solutions/tag_definitions.
   app.get('/api/tags', async (request) => {
     const { read, status, shortlisted, liked, home } = TagCountQuerySchema.parse(request.query);
-    return ok(await readTagGroups(pool, { read, statuses: status, shortlisted, liked, home: home === '1' }));
+    const snapshot = await app.solutionCache.snapshot();
+    return ok(buildTagGroups(snapshot, { read, statuses: status, shortlisted, liked, home: home === '1' }));
   });
 
   // Ba route ghi vô hiệu cache ảnh chụp Solutions trong finally: thẻ đổi nhãn/màu/alias ảnh hưởng mọi danh sách.

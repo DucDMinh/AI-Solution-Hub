@@ -77,7 +77,6 @@ it('CR-064 publishes the shared scroll archive and preserves source status', asy
       return { rows: [], rowCount: 1 };
     }
     if (sql === LIST_INDEX_SQL || sql === PAGE_ROWS_SQL || sql === DETAIL_ROW_SQL) return solutionsTableHandler([row])(sql, params);
-    if (sql.startsWith('SELECT domain, tech_type')) return rowsResult([row]);
     return emptyResult();
   });
   const app = await buildApp({ pool });

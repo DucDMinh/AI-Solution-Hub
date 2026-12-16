@@ -35,4 +35,10 @@ export const PAGE_ROWS_SQL = 'SELECT * FROM ai_solutions WHERE id = ANY($1::text
 
 export const DETAIL_ROW_SQL = 'SELECT * FROM ai_solutions WHERE id = $1 LIMIT 1';
 
-export const TAG_LABELS_SQL = 'SELECT group_key, slug, display_label, aliases FROM tag_definitions ORDER BY id';
+/**
+ * Định nghĩa thẻ đọc một lần cho snapshot, dùng chung cho nhãn `/api/solutions` và số đếm `/api/tags`.
+ * Liệt kê đúng 8 cột của `TagDefinitionDTO` (không `SELECT *`, không `created_at`/`updated_at` vì API không đọc);
+ * thứ tự là thứ tự nhóm/thẻ của `GET /api/tags`, nhãn tự sắp lại theo id trong code.
+ */
+export const TAG_LABELS_SQL = `SELECT id, group_key, slug, display_label, color_hex, sort_order, is_active, aliases
+  FROM tag_definitions ORDER BY group_key, sort_order, display_label`;

@@ -3,11 +3,12 @@
 import { buildApp, type BuildAppOptions } from '../app.ts';
 import { createMockPool, emptyResult, rowsResult, solutionsTableHandler, type MockHandler, type MockResult, type QueryCall } from './mock-pool.ts';
 import type { createFakeTagTable } from './tag-table-fake.ts';
-import { LIST_INDEX_SQL, PAGE_ROWS_SQL } from '../modules/solutions/solution-columns.ts';
+import { LIST_INDEX_SQL, PAGE_ROWS_SQL, TAG_LABELS_SQL } from '../modules/solutions/solution-columns.ts';
 
 export const LIST_SQL = LIST_INDEX_SQL;
 export const DETAIL_SQL = 'SELECT * FROM ai_solutions WHERE id = $1 LIMIT 1';
-export const TAG_DEFINITIONS_SQL = 'SELECT group_key, slug, display_label, aliases FROM tag_definitions ORDER BY id';
+// Định danh SQL của snapshot (CR-063 đếm theo chuỗi này); task-04 đổi chuỗi sang TAG_LABELS_SQL mới.
+export const TAG_DEFINITIONS_SQL = TAG_LABELS_SQL;
 
 export type Row = Record<string, unknown>;
 export type TagTable = ReturnType<typeof createFakeTagTable>;

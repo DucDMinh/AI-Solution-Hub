@@ -25,6 +25,8 @@ export interface SolutionCacheLoadStats {
 
 export interface SolutionCacheSnapshot {
   rows: IndexRow[];
+  /** Toàn bộ `tag_definitions` theo thứ tự `GET /api/tags`; `/api/tags` đếm từ đây, không đọc lại DB. */
+  definitions: readonly TagDefinitionDTO[];
   /** Map không đóng băng được bằng Object.freeze; mỗi lượt tải dựng Map riêng nên các lượt không chia sẻ. */
   tagLabels: Map<string, string[]>;
   loadedAt: number;
@@ -44,11 +46,9 @@ export interface SolutionCache {
   invalidate(): void;
 }
 
-type TagDefinitionRow = Pick<TagDefinitionDTO, 'group_key' | 'slug' | 'display_label' | 'aliases'>;
-
 interface Tables {
   solutions: IndexRow[];
-  definitions: TagDefinitionRow[];
+  definitions: TagDefinitionDTO[];
 }
 
 interface Flight {
@@ -79,7 +79,7 @@ const DEFAULT_LOAD_TIMEOUT_MS = 30_000;
 async function readTables(pool: Pool): Promise<Tables> {
   const [solutions, definitions] = await Promise.all([
     pool.query<IndexRow>(LIST_INDEX_SQL),
-    pool.query<TagDefinitionRow>(TAG_LABELS_SQL),
+    pool.query<TagDefinitionDTO>(TAG_LABELS_SQL),
   ]);
   return { solutions: solutions.rows, definitions: definitions.rows };
 }
@@ -87,6 +87,15 @@ async function readTables(pool: Pool): Promise<Tables> {
 /** Copy từng dòng rồi đóng băng: không đóng băng mảng/dòng gốc của pg (có thể là fixture của test). */
 function freezeRows(rows: IndexRow[]): IndexRow[] {
   return Object.freeze(rows.map((row) => Object.freeze({ ...row }))) as IndexRow[];
+}
+
+function freezeDefinitions(definitions: TagDefinitionDTO[]): readonly TagDefinitionDTO[] {
+  return Object.freeze(definitions.map((tag) => Object.freeze({ ...tag })));
+}
+
+/** Sắp theo id trước khi dựng nhãn để khi trùng khoá/alias, kết quả khớp đúng thứ tự tạo như `readTagGroups` cũ. */
+function labelsById(definitions: TagDefinitionDTO[]): Map<string, string[]> {
+  return solutionTagLabels([...definitions].sort((a, b) => a.id - b.id));
 }
 
 function reasonForLoad(state: CacheState, deps: CacheDeps): SolutionCacheReason {
@@ -105,7 +114,8 @@ function settleFlight(
   const loadedAt = deps.now();
   const snapshot: SolutionCacheSnapshot = {
     rows: freezeRows(tables.solutions),
-    tagLabels: solutionTagLabels(tables.definitions),
+    definitions: freezeDefinitions(tables.definitions),
+    tagLabels: labelsById(tables.definitions),
     loadedAt,
   };
   deps.onLoad?.({ rows: snapshot.rows.length, tagDefinitions: tables.definitions.length, ms: loadedAt - flight.startedAt, reason });

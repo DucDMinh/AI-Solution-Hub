@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
 import type { RawSolutionRow } from '../modules/solutions/list-query.ts';
 import { createMockPool, emptyResult, rowsResult, solutionsTableHandler, type MockHandler } from './mock-pool.ts';
-import { LIST_INDEX_SQL, PAGE_ROWS_SQL } from '../modules/solutions/solution-columns.ts';
+import { LIST_INDEX_SQL, PAGE_ROWS_SQL, TAG_LABELS_SQL } from '../modules/solutions/solution-columns.ts';
 
 /**
  * CR-012: techType/status/feasibility/scaleTier nhận danh sách phân tách dấu phẩy
@@ -178,7 +178,7 @@ describe('CR-024: lọc theo tất cả thẻ đang chọn', () => {
     if (sql === 'SELECT * FROM ai_solutions WHERE id = $1 LIMIT 1') {
       return rowsResult(taggedRows.filter((row) => row.id === params[0]));
     }
-    if (sql === 'SELECT group_key, slug, display_label, aliases FROM tag_definitions ORDER BY id') {
+    if (sql === TAG_LABELS_SQL) {
       return rowsResult([{ group_key: 'device_tag', slug: 'camera', display_label: 'Camera AI', aliases: ['Vision'] }]);
     }
     return emptyResult();
@@ -237,7 +237,6 @@ it('CR-034: số đếm thẻ và bộ lọc chỉ mở rộng alias trong mản
   const handler: MockHandler = (sql, params) => {
     if (sql.includes('FROM tag_definitions')) return rowsResult(definitions);
     if (sql === LIST_INDEX_SQL || sql === PAGE_ROWS_SQL) return solutionsTableHandler(rows)(sql, params);
-    if (sql.startsWith('SELECT domain, tech_type')) return rowsResult(rows);
     return emptyResult();
   };
   const tags = await get('/api/tags', handler);
