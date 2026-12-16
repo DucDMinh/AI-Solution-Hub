@@ -103,12 +103,12 @@ describe('--cache-ttl', () => {
   it('TTL 0 đọc bảng nhiều lần hơn TTL 300000 trên cùng chuỗi request', async () => {
     const cold = await countListReads(0);
     const cached = await countListReads(300_000);
-    // 14 danh sách + 1 Chi tiết + 1 trang fetchAll, mỗi lượt đọc lại bảng khi TTL 0.
-    expect(cold).toBe(16);
+    // 14 danh sách + 2 thẻ + 1 Chi tiết + 1 trang fetchAll; `/api/tags` đi qua cùng snapshot, nên TTL 0 đọc lại cả hai (task-04).
+    expect(cold).toBe(18);
     expect(cached).toBe(1);
   });
 
-  it('đường CLI: --cache-ttl 0 đọc ai_solutions 16 lần, --cache-ttl 300000 chỉ 1 lần', async () => {
+  it('đường CLI: --cache-ttl 0 đọc ai_solutions 18 lần (gồm 2 lần thẻ), --cache-ttl 300000 chỉ 1 lần', async () => {
     const countCliListReads = async (cacheTtl: string): Promise<number> => {
       const db = createCacheDb(SOLUTIONS);
       const code = await runMeasureEgress({
@@ -121,7 +121,7 @@ describe('--cache-ttl', () => {
       return db.reads.list;
     };
     // Khoá dây TTL của runMeasureEgress: bỏ solutionCache khỏi buildApp thì mặc định 300000 làm TTL 0 không còn lạnh.
-    expect(await countCliListReads('0')).toBe(16);
+    expect(await countCliListReads('0')).toBe(18);
     expect(await countCliListReads('300000')).toBe(1);
   });
 

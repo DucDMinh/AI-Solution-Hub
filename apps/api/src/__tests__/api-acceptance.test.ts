@@ -69,13 +69,6 @@ function acceptanceHandler(rows: SolutionRow[], options: AcceptanceOptions = {})
       return rowsResult(options.tagDefinitions ?? []);
     }
     if (sql.includes('WHERE is_active = TRUE')) return rowsResult([]);
-    if (sql.includes('tags_json, custom_tags, is_archived')) {
-      return rowsResult(
-        rows.map(({ domain, tech_type, scale_tier, tags_json, custom_tags, is_archived, status }) => ({
-          domain, tech_type, scale_tier, tags_json, custom_tags, is_archived, status,
-        })),
-      );
-    }
     if (sql.trim() === 'SELECT 1') {
       if (options.failReady) throw new Error('db down');
       return emptyResult();

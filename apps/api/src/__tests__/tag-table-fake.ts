@@ -1,4 +1,5 @@
 import { emptyResult, rowsResult, type MockResult } from './mock-pool.ts';
+import { LIST_INDEX_SQL } from '../modules/solutions/solution-columns.ts';
 
 export interface FakeTagRow {
   id: number;
@@ -84,8 +85,8 @@ export function createFakeTagTable(seed: SeedTag[], liveSolutions: FakeLiveSolut
       return emptyResult();
     }
     if (sql.startsWith('SELECT tags_json, custom_tags FROM ai_solutions')) return rowsResult(liveSolutions);
-    // readTagGroups đọc đủ cột đếm; dòng giả chỉ cần tags và cờ mặc định.
-    if (sql.startsWith('SELECT domain, tech_type')) {
+    // GET /api/tags đếm từ chỉ mục nhẹ (LIST_INDEX_SQL); dòng giả chỉ cần tags và cờ mặc định.
+    if (sql === LIST_INDEX_SQL) {
       return rowsResult(liveSolutions.map((solution) => ({
         domain: null, tech_type: null, scale_tier: null, is_archived: false,
         is_read: false, is_shortlisted: false, is_liked: false, status: 'new', ...solution,
