@@ -135,11 +135,13 @@ Query parameters:
 - Sort tie-break bắt buộc theo Design §9 để previous/next ổn định.
 - **CR-050:** danh sách chỉ sắp theo `sort` đang chọn, kèm tie-break ở trên; bỏ quy tắc `status=new` luôn đứng trước `archive`. `previousId`/`nextId` dùng cùng thứ tự. Trang chủ Library gửi `status=new` hoặc `status=archive` theo tab nên mỗi tab chỉ có một trạng thái.
 
-- **CR-063 (cache đọc, as-built):** `GET /api/solutions` và phần điều hướng (`previousId`/`nextId`) của `GET /api/solutions/:id` đọc từ một ảnh chụp trong bộ nhớ API (cả `ai_solutions` và `tag_definitions`) thay vì truy vấn DB ở mỗi request. Contract, thứ tự và kết quả không đổi. Nhiều request đồng thời lúc cache lạnh chỉ sinh một lần đọc mỗi bảng.
-  - Ảnh chụp hết hạn sau `SOLUTION_INDEX_TTL_MS` (mặc định `300000` ms; `0` tắt cache và mỗi request đọc lại như trước; giá trị không hợp lệ về mặc định). Một lượt tải treo quá 30 giây không còn chặn các request sau.
-  - Ảnh chụp bị vô hiệu ngay sau: `PATCH /api/solutions/:id/evaluation` (kể cả khi trả lỗi); đồng bộ Sheet (một lần ngay sau khi Solutions commit, trước khi trạng thái hết `running`, và một lần nữa sau khi gửi thông báo, kể cả lượt thất bại; `409 SYNC_RUNNING` và `503 SYNC_NOT_CONFIGURED` không vô hiệu); `POST /api/tags`, `PATCH /api/tags/:id`, `POST /api/tags/merge`; và khi backfill màu thẻ lúc khởi động kết thúc.
-  - Dữ liệu ghi ngoài API (SQL tay, migration, instance khác) chỉ hiện sau tối đa TTL. Môi trường chạy test ghi thẳng DB rồi đọc qua API nên đặt `SOLUTION_INDEX_TTL_MS=0`.
-  - Mỗi lượt tải ghi một dòng log `solution_cache_load` (số dòng, thời gian, lý do), không chứa dữ liệu dòng. Mã nguồn: `apps/api/src/modules/solutions/solution-cache.ts`.
+- **CR-062 (đọc hai pha) và CR-063 (cache đọc), as-built:** `GET /api/solutions` và phần điều hướng (`previousId`/`nextId`) của `GET /api/solutions/:id` không truy vấn lại cả bảng ở mỗi request. Ảnh chụp trong bộ nhớ API gồm chỉ mục nhẹ của `ai_solutions` (`LIST_INDEX_SQL`, không có `summary`, `reason`, `operation_details`, `metrics_json`, `metrics_raw`, `sources_json`, `images_json`, `videos_json`) và toàn bộ `tag_definitions` theo thứ tự `GET /api/tags`. Pha 1 lọc, sắp xếp, đếm và phân trang trên ảnh chụp. Pha 2 đọc đầy đủ cột (`SELECT * ... WHERE id = ANY($1::text[])`) chỉ cho các id của trang hiện tại. Bài bị xoá giữa hai pha bị bỏ khỏi trang mà không báo lỗi. Contract, thứ tự và kết quả không đổi. Nhiều request đồng thời lúc cache lạnh chỉ sinh một lần đọc mỗi bảng.
+  - Cần migration `0010` (`read_at`) và `0011` (`scrolled_at`) trên DB đích trước khi chạy bản này; chỉ mục nhẹ đọc cả hai cột.
+  - TTL: `SOLUTION_INDEX_TTL_MS` (mặc định `300000` ms). `0` tắt cache và mỗi request đọc lại. Giá trị không hợp lệ về mặc định. Một lượt tải treo quá 30 giây không còn chặn các request sau.
+  - Điểm vô hiệu, ảnh chụp bị bỏ ngay: `PATCH /api/solutions/:id/evaluation` (kể cả khi `updateEvaluation` trả lỗi như `NOTE_REQUIRED` hoặc `404`; lỗi kiểm tra body trước khi vào đường ghi không vô hiệu); `POST /api/solutions/scrolled` khi `updated > 0`; đồng bộ Sheet, một lần sau khi Solutions commit và một lần sau khi gửi thông báo (kể cả lượt thất bại; `409 SYNC_RUNNING` và `503 SYNC_NOT_CONFIGURED` không vô hiệu); `POST /api/tags`, `PATCH /api/tags/:id`, `POST /api/tags/merge`; backfill màu thẻ lúc khởi động, khi kết thúc (thành công hay lỗi).
+  - Giới hạn đã biết: (a) ghi ngoài API (SQL tay, migration, instance khác) chỉ hiện sau tối đa TTL. Pha 1 có thể cũ trong khoảng đó, còn pha 2 đọc tươi nên một trang có thể chứa bài vừa đổi trạng thái và không còn khớp bộ lọc cho tới khi hết TTL. (b) `GET /api/tags` cũng cũ tối đa TTL với ghi ngoài API. Mỗi môi trường chạy một instance (`render.yaml: plan: free`), nên không có ảnh chụp dùng chung giữa các instance.
+  - Dòng solution trả ra luôn đọc tươi từ DB; chỉ thứ tự, bộ lọc, số đếm, phân trang và điều hướng lấy từ ảnh chụp. Môi trường chạy test ghi thẳng DB rồi đọc qua API nên đặt `SOLUTION_INDEX_TTL_MS=0`.
+  - Mỗi lượt tải ghi một dòng log `solution_cache_load` (số dòng, thời gian, lý do), không chứa dữ liệu dòng. Mã nguồn: `apps/api/src/modules/solutions/solution-cache.ts`; cột chỉ mục: `apps/api/src/modules/solutions/solution-columns.ts`.
 
 ### GET `/api/solutions/:id`
 
@@ -328,6 +330,8 @@ Endpoint công khai cấp danh sách chọn cụm. Query dùng cùng phân trang
 Không xác thực. Trả tag definitions và solution counts, nhóm theo `group_key`.
 
 Tham số tùy chọn `read=true|false` giới hạn `count` theo trạng thái đọc. Các nhóm và thẻ vẫn lấy từ định nghĩa thẻ và toàn bộ giải pháp chưa archived, kể cả thẻ có số đếm bằng 0 trong phạm vi đã lọc.
+
+As-built CR-062: số đếm lấy từ cùng ảnh chụp cache với `GET /api/solutions` (§5, CR-063). Trong TTL endpoint không đọc lại `ai_solutions` hoặc `tag_definitions`; ghi ngoài API chỉ hiện sau tối đa TTL.
 
 **CR-050:** tham số tùy chọn `status` giới hạn `count` theo trạng thái giải pháp, cùng quy tắc kiểm tra với `GET /api/solutions`: `new`, `archive`, một hoặc nhiều giá trị phân tách dấu phẩy; giá trị lạ, phần tử rỗng, tham số rỗng hoặc lặp tên tham số trả `400 VALIDATION_ERROR`. `status` kết hợp AND với `read`, chỉ đổi `count`, không đổi danh sách nhóm/thẻ trả về. Không truyền thì đếm cả hai trạng thái như trước. Trang chủ Library gửi `read=false&status=new|archive`.
 
