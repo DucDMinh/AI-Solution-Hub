@@ -384,7 +384,7 @@ Yêu cầu phi chức năng: không đổi contract hay hành vi người dùng 
 - **Pha 2 (trang hiện tại):** chỉ đọc đầy đủ các bài của trang đang xem, theo `id`. Request đếm `pageSize=1` được phép đọc tối đa một dòng đầy đủ ở pha này.
 - **Chi tiết:** dòng giải pháp đọc tươi từ DB theo `id`; `previousId`/`nextId` tính từ chỉ mục nhẹ, không đọc lại cả bảng.
 - **Ảnh chụp trong bộ nhớ:** chỉ mục nhẹ và danh mục thẻ giữ trong bộ nhớ của instance API (mỗi môi trường một instance). TTL mặc định 300 000 ms, cấu hình bằng `SOLUTION_INDEX_TTL_MS`; `0` tắt cache. `GET /api/tags` đếm từ cùng ảnh chụp.
-- **Vô hiệu ảnh chụp:** sau `PATCH /api/solutions/:id/evaluation` (kể cả khi lỗi); sau `POST /api/solutions/scrolled` khi có bài được ghi; sau đồng bộ đã ghi dữ liệu bài và khi kết thúc lượt đồng bộ; sau mọi ghi thẻ qua API (`POST /api/tags`, `PATCH /api/tags/:id`, `POST /api/tags/merge`); sau bước gán màu thẻ lúc khởi động.
+- **Vô hiệu ảnh chụp:** sau `PATCH /api/solutions/:id/evaluation` (kể cả khi lỗi); sau `POST /api/solutions/scrolled` khi có bài được ghi; sau lượt đồng bộ đã bắt đầu chạy và ghi dữ liệu bài, và khi lượt đó kết thúc (kể cả khi lỗi); lượt bị từ chối vì đang chạy không vô hiệu; sau mọi ghi thẻ qua API (`POST /api/tags`, `PATCH /api/tags/:id`, `POST /api/tags/merge`); sau bước gán màu thẻ lúc khởi động.
 - **Giới hạn chấp nhận:** thay đổi ghi trực tiếp vào DB ngoài API (SQL tay) hoặc từ instance khác chỉ hiện sau tối đa TTL.
 - **Triển khai:** cột `read_at` (migration 0010, CR-061) và `scrolled_at` (migration 0011, CR-064) nằm trong chỉ mục nhẹ, nên môi trường phải đã áp cả hai migration. CR-062 không thêm migration.
 - Công cụ đo egress và gate Postgres thật là công cụ kiểm thử, không phải yêu cầu sản phẩm.

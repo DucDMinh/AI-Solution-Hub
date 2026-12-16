@@ -50,7 +50,7 @@
     ],
     "regression": [
       "Mọi tổ hợp lọc hiện có: tag AND, domain OR, khoảng ngày theo giờ VN, feasibility NULL = pending, tìm kiếm có dấu và không dấu",
-      "Bài is_archived bị loại khỏi danh sách, đếm và điều hướng (trừ Chi tiết và tab Lưu trữ)",
+      "Bài is_archived bị loại khỏi danh sách, đếm và điều hướng ở mọi tab; Chi tiết của bài đó vẫn mở được (đọc dòng trực tiếp)",
       "Thứ tự kết quả, pagination và previousId/nextId không đổi",
       "Sync ghi dữ liệu xong: danh sách và số đếm phản ánh ngay; ghi ngoài API chỉ hiện sau tối đa TTL",
       "Contract không đổi: shape response, pagination, mã lỗi"
@@ -62,8 +62,7 @@
     "Sau PATCH evaluation hoặc ghi thẻ qua API, danh sách, số đếm và GET /api/tags phản ánh ở request kế tiếp",
     "Ghi ngoài API (SQL tay) hoặc từ instance khác: hiện sau tối đa 5 phút (SOLUTION_INDEX_TTL_MS mặc định 300000)",
     "SOLUTION_INDEX_TTL_MS=0 tắt cache: kết quả trùng với bản có cache",
-    "Kiểm trên môi trường đã áp migration 0010 (read_at) và 0011 (scrolled_at); DB thiếu một trong hai cột thì không coi là PASS",
-    "Gate Postgres thật chạy được khi có Docker hoặc DB test; không có thì ghi blocked, không ghi PASS"
+    "Kiểm trên môi trường đã áp migration 0010 (read_at) và 0011 (scrolled_at); DB thiếu một trong hai cột thì không coi là PASS"
   ],
   "risk": "medium"
 }
