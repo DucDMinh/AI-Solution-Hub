@@ -47,6 +47,10 @@ function row(overrides: Partial<Row>): Row {
   };
 }
 
+// Mỗi cột tìm kiếm có một từ khoá chỉ nằm ở đúng cột đó: bỏ cột khỏi chỉ mục thì bài đó không còn khớp.
+const SEARCH_COLUMNS = ['title', 'location', 'hardware', 'software', 'impact', 'internal_note'] as const;
+const SEARCH_ROWS: Row[] = SEARCH_COLUMNS.map((column) => row({ id: `only-${column}`, [column]: `khoa-${column}` }));
+
 // Fixture có read_at, scrolled_at, dấu tiếng Việt, tag dạng mảng/chuỗi, NULL và hoà ở mọi khoá sắp xếp.
 const FULL_ROWS: Row[] = [
   row({ id: 'r1', title: 'Nhận diện khuôn mặt', tags_json: ['camera'], sheet_updated_at: '2026-01-05T00:00:00Z', is_read: true, read_at: '2026-03-02T00:00:00Z', is_shortlisted: true, feasibility: 'feasible', scrolled_at: '2026-02-01T00:00:00Z' }),
@@ -111,5 +115,14 @@ describe('test chiếu tương đương: lọc và sắp xếp trên cột nhẹ
     expect(mismatches).toEqual([]);
     expect(total).toBeGreaterThan(20000);
     expect(nonTrivial).toBeGreaterThan(500);
+  });
+
+  // Ca riêng thay cho chiều search của ma trận (ma trận đã chậm): mỗi cột tìm kiếm một bài có từ khoá riêng.
+  it.each([...SEARCH_COLUMNS])('từ khoá chỉ nằm ở cột %s trả đúng bài đó, cả trên hàng đầy đủ và hàng chiếu', async (column) => {
+    const fullRows = [...FULL_ROWS, ...SEARCH_ROWS];
+    const projected = (await solutionsTableHandler(fullRows)(LIST_INDEX_SQL, [])).rows as Row[];
+    const query = queryFor({ search: `khoa-${column}` });
+    expect(filterAndSortSolutions(fullRows, query, TAG_LABELS).map((item) => item.id)).toEqual([`only-${column}`]);
+    expect(filterAndSortSolutions(projected, query, TAG_LABELS).map((item) => item.id)).toEqual([`only-${column}`]);
   });
 });

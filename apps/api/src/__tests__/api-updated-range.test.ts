@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildApp } from '../app.ts';
 import type { RawSolutionRow } from '../modules/solutions/list-query.ts';
 import { createMockPool, emptyResult, rowsResult, solutionsTableHandler, type MockHandler } from './mock-pool.ts';
-import { LIST_INDEX_SQL, PAGE_ROWS_SQL } from '../modules/solutions/solution-columns.ts';
+import { DETAIL_ROW_SQL, LIST_INDEX_SQL, PAGE_ROWS_SQL } from '../modules/solutions/solution-columns.ts';
 
 /**
  * CR-016: `updatedFrom`/`updatedTo` lọc `sheet_updated_at` theo ngày lịch
@@ -76,7 +76,8 @@ it('CR-064 publishes the shared scroll archive and preserves source status', asy
       row.scrolled_at = new Date();
       return { rows: [], rowCount: 1 };
     }
-    if (sql.includes('FROM ai_solutions')) return rowsResult([row]);
+    if (sql === LIST_INDEX_SQL || sql === PAGE_ROWS_SQL || sql === DETAIL_ROW_SQL) return solutionsTableHandler([row])(sql, params);
+    if (sql.startsWith('SELECT domain, tech_type')) return rowsResult([row]);
     return emptyResult();
   });
   const app = await buildApp({ pool });

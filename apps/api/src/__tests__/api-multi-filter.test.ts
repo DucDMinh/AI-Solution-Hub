@@ -234,9 +234,10 @@ it('CR-034: số đếm thẻ và bộ lọc chỉ mở rộng alias trong mản
     solutionRow({ id: 'custom-homonym', custom_tags: ['old'] }),
     solutionRow({ id: 'exact-match', custom_tags: ['new'] }),
   ];
-  const handler: MockHandler = (sql) => {
+  const handler: MockHandler = (sql, params) => {
     if (sql.includes('FROM tag_definitions')) return rowsResult(definitions);
-    if (sql.includes('FROM ai_solutions')) return rowsResult(rows);
+    if (sql === LIST_INDEX_SQL || sql === PAGE_ROWS_SQL) return solutionsTableHandler(rows)(sql, params);
+    if (sql.startsWith('SELECT domain, tech_type')) return rowsResult(rows);
     return emptyResult();
   };
   const tags = await get('/api/tags', handler);
