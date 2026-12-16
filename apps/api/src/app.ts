@@ -8,6 +8,7 @@ import type { NewsSheetsClient } from './modules/sync/news-sheets-client.ts';
 import type { SheetsClient } from './modules/sync/sheets-client.ts';
 import type { Notifier } from './modules/notifications/config.ts';
 import type { TelegramBot } from './modules/notifications/telegram-bot.ts';
+import { createSolutionCache, parseSolutionCacheTtl, type SolutionCache } from './modules/solutions/solution-cache.ts';
 
 export interface TelegramWebhookConfig {
   bot: TelegramBot;
@@ -31,11 +32,15 @@ declare module 'fastify' {
     newsSheetsClient: NewsSheetsClient | null;
     /** Test inject token cron; production đọc env `SYNC_CRON_TOKEN` tại request. */
     syncCronToken: string | null;
+    /** Cache ảnh chụp `ai_solutions` theo instance (CR-063); không tải trước, không timer. */
+    solutionCache: SolutionCache;
   }
 }
 
 export interface BuildAppOptions {
   pool?: Pool;
+  /** Test inject TTL/đồng hồ/timeout; thắng `SOLUTION_INDEX_TTL_MS` (kể cả `ttlMs: 0`). */
+  solutionCache?: { ttlMs?: number; now?: () => number; loadTimeoutMs?: number };
   /** Test inject pool session cho `cron.*`; thiếu thì buildApp tạo từ env `DATABASE_URL_SESSION`. */
   syncSchedulePool?: Pool;
   logger?: boolean;
@@ -61,6 +66,12 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const pool = options.pool ?? createDb();
   const syncSchedulePool = options.syncSchedulePool ?? sessionPoolFromEnv();
   app.decorate('pool', pool);
+  app.decorate('solutionCache', createSolutionCache(pool, {
+    ttlMs: options.solutionCache?.ttlMs ?? parseSolutionCacheTtl(process.env.SOLUTION_INDEX_TTL_MS),
+    now: options.solutionCache?.now,
+    loadTimeoutMs: options.solutionCache?.loadTimeoutMs,
+    onLoad: (stats) => app.log.info({ event: 'solution_cache_load', ...stats }),
+  }));
   app.decorate('syncSchedulePool', syncSchedulePool);
   app.decorate('sheetsClient', options.sheetsClient ?? null);
   app.decorate('newsSheetsClient', options.newsSheetsClient ?? null);

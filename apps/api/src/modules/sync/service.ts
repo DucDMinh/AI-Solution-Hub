@@ -231,6 +231,11 @@ async function syncSolutions(
   }
 }
 
+export interface SyncHooks {
+  /** Chạy ngay sau khi Solutions đã commit (hoặc thất bại), trước Tin tức và `finishRun`. */
+  onSolutionsSettled?: () => void;
+}
+
 /**
  * Một claim, một advisory lock, một dòng `sync_logs`. Solutions rồi Tin tức (độc lập, lỗi bên này không
  * kéo bên kia), và `finishRun` đúng một lần ở cuối để dòng log còn `running` suốt cả lượt (chặn lượt POST khác).
@@ -243,12 +248,15 @@ export async function runSync(
   newsClient: NewsSheetsClient | null = null,
   triggerType: SyncTrigger = 'manual',
   notify: NotifyOptions | null = null,
+  hooks: SyncHooks | null = null,
 ): Promise<SyncResult> {
   const syncId = await claimRun(pool, triggerType);
   const enqueueNew: EnqueueNew | null = notify
     ? (tx, solutionIds) => enqueueInSavepoint(tx, solutionIds, syncId, notify.onNotifyError)
     : null;
   const solutions = await syncSolutions(pool, client, syncId, onError, enqueueNew);
+  // Web tải lại khi `finishRun` làm trạng thái hết `running`; phải vô hiệu cache TRƯỚC lúc đó (CR-063 §4).
+  hooks?.onSolutionsSettled?.();
   const news = newsClient ? await syncNews(pool, newsClient, syncId, onError) : null;
   const result: SyncResult = { syncId, ...solutions, ...(news ? { news } : {}) };
   let finished = false;

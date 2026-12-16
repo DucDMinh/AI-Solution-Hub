@@ -26,11 +26,23 @@ const routes: FastifyPluginAsync = async (app) => {
         else request.log.warn({ channel: 'telegram' }, message);
       },
     } : null;
-    return runSync(app.pool, client, (error) => {
-      // Chỉ log mã và message: lỗi pg có thể mang theo giá trị dòng dữ liệu trong `detail`.
-      const { code, message } = error as { code?: string; message?: string };
-      request.log.error({ code, message }, 'sync failed');
-    }, newsClient, triggerType, notify);
+    // `claimed` chỉ bật khi đã giữ chỗ được `running`; 409/503 không được vô hiệu cache (không có ghi nào).
+    let claimed = false;
+    try {
+      return await runSync(app.pool, client, (error) => {
+        // Chỉ log mã và message: lỗi pg có thể mang theo giá trị dòng dữ liệu trong `detail`.
+        const { code, message } = error as { code?: string; message?: string };
+        request.log.error({ code, message }, 'sync failed');
+      }, newsClient, triggerType, notify, {
+        onSolutionsSettled: () => {
+          claimed = true;
+          app.solutionCache.invalidate();
+        },
+      });
+    } finally {
+      // Lần cuối sau `dispatchPending` (đã await trong runSync): phủ `notified_at` và mọi lỗi giữa chừng.
+      if (claimed) app.solutionCache.invalidate();
+    }
   }
 
   // Đường dự phòng gọi bằng curl/script: không token, contract không đổi.
