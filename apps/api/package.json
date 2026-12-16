@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "tsx src/server.ts",
     "telegram:webhook": "tsx src/scripts/telegram-webhook.ts",
+    "egress:measure": "tsx src/scripts/measure-db-egress.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },
