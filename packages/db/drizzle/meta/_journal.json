@@ -50,6 +50,20 @@
       "when": 1796960037861,
       "tag": "0007_solution_like_read",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797304153044,
+      "tag": "0008_notification_deliveries",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797312139151,
+      "tag": "0009_telegram_subscriptions",
+      "breakpoints": true
     }
   ]
 }

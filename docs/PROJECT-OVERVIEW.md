@@ -29,7 +29,7 @@
 Dữ liệu chính lấy từ **Google Sheet** (`Solutions!A:U`, 21 cột), đồng bộ vào **PostgreSQL** để tra cứu,
 lọc, xem chi tiết, đánh giá khả thi và xuất Portfolio.
 
-Điểm quan trọng: **không có đăng nhập** (CR-004). Web và API mở công khai, ai có link đều xem và sửa được.
+Điểm quan trọng: **không có đăng nhập** (CR-004). Web và API nghiệp vụ mở công khai, ai có link đều xem và sửa được; chỉ cron (`POST /api/sync/cron`) và webhook Telegram (`POST /api/telegram/webhook`) kiểm header xác thực riêng.
 Đây là rủi ro đã được chấp nhận, ghi rõ trong `docs/PERMISSION.md` và `SPECIFICATIONS.md` §13 mục 14.
 
 ---
@@ -220,8 +220,8 @@ Monorepo dùng **pnpm workspace**. Lệnh kiểm chứng tại root:
 
 ### 5.9. Bảo vệ request
 
-- Không xác thực, không session, không RBAC.
-- Chỉ có **Origin check cho mutation** (`403 ORIGIN_DENIED`), nhưng request không có `Origin`
+- Không xác thực người dùng, không session, không RBAC. Ngoại lệ: `POST /api/sync/cron` (header `x-sync-token`) và `POST /api/telegram/webhook` (header `X-Telegram-Bot-Api-Secret-Token`) chỉ chấp nhận request có secret đúng.
+- Ngoài hai header trên, chỉ có **Origin check cho mutation** (`403 ORIGIN_DENIED`), nhưng request không có `Origin`
   vẫn được chấp nhận.
 - Đây không phải kiểm soát truy cập.
 
@@ -262,10 +262,12 @@ pagination `page=1`, `pageSize=20`, tối đa 100.
 | `news_sync_results` | Kết quả đồng bộ Tin tức theo lượt |
 | `news_clusters`, `news_deals` | Cụm tin và deal chi tiết của Tin tức, thay thế mỗi lần sync (CR-035) |
 | `app_users`, `auth_sessions` | Còn trong DB nhưng **không dùng** (CR-004) |
-| `status_outbox`, `status_history`, `portfolio_exports`, `notification_deliveries` | Có trong thiết kế ERD, **chưa triển khai** |
+| `notification_deliveries` | Hàng chờ Telegram lịch sử (CR-059, migration 0008) |
+| `telegram_subscribers`, `telegram_subscriber_domains`, `telegram_deliveries` | Đăng ký, lĩnh vực đã chọn và hàng chờ theo chat (CR-060, migration 0009) |
+| `status_outbox`, `status_history`, `portfolio_exports` | Có trong thiết kế ERD, **chưa triển khai** |
 
 Migration thực tế: `0001_auth`, `0002_solutions`, `0003_sync_logs`,
-`0004_descriptive_sheet_text`, `0005_news_pricing`, `0006_news_clusters_deals`.
+`0004_descriptive_sheet_text`, `0005_news_pricing`, `0006_news_clusters_deals`, `0007_solution_like_read`, `0008_notification_deliveries`, `0009_telegram_subscriptions`.
 
 ---
 
@@ -285,7 +287,7 @@ Migration thực tế: `0001_auth`, `0002_solutions`, `0003_sync_logs`,
 
 - Cron/worker tự động (CR-027 đang chờ làm bằng Supabase pg_cron).
 - Ghi ngược status về Sheet, Outbox, LWW, status history, đổi status trên App.
-- Thông báo Telegram/Email tổng hợp 08:15.
+- Thông báo qua Email (Telegram gửi theo đăng ký sau mỗi đợt đồng bộ từ CR-060).
 - Export Portfolio phía server (PDF/HTML/MD), lưu Storage, lịch sử/tải lại/xóa.
 - Backup/restore DB + Storage.
 - Kiểm tra URL nguồn, export Excel theo filter, dashboard Phase 4 đầy đủ, Gemini search.
@@ -311,7 +313,7 @@ Nguồn theo dõi: `spec/changes/BACKLOG.md`.
 - Ai cũng đọc được ghi chú nội bộ, sửa đánh giá, chạy sync (kể cả archive).
 - Secrets chỉ đọc từ env:
   `DATABASE_URL`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SHEET_ID`, `GOOGLE_NEWS_SHEET_ID`,
-  `TELEGRAM_BOT_TOKEN`, `GEMINI_API_KEY`, Supabase keys.
+  `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `GEMINI_API_KEY`, Supabase keys.
 - `DATABASE_URL_STAGING` và `DATABASE_URL_PROD` phải khác nhau.
 - Cấm `db push`, `migrate reset`, seed/reset trên staging/prod.
 - CI: `.github/workflows/ci.yml`.
@@ -333,7 +335,7 @@ Nguồn theo dõi: `spec/changes/BACKLOG.md`.
 - `README.md` và phần đầu `SPECIFICATIONS.md` đang mô tả trạng thái cũ ("chưa có app code"),
   nên đọc kèm `docs/generated/inventory.md` và code thực tế.
 - Sync hiện **thủ công**, chưa tự động; nếu cần vận hành thật nên ưu tiên CR-027.
-- `apps/worker` chưa có gì, nên các phần cron/notification/PDF server chưa thể chạy.
+- `apps/worker` chưa có gì, nên các phần cron/PDF server chạy trong worker chưa thể chạy (thông báo Telegram chạy trong API).
 - Thông báo vẫn là mục "Sắp có" trên sidebar.
 - Rủi ro bảo mật là lớn nhưng đã được chấp nhận có chủ đích; không nên đưa dữ liệu nhạy cảm vào hệ thống.
 

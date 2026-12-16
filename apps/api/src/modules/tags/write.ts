@@ -171,6 +171,25 @@ async function rewriteArray(
   }
 }
 
+async function remapSubscriberDomains(tx: PoolClient, sourceSlugs: string[], target: string): Promise<void> {
+  const { rows: [check] } = await tx.query<{ relation: string | null }>(
+    "SELECT to_regclass('telegram_subscriber_domains') AS relation",
+  );
+  if (!check?.relation) return;
+
+  await tx.query(
+    `INSERT INTO telegram_subscriber_domains (chat_id, domain_slug)
+     SELECT subscriber.chat_id, $2 FROM telegram_subscribers AS subscriber
+     WHERE EXISTS (
+       SELECT 1 FROM telegram_subscriber_domains AS choice
+       WHERE choice.chat_id = subscriber.chat_id AND choice.domain_slug = ANY($1::text[])
+     ) FOR KEY SHARE OF subscriber
+     ON CONFLICT (chat_id, domain_slug) DO NOTHING`,
+    [sourceSlugs, target],
+  );
+  await tx.query('DELETE FROM telegram_subscriber_domains WHERE domain_slug = ANY($1::text[])', [sourceSlugs]);
+}
+
 export function mergeTags(pool: Pool, { sourceTagIds, targetTagId }: TagMerge) {
   return writeTransaction(pool, async (tx, definitions) => {
     const target = definitionFor(definitions, targetTagId);
@@ -194,6 +213,7 @@ export function mergeTags(pool: Pool, { sourceTagIds, targetTagId }: TagMerge) {
       await tx.query('UPDATE ai_solutions SET domain = $2 WHERE lower(normalize(btrim(domain))) = ANY($1::text[]) AND domain <> $2', [
         names, target.slug,
       ]);
+      await remapSubscriberDomains(tx, sources.map(({ slug }) => slug), target.slug);
     } else {
       await rewriteArray(tx, group, names, target.slug);
     }

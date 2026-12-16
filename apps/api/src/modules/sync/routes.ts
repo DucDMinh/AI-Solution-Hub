@@ -2,6 +2,7 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { SyncScheduleRequestSchema } from '@aih/contracts';
 import { ApiError, ok } from '../../plugins/errors.ts';
 import { assertSyncCronToken, syncCronTokenFromEnv } from './cron-auth.ts';
+import { notifierFromEnv } from '../notifications/config.ts';
 import { newsSheetsClientFromEnv } from './news-sheets-client.ts';
 import { readSchedule, updateSchedule } from './schedule.ts';
 import { runSync, type SyncResult, type SyncTrigger } from './service.ts';
@@ -15,11 +16,21 @@ const routes: FastifyPluginAsync = async (app) => {
     if (!client) throw new ApiError(503, 'SYNC_NOT_CONFIGURED', 'Chưa cấu hình kết nối Google Sheet.');
     // Test inject sheetsClient thì không bao giờ rơi về client Tin tức thật từ env.
     const newsClient = app.newsSheetsClient ?? (app.sheetsClient ? null : newsSheetsClientFromEnv());
+    // Cùng quy tắc với Tin tức: test inject sheetsClient mà không inject notifier thì tắt thông báo, không đọc env.
+    const notifier = app.notifier ?? (app.sheetsClient ? null : notifierFromEnv(process.env, (message) => request.log.warn(message)));
+    const notify = notifier ? {
+      notifier,
+      // Nhãn riêng: lỗi Telegram không làm đợt đồng bộ thất bại, người vận hành phải đọc được điều đó từ log.
+      onNotifyError: (message: string, level: 'warn' | 'error') => {
+        if (level === 'error') request.log.error({ channel: 'telegram' }, message);
+        else request.log.warn({ channel: 'telegram' }, message);
+      },
+    } : null;
     return runSync(app.pool, client, (error) => {
       // Chỉ log mã và message: lỗi pg có thể mang theo giá trị dòng dữ liệu trong `detail`.
       const { code, message } = error as { code?: string; message?: string };
       request.log.error({ code, message }, 'sync failed');
-    }, newsClient, triggerType);
+    }, newsClient, triggerType, notify);
   }
 
   // Đường dự phòng gọi bằng curl/script: không token, contract không đổi.

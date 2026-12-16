@@ -1,94 +1,70 @@
 {
-  "specVersion": "18.0.0",
-  "scopeVersion": 68,
-  "generatedAt": "2026-12-14T19:08:06+07:00",
+  "specVersion": "20.0.0",
+  "scopeVersion": 70,
+  "generatedAt": "2026-12-15T15:00:00+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/tag-unique-colors",
+  "workItem": "feature/telegram-subscriptions",
   "implementationStatus": "implemented",
-  "specRefs": [
-    "R-18",
-    "R-35"
-  ],
-  "changeRequests": [
-    "CR-058"
-  ],
+  "specRefs": ["R-02", "R-03", "R-18", "R-36", "R-37", "R-40"],
+  "changeRequests": ["CR-060"],
   "supersedes": {
-    "specVersion": "17.0.0",
-    "scopeVersion": 67,
-    "workItem": "bug/library-unlike-not-removed"
+    "specVersion": "19.0.0",
+    "scopeVersion": 69,
+    "workItem": "feature/telegram-new-solution-notify"
   },
   "changed": {
     "files": [
-      "SPECIFICATIONS.md",
-      "apps/api/src/__tests__/api-sync.test.ts",
-      "apps/api/src/__tests__/tag-colors.test.ts",
-      "apps/api/src/__tests__/tag-manager.test.ts",
-      "apps/api/src/__tests__/tag-table-fake.ts",
-      "apps/api/src/modules/sync/service.ts",
-      "apps/api/src/modules/tags/colors.ts",
-      "apps/api/src/modules/tags/read.ts",
+      "packages/db/src/schema/telegram.ts",
+      "packages/db/drizzle/0009_telegram_subscriptions.sql",
+      "apps/api/src/modules/notifications/",
       "apps/api/src/modules/tags/write.ts",
+      "apps/api/src/modules/sync/service.ts",
+      "apps/api/src/modules/sync/routes.ts",
       "apps/api/src/plugins/errors.ts",
-      "apps/api/src/server.ts",
-      "apps/web/src/components/detail/detail-header.tsx",
-      "apps/web/src/components/detail/detail-screen.test.tsx",
-      "apps/web/src/components/library/library-filters.test.tsx",
-      "apps/web/src/components/library/library-filters.tsx",
-      "apps/web/src/components/library/library-screen.test.tsx",
-      "apps/web/src/components/library/library-select.test.tsx",
-      "apps/web/src/components/library/library-select.tsx",
-      "apps/web/src/components/library/solution-card.tsx",
-      "apps/web/src/components/tags/tag-dot.test.tsx",
-      "apps/web/src/components/tags/tag-dot.tsx",
-      "apps/web/src/components/tags/tag-editor.tsx",
-      "apps/web/src/components/tags/tag-manager-screen.test.tsx",
-      "apps/web/src/components/tags/tag-manager-screen.tsx",
-      "apps/web/src/lib/use-tags.ts",
-      "docs/API_SPEC.md",
-      "docs/DESIGN.md",
-      "packages/core/src/__tests__/tag-color.test.ts",
-      "packages/core/src/index.ts",
-      "packages/core/src/tag-color.ts",
-      "packages/db/src/seed.ts",
-      "spec/CHANGELOG.md",
-      "spec/test-scope/archive/test-scope-17.0.0-67.json",
-      "spec/test-scope/current.json",
-      "spec/updates/2026-12-14-tag-unique-colors.md"
+      "apps/api/src/app.ts",
+      "apps/api/src/scripts/telegram-webhook.ts",
+      ".env.example",
+      "render.yaml",
+      ".devops/environments.md",
+      "README.md"
     ],
-    "modules": [
-      "Danh mục thẻ và gán màu (API)",
-      "Đồng bộ Solutions",
-      "Quản lý thẻ",
-      "Thẻ giải pháp, bộ lọc Thư viện, Chi tiết"
-    ]
+    "modules": ["Webhook và đăng ký Telegram", "Gửi thông báo", "Đồng bộ Solutions", "Gộp thẻ lĩnh vực", "Database", "Cấu hình triển khai"]
   },
   "impact": {
     "direct": [
-      "Gán màu khi API khởi động, trong giao dịch đồng bộ và sau tạo/sửa/gộp thẻ.",
-      "POST/PATCH /api/tags: màu tự động và 409 TAG_COLOR_CONFLICT.",
-      "Chấm màu thẻ ở thẻ giải pháp, bộ lọc, Chi tiết, Quản lý thẻ; form tạo/sửa thẻ."
+      "Lệnh /start, /linhvuc, /stop, /help và nút chọn lĩnh vực.",
+      "POST /api/telegram/webhook: xác thực bằng header secret.",
+      "Gửi theo từng người đăng ký và lĩnh vực, giới hạn tần suất, huỷ đăng ký người chặn bot, hết hạn sau 7 ngày."
     ],
     "dependents": [
-      "Số đếm của GET /api/tags (so tên nay trim + NFC + không phân biệt hoa thường).",
-      "Thẻ tự do nay có definition: không còn nhãn \"Chưa cấu hình\"; có thể ẩn hoặc gộp.",
-      "Đồng bộ Google Sheets: ánh xạ tên thẻ và alias về slug."
+      "POST /api/sync và POST /api/sync/cron: response không đổi, có thể chậm thêm khoảng 30 giây.",
+      "Gộp thẻ lĩnh vực ở Quản lý thẻ chuyển lựa chọn đăng ký.",
+      "Trường notifiedAt trong DTO giải pháp đổi quy tắc set."
     ],
     "regression": [
-      "Gộp thẻ, ẩn/hiện thẻ, đổi nhãn giữ slug.",
-      "Lọc theo thẻ và Lĩnh vực ở Thư viện.",
-      "Tạo và gắn thẻ tùy chỉnh từ Chi tiết."
+      "Đồng bộ Solutions và Tin tức khi chưa cấu hình bot.",
+      "Đếm new/updated/restored, guard 30% dòng lỗi, khóa chống chạy song song.",
+      "Tạo, sửa, gộp thẻ.",
+      "Guard Origin cho mutation và các API công khai hiện có.",
+      "Giữ nguyên hành vi R-10 (chống chạy trùng), R-12 (không ghi đè dữ liệu người dùng), R-14 (guard dòng lỗi), R-44 (lượt cron)."
     ]
   },
   "acceptance": [
-    "Sau khi API khởi động hoặc đồng bộ xong, mọi thẻ trong GET /api/tags (giá trị tối đa 120 ký tự) có colorHex và không hai thẻ nào trùng (không phân biệt hoa thường).",
-    "Màu đã chọn tay và không trùng được giữ nguyên qua nhiều lần khởi động và đồng bộ.",
-    "Tạo thẻ không chọn màu: nhận màu chưa thẻ nào dùng.",
-    "Đồng bộ có thẻ Sheet mới hoặc Lĩnh vực mới: thẻ có màu ngay sau lượt đồng bộ.",
-    "Tạo hoặc sửa thẻ với màu đang thuộc thẻ khác: 409, form giữ mở, thông báo nêu tên thẻ giữ màu.",
-    "Sửa thẻ chỉ đổi nhãn: màu không đổi. Chọn \"Tự động\": nhận màu khác chưa dùng.",
-    "Không còn lựa chọn \"Không màu\"; màu gợi ý chỉ gồm màu chưa thẻ nào dùng.",
-    "Cùng một thẻ hiện cùng một màu ở thẻ giải pháp, lựa chọn và chip lọc, Chi tiết và Quản lý thẻ; tên có definition ở cả hai nhóm thì ba nơi đầu theo device_tag, Quản lý thẻ hiện màu riêng của từng dòng.",
-    "Lĩnh vực có chấm màu ở badge trên thẻ, bộ lọc và Chi tiết; biểu đồ Phân tích và bản in Hồ sơ không đổi."
+    "/start trong chat riêng đăng ký, trả một tin chào, không gửi bài cũ; gọi lặp không đổi lựa chọn.",
+    "Thao tác từ nhóm, supergroup, channel bị bỏ qua: không lưu, không trả lời.",
+    "Người chưa chọn gì nhận mọi lĩnh vực, kể cả lĩnh vực mới; người chọn riêng chỉ nhận lĩnh vực đã chọn.",
+    "Gửi lại cùng một thao tác nút không đảo lựa chọn; bỏ lĩnh vực thì huỷ phần chờ của lĩnh vực đó.",
+    "/stop xoá đăng ký, lựa chọn và trạng thái gửi của người đó.",
+    "Đợt đồng bộ có bài mới: mỗi người nhận một tin tổng hợp đúng lĩnh vực; không gửi trùng phần đã xác nhận gửi.",
+    "403 hoặc chat not found: huỷ đăng ký; người khác vẫn nhận.",
+    "429: chờ nếu vừa ngân sách, không thì dừng lượt, phần chưa gửi gửi ở đợt sau.",
+    "Phần chưa gửi quá 7 ngày bị huỷ; dòng đã xong quá 30 ngày bị xoá.",
+    "notified_at set khi có phần đã gửi và không còn phần chờ; không có người đăng ký thì để trống.",
+    "Webhook: chưa cấu hình 503, thiếu header 401, sai secret 403, lỗi database 5xx, update lạ 200.",
+    "Gộp lĩnh vực chuyển lựa chọn sang slug đích.",
+    "Thiếu token hoặc WEB_BASE_URL: đồng bộ chạy như cũ, không xếp hàng.",
+    "Token, secret, chat id không xuất hiện trong log hay response.",
+    "Spam lệnh hoặc tin thường: bot ngừng gửi tin trả lời khi quá giới hạn, lệnh vẫn có hiệu lực; nút bấm vẫn cập nhật bàn phím."
   ],
   "risk": "high"
 }

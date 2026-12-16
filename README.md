@@ -78,7 +78,7 @@ SPECIFICATIONS.md
 - Đồng bộ `status` hai chiều bằng Transactional Outbox + LWW + status history.
 - List/Grid, filter AND/OR, full-text + tag search và trang chi tiết `/solutions/:id`.
 - Evaluation/shortlist, Portfolio PDF/HTML/Markdown.
-- Tag Manager và notification Telegram/Email lúc 08:15 `Asia/Ho_Chi_Minh`.
+- Tag Manager và thông báo giải pháp mới qua Telegram ngay sau mỗi đợt đồng bộ (R-36, CR-060; không dồn tới 08:15). Người dùng nhắn `/start` với bot để đăng ký, `/linhvuc` để chọn lĩnh vực, `/stop` để dừng; bot nhận lệnh qua webhook (`TELEGRAM_WEBHOOK_SECRET`). Đặt webhook và lệnh bot bằng script `telegram:webhook` của `@aih/api` (`set --url <URL API https>`, `info`, `delete`). Script không tự đọc file `.env`: nạp biến bằng `pnpm --filter @aih/api exec tsx --env-file=../../<file env> src/scripts/telegram-webhook.ts <lệnh>` (xem `.devops/environments.md`); không cần lấy chat id. Email hoãn chờ OPEN-01.
 - Phase 4: detailed history/logs, URL checks, Excel, dashboard và backup/restore.
 
 ## Tự động đồng bộ (Supabase pg_cron)
@@ -178,6 +178,7 @@ Web (Vercel) và API (Render) công khai trên internet, không có kiểm soát
 - Sửa/ghi đè được feasibility, ghi chú, shortlist; không biết ai sửa và không khôi phục được từ app.
 - Chạy được đồng bộ Google Sheet, gồm cả việc archive mục không còn trong Sheet.
 - Không giới hạn tần suất gọi; kiểm tra Origin không phải kiểm soát truy cập; không có `robots.txt`/`noindex`.
+- Ngoại lệ: lượt đồng bộ của cron và webhook Telegram xác thực bằng header bí mật (`SYNC_CRON_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`), không thuộc mô hình công khai này.
 
 Không đưa dữ liệu nhạy cảm vào hệ thống. Chi tiết: `docs/PERMISSION.md`, `SPECIFICATIONS.md` §13 mục 14.
 

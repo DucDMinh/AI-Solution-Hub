@@ -18,7 +18,7 @@
 
 ## 2. Truy cập và bảo vệ request
 
-**Không xác thực (CR-004, R-02).** Không có cookie, phiên, token hay tài khoản. Mọi endpoint gọi được ngay, kể cả trên bản deploy. Không có register, user management, RBAC hoặc JWT.
+**Truy cập công khai (CR-004, R-02).** Web và API nghiệp vụ gọi được ngay, kể cả trên bản deploy. `POST /api/sync/cron` và `POST /api/telegram/webhook` dùng header xác thực riêng. Hệ thống không có tài khoản, cookie phiên, quản lý người dùng, RBAC hay JWT.
 
 > **Rủi ro đã được chấp nhận:** API công khai trên internet. Ai gọi thẳng đều đọc được mọi giải pháp, đánh giá, ghi chú nội bộ, shortlist và nhật ký đồng bộ; ghi đè được đánh giá (không biết ai sửa, không khôi phục được từ app); chạy được `POST /api/sync`, gồm cả việc archive. Không endpoint nào giới hạn tần suất gọi. Chi tiết: `SPECIFICATIONS.md` §13 mục 14, `docs/PERMISSION.md`.
 
@@ -217,7 +217,7 @@ Sau khi cả hai phần kết thúc, API ghi một dòng tổng hợp vào `news
 
 ### POST `/api/sync/cron` (CR-027, R-44)
 
-Đường vận hành tự động cho cron nằm trong database Supabase — **ngoại lệ token duy nhất** của API công khai (R-02). Gọi bằng `net.http_post` với body `{}` và `Content-Type: application/json`; các API còn lại vẫn công khai, trong đó `POST /api/sync` (gọi tay) giữ nguyên không token.
+Đường vận hành tự động cho cron nằm trong database Supabase và dùng token riêng (R-02). Gọi bằng `net.http_post` với body `{}` và `Content-Type: application/json`. `POST /api/sync` (gọi tay) vẫn công khai.
 
 - **Xác thực:** header `x-sync-token` phải khớp env `SYNC_CRON_TOKEN` của API (cùng giá trị với Vault secret `sync_cron_token`). So sánh theo thời gian hằng (`crypto.timingSafeEqual` sau khi kiểm độ dài); không log giá trị token; token không nằm trong bundle web và không nằm trong `cron.job.command`.
 - `401 SYNC_CRON_UNAUTHORIZED`: thiếu (hoặc rỗng) header `x-sync-token`.
@@ -231,7 +231,7 @@ Sau khi cả hai phần kết thúc, API ghi một dòng tổng hợp vào `news
 
 ### GET `/api/sync/schedule` (CR-028, R-45)
 
-Công khai, **không token** (ngoại lệ token duy nhất vẫn là `POST /api/sync/cron` — CR-027). Chỉ đọc, trả `200`:
+Công khai. Chỉ đọc, trả `200`:
 
 `{data:{times:["HH:mm", …],cron:string|null,jobExists:boolean,readable:boolean,editable:boolean}}`
 
@@ -408,9 +408,24 @@ Các add-ons ở R-41 (evaluation history, detailed sync logs, URL checks, filte
 
 ## 11. Security và External Integrations
 
-- Không có xác thực hay giới hạn tần suất (§2); Origin check không phải kiểm soát truy cập.
+- API công khai theo §2. Cron và webhook Telegram xác thực bằng header riêng. Origin check áp dụng cho mutation có header `Origin`.
 - Google Service Account và Supabase service-role key chỉ tồn tại server-side.
 - App/Worker chỉ ghi Google Sheet columns E/V/W.
 - External media/source URLs được validate scheme; URL-check Phase 4 phải chống SSRF và không tự xóa nguồn.
-- Notification: mỗi `(digest_date, solution_id, channel)` có delivery row riêng; retry chỉ channel `failed|pending`; `ai_solutions.notified_at` chỉ set khi cả Telegram và Email đều `sent` (khớp `docs/ERD.md §11`).
+- Notification (CR-060). Sau khi ghi kết quả đồng bộ, `POST /api/sync` và `POST /api/sync/cron` gửi tin theo hàng chờ `(chat_id, solution_id)`. Hàng chờ chỉ có người đăng ký phù hợp tại thời điểm ghi bài mới. Gửi Telegram dùng ngân sách khoảng 30 giây mỗi lượt. Kết quả và response đồng bộ giữ nguyên khi gặp lỗi gửi hoặc ghi hàng chờ. Lượt gọi tiếp theo có thể xử lý phần tồn. Xem `docs/ERD.md` §14.
 - Logs/telemetry không chứa password, Service Account JSON, database URL hoặc notification secrets.
+
+### POST `/api/telegram/webhook` (CR-060, R-36)
+
+Telegram gửi JSON với header `X-Telegram-Bot-Api-Secret-Token`; giá trị phải khớp biến `TELEGRAM_WEBHOOK_SECRET` của API. Địa chỉ webhook và danh sách lệnh bot được đặt bằng script `telegram:webhook` của `@aih/api` (`set`, `info`, `delete`). API xác thực header trước khi đọc body, giới hạn body 64 KiB và xử lý tin nhắn riêng, callback từ chat riêng và sự kiện bot bị chặn trong chat riêng.
+
+| HTTP | Response |
+|---|---|
+| 200 | `{ "data": true }` sau xử lý hoặc khi bỏ qua cập nhật lạ, body sai dạng hay không thuộc chat riêng. Lỗi trả lời từ Telegram vẫn trả 200. |
+| 401 | `TELEGRAM_WEBHOOK_UNAUTHORIZED` nếu thiếu header. |
+| 403 | `TELEGRAM_WEBHOOK_FORBIDDEN` nếu secret sai. |
+| 413 | `VALIDATION_ERROR` nếu body vượt 64 KiB. |
+| 500 | `INTERNAL_ERROR` nếu lỗi database. |
+| 503 | `TELEGRAM_WEBHOOK_NOT_CONFIGURED` nếu thiếu cấu hình nhận lệnh. |
+
+Tin nhắn trả lời chịu giới hạn theo chat và toàn bot. Hệ thống vẫn lưu thao tác khi đạt giới hạn. Callback cập nhật bàn phím và gửi xác nhận riêng.
