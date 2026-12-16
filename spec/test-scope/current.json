@@ -1,70 +1,105 @@
 {
-  "specVersion": "20.0.0",
-  "scopeVersion": 70,
-  "generatedAt": "2026-12-15T15:00:00+07:00",
+  "specVersion": "21.0.0",
+  "scopeVersion": 71,
+  "generatedAt": "2026-12-16T12:00:00+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/telegram-subscriptions",
-  "implementationStatus": "implemented",
-  "specRefs": ["R-02", "R-03", "R-18", "R-36", "R-37", "R-40"],
-  "changeRequests": ["CR-060"],
+  "workItem": "feature/shortlist-marks-read-detail-sticky-actions",
+  "implementationStatus": "planned",
+  "specRefs": [
+    "R-12",
+    "R-20",
+    "R-24",
+    "R-27",
+    "R-50",
+    "R-51"
+  ],
+  "changeRequests": [
+    "CR-061"
+  ],
   "supersedes": {
-    "specVersion": "19.0.0",
-    "scopeVersion": 69,
-    "workItem": "feature/telegram-new-solution-notify"
+    "specVersion": "20.0.0",
+    "scopeVersion": 70,
+    "workItem": "feature/telegram-subscriptions"
   },
   "changed": {
     "files": [
-      "packages/db/src/schema/telegram.ts",
-      "packages/db/drizzle/0009_telegram_subscriptions.sql",
-      "apps/api/src/modules/notifications/",
-      "apps/api/src/modules/tags/write.ts",
-      "apps/api/src/modules/sync/service.ts",
-      "apps/api/src/modules/sync/routes.ts",
-      "apps/api/src/plugins/errors.ts",
-      "apps/api/src/app.ts",
-      "apps/api/src/scripts/telegram-webhook.ts",
-      ".env.example",
-      "render.yaml",
-      ".devops/environments.md",
-      "README.md"
+      "apps/api/src/__tests__/api-mvp.test.ts",
+      "apps/api/src/__tests__/api-solutions-read-order.test.ts",
+      "apps/api/src/__tests__/api-sync.test.ts",
+      "apps/api/src/modules/solutions/evaluation.ts",
+      "apps/api/src/modules/solutions/list-query.ts",
+      "apps/web/src/components/detail/detail-action-bar.test.tsx",
+      "apps/web/src/components/detail/detail-action-bar.tsx",
+      "apps/web/src/components/detail/detail-header.tsx",
+      "apps/web/src/components/detail/detail-screen.test.tsx",
+      "apps/web/src/components/detail/detail-screen.tsx",
+      "apps/web/src/components/detail/evaluation-panel.test.tsx",
+      "apps/web/src/components/layout/picks-provider.test.tsx",
+      "apps/web/src/components/layout/picks-provider.tsx",
+      "apps/web/src/components/library/library-cache.test.tsx",
+      "apps/web/src/components/library/library-filters.test.tsx",
+      "apps/web/src/components/library/library-leave-list.test.tsx",
+      "apps/web/src/components/library/library-scoped-facets.test.tsx",
+      "apps/web/src/components/library/library-screen.test.tsx",
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/components/library/library-toolbar.test.tsx",
+      "apps/web/src/components/library/library-toolbar.tsx",
+      "apps/web/src/components/library/pick-buttons.test.tsx",
+      "apps/web/src/components/library/pick-buttons.tsx",
+      "apps/web/src/components/library/solution-card.tsx",
+      "apps/web/src/lib/use-evaluation.ts",
+      "apps/web/src/lib/use-solution-edits.test.ts",
+      "apps/web/src/lib/use-solution-edits.ts",
+      "docs/API_SPEC.md",
+      "docs/DESIGN.md",
+      "docs/ERD.md",
+      "packages/db/drizzle/0010_solution_read_at.sql",
+      "packages/db/drizzle/meta/0010_snapshot.json",
+      "packages/db/drizzle/meta/_journal.json",
+      "packages/db/src/__tests__/schema.test.ts",
+      "packages/db/src/schema/solutions.ts"
     ],
-    "modules": ["Webhook và đăng ký Telegram", "Gửi thông báo", "Đồng bộ Solutions", "Gộp thẻ lĩnh vực", "Database", "Cấu hình triển khai"]
+    "modules": [
+      "Database",
+      "Danh sách và Chi tiết giải pháp (API)",
+      "Thao tác Thích/Shortlist/Đã đọc (web)",
+      "Thẻ giải pháp Library",
+      "Trang Chi tiết"
+    ]
   },
   "impact": {
     "direct": [
-      "Lệnh /start, /linhvuc, /stop, /help và nút chọn lĩnh vực.",
-      "POST /api/telegram/webhook: xác thực bằng header secret.",
-      "Gửi theo từng người đăng ký và lĩnh vực, giới hạn tần suất, huỷ đăng ký người chặn bot, hết hạn sau 7 ngày."
+      "Bật Shortlist ở thẻ Library hoặc thanh nút Chi tiết lưu is_shortlisted, feasibility=feasible và is_read=true cùng một request; bài rời Trang chủ ngay; số Đã đọc ở sidebar tăng 1 khi bài chưa đọc.",
+      "Bỏ Shortlist không bỏ Đã đọc.",
+      "Mục Đã đọc (read=1) xếp theo thời điểm đọc: Mới nhất = đọc gần nhất, Cũ nhất = đọc lâu nhất; bài chưa có thời điểm xếp sau.",
+      "Chi tiết có thanh nút dính ở góc phải với Thích, Danh sách rút gọn, Đã đọc; không còn nút Shortlist riêng ở đầu trang.",
+      "Tiêu đề thẻ (lưới và danh sách) là liên kết mở Chi tiết, giữ ngữ cảnh bộ lọc."
     ],
     "dependents": [
-      "POST /api/sync và POST /api/sync/cron: response không đổi, có thể chậm thêm khoảng 30 giây.",
-      "Gộp thẻ lĩnh vực ở Quản lý thẻ chuyển lựa chọn đăng ký.",
-      "Trường notifiedAt trong DTO giải pháp đổi quy tắc set."
+      "Lưu đánh giá ở Chi tiết (CR-056): đổi sang Khả thi vẫn tự thêm Shortlist và nay cũng đánh dấu đã đọc; đổi sang Cần xem xét/Không khả thi bỏ Shortlist, không bỏ Đã đọc; chỉ sửa ghi chú không đổi Shortlist hay Đã đọc.",
+      "Bài trước/Bài tiếp ở Chi tiết trong ngữ cảnh Đã đọc theo thứ tự đọc gần nhất; Trang chủ vẫn bỏ bài đã đọc.",
+      "Số đếm Đã đọc, Danh sách rút gọn ở sidebar và bộ lọc theo mục (CR-051/055/057).",
+      "Đồng bộ Google Sheets không ghi đè is_read và read_at (R-12)."
     ],
     "regression": [
-      "Đồng bộ Solutions và Tin tức khi chưa cấu hình bot.",
-      "Đếm new/updated/restored, guard 30% dòng lỗi, khóa chống chạy song song.",
-      "Tạo, sửa, gộp thẻ.",
-      "Guard Origin cho mutation và các API công khai hiện có.",
-      "Giữ nguyên hành vi R-10 (chống chạy trùng), R-12 (không ghi đè dữ liệu người dùng), R-14 (guard dòng lỗi), R-44 (lượt cron)."
+      "Thích, Đã đọc, Shortlist trên thẻ Library: optimistic UI, hoàn lại khi lỗi, thẻ rời danh sách ngay (CR-057).",
+      "Bỏ Đã thích khỏi mục Đã thích, bỏ Shortlist khỏi Danh sách rút gọn.",
+      "Trang chủ không hiện bài đã đọc; Đã thích và Danh sách rút gọn vẫn hiện bài đã đọc (R-51).",
+      "Liên kết Chi tiết, thẻ lọc trên thẻ; thân thẻ ngoài tiêu đề không bấm được (CR-045).",
+      "Lưu đánh giá, bắt buộc ghi chú khi không khả thi, đồng bộ Shortlist (CR-056).",
+      "Sắp xếp Mới nhất/Cũ nhất/Khả thi trước ở Trang chủ, Đã thích, Danh sách rút gọn không đổi.",
+      "Đồng bộ Solutions không đổi dữ liệu người dùng; thông báo Telegram không đổi."
     ]
   },
   "acceptance": [
-    "/start trong chat riêng đăng ký, trả một tin chào, không gửi bài cũ; gọi lặp không đổi lựa chọn.",
-    "Thao tác từ nhóm, supergroup, channel bị bỏ qua: không lưu, không trả lời.",
-    "Người chưa chọn gì nhận mọi lĩnh vực, kể cả lĩnh vực mới; người chọn riêng chỉ nhận lĩnh vực đã chọn.",
-    "Gửi lại cùng một thao tác nút không đảo lựa chọn; bỏ lĩnh vực thì huỷ phần chờ của lĩnh vực đó.",
-    "/stop xoá đăng ký, lựa chọn và trạng thái gửi của người đó.",
-    "Đợt đồng bộ có bài mới: mỗi người nhận một tin tổng hợp đúng lĩnh vực; không gửi trùng phần đã xác nhận gửi.",
-    "403 hoặc chat not found: huỷ đăng ký; người khác vẫn nhận.",
-    "429: chờ nếu vừa ngân sách, không thì dừng lượt, phần chưa gửi gửi ở đợt sau.",
-    "Phần chưa gửi quá 7 ngày bị huỷ; dòng đã xong quá 30 ngày bị xoá.",
-    "notified_at set khi có phần đã gửi và không còn phần chờ; không có người đăng ký thì để trống.",
-    "Webhook: chưa cấu hình 503, thiếu header 401, sai secret 403, lỗi database 5xx, update lạ 200.",
-    "Gộp lĩnh vực chuyển lựa chọn sang slug đích.",
-    "Thiếu token hoặc WEB_BASE_URL: đồng bộ chạy như cũ, không xếp hàng.",
-    "Token, secret, chat id không xuất hiện trong log hay response.",
-    "Spam lệnh hoặc tin thường: bot ngừng gửi tin trả lời khi quá giới hạn, lệnh vẫn có hiệu lực; nút bấm vẫn cập nhật bàn phím."
+    "Bấm Danh sách rút gọn trên thẻ Library: bài vào Danh sách rút gọn và thành Đã đọc ngay; API lỗi thì hoàn lại cả hai và số sidebar về như cũ.",
+    "Bấm Danh sách rút gọn khi bài đã đọc sẵn: read_at không đổi, thứ tự trong mục Đã đọc không đổi.",
+    "Lưu đánh giá ở Chi tiết đổi sang Khả thi: bài vào Danh sách rút gọn và thành Đã đọc cùng một request; đổi sang Cần xem xét hoặc Không khả thi bỏ Shortlist nhưng giữ Đã đọc; chỉ sửa ghi chú không đổi cả hai; lỗi thì không đổi gì.",
+    "Bấm Đã đọc đặt read_at; bỏ Đã đọc xoá read_at.",
+    "Mục Đã đọc: bài đánh dấu đọc gần nhất đứng đầu; bài đã đọc trước CR-061 hiển thị sau, không lỗi.",
+    "Chi tiết: thanh nút dính ở góc phải có đúng ba nút Thích, Danh sách rút gọn, Đã đọc; còn thấy khi cuộn; đồng bộ với thẻ Library và sidebar; không che nội dung trên mobile.",
+    "Tiêu đề thẻ ở Grid và List là liên kết đúng href của liên kết Chi tiết; ảnh, mô tả, badge không bấm được.",
+    "Đồng bộ Sheet không ghi đè is_read và read_at."
   ],
   "risk": "high"
 }

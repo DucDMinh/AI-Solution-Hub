@@ -1,0 +1,70 @@
+{
+  "specVersion": "20.0.0",
+  "scopeVersion": 70,
+  "generatedAt": "2026-12-15T15:00:00+07:00",
+  "trigger": "feature-update",
+  "workItem": "feature/telegram-subscriptions",
+  "implementationStatus": "implemented",
+  "specRefs": ["R-02", "R-03", "R-18", "R-36", "R-37", "R-40"],
+  "changeRequests": ["CR-060"],
+  "supersedes": {
+    "specVersion": "19.0.0",
+    "scopeVersion": 69,
+    "workItem": "feature/telegram-new-solution-notify"
+  },
+  "changed": {
+    "files": [
+      "packages/db/src/schema/telegram.ts",
+      "packages/db/drizzle/0009_telegram_subscriptions.sql",
+      "apps/api/src/modules/notifications/",
+      "apps/api/src/modules/tags/write.ts",
+      "apps/api/src/modules/sync/service.ts",
+      "apps/api/src/modules/sync/routes.ts",
+      "apps/api/src/plugins/errors.ts",
+      "apps/api/src/app.ts",
+      "apps/api/src/scripts/telegram-webhook.ts",
+      ".env.example",
+      "render.yaml",
+      ".devops/environments.md",
+      "README.md"
+    ],
+    "modules": ["Webhook và đăng ký Telegram", "Gửi thông báo", "Đồng bộ Solutions", "Gộp thẻ lĩnh vực", "Database", "Cấu hình triển khai"]
+  },
+  "impact": {
+    "direct": [
+      "Lệnh /start, /linhvuc, /stop, /help và nút chọn lĩnh vực.",
+      "POST /api/telegram/webhook: xác thực bằng header secret.",
+      "Gửi theo từng người đăng ký và lĩnh vực, giới hạn tần suất, huỷ đăng ký người chặn bot, hết hạn sau 7 ngày."
+    ],
+    "dependents": [
+      "POST /api/sync và POST /api/sync/cron: response không đổi, có thể chậm thêm khoảng 30 giây.",
+      "Gộp thẻ lĩnh vực ở Quản lý thẻ chuyển lựa chọn đăng ký.",
+      "Trường notifiedAt trong DTO giải pháp đổi quy tắc set."
+    ],
+    "regression": [
+      "Đồng bộ Solutions và Tin tức khi chưa cấu hình bot.",
+      "Đếm new/updated/restored, guard 30% dòng lỗi, khóa chống chạy song song.",
+      "Tạo, sửa, gộp thẻ.",
+      "Guard Origin cho mutation và các API công khai hiện có.",
+      "Giữ nguyên hành vi R-10 (chống chạy trùng), R-12 (không ghi đè dữ liệu người dùng), R-14 (guard dòng lỗi), R-44 (lượt cron)."
+    ]
+  },
+  "acceptance": [
+    "/start trong chat riêng đăng ký, trả một tin chào, không gửi bài cũ; gọi lặp không đổi lựa chọn.",
+    "Thao tác từ nhóm, supergroup, channel bị bỏ qua: không lưu, không trả lời.",
+    "Người chưa chọn gì nhận mọi lĩnh vực, kể cả lĩnh vực mới; người chọn riêng chỉ nhận lĩnh vực đã chọn.",
+    "Gửi lại cùng một thao tác nút không đảo lựa chọn; bỏ lĩnh vực thì huỷ phần chờ của lĩnh vực đó.",
+    "/stop xoá đăng ký, lựa chọn và trạng thái gửi của người đó.",
+    "Đợt đồng bộ có bài mới: mỗi người nhận một tin tổng hợp đúng lĩnh vực; không gửi trùng phần đã xác nhận gửi.",
+    "403 hoặc chat not found: huỷ đăng ký; người khác vẫn nhận.",
+    "429: chờ nếu vừa ngân sách, không thì dừng lượt, phần chưa gửi gửi ở đợt sau.",
+    "Phần chưa gửi quá 7 ngày bị huỷ; dòng đã xong quá 30 ngày bị xoá.",
+    "notified_at set khi có phần đã gửi và không còn phần chờ; không có người đăng ký thì để trống.",
+    "Webhook: chưa cấu hình 503, thiếu header 401, sai secret 403, lỗi database 5xx, update lạ 200.",
+    "Gộp lĩnh vực chuyển lựa chọn sang slug đích.",
+    "Thiếu token hoặc WEB_BASE_URL: đồng bộ chạy như cũ, không xếp hàng.",
+    "Token, secret, chat id không xuất hiện trong log hay response.",
+    "Spam lệnh hoặc tin thường: bot ngừng gửi tin trả lời khi quá giới hạn, lệnh vẫn có hiệu lực; nút bấm vẫn cập nhật bàn phím."
+  ],
+  "risk": "high"
+}
