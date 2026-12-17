@@ -63,7 +63,7 @@ R-14, R-23, R-32..R-34 (gồm bản in A4 theo CR-031), R-52, CR-004, CR-006, CR
 
 ## Điểm chưa chốt
 - **Số "Giải pháp AI" và danh sách đích (chờ user xác nhận):** số đếm gồm cả bài đã đọc, còn `/solutions` không cờ ẩn bài đã đọc (R-51) và chia tab Mới/Lưu trữ, nên số trên Home có thể lớn hơn số bài thấy được sau khi bấm. Task đang lấy đích là `/solutions`; không chặn.
-- **Xem nhanh khi bài đang mở rời danh sách (đã chốt 2026-12-17, user duyệt):** đóng bảng, không tự mở bài khác; lưu lỗi thì thẻ hiện lại nhưng bảng vẫn đóng. Đã ghi vào R-55 (23.1.0).
+- **Xem nhanh khi bài đang mở rời danh sách (đã chốt 2026-12-17, user duyệt):** đóng bảng, không tự mở bài khác; lưu lỗi thì thẻ hiện lại nhưng bảng vẫn đóng. Đã ghi vào R-55 (23.1.0). Làm rõ ở 23.1.1 (user duyệt 2026-12-17): tải nền làm mất bài cũng đóng bảng; người dùng tự đổi trang hoặc bộ lọc thì Home mở bài đầu.
 - **Mốc hai cột của tab Cụm tin (đã chốt 2026-12-17, user duyệt):** 1101px theo bản xem trước, thay cho `lg` của CR-047 (23.1.0).
 
 ## Kế hoạch

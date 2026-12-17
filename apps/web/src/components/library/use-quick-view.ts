@@ -37,8 +37,11 @@ interface OpenState {
 interface QuickViewArgs {
   /** Bài còn trong danh sách sau khi áp thay đổi chưa lưu (`visibleSolutions`). */
   shown: readonly SolutionDTO[];
-  /** Id của trang đã tải, chưa áp thay đổi chưa lưu: bài còn ở đây nhưng không còn trong `shown` là do người dùng vừa đổi. */
-  loadedIds: readonly string[];
+  /**
+   * Id của trang đã tải, chưa áp thay đổi chưa lưu; `undefined` khi chưa có dữ liệu. Bài còn ở đây nhưng không còn
+   * trong `shown` là do người dùng vừa đổi; không còn ở đây mà truy vấn giữ nguyên là do tải nền.
+   */
+  loadedIds: readonly string[] | undefined;
   apiQuery: string;
   /** Home mở sẵn bài đầu từ xl; Thư viện chỉ mở khi người dùng chọn. */
   autoOpen: boolean;
@@ -51,15 +54,24 @@ function focusIsLost(): boolean {
 }
 
 /**
- * Trạng thái bảng xem nhanh: mở theo bài, tự đóng khi bài rời danh sách (Thích, Rút gọn, Đã đọc, Khả thi).
- * Home từ xl mở sẵn bài đầu, trừ khi người dùng đã đóng hoặc bài đã rời danh sách do chính họ đổi trong lượt này (R-55).
+ * Trạng thái bảng xem nhanh: mở theo bài, tự đóng khi bài rời danh sách (Thích, Rút gọn, Đã đọc, Khả thi, tải nền).
+ * Home từ xl mở sẵn bài đầu, trừ khi người dùng đã đóng hoặc bài đã rời danh sách do chính họ đổi trong lượt này.
+ * Tải nền làm mất bài thì không mở bài khác cho tới khi người dùng đổi trang hoặc bộ lọc (R-55).
  */
 export function useQuickView({ shown, loadedIds, apiQuery, autoOpen, fallbackRef }: QuickViewArgs) {
   const wide = useIsWide();
   const [open, setOpen] = React.useState<OpenState | null>(null);
   const autoOpenAllowed = React.useRef(true);
+  /** Truy vấn mà tải nền vừa làm mất bài đang mở. */
+  const heldQuery = React.useRef<string | null>(null);
+  /** Lần đổi truy vấn kế tiếp do màn tự làm (lùi trang, sang tab), không phải người dùng. */
+  const carryHold = React.useRef(false);
 
   React.useLayoutEffect(() => {
+    if (heldQuery.current !== null && heldQuery.current !== apiQuery) {
+      heldQuery.current = carryHold.current ? apiQuery : null;
+      carryHold.current = false;
+    }
     if (open && shown.some((solution) => solution.id === open.id)) {
       // Cửa sổ hẹp lại thì bảng Home mở sẵn đóng hẳn, không phải lựa chọn của người dùng nên không tắt mở sẵn.
       if (!wide && !open.manual) setOpen(null);
@@ -67,12 +79,12 @@ export function useQuickView({ shown, loadedIds, apiQuery, autoOpen, fallbackRef
       return;
     }
     if (open) {
-      // Rời danh sách do người dùng (bài còn trong trang đã tải mà đã bị ẩn) thì không tự mở bài khác; còn lại
-      // (đổi trang, bộ lọc, tải nền bỏ bài) là dữ liệu đổi, Home mở bài đầu của danh sách mới.
-      if (loadedIds.includes(open.id)) autoOpenAllowed.current = false;
+      // Đổi trang hoặc bộ lọc (truy vấn khác) thì Home mở bài đầu của danh sách mới.
+      if (loadedIds?.includes(open.id)) autoOpenAllowed.current = false;
+      else if (loadedIds && open.query === apiQuery) heldQuery.current = apiQuery;
       if (focusIsLost()) fallbackRef.current?.focus({ preventScroll: true });
     }
-    const first = autoOpen && wide && autoOpenAllowed.current ? shown[0] : undefined;
+    const first = autoOpen && wide && autoOpenAllowed.current && heldQuery.current === null ? shown[0] : undefined;
     if (first) setOpen({ id: first.id, query: apiQuery, manual: false, trigger: null });
     else if (open) setOpen(null);
   }, [open, shown, loadedIds, apiQuery, autoOpen, wide, fallbackRef]);
@@ -116,7 +128,11 @@ export function useQuickView({ shown, loadedIds, apiQuery, autoOpen, fallbackRef
   }, [apiQuery]);
 
   const close = React.useCallback(() => dismiss(true), [dismiss]);
+  /** Màn gọi ngay trước khi tự đổi truy vấn, để việc giữ sau tải nền đi theo sang truy vấn mới. */
+  const keepHold = React.useCallback(() => {
+    carryHold.current = heldQuery.current !== null;
+  }, []);
   const solution = open ? shown.find((item) => item.id === open.id) : undefined;
   const current: OpenQuickView | null = open && solution ? { solution, manual: open.manual } : null;
-  return { current, wide, openSolution, close };
+  return { current, wide, openSolution, close, keepHold };
 }

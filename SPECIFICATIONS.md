@@ -1,5 +1,5 @@
 ---
-spec_version: 23.1.0
+spec_version: 23.1.1
 updated_at: 2026-12-17
 ---
 
@@ -428,7 +428,7 @@ Yêu cầu phi chức năng: không đổi contract hay hành vi người dùng 
 - Liên kết ở màn Phân tích mở Thư viện (`/solutions?status=…`, CR-050).
 
 ### R-55 — Xem nhanh và xem đầy đủ (CR-068)
-- **Xem nhanh:** bảng bên phải; từ 1280px nằm cạnh danh sách, dưới mức đó phủ lên màn. Ảnh sát mép trên và hai bên; nút đóng nền tròn tối đè lên ảnh; Esc đóng. Home từ 1280px mở sẵn bài đầu danh sách; Thư viện chỉ mở khi người dùng chọn. Dạng danh sách dùng kiểu bảng của mẫu 3 (ảnh mockup ngoài repo). Dữ liệu lấy từ `SolutionDTO` của trang đang xem, không thêm request. Bài đang mở trong bảng mà rời danh sách (Thích, Danh sách rút gọn, Đã đọc hoặc không còn khớp bộ lọc) thì bảng đóng, không tự mở bài khác; lưu lỗi thì thẻ hiện lại nhưng bảng vẫn đóng.
+- **Xem nhanh:** bảng bên phải; từ 1280px nằm cạnh danh sách, dưới mức đó phủ lên màn. Ảnh sát mép trên và hai bên; nút đóng nền tròn tối đè lên ảnh; Esc đóng. Home từ 1280px mở sẵn bài đầu danh sách; Thư viện chỉ mở khi người dùng chọn. Dạng danh sách dùng kiểu bảng của mẫu 3 (ảnh mockup ngoài repo). Dữ liệu lấy từ `SolutionDTO` của trang đang xem, không thêm request. Bài đang mở trong bảng mà rời danh sách (Thích, Danh sách rút gọn, Đã đọc hoặc không còn khớp bộ lọc) thì bảng đóng, không tự mở bài khác; lưu lỗi thì thẻ hiện lại nhưng bảng vẫn đóng. Quy tắc này gồm cả khi dữ liệu tự tải lại làm mất bài (đồng bộ Sheet, người khác sửa). Người dùng tự đổi trang hoặc bộ lọc thì Home mở bài đầu của danh sách mới.
 - **Điểm vào:** tiêu đề thẻ và "Xem chi tiết" mở xem nhanh (R-20; đã chốt Q4); vẫn là liên kết thật tới `/solutions/[id]`, Ctrl/giữa chuột mở trang đầy đủ.
 - **Xem đầy đủ:** bảng rộng bên phải, mép trên cách mép cửa sổ 14px (dưới 700px sát mép), URL `/solutions/[id]`, mở được trực tiếp và tải lại (R-24). Khi mở từ trong app, nền phía sau giữ màn đang mở (đã chốt Q7) và nút X, Esc, nền mờ hoặc Back đóng bảng về màn đó. Có đánh giá chưa lưu thì hỏi trước khi đóng bằng X, Esc, nền mờ.
 - **Bốn tab:** Tổng quan (`summary`, `reason`, `impact`, `metrics`, thư viện ảnh và lightbox); Tính năng (`operationDetails`, `hardware`, `software`); Nguồn & video (`sources`, `videoUrl`); Đánh giá (khả thi, ghi chú, Lưu; đổi tab không mất nội dung đang nhập). Khối phụ: Nguồn, Công nghệ, Quy mô, Cập nhật, Danh mục. Giữ sửa thẻ, Đã đọc cạnh tim, bài trước/sau, nhãn "Thiếu khỏi Sheet".

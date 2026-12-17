@@ -56,8 +56,9 @@ export function LibraryScreen({ variant = 'home' }: { variant?: LibraryVariant }
   const toolbarRef = React.useRef<HTMLElement>(null);
   const resultsRef = React.useRef<HTMLDivElement>(null);
   const shown = visibleSolutions(data, withEdits, query);
-  const loadedIds = data ? data.data.map((solution) => solution.id) : [];
+  const loadedIds = data?.data.map((solution) => solution.id);
   const quick = useQuickView({ shown, loadedIds, apiQuery, autoOpen: variant === 'home', fallbackRef: toolbarRef });
+  const keepQuickViewHold = quick.keepHold;
   const focusedResult = React.useRef<{ element: Element; query: string; order: number } | null>(null);
   // Bài rời danh sách ngay khi bấm (CR-051, CR-057), nên lúc effect chạy focus đã mất: nhớ phần tử focus gần nhất.
   const lastResultFocus = React.useRef<Element | null>(null);
@@ -131,8 +132,11 @@ export function LibraryScreen({ variant = 'home' }: { variant?: LibraryVariant }
     // Trang cache chưa tải lại có thể là trang vượt tổng cũ: không clamp theo nó (CR-051).
     if (!data || resource.stale) return;
     const { total, totalPages } = data.pagination;
-    if (total > 0 && totalPages > 0 && query.page > totalPages) setPage(totalPages);
-  }, [data, query.page, setPage, resource.stale]);
+    if (total > 0 && totalPages > 0 && query.page > totalPages) {
+      keepQuickViewHold();
+      setPage(totalPages);
+    }
+  }, [data, query.page, setPage, resource.stale, keepQuickViewHold]);
 
   // Thẻ ẩn lạc quan mất focus cùng lúc với DOM: chuyển về thanh lọc; lưu lỗi thì trả focus về đúng nút (CR-051).
   // Layout effect: trả focus đồng bộ trong đúng commit khôi phục thẻ — useEffect chạy ở task riêng nên
@@ -185,10 +189,11 @@ export function LibraryScreen({ variant = 'home' }: { variant?: LibraryVariant }
     }
     if (stayOnNewSignature.current === signature) return;
     autoSwitchedSignature.current = signature;
+    keepQuickViewHold();
     setQuery((current) => ({ ...current, status: 'archive' }));
   }, [
     tab, pendingPicks, resource.status, resource.stale, resource.refreshFailed,
-    otherStatus, otherStale, otherRefreshFailed, data, otherTotal, query, setQuery,
+    otherStatus, otherStale, otherRefreshFailed, data, otherTotal, query, setQuery, keepQuickViewHold,
   ]);
   const otherTabHint: OtherTab | undefined = tab === undefined
     ? undefined

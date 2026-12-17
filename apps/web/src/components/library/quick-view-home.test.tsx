@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { closeByX, findPanel, panelFor, resetState, row, setLocation, shell, stubApi, stubWide, titleLink } from './quick-view.fixture';
+import { refreshResources } from '@/lib/use-resource';
 
 const url = vi.hoisted(() => ({ search: '' }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }) }));
@@ -118,4 +119,53 @@ it('Thư viện đổi bộ lọc: bài đang mở không còn trong danh sách 
   await titleLink('Bài 2');
   expect(panelFor('Bài 1')).toBeNull();
   expect(screen.queryByRole('link', { name: 'Xem chi tiết: Bài 1' })).toBeNull();
+});
+
+it('tải nền làm mất bài đang mở: Home đóng bảng, không mở bài khác cho tới khi người dùng đổi bộ lọc (R-55)', async () => {
+  stubWide(true);
+  const rows = [row(1), row(2), row(3, { feasibility: 'feasible' })];
+  stubApi(rows);
+  const view = open('home');
+  await findPanel('Bài 1');
+  rows.splice(0, 1);
+  act(() => refreshResources());
+  await waitFor(() => expect(screen.queryByRole('link', { name: 'Xem chi tiết: Bài 1' })).toBeNull());
+  await settle();
+  expect(panelFor('Bài 1')).toBeNull();
+  expect(panelFor('Bài 2')).toBeNull();
+  navigate(view, 'home', 'feasibility=feasible');
+  await findPanel('Bài 3');
+});
+
+/** Tải nền bỏ bài đầu tiên của `rows` khớp `id`, rồi chờ màn ổn định. */
+async function dropInBackground(rows: ReturnType<typeof row>[], id: number) {
+  rows.splice(rows.findIndex((item) => item.id === `q-${id}`), 1);
+  act(() => refreshResources());
+  await waitFor(() => expect(screen.queryByRole('link', { name: `Xem chi tiết: Bài ${id}` })).toBeNull());
+}
+
+it('tải nền làm trang cuối rỗng, màn tự lùi trang: Home vẫn không mở bài khác', async () => {
+  stubWide(true);
+  const rows = Array.from({ length: 11 }, (_, index) => row(index + 1));
+  stubApi(rows);
+  open('home', 'pageSize=10');
+  await findPanel('Bài 1');
+  fireEvent.click(await screen.findByRole('button', { name: 'Trang sau' }));
+  await findPanel('Bài 11');
+  await dropInBackground(rows, 11);
+  await titleLink('Bài 1');
+  await settle();
+  expect(panelFor('Bài 1')).toBeNull();
+});
+
+it('tải nền làm tab Mới hết bài, màn tự sang Lưu trữ: Home vẫn không mở bài khác', async () => {
+  stubWide(true);
+  const rows = [row(1), row(2, { status: 'archive' })];
+  stubApi(rows);
+  open('home');
+  await findPanel('Bài 1');
+  await dropInBackground(rows, 1);
+  await titleLink('Bài 2');
+  await settle();
+  expect(panelFor('Bài 2')).toBeNull();
 });
