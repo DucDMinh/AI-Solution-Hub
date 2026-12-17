@@ -1,5 +1,5 @@
 ---
-spec_version: 23.0.0
+spec_version: 23.1.0
 updated_at: 2026-12-17
 ---
 
@@ -184,7 +184,7 @@ Từ 1024px trở lên, người dùng **ẩn hoàn toàn** hoặc hiện lại 
 ### R-48 — Giao diện Cụm tin và Deal Giam Gia Chi Tiet (CR-035, CR-036, CR-047, CR-048, CR-049)
 - Cụm mới nhất ở đầu: ngày giảm dần; cùng ngày thì cụm ở dòng dưới trên Sheet là mới hơn. Xem được cụm cũ qua phân trang.
 - Trạng thái rỗng chỉ khi chưa từng đồng bộ được dữ liệu cụm (hoặc chưa cấu hình); lượt đồng bộ lỗi giữ nguyên dữ liệu cũ.
-- **CR-047 — Bố cục hai cột:** Tab Cụm tin có hai cột từ `lg`: cột trái "Danh sách cụm tin" kèm tổng số cụm (từ `pagination.total` của `GET /api/news/clusters`); cột phải là panel của cụm đang chọn. Dưới `lg` xếp dọc (danh sách rồi panel chi tiết), không cuộn ngang ở 375px. Phân trang giữ nguyên 5 cụm/trang với Mới hơn/Cũ hơn. Cụm đầu tiên của trang hiện tại được chọn sẵn khi tải trang và khi đổi trang; tải lại dữ liệu cùng trang giữ cụm đang chọn theo mã nếu cụm đó còn trong trang, không còn thì về cụm đầu trang.
+- **CR-047 — Bố cục hai cột:** Tab Cụm tin có hai cột từ 1101px (CR-068): cột trái "Danh sách cụm tin" kèm tổng số cụm (từ `pagination.total` của `GET /api/news/clusters`); cột phải là panel của cụm đang chọn. Từ 1100px trở xuống xếp dọc (danh sách rồi panel chi tiết), không cuộn ngang ở 375px. Phân trang giữ nguyên 5 cụm/trang với Mới hơn/Cũ hơn. Cụm đầu tiên của trang hiện tại được chọn sẵn khi tải trang và khi đổi trang; tải lại dữ liệu cùng trang giữ cụm đang chọn theo mã nếu cụm đó còn trong trang, không còn thì về cụm đầu trang.
 - **Card cụm (cột trái):** mỗi cụm một card dạng nút bấm (vùng chạm tối thiểu 44px) hiển thị mã cụm · ngày `DD/MM/YYYY`, tiêu đề, badge số deal từng nhóm (**Ảnh (API)** / **Chat & Sub**, đếm từ các deal của cụm) và badge **Mới** cho cụm mới nhất toàn cục — cụm đầu tiên theo thứ tự mới nhất trước, chỉ xuất hiện ở trang đầu. Card đang chọn nổi bật (viền/nền khác biệt) và đọc được trạng thái chọn cho công nghệ hỗ trợ (`aria-pressed` hoặc tương đương); chọn card nào thì panel đổi đúng cụm đó, không tải lại trang, không cướp focus.
 - **Panel cụm đang chọn (CR-048):** header gồm mã cụm · ngày · tiêu đề và badge tổng deal. Hai ô tóm tắt **Ảnh (API)** và **Chat & Sub** hiển thị nội dung dạng chữ kèm số deal. Danh sách deal nằm ngay dưới hai ô. Tab Cụm tin bỏ phần Bài tổng hợp chi tiết.
 - Deal của cụm chia thành hai nhóm có tiêu đề và số deal: **Mô hình ảnh (API)** và **Mô hình Chat & gói thuê bao**. Hai nhóm đặt cạnh nhau khi panel đủ rộng, xếp dọc khi hẹp. Card dạng hàng gọn với tên, nhà cung cấp, mức giảm, giá gốc → giá sau giảm, mức tiết kiệm, cách nhận, điều kiện và hạn dùng nếu có dữ liệu. Card cụm chỉ có nút **Xem deal** và bỏ link ngoài. Tab Deal Giam Gia Chi Tiet vẫn hiển thị link an toàn theo R-49.
@@ -428,7 +428,7 @@ Yêu cầu phi chức năng: không đổi contract hay hành vi người dùng 
 - Liên kết ở màn Phân tích mở Thư viện (`/solutions?status=…`, CR-050).
 
 ### R-55 — Xem nhanh và xem đầy đủ (CR-068)
-- **Xem nhanh:** bảng bên phải; từ 1280px nằm cạnh danh sách, dưới mức đó phủ lên màn. Ảnh sát mép trên và hai bên; nút đóng nền tròn tối đè lên ảnh; Esc đóng. Home từ 1280px mở sẵn bài đầu danh sách; Thư viện chỉ mở khi người dùng chọn. Dạng danh sách dùng kiểu bảng của mẫu 3 (ảnh mockup ngoài repo). Dữ liệu lấy từ `SolutionDTO` của trang đang xem, không thêm request.
+- **Xem nhanh:** bảng bên phải; từ 1280px nằm cạnh danh sách, dưới mức đó phủ lên màn. Ảnh sát mép trên và hai bên; nút đóng nền tròn tối đè lên ảnh; Esc đóng. Home từ 1280px mở sẵn bài đầu danh sách; Thư viện chỉ mở khi người dùng chọn. Dạng danh sách dùng kiểu bảng của mẫu 3 (ảnh mockup ngoài repo). Dữ liệu lấy từ `SolutionDTO` của trang đang xem, không thêm request. Bài đang mở trong bảng mà rời danh sách (Thích, Danh sách rút gọn, Đã đọc hoặc không còn khớp bộ lọc) thì bảng đóng, không tự mở bài khác; lưu lỗi thì thẻ hiện lại nhưng bảng vẫn đóng.
 - **Điểm vào:** tiêu đề thẻ và "Xem chi tiết" mở xem nhanh (R-20; đã chốt Q4); vẫn là liên kết thật tới `/solutions/[id]`, Ctrl/giữa chuột mở trang đầy đủ.
 - **Xem đầy đủ:** bảng rộng bên phải, mép trên cách mép cửa sổ 14px (dưới 700px sát mép), URL `/solutions/[id]`, mở được trực tiếp và tải lại (R-24). Khi mở từ trong app, nền phía sau giữ màn đang mở (đã chốt Q7) và nút X, Esc, nền mờ hoặc Back đóng bảng về màn đó. Có đánh giá chưa lưu thì hỏi trước khi đóng bằng X, Esc, nền mờ.
 - **Bốn tab:** Tổng quan (`summary`, `reason`, `impact`, `metrics`, thư viện ảnh và lightbox); Tính năng (`operationDetails`, `hardware`, `software`); Nguồn & video (`sources`, `videoUrl`); Đánh giá (khả thi, ghi chú, Lưu; đổi tab không mất nội dung đang nhập). Khối phụ: Nguồn, Công nghệ, Quy mô, Cập nhật, Danh mục. Giữ sửa thẻ, Đã đọc cạnh tim, bài trước/sau, nhãn "Thiếu khỏi Sheet".
