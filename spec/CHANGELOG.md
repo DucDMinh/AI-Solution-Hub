@@ -4,6 +4,7 @@
 
 | Version | Ngày | Loại | Thay đổi | Scope sinh |
 |---|---|---|---|---|
+| 23.0.0 | 2026-12-17 | MAJOR | CR-068: đổi giao diện theo bản xem trước NTA v2 (chế độ dữ liệu thật): tách Home `/` và Thư viện `/solutions` (bỏ redirect `/solutions` → `/`); xem nhanh và xem đầy đủ dạng bảng; URL `/?shortlisted`, `/?liked`, `/?read` chuyển sang `/solutions?…` (breaking). THÊM R-53, R-54, R-55; SỬA R-20, R-21, R-22, R-24, R-25, R-46, R-50, R-51, §13 mục 2 và 3 (D1: mở trực tiếp `/solutions/[id]` thì nền là Thư viện, đóng về `/solutions?…`). Không đổi API/DB/contract. Chưa implement. | 77 |
 | 22.0.0 | 2026-12-17 | MAJOR | CR-067: bỏ tự chuyển sang Lưu trữ khi cuộn (CR-064, CR-065); tab Mới/Lưu trữ trên Trang chủ chỉ theo `status` của Google Sheet; bỏ `POST /api/solutions/scrolled`; giữ cột `scrolled_at` nhưng không đọc, không ghi; CR-066 giữ nguyên. Sửa R-20/R-52. Đã triển khai trong mã nguồn. | 76 |
 | 21.4.0 | 2026-12-16 | MINOR | CR-062: giới hạn dữ liệu đọc từ DB (phi chức năng). Thêm R-52; làm rõ CR-021 (đếm `pageSize=1`, nghĩa ở tầng DB). Danh sách, đếm, điều hướng Chi tiết đọc hai pha; `GET /api/tags` dùng cùng ảnh chụp; vô hiệu khi ghi qua API, ghi ngoài API hiện sau tối đa TTL 5 phút. Không đổi contract. Đã triển khai trong mã nguồn. | 75 |
 | 21.3.0 | 2026-12-16 | MINOR | CR-066: tự mở Lưu trữ khi Mới hết bài và Lưu trữ có kết quả cùng bộ lọc. Sửa R-20. Đã triển khai trong mã nguồn. | 74 |

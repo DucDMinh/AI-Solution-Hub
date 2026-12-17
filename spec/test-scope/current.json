@@ -1,69 +1,73 @@
 {
-  "specVersion": "22.0.0",
-  "scopeVersion": 76,
-  "generatedAt": "2026-12-17T04:57:13.000Z",
+  "specVersion": "23.0.0",
+  "scopeVersion": 77,
+  "generatedAt": "2026-12-17T15:19:02+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/remove-auto-archive-on-scroll",
-  "implementationStatus": "implemented",
+  "workItem": "feature/redesign-ui-nta",
+  "implementationStatus": "planned",
   "specRefs": [
     "R-20",
-    "R-52"
+    "R-21",
+    "R-22",
+    "R-24",
+    "R-25",
+    "R-46",
+    "R-49",
+    "R-50",
+    "R-51",
+    "R-53",
+    "R-54",
+    "R-55"
   ],
   "changeRequests": [
-    "CR-067"
+    "CR-068"
   ],
   "changed": {
     "files": [
       "SPECIFICATIONS.md",
-      "spec/updates/2026-12-17-remove-auto-archive-on-scroll.md",
-      "apps/api/src/modules/solutions/home-status.ts",
-      "apps/api/src/modules/solutions/list-query.ts",
-      "apps/api/src/modules/solutions/routes.ts",
-      "apps/api/src/modules/solutions/solution-columns.ts",
-      "apps/api/src/modules/tags/read.ts",
-      "apps/api/src/modules/tags/routes.ts",
-      "apps/web/src/components/library/library-screen.tsx",
-      "apps/web/src/components/library/solution-grid.tsx",
-      "apps/web/src/components/library/use-scrolled-solutions.ts",
-      "apps/web/src/components/detail/detail-screen.tsx",
-      "apps/web/src/lib/filter-counts.ts",
-      "apps/web/src/lib/scrolled-solutions.ts"
+      "spec/updates/2026-12-17-redesign-ui-nta.md",
+      "spec/CHANGELOG.md",
+      "spec/test-scope/current.json"
     ],
     "modules": [
-      "Library (tab Mới/Lưu trữ, danh sách, đếm)",
-      "Chi tiết (previousId/nextId, nhãn Mới/Lưu trữ)",
-      "Solutions API và Tags API"
+      "Web apps/web (chưa có code): Sidebar, Topbar, Home /, Thư viện /solutions, thẻ giải pháp, Xem nhanh, Xem đầy đủ /solutions/[id], các màn khác (giao diện)",
+      "Tài liệu theo delta, chưa sửa: skills/react-nodejs/design-tokens.md, .context/design-spec.md, docs/DESIGN.md"
     ]
   },
   "impact": {
     "direct": [
-      "Cuộn tab Mới (Grid và List, kể cả tới đáy) không gửi request ghi nào và không đổi tab của bài",
-      "Tab Mới/Lưu trữ, số bài trên tab, pill tổng và số đếm thẻ chỉ theo status của Sheet",
-      "Bài có scrolled_at và status=new hiện ở tab Mới",
-      "POST /api/solutions/scrolled không còn (404)"
+      "Home /: banner, bốn số liệu, chip Lĩnh vực, tab Mới/Lưu trữ, danh sách; không có lượt xem, đánh giá sao",
+      "Thư viện /solutions: breadcrumb, tiêu đề, không banner và số liệu; /solutions không còn redirect về /",
+      "Link cũ /?shortlisted=, /?liked=, /?read= chuyển sang /solutions giữ nguyên query; link Phân tích /?status= thành /solutions?status=",
+      "Xem nhanh: bảng bên phải từ 1280px, phủ lên dưới mức đó; Esc đóng; tiêu đề thẻ và Xem chi tiết mở xem nhanh",
+      "Xem đầy đủ /solutions/[id]: bảng rộng, mép trên cách 14px, bốn tab, mở từ trong app thì đóng bằng X/Esc/nền mờ/Back về màn đang mở, mở trực tiếp thì nền là Thư viện và đóng về /solutions + ngữ cảnh, hỏi khi có đánh giá chưa lưu",
+      "Nút trên Chi tiết: tim và Đã đọc cạnh tiêu đề; thanh gọn dính khi cuộn có đủ Thích, Danh sách rút gọn, Đã đọc",
+      "Topbar: ô tìm kiếm (/ và Ctrl+K), trạng thái đồng bộ bên phải, không tiêu đề màn; sidebar thêm Home, logo NTA"
     ],
     "dependents": [
-      "GET /api/solutions/:id: nhãn status và previousId/nextId trong tab theo status của Sheet",
-      "GET /api/tags với home=1 và status đếm theo status của Sheet",
-      "Tải danh sách, số đếm và Chi tiết không còn chờ lượt ghi dấu đã lướt qua",
-      "Chỉ mục nhẹ R-52 không còn đọc cột scrolled_at"
+      "Số Giải pháp AI, Danh sách rút gọn, Đã thích, Đã đọc trên Home và sidebar phải khớp nhau",
+      "Chip Lĩnh vực và số đếm (CR-055); bộ lọc sau nút phễu; bộ nhớ lọc dùng chung Home và Thư viện không cờ (CR-054)",
+      "Nút Đã chọn ở Home mở /solutions?shortlisted=1, tắt thì về /solutions",
+      "Dữ liệu xem nhanh và xem đầy đủ lấy từ SolutionDTO sẵn có; không thêm request (cần kiểm tra DTO của danh sách có đủ trường R-55)"
     ],
     "regression": [
-      "CR-066 vẫn tự mở Lưu trữ khi Mới rỗng theo Sheet và Lưu trữ có kết quả cùng bộ lọc; quay lại Mới thủ công thì được giữ",
-      "Bài đã đọc vẫn ẩn khỏi Trang chủ; mục Đã đọc vẫn xếp theo read_at (CR-061)",
-      "Bài mất khỏi Sheet (is_archived) vẫn bị ẩn khỏi danh sách, đếm và điều hướng",
-      "Lọc, tìm kiếm, khoảng ngày, sắp xếp, phân trang và URL của hai tab",
-      "Đã thích, Danh sách rút gọn, Đã đọc: danh sách gộp cả hai trạng thái, số đếm không đổi",
-      "Liên kết Trạng thái ở màn Phân tích (/?status=new|archive) mở đúng tab",
-      "Thao tác Thích, Danh sách rút gọn, Đã đọc trên thẻ và Chi tiết vẫn cập nhật danh sách và số đếm"
+      "CR-066 tự mở Lưu trữ khi Mới rỗng và CR-067 phân tab theo status của Sheet, không ghi khi cuộn; áp dụng cho cả Home và Thư viện",
+      "Bài đã đọc ẩn khỏi Home (R-51); Đã thích, Danh sách rút gọn, Đã đọc đủ bài và đúng số đếm (CR-057, CR-061)",
+      "Thích, Danh sách rút gọn, Đã đọc trên thẻ và trong xem đầy đủ: đổi ngay, lỗi thì hoàn lại",
+      "Sửa thẻ, Đánh giá (khả thi, ghi chú, Lưu), Đã đọc cạnh tim, bài trước/sau, nhãn Thiếu khỏi Sheet trong xem đầy đủ",
+      "Bản in A4 Hồ sơ giải pháp (CR-031) không đổi; Hồ sơ, Tin tức, Phân tích, Nhật ký đồng bộ, Quản lý thẻ",
+      "Tab, bộ lọc, sắp xếp, phân trang, số bài/trang và URL của Home và Thư viện",
+      "Thẻ thiết bị và thẻ tùy chỉnh (CR-022) vẫn bấm được để lọc"
     ]
   },
   "acceptance": [
-    "Cuộn tab Mới (Grid và List, kể cả tới đáy trang) không ghi nhận gì và không đổi tab của bài nào",
-    "Tab Mới / Lưu trữ trên Trang chủ chỉ quyết định theo status của Sheet",
-    "Bài trước đây đã bị chuyển sang Lưu trữ do cuộn quay lại tab Mới nếu Sheet ghi new",
-    "Số đếm trên tab và số đếm thẻ (tags) theo cùng quy tắc đó",
-    "Kiểm trên môi trường đã áp migration 0010 (read_at); không xoá cột scrolled_at và không sửa dữ liệu"
+    "Home, Thư viện, xem nhanh, xem đầy đủ và các màn khác khớp bản xem trước ở 1536, 1280, 1024 và 375px, không tràn ngang",
+    "Không có phần tử nào thiếu dữ liệu thật; khối không có dữ liệu thì ẩn; không xuất hiện các mục bị loại ở R-53",
+    "/ là Home; /solutions là Thư viện có đường dẫn riêng; link cũ /?shortlisted=1, /?liked=1, /?read=1 mở đúng danh sách trong Thư viện",
+    "Giữ hành vi CR-066 và CR-067 ở cả Home và Thư viện",
+    "Mọi bộ lọc, sắp xếp, phân trang, Thích/Rút gọn/Đã đọc, sửa thẻ, đánh giá, in hồ sơ hoạt động như trước",
+    "Mở /solutions/[id] trực tiếp hoặc tải lại: nền là Thư viện /solutions + ngữ cảnh, bảng xem đầy đủ nằm trên; X, Esc, nền mờ chuyển sang /solutions + ngữ cảnh (kể cả sau bài trước/sau, chỉ có một bảng); Back của trình duyệt rời app",
+    "typecheck, lint, test, build PASS"
   ],
-  "risk": "medium"
+  "risk": "high"
 }

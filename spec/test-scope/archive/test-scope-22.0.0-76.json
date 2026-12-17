@@ -1,0 +1,69 @@
+{
+  "specVersion": "22.0.0",
+  "scopeVersion": 76,
+  "generatedAt": "2026-12-17T04:57:13.000Z",
+  "trigger": "feature-update",
+  "workItem": "feature/remove-auto-archive-on-scroll",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-20",
+    "R-52"
+  ],
+  "changeRequests": [
+    "CR-067"
+  ],
+  "changed": {
+    "files": [
+      "SPECIFICATIONS.md",
+      "spec/updates/2026-12-17-remove-auto-archive-on-scroll.md",
+      "apps/api/src/modules/solutions/home-status.ts",
+      "apps/api/src/modules/solutions/list-query.ts",
+      "apps/api/src/modules/solutions/routes.ts",
+      "apps/api/src/modules/solutions/solution-columns.ts",
+      "apps/api/src/modules/tags/read.ts",
+      "apps/api/src/modules/tags/routes.ts",
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/components/library/solution-grid.tsx",
+      "apps/web/src/components/library/use-scrolled-solutions.ts",
+      "apps/web/src/components/detail/detail-screen.tsx",
+      "apps/web/src/lib/filter-counts.ts",
+      "apps/web/src/lib/scrolled-solutions.ts"
+    ],
+    "modules": [
+      "Library (tab Mới/Lưu trữ, danh sách, đếm)",
+      "Chi tiết (previousId/nextId, nhãn Mới/Lưu trữ)",
+      "Solutions API và Tags API"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Cuộn tab Mới (Grid và List, kể cả tới đáy) không gửi request ghi nào và không đổi tab của bài",
+      "Tab Mới/Lưu trữ, số bài trên tab, pill tổng và số đếm thẻ chỉ theo status của Sheet",
+      "Bài có scrolled_at và status=new hiện ở tab Mới",
+      "POST /api/solutions/scrolled không còn (404)"
+    ],
+    "dependents": [
+      "GET /api/solutions/:id: nhãn status và previousId/nextId trong tab theo status của Sheet",
+      "GET /api/tags với home=1 và status đếm theo status của Sheet",
+      "Tải danh sách, số đếm và Chi tiết không còn chờ lượt ghi dấu đã lướt qua",
+      "Chỉ mục nhẹ R-52 không còn đọc cột scrolled_at"
+    ],
+    "regression": [
+      "CR-066 vẫn tự mở Lưu trữ khi Mới rỗng theo Sheet và Lưu trữ có kết quả cùng bộ lọc; quay lại Mới thủ công thì được giữ",
+      "Bài đã đọc vẫn ẩn khỏi Trang chủ; mục Đã đọc vẫn xếp theo read_at (CR-061)",
+      "Bài mất khỏi Sheet (is_archived) vẫn bị ẩn khỏi danh sách, đếm và điều hướng",
+      "Lọc, tìm kiếm, khoảng ngày, sắp xếp, phân trang và URL của hai tab",
+      "Đã thích, Danh sách rút gọn, Đã đọc: danh sách gộp cả hai trạng thái, số đếm không đổi",
+      "Liên kết Trạng thái ở màn Phân tích (/?status=new|archive) mở đúng tab",
+      "Thao tác Thích, Danh sách rút gọn, Đã đọc trên thẻ và Chi tiết vẫn cập nhật danh sách và số đếm"
+    ]
+  },
+  "acceptance": [
+    "Cuộn tab Mới (Grid và List, kể cả tới đáy trang) không ghi nhận gì và không đổi tab của bài nào",
+    "Tab Mới / Lưu trữ trên Trang chủ chỉ quyết định theo status của Sheet",
+    "Bài trước đây đã bị chuyển sang Lưu trữ do cuộn quay lại tab Mới nếu Sheet ghi new",
+    "Số đếm trên tab và số đếm thẻ (tags) theo cùng quy tắc đó",
+    "Kiểm trên môi trường đã áp migration 0010 (read_at); không xoá cột scrolled_at và không sửa dữ liệu"
+  ],
+  "risk": "medium"
+}
