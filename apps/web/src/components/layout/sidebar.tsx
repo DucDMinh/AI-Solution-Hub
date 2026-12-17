@@ -1,10 +1,11 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   Bell, Bookmark, BookOpenCheck, ChartColumn, Folder, Heart, House, LayoutGrid, Newspaper, PanelLeftClose, RefreshCw,
-  Sparkles, Tag, type LucideIcon,
+  Tag, type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HOME_PATH, isDetailPath, isListPath, LIBRARY_PATH, type ListPath } from '@/lib/library-paths';
@@ -93,7 +94,7 @@ function NavEntry({ item, ...sidebar }: SidebarProps & { item: NavItem }) {
       <Icon aria-hidden="true" className="size-5 shrink-0" />
       <span className="min-w-0 flex-1">{label}</span>
       {count !== undefined && (count > 0 || item.count === 'liked' || item.count === 'read') ? (
-        <span className="rounded-[var(--radius-pill)] bg-surface-sage px-2 text-xs font-semibold tabular-nums">
+        <span className="rounded-[var(--radius-pill)] bg-nav-active px-2 text-nav-ink text-xs font-semibold tabular-nums">
           {count}
           <span className="sr-only"> mục đã chọn</span>
         </span>
@@ -103,9 +104,9 @@ function NavEntry({ item, ...sidebar }: SidebarProps & { item: NavItem }) {
 
   if (!href) {
     return (
-      <span aria-disabled="true" title="Sắp có ở layer sau" className={cn(ITEM, 'text-ink-muted')}>
+      <span aria-disabled="true" title="Sắp có ở layer sau" className={cn(ITEM, 'text-nav-muted')}>
         {content}
-        <span className="sr-only">, sắp có</span>
+        <span className="text-xs">(sắp có)</span>
       </span>
     );
   }
@@ -131,7 +132,7 @@ function NavEntry({ item, ...sidebar }: SidebarProps & { item: NavItem }) {
         }
       }}
       aria-current={active ? 'page' : undefined}
-      className={cn(ITEM, active ? 'bg-brand-soft font-semibold text-brand' : 'hover:bg-surface-sage')}
+      className={cn(ITEM, active ? 'bg-nav-active font-semibold text-nav-ink' : 'text-nav-muted hover:bg-nav-active hover:text-nav-ink')}
     >
       {content}
     </Link>
@@ -140,16 +141,13 @@ function NavEntry({ item, ...sidebar }: SidebarProps & { item: NavItem }) {
 
 export function SidebarContent({ onCloseNav, navCloseRef, ...sidebar }: SidebarContentProps) {
   return (
-    <div className="flex min-h-full flex-col gap-5 p-3">
-      {/* gap-1 + typography gọn: giữ hàng logo 1 dòng khi có nút đóng 44px trong sidebar 232px (CR-030). */}
-      <div className="flex items-center gap-1 px-2 pt-2">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-brand-deep text-surface">
-          <Sparkles aria-hidden="true" className="size-5" />
-        </span>
-        <p className="leading-tight font-bold text-[0.8125rem]">
-          AI Solutions Hub
-          <span className="block text-[0.6875rem] font-normal text-ink-muted">Không gian nội bộ</span>
-        </p>
+    <div className="relative isolate flex min-h-full flex-col gap-5 bg-linear-to-b from-nav to-nav-deep p-2 text-nav-ink">
+      <Image src="/brand/sidebar-wave.jpg" alt="" width={207} height={167} className="pointer-events-none absolute right-0 bottom-0 -z-10 h-auto w-full opacity-90 [mask-image:linear-gradient(transparent,black_34%)]" />
+      <div className="flex items-center gap-1 px-1 pt-2">
+        <div className="min-w-0">
+          <Image src="/brand/nta-logo-white.png" alt="NTA" width={128} height={36} className="h-auto max-w-full" />
+          <p className="mt-1 text-xs font-semibold">AI Solutions Hub</p>
+        </div>
         {/* Chỉ bản desktop khi mở mới có `onCloseNav`: drawer mobile không truyền → không có nút trùng nút X. */}
         {onCloseNav ? (
           <Button
@@ -161,7 +159,7 @@ export function SidebarContent({ onCloseNav, navCloseRef, ...sidebar }: SidebarC
             aria-controls="sidebar-desktop"
             title="Ẩn thanh điều hướng"
             onClick={onCloseNav}
-            className="ml-auto shrink-0"
+            className="ml-auto shrink-0 text-nav-ink hover:bg-nav-active hover:text-nav-ink"
           >
             <PanelLeftClose aria-hidden="true" className="size-5" />
           </Button>
@@ -170,7 +168,7 @@ export function SidebarContent({ onCloseNav, navCloseRef, ...sidebar }: SidebarC
       <nav aria-label="Điều hướng chính" className="flex flex-col gap-5">
         {NAV_GROUPS.map((group) => (
           <div key={group.title} className="flex flex-col gap-1">
-            <p className="px-3 text-xs font-semibold text-ink-muted">{group.title}</p>
+            <p className="px-3 text-xs font-semibold text-nav-muted">{group.title}</p>
             {group.items.map((item) => (
               <NavEntry key={item.label} item={item} {...sidebar} />
             ))}

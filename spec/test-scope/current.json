@@ -1,16 +1,12 @@
 {
   "specVersion": "23.0.0",
-  "scopeVersion": 78,
-  "generatedAt": "2026-12-17T09:33:32.548Z",
+  "scopeVersion": 79,
+  "generatedAt": "2026-12-17T09:58:17.164Z",
   "trigger": "feature-update",
   "workItem": "feature/redesign-ui-nta",
   "implementationStatus": "partial",
   "specRefs": [
-    "R-20",
     "R-46",
-    "R-49",
-    "R-50",
-    "R-51",
     "R-53",
     "R-54"
   ],
@@ -19,77 +15,45 @@
   ],
   "changed": {
     "files": [
-      "apps/web/next.config.ts",
-      "apps/web/public/brand/hero.jpg",
-      "apps/web/public/brand/nta-logo-white.png",
-      "apps/web/public/brand/sidebar-wave.jpg",
-      "apps/web/src/app/(app)/page.tsx",
-      "apps/web/src/app/(app)/solutions/page.tsx",
-      "apps/web/src/app/error.tsx",
-      "apps/web/src/app/global-error.tsx",
-      "apps/web/src/app/globals.css",
-      "apps/web/src/app/not-found.tsx",
-      "apps/web/src/components/analytics/analytics-screen.test.tsx",
-      "apps/web/src/components/analytics/analytics-screen.tsx",
-      "apps/web/src/components/common/empty-state.tsx",
-      "apps/web/src/components/common/error-callout.tsx",
-      "apps/web/src/components/common/stat-card.tsx",
-      "apps/web/src/components/detail/detail-screen.test.tsx",
-      "apps/web/src/components/detail/detail-screen.tsx",
+      "apps/web/src/components/layout/app-shell-sidebar-toggle.test.tsx",
       "apps/web/src/components/layout/app-shell.test.tsx",
       "apps/web/src/components/layout/app-shell.tsx",
-      "apps/web/src/components/layout/picks-provider.test.tsx",
+      "apps/web/src/components/layout/mobile-drawer.tsx",
       "apps/web/src/components/layout/sidebar.tsx",
-      "apps/web/src/components/library/library-auto-switch.test.tsx",
-      "apps/web/src/components/library/library-cache.test.tsx",
-      "apps/web/src/components/library/library-empty-results.tsx",
-      "apps/web/src/components/library/library-filters.test.tsx",
-      "apps/web/src/components/library/library-filters.tsx",
-      "apps/web/src/components/library/library-leave-list.test.tsx",
-      "apps/web/src/components/library/library-routes.test.tsx",
-      "apps/web/src/components/library/library-scoped-facets.test.tsx",
-      "apps/web/src/components/library/library-screen-scroll.test.tsx",
-      "apps/web/src/components/library/library-screen.test.tsx",
-      "apps/web/src/components/library/library-screen.tsx",
-      "apps/web/src/components/library/library-section-filters.test.tsx",
-      "apps/web/src/components/library/library-tabs-state.test.tsx",
-      "apps/web/src/components/library/library-tabs.test.tsx",
-      "apps/web/src/components/library/use-library-state.ts",
-      "apps/web/src/components/ui/badge.tsx",
-      "apps/web/src/components/ui/button.tsx",
-      "apps/web/src/components/ui/card.tsx",
-      "apps/web/src/components/ui/input.tsx",
-      "apps/web/src/components/ui/skeleton.tsx",
-      "apps/web/src/components/ui/textarea.tsx",
-      "apps/web/src/lib/library-paths.ts",
-      "apps/web/src/lib/library-section-filters.ts",
-      "apps/web/src/next-redirects.test.ts",
+      "apps/web/src/components/layout/sync-status.tsx",
+      "apps/web/src/components/layout/topbar-search.tsx",
+      "apps/web/src/components/layout/topbar.tsx",
+      "apps/web/src/components/library/library-toolbar.test.tsx",
+      "apps/web/src/components/library/library-toolbar.tsx",
+      "apps/web/src/components/library/search-box.tsx",
       "docs/DESIGN.md"
     ],
     "modules": [
-      "Token, primitive và tài nguyên thương hiệu web",
-      "Route Home, Thư viện, redirect và điều hướng web"
+      "Sidebar và drawer NTA",
+      "Topbar và trạng thái đồng bộ",
+      "Tìm kiếm dùng chung Home, Thư viện và các màn khác"
     ]
   },
   "impact": {
     "direct": [
-      "Token NTA, tương phản các điều khiển, badge nhãn dài, vùng chạm và cỡ chữ co giãn",
-      "Home / và Thư viện /solutions là hai route. Các link cũ có cờ hợp lệ giữ nguyên query khi chuyển đến Thư viện.",
-      "Sidebar chọn đúng mục. Link từ Phân tích và link quay về từ Chi tiết dẫn đến Thư viện."
+      "Sidebar navy rộng 208px ở desktop, có logo NTA, mục Home, nhóm điều hướng, số đếm và mục Thông báo (sắp có).",
+      "Topbar có đúng một ô tìm kiếm. Home và Thư viện lọc sau 300ms hoặc ngay khi Enter. Màn khác chỉ điều hướng khi Enter.",
+      "Phím / và Ctrl+K đưa focus vào ô tìm. Phím / trong trường đang nhập giữ hành vi nhập ký tự.",
+      "Trạng thái đồng bộ, Tin tức lỗi, giờ và số mục mới vẫn có text trợ năng dưới 1180px."
     ],
     "dependents": [
-      "Home và Thư viện không cờ dùng chung bộ lọc đã nhớ. Back/Forward và link trực tiếp dùng điều kiện từ URL.",
-      "Từ Home, bật Đã chọn mở Thư viện với cờ shortlist. Thích, Rút gọn và Đã đọc giữ thao tác và số đếm hiện có."
+      "Topbar xuống hàng dưới 1024px. Sidebar/drawer cuộn nếu chiều cao giới hạn."
     ],
     "regression": [
-      "CR-066 tự mở Lưu trữ và CR-067 phân tab theo Sheet trên cả hai route.",
-      "Tab, lọc, sắp xếp, phân trang, quay về từ Chi tiết và bản in Hồ sơ giải pháp CR-031."
+      "R-46: focus hoán đổi qua nút đóng/mở, sidebar desktop inert khi đóng, drawer mobile nhận Esc.",
+      "CR-054: Home và Thư viện giữ bộ lọc, xóa từ khóa, Enter về trang 1, Back khôi phục ô tìm.",
+      "Khung điều hướng ẩn trong bản in Hồ sơ giải pháp."
     ]
   },
   "acceptance": [
-    "Link cũ có shortlisted, liked hoặc read bằng 1 hoặc true chuyển sang /solutions, giữ các query đi kèm.",
-    "Home không ghi cờ danh sách vào URL. Hai route giữ phạm vi chưa đọc, tab Mới/Lưu trữ và bộ lọc tương ứng.",
-    "Font Be Vietnam Pro và khối CSS in giữ nguyên. Điều khiển outline đạt ngưỡng tương phản 3:1."
+    "Home, Thư viện và Phân tích mỗi màn có một ô tìm, không tràn ngang khi thử 375, 768, 1024, 1180 và 1280px.",
+    "Enter từ màn khác mở /solutions với query search được mã hóa đúng.",
+    "Nút desktop và drawer mobile trả focus đúng sau đóng hoặc mở."
   ],
   "risk": "high"
 }

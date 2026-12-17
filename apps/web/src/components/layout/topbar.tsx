@@ -31,16 +31,16 @@ export function SyncSummary({ state, at, newAdded, newsFailed }: SyncSummaryProp
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-ink-muted">
       <span aria-hidden="true" className={cn('size-2 rounded-[var(--radius-pill)]', SYNC[state].dot)} />
-      <span>{SYNC[state].text}</span>
-      {at ? <span className="tabular-nums">{formatVnDateTime(at)}</span> : null}
-      {at && newAdded !== undefined ? <span className="tabular-nums">{newAdded} mới</span> : null}
-      {newsFailed ? <span className="font-semibold text-[var(--danger-ink)]">Tin tức lỗi</span> : null}
+      <span className="sr-only min-[1180px]:not-sr-only">{SYNC[state].text}</span>
+      {at ? <span className="sr-only tabular-nums min-[1180px]:not-sr-only">{formatVnDateTime(at)}</span> : null}
+      {at && newAdded !== undefined ? <span className="sr-only tabular-nums min-[1180px]:not-sr-only">{newAdded} mới</span> : null}
+      {newsFailed ? <span className="sr-only font-semibold text-[var(--danger-ink)] min-[1180px]:not-sr-only">Tin tức lỗi</span> : null}
     </span>
   );
 }
 
 interface TopbarProps {
-  title: string;
+  search: React.ReactNode;
   menuOpen: boolean;
   onMenu: () => void;
   menuRef: React.Ref<HTMLButtonElement>;
@@ -53,9 +53,9 @@ interface TopbarProps {
   children?: React.ReactNode;
 }
 
-export function Topbar({ title, menuOpen, onMenu, menuRef, navOpen, onToggleNav, navToggleRef, children }: TopbarProps) {
+export function Topbar({ search, menuOpen, onMenu, menuRef, navOpen, onToggleNav, navToggleRef, children }: TopbarProps) {
   return (
-    <header className="sticky top-0 z-[var(--z-topbar)] flex min-h-[68px] flex-wrap items-center gap-3 border-b border-line bg-surface-raised/90 px-4 py-2 backdrop-blur-md lg:px-8">
+    <header className="sticky top-0 z-[var(--z-topbar)] flex min-h-[70px] flex-wrap items-center gap-2.5 border-b border-line bg-canvas/95 px-4 py-2 backdrop-blur-md lg:px-5">
       <Button
         ref={menuRef}
         size="icon"
@@ -85,7 +85,7 @@ export function Topbar({ title, menuOpen, onMenu, menuRef, navOpen, onToggleNav,
           <PanelLeftOpen aria-hidden="true" className="size-5" />
         </Button>
       ) : null}
-      <p className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</p>
+      <div className="order-last min-w-0 basis-full lg:order-none lg:max-w-[503px] lg:flex-1 lg:basis-auto">{search}</div>
       {children}
     </header>
   );

@@ -8,22 +8,10 @@ import { SidebarContent, type NavCounts } from './sidebar';
 import { SkipLink } from './skip-link';
 import { SyncStatus } from './sync-status';
 import { Topbar } from './topbar';
-import { HOME_PATH, isDetailPath } from '@/lib/library-paths';
+import { TopbarSearch, TopbarSearchSlot } from './topbar-search';
+import { isListPath } from '@/lib/library-paths';
 import { parseLibraryQuery } from '@/lib/library-query';
 import { cn } from '@/lib/utils';
-
-const SCREEN_TITLES: Record<string, string> = {
-  [HOME_PATH]: 'Home',
-  '/portfolio': 'Hồ sơ giải pháp',
-  '/analytics': 'Phân tích',
-  '/sync': 'Nhật ký đồng bộ',
-  '/news': 'Tin tức',
-};
-
-function screenTitle(pathname: string): string {
-  if (isDetailPath(pathname)) return 'Chi tiết giải pháp';
-  return SCREEN_TITLES[pathname] ?? 'Thư viện giải pháp';
-}
 
 /** Tách riêng để `useSearchParams` nằm trong Suspense (yêu cầu của Next khi prerender). */
 function QuerySidebar({
@@ -71,11 +59,12 @@ interface AppShellProps {
   counts?: NavCounts;
 }
 
-/** Giá trị `--shell-nav` khi sidebar đóng: inline style thắng mọi class media query (232px/244px). */
+/** Giá trị `--shell-nav` khi sidebar đóng: inline style thắng mọi class media query (208px). */
 const NAV_CLOSED_STYLE = { '--shell-nav': '0px' } as React.CSSProperties;
 
 export function AppShell({ children, counts = {} }: AppShellProps) {
   const pathname = usePathname();
+  const [searchSlot, setSearchSlot] = React.useState<HTMLDivElement | null>(null);
   const [open, setOpen] = useDrawer(pathname);
   // Trạng thái sidebar desktop: không lưu storage/cookie/URL, không reset theo route — mỗi lần tải là mở.
   const [navOpen, setNavOpen] = React.useState(true);
@@ -126,7 +115,7 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
       data-app-shell
       data-sidebar={navOpen ? 'open' : 'closed'}
       style={navOpen ? undefined : NAV_CLOSED_STYLE}
-      className="min-h-dvh [--shell-nav:232px] min-[1440px]:[--shell-nav:244px] lg:grid lg:grid-cols-[var(--shell-nav)_minmax(0,1fr)] transition-[grid-template-columns] duration-200 ease-out motion-reduce:transition-none"
+      className="min-h-dvh [--shell-nav:208px] lg:grid lg:grid-cols-[var(--shell-nav)_minmax(0,1fr)] transition-[grid-template-columns] duration-200 ease-out motion-reduce:transition-none"
     >
       <SkipLink />
       <aside
@@ -138,14 +127,14 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
         // đóng thì trễ 200ms cho nội dung không biến mất trước khi cột trượt hết. Lưới vẫn animate riêng.
         className={cn(
           // `lg:block` phải là literal ĐỨNG RIÊNG: dính `${` (vd `lg:block${...}`) làm Tailwind bỏ sót class trong build production.
-          'sticky top-0 hidden h-dvh overflow-hidden border-line bg-surface lg:block',
+          'sticky top-0 hidden h-dvh overflow-hidden border-line bg-nav lg:block',
           navOpen
             ? 'border-r'
             : 'border-r-0 invisible transition-[visibility] delay-200 motion-reduce:transition-none motion-reduce:delay-0',
         )}
       >
         {/* Wrapper cuộn có chiều rộng cố định: cột lưới co về 0 thì nav không xuống dòng. */}
-        <div className="h-dvh w-[232px] min-[1440px]:w-[244px] overflow-y-auto">{desktopSidebar}</div>
+        <div className="h-dvh w-52 overflow-y-auto">{desktopSidebar}</div>
       </aside>
       <MobileDrawer open={open} onClose={() => setOpen(false)} returnFocusRef={menuRef}>
         {/* Link chỉ đổi query (Shortlist) không đổi pathname, nên đóng drawer ngay khi bấm link. */}
@@ -157,7 +146,7 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
         <div className="contents print:hidden">
           <OfflineBanner />
           <Topbar
-            title={screenTitle(pathname)}
+            search={isListPath(pathname) ? <div ref={setSearchSlot} /> : <TopbarSearch key={pathname} />}
             menuOpen={open}
             onMenu={() => setOpen(true)}
             menuRef={menuRef}
@@ -169,7 +158,7 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
           </Topbar>
         </div>
         <main id="main" tabIndex={-1} className="mx-auto max-w-[1728px] px-4 pt-6 pb-14 lg:px-8 xl:px-12">
-          {children}
+          <TopbarSearchSlot.Provider value={searchSlot}>{children}</TopbarSearchSlot.Provider>
         </main>
       </div>
     </div>

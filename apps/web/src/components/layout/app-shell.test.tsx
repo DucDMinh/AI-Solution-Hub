@@ -2,11 +2,12 @@ import * as React from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useResource } from '@/lib/use-resource';
+import { LibraryToolbar } from '@/components/library/library-toolbar';
 import { AppShell } from './app-shell';
 import { SyncSummary } from './topbar';
 
-const url = vi.hoisted(() => ({ search: '', path: '/' }));
-vi.mock('next/navigation', () => ({ usePathname: () => url.path, useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams(url.search) }));
+const url = vi.hoisted(() => ({ search: '', path: '/', push: vi.fn() }));
+vi.mock('next/navigation', () => ({ usePathname: () => url.path, useRouter: () => ({ push: url.push }), useSearchParams: () => new URLSearchParams(url.search) }));
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
@@ -19,6 +20,7 @@ beforeAll(() => {
 afterEach(() => {
   url.search = '';
   url.path = '/';
+  url.push.mockClear();
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -96,10 +98,53 @@ describe('AppShell', () => {
     expect(within(drawer).getByRole('link', { name: 'Tin tức' }).getAttribute('href')).toBe('/news');
   });
 
-  it('tiêu đề Header ở /news là Tin tức', () => {
+  it('topbar ở /news có một ô tìm kiếm và Enter chuyển sang Thư viện', () => {
+    vi.useFakeTimers();
     url.path = '/news';
     render(<AppShell>x</AppShell>);
-    expect(within(screen.getByRole('banner')).getByText('Tin tức')).toBeTruthy();
+    const banner = within(screen.getByRole('banner'));
+    expect(banner.queryByText('Tin tức')).toBeNull();
+    const input = banner.getByRole('searchbox');
+    expect(screen.getAllByRole('searchbox')).toEqual([input]);
+    fireEvent.change(input, { target: { value: 'camera & AI' } });
+    act(() => vi.advanceTimersByTime(300));
+    expect(url.push).not.toHaveBeenCalled();
+    fireEvent.submit(input.closest('form')!);
+    expect(url.push).toHaveBeenCalledTimes(1);
+    const destination = new URL(url.push.mock.calls[0][0], 'http://localhost');
+    expect(destination.pathname).toBe('/solutions');
+    expect(destination.searchParams.get('search')).toBe('camera & AI');
+  });
+
+  it.each(['/', '/solutions'])('ở %s chuyển ô tìm của Thư viện lên topbar, giữ một ô và dùng callback hiện có', (path) => {
+    url.path = path;
+    const onSearch = vi.fn();
+    render(
+      <AppShell>
+        <LibraryToolbar search="Huế" sort="newest" view="grid" onSearch={onSearch} onSort={vi.fn()} onView={vi.fn()} />
+      </AppShell>,
+    );
+    const input = within(screen.getByRole('banner')).getByRole('searchbox');
+    expect(screen.getAllByRole('searchbox')).toEqual([input]);
+    expect((input as HTMLInputElement).value).toBe('Huế');
+    fireEvent.change(input, { target: { value: 'camera' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(onSearch).toHaveBeenCalledWith('camera');
+    expect(url.push).not.toHaveBeenCalled();
+  });
+
+  it('phím / và Ctrl+K focus ô tìm, / không chặn khi đang gõ', () => {
+    url.path = '/analytics';
+    render(<AppShell><textarea aria-label="Ghi chú" /></AppShell>);
+    const input = within(screen.getByRole('banner')).getByRole('searchbox');
+    const note = screen.getByRole('textbox', { name: 'Ghi chú' });
+    expect(fireEvent.keyDown(document.body, { key: '/', cancelable: true })).toBe(false);
+    expect(document.activeElement).toBe(input);
+    note.focus();
+    expect(fireEvent.keyDown(note, { key: '/', cancelable: true })).toBe(true);
+    expect(document.activeElement).toBe(note);
+    expect(fireEvent.keyDown(note, { key: 'k', ctrlKey: true, cancelable: true })).toBe(false);
+    expect(document.activeElement).toBe(input);
   });
 
   it('không còn link tài khoản / đăng nhập', () => {
@@ -164,6 +209,12 @@ describe('AppShell', () => {
     render(<SyncSummary state={state} />);
     expect(screen.getByText(text)).toBeTruthy();
   });
+
+  it('sync summary có chữ Tin tức lỗi ngoài trạng thái đồng bộ', () => {
+    render(<SyncSummary state="ok" newsFailed />);
+    expect(screen.getByText('Đã đồng bộ')).toBeTruthy();
+    expect(screen.getByText('Tin tức lỗi')).toBeTruthy();
+  });
 });
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -209,7 +260,9 @@ describe('AppShell: thông tin đồng bộ trên Header', () => {
     render(<AppShell>x</AppShell>);
     expect(await screen.findByText('Đã đồng bộ')).toBeTruthy();
     expect(screen.getByText('08/12/2026 01:05')).toBeTruthy();
-    expect(screen.getByText('2 mới')).toBeTruthy();
+    const newCount = screen.getByText('2 mới');
+    expect(newCount.classList.contains('sr-only')).toBe(true);
+    expect(newCount.classList.contains('min-[1180px]:not-sr-only')).toBe(true);
   });
 
   it('lượt gần nhất thất bại', async () => {

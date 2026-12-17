@@ -45,10 +45,10 @@ export function MobileDrawer({ open, onClose, returnFocusRef, children }: Mobile
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose(); // click scrim
       }}
-      className="m-0 hidden h-dvh max-h-none w-[244px] max-w-[85vw] bg-surface p-0 open:block"
+      className="m-0 hidden h-dvh max-h-none w-52 max-w-[85vw] bg-nav text-nav-ink p-0 open:block"
     >
-      <div className="flex justify-end p-1">
-        <Button size="icon" variant="ghost" aria-label="Đóng điều hướng" onClick={onClose}>
+      <div className="sticky top-0 z-10 flex justify-end bg-nav p-1">
+        <Button size="icon" variant="ghost" aria-label="Đóng điều hướng" className="text-nav-ink hover:bg-nav-active hover:text-nav-ink" onClick={onClose}>
           <X aria-hidden="true" className="size-5" />
         </Button>
       </div>
