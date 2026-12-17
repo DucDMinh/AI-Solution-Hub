@@ -476,10 +476,12 @@ describe('LibraryScreen', () => {
     expect(tags().getAllByRole('button')).toHaveLength(3);
     expect(tags().getAllByRole('button', { name: 'Thẻ chung' })).toHaveLength(1);
     expect(tags().getByRole('button', { name: slugWithoutLabel, pressed: false })).toBeTruthy();
-    for (const label of [solution.domain, FEASIBILITY[solution.feasibility].label, TECH_LABEL[solution.techType], STATUS[solution.status].label]) {
+    for (const label of [solution.domain, FEASIBILITY[solution.feasibility].label, STATUS[solution.status].label]) {
       expect(original.getAllByText(label).length).toBeGreaterThan(0);
       expect(original.queryByRole('button', { name: label })).toBeNull();
     }
+    // Badge Công nghệ bỏ khỏi thẻ (CR-068): chỉ còn ở xem nhanh và xem đầy đủ.
+    expect(original.queryByText(TECH_LABEL[solution.techType])).toBeNull();
     fireEvent.click(tags().getByRole('button', { name: 'Camera có AI' }));
 
     const labelButton = async (name: string, pressed: boolean) =>
@@ -549,10 +551,8 @@ describe('LibraryScreen', () => {
     const title = await screen.findByRole('heading', { name: solution.title });
     const image = screen.getByRole('img', { name: solution.title });
     const introduction = title.parentElement?.parentElement;
-    const metrics = screen.getByRole('list', { name: 'Chỉ số' });
     const detail = screen.getByRole('link', { name: `Chi tiết: ${solution.title}` });
     expect(introduction?.contains(image)).toBe(true);
-    expect(introduction?.contains(metrics)).toBe(false);
     expect(introduction?.contains(screen.getByText(solution.location))).toBe(false);
     expect(introduction?.contains(detail)).toBe(false);
     expect(image.getAttribute('src')).toBe(solution.imageUrl);

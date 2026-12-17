@@ -6,9 +6,11 @@ import type { LibraryQuery, LibraryView } from '@/lib/library-query';
 import type { TagOption } from '@/lib/use-tags';
 import { cn } from '@/lib/utils';
 import { SolutionCard } from './solution-card';
+import { SolutionRow } from './solution-row';
 
+// Từ 700px xuống lưới 1 cột; trên 700px 2 cột, xl 3 cột (R-53 responsive).
 function gridClass(view: LibraryView): string {
-  return cn('grid gap-4', view === 'grid' ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1');
+  return cn('grid gap-4', view === 'grid' ? 'grid-cols-1 min-[701px]:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1');
 }
 
 export function SolutionGridSkeleton() {
@@ -36,13 +38,15 @@ interface SolutionGridProps {
   onToggleTag: (slug: string) => void;
 }
 
-export function SolutionGrid({ solutions, fetchedBefore, ...cardProps }: SolutionGridProps) {
+export function SolutionGrid({ solutions, fetchedBefore, view, ...cardProps }: SolutionGridProps) {
   const { withEdits } = usePicks();
   return (
-    <ul className={gridClass(cardProps.view)}>
+    <ul className={gridClass(view)}>
       {solutions.map((solution) => (
         <li key={solution.id} className="flex min-w-0 flex-col">
-          <SolutionCard solution={withEdits(solution, fetchedBefore)} {...cardProps} />
+          {view === 'grid'
+            ? <SolutionCard solution={withEdits(solution, fetchedBefore)} {...cardProps} />
+            : <SolutionRow solution={withEdits(solution, fetchedBefore)} {...cardProps} />}
         </li>
       ))}
     </ul>

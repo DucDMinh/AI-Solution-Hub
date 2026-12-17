@@ -1,0 +1,59 @@
+{
+  "specVersion": "23.0.0",
+  "scopeVersion": 79,
+  "generatedAt": "2026-12-17T09:58:17.164Z",
+  "trigger": "feature-update",
+  "workItem": "feature/redesign-ui-nta",
+  "implementationStatus": "partial",
+  "specRefs": [
+    "R-46",
+    "R-53",
+    "R-54"
+  ],
+  "changeRequests": [
+    "CR-068"
+  ],
+  "changed": {
+    "files": [
+      "apps/web/src/components/layout/app-shell-sidebar-toggle.test.tsx",
+      "apps/web/src/components/layout/app-shell.test.tsx",
+      "apps/web/src/components/layout/app-shell.tsx",
+      "apps/web/src/components/layout/mobile-drawer.tsx",
+      "apps/web/src/components/layout/sidebar.tsx",
+      "apps/web/src/components/layout/sync-status.tsx",
+      "apps/web/src/components/layout/topbar-search.tsx",
+      "apps/web/src/components/layout/topbar.tsx",
+      "apps/web/src/components/library/library-toolbar.test.tsx",
+      "apps/web/src/components/library/library-toolbar.tsx",
+      "apps/web/src/components/library/search-box.tsx",
+      "docs/DESIGN.md"
+    ],
+    "modules": [
+      "Sidebar và drawer NTA",
+      "Topbar và trạng thái đồng bộ",
+      "Tìm kiếm dùng chung Home, Thư viện và các màn khác"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Sidebar navy rộng 208px ở desktop, có logo NTA, mục Home, nhóm điều hướng, số đếm và mục Thông báo (sắp có).",
+      "Topbar có đúng một ô tìm kiếm. Home và Thư viện lọc sau 300ms hoặc ngay khi Enter. Màn khác chỉ điều hướng khi Enter.",
+      "Phím / và Ctrl+K đưa focus vào ô tìm. Phím / trong trường đang nhập giữ hành vi nhập ký tự.",
+      "Trạng thái đồng bộ, Tin tức lỗi, giờ và số mục mới vẫn có text trợ năng dưới 1180px."
+    ],
+    "dependents": [
+      "Topbar xuống hàng dưới 1024px. Sidebar/drawer cuộn nếu chiều cao giới hạn."
+    ],
+    "regression": [
+      "R-46: focus hoán đổi qua nút đóng/mở, sidebar desktop inert khi đóng, drawer mobile nhận Esc.",
+      "CR-054: Home và Thư viện giữ bộ lọc, xóa từ khóa, Enter về trang 1, Back khôi phục ô tìm.",
+      "Khung điều hướng ẩn trong bản in Hồ sơ giải pháp."
+    ]
+  },
+  "acceptance": [
+    "Home, Thư viện và Phân tích mỗi màn có một ô tìm, không tràn ngang khi thử 375, 768, 1024, 1180 và 1280px.",
+    "Enter từ màn khác mở /solutions với query search được mã hóa đúng.",
+    "Nút desktop và drawer mobile trả focus đúng sau đóng hoặc mở."
+  ],
+  "risk": "high"
+}

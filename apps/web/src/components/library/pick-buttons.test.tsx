@@ -41,4 +41,38 @@ describe('PickButtons', () => {
     const bodies = fetcher.mock.calls.map(([, init]) => JSON.parse(String(init?.body ?? 'null')) as { is_read?: boolean } | null);
     expect(bodies.some((body) => body?.is_read === false)).toBe(false);
   });
+
+  it.each([
+    { variant: 'heart', labels: ['Thích'] },
+    { variant: 'mini', labels: ['Danh sách rút gọn', 'Đã đọc'] },
+    { variant: 'square', labels: ['Thích', 'Danh sách rút gọn', 'Đã đọc'] },
+    { variant: 'text', labels: ['Đã trong danh sách'] },
+  ] as const)('variant $variant hiện đúng tập nút của nó', async ({ variant, labels }) => {
+    render(<PicksProvider><PickButtons solution={solution} variant={variant} /></PicksProvider>);
+    const buttons = await screen.findAllByRole('button');
+    expect(buttons).toHaveLength(labels.length);
+    // `text` không aria-label để tên nút đúng chữ hiển thị (label-in-name); ba biến thể còn lại giữ aria-label (CR-057).
+    expect(buttons.map((button) => button.getAttribute('aria-label')))
+      .toEqual(variant === 'text' ? labels.map(() => null) : labels.map((label) => `${label}: Giải pháp A`));
+    if (variant === 'text') expect(buttons[0].textContent).toBe('Đã trong danh sách');
+  });
+
+  it('variant text đổi nhãn theo trạng thái, tên nút luôn là chữ đang thấy', async () => {
+    const unread = { ...solution, isShortlisted: false };
+    const { rerender } = render(<PicksProvider><PickButtons solution={unread} variant="text" /></PicksProvider>);
+    const before = await screen.findByRole('button', { name: 'Thêm vào danh sách' });
+    expect(before.getAttribute('aria-label')).toBeNull();
+    expect(before.textContent).toBe('Thêm vào danh sách');
+
+    rerender(<PicksProvider><PickButtons solution={solution} variant="text" /></PicksProvider>);
+    expect((await screen.findByRole('button', { name: 'Đã trong danh sách' })).textContent).toBe('Đã trong danh sách');
+  });
+
+  it('prop buttons chọn tập nút thay vì tập mặc định của biến thể', async () => {
+    render(<PicksProvider><PickButtons solution={solution} variant="square" buttons={['like']} /></PicksProvider>);
+    expect(await screen.findByRole('button', { name: `Thích: Giải pháp A` })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: `Danh sách rút gọn: Giải pháp A` })).toBeNull();
+    expect(screen.queryByRole('button', { name: `Đã đọc: Giải pháp A` })).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
 });

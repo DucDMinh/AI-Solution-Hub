@@ -70,7 +70,7 @@ const bookmark = () => screen.findByRole('button', { name: `Danh sách rút gọ
 describe('Lọc thư viện', () => {
   it('chọn filter ghi lên URL và gửi API; bỏ từng điều kiện và xoá hết', async () => {
     const fetchMock = renderLibrary();
-    await select('Lĩnh vực', 'Du lịch');
+    await clickChip('Du lịch');
     await select('Thẻ', 'Camera');
     await select('Khả thi', 'Khả thi');
     expect(window.location.search).toBe('?domain=tourism&feasibility=feasible&tags=camera');
@@ -83,22 +83,49 @@ describe('Lọc thư viện', () => {
     expect(window.location.search).toBe('');
   });
 
-  it('lọc thêm nhiều lĩnh vực và bỏ cả nhóm bằng lựa chọn tất cả', async () => {
+  it('lọc thêm nhiều lĩnh vực và bỏ cả nhóm bằng chip Tất cả', async () => {
     renderLibrary();
-    await select('Lĩnh vực', 'Du lịch');
-    await select('Lĩnh vực', 'Di sản');
+    await clickChip('Du lịch');
+    await clickChip('Di sản');
     expect(window.location.search).toBe('?domain=tourism%2Cheritage');
-    await select('Lĩnh vực', 'Tất cả');
+    await clickChip('Tất cả');
     expect(window.location.search).toBe('');
   });
 
-  it('pill có badge số đã chọn; tích lại giá trị đã chọn trong popover thì bỏ nó', async () => {
+  // Lĩnh vực chuyển từ select sang chip (R-21): đánh dấu bằng aria-pressed thay cho badge "n đã chọn".
+  it('chip Lĩnh vực có aria-pressed; bấm lại giá trị đang chọn thì bỏ nó', async () => {
     renderLibrary();
-    await select('Lĩnh vực', 'Du lịch');
-    expect(combo('Lĩnh vực').getAttribute('aria-label')).toBe('Lọc theo Lĩnh vực, 1 đã chọn');
-    await select('Lĩnh vực', 'Du lịch');
+    await clickChip('Du lịch');
+    expect(chip('Du lịch').getAttribute('aria-pressed')).toBe('true');
+    expect(chip('Tất cả').getAttribute('aria-pressed')).toBe('false');
+    await clickChip('Du lịch');
     expect(window.location.search).toBe('');
-    expect(combo('Lĩnh vực').getAttribute('aria-label')).toBe('Lọc theo Lĩnh vực');
+    expect(chip('Du lịch').getAttribute('aria-pressed')).toBe('false');
+    expect(chip('Tất cả').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('nút phễu có aria-expanded, mở mặc định và tự mở lại khi bật bộ lọc đang ẩn (R-21)', async () => {
+    const tagged = { ...solution, tags: 'camera', customTags: '' };
+    const fetchMock = vi.fn(async (path: string) => {
+      if (path.startsWith('/api/tags')) return json({ data: groups });
+      if (path.includes('shortlisted=true&pageSize=100')) return json({ data: [] });
+      return json({ data: [tagged], pagination: { total: 1 } });
+    });
+    renderWith(fetchMock);
+
+    const funnel = () => screen.getByRole('button', { name: 'Bộ lọc' });
+    expect(funnel().getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('group', { name: 'Bộ lọc' })).toBeTruthy();
+
+    fireEvent.click(funnel());
+    expect(funnel().getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('group', { name: 'Bộ lọc' })).toBeNull();
+
+    // Bấm thẻ trên bài viết bật Thẻ → nhóm đó nằm trong hàng ẩn nên hàng tự mở ra.
+    fireEvent.click(await screen.findByRole('button', { name: 'Camera', pressed: false }));
+    expect(funnel().getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('group', { name: 'Bộ lọc' })).toBeTruthy();
+    expect(window.location.search).toBe('?tags=camera');
   });
 
   it('khôi phục filter từ URL, bỏ giá trị enum lạ', async () => {
@@ -145,14 +172,15 @@ describe('Lọc thư viện', () => {
     expect(await cards()).toHaveLength(2);
   });
 
-  it('card: nhãn domain, tối đa 3 metrics; trang chủ có tab Mới thay cho nhóm xếp chồng', async () => {
+  it('card: nhãn domain và khả thi, không còn danh sách chỉ số; trang chủ có tab Mới thay cho nhóm xếp chồng', async () => {
     renderLibrary();
     expect(await screen.findByRole('tab', { name: /^Mới/ })).toBeTruthy();
     expect(screen.getByRole('tab', { name: /^Mới/ }).getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByRole('heading', { name: /^Mới \(\d+\)$/ })).toBeNull();
     expect(screen.queryByRole('heading', { name: /^Lưu trữ/ })).toBeNull();
-    expect(screen.getByRole('list', { name: 'Chỉ số' }).children).toHaveLength(3);
-    await waitFor(() => expect(screen.getByText('Du lịch')).toBeTruthy());
+    // Danh sách tối đa 3 chỉ số bỏ khỏi thẻ (CR-068) — xem ở xem nhanh/xem đầy đủ.
+    expect(screen.queryByRole('list', { name: 'Chỉ số' })).toBeNull();
+    await waitFor(() => expect(screen.getAllByText('Du lịch').length).toBeGreaterThan(0));
   });
 });
 
@@ -162,6 +190,24 @@ const combo = (name: string) => screen.getByRole('combobox', { name: new RegExp(
 function countOf(element: HTMLElement): string | null {
   const id = element.getAttribute('aria-describedby');
   return id ? document.getElementById(id)?.textContent ?? null : null;
+}
+
+/** Lĩnh vực là chip chọn nhiều luôn hiện trên thanh bộ lọc (R-21), không còn là combobox. */
+const domainGroup = () => screen.getByRole('group', { name: 'Lọc theo Lĩnh vực' });
+const chip = (label: string) => within(domainGroup()).getByRole('button', { name: label });
+
+/** Bấm chip Lĩnh vực; chờ chip xuất hiện vì danh sách lĩnh vực về bằng API thẻ. */
+async function clickChip(label: string) {
+  fireEvent.click(await within(domainGroup()).findByRole('button', { name: label }));
+}
+
+/** Số bài của từng chip: nối qua aria-describedby như option của LibrarySelect (CR-055). */
+function chipCounts(): Record<string, string | null> {
+  return Object.fromEntries(within(domainGroup()).getAllByRole('button').map((button) => {
+    const count = countOf(button);
+    const text = button.textContent ?? '';
+    return [count === null ? text : text.slice(0, -count.length), count] as const;
+  }));
 }
 
 /** Mở một select, đọc số của từng lựa chọn rồi đóng lại. Không gọi trong `waitFor`: click đổi DOM sẽ lặp vô hạn. */
@@ -206,12 +252,14 @@ describe('Lọc nhiều giá trị', () => {
     expect(screen.getByRole('button', { name: `Bỏ điều kiện ${group}: ${second}` })).toBeTruthy();
   });
 
-  it('lĩnh vực dùng cùng quy tắc badge', async () => {
+  it('lĩnh vực chọn nhiều bằng chip aria-pressed như các nhóm còn lại', async () => {
     renderLibrary();
-    await select('Lĩnh vực', 'Du lịch');
-    expect(combo('Lĩnh vực').getAttribute('aria-label')).toBe('Lọc theo Lĩnh vực, 1 đã chọn');
-    await select('Lĩnh vực', 'Di sản');
-    expect(combo('Lĩnh vực').getAttribute('aria-label')).toBe('Lọc theo Lĩnh vực, 2 đã chọn');
+    await clickChip('Du lịch');
+    expect(chip('Du lịch').getAttribute('aria-pressed')).toBe('true');
+    await clickChip('Di sản');
+    expect(window.location.search).toBe('?domain=tourism%2Cheritage');
+    expect(chip('Di sản').getAttribute('aria-pressed')).toBe('true');
+    expect(chip('Tất cả').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('khôi phục danh sách từ URL và bỏ riêng phần tử lạ', () => {
@@ -273,7 +321,7 @@ describe('Số bài cạnh lựa chọn lọc', () => {
     expect(optionCounts('Công nghệ')).toEqual({ 'Tất cả': null, 'Kết hợp': '1', 'Phần mềm': '2' });
     expect(optionCounts('Khả thi')).toEqual({ 'Tất cả': null, 'Khả thi': '1', 'Cần xem xét': '2', 'Không khả thi': '0' });
     expect(optionCounts('Quy mô')).toEqual({ 'Tất cả': null, Nhỏ: '2', Vừa: '0', Lớn: '0' });
-    expect(optionCounts('Lĩnh vực')).toEqual({ 'Tất cả': null, 'Du lịch': '1', 'Di sản': '1' });
+    await waitFor(() => expect(chipCounts()).toEqual({ 'Tất cả': null, 'Du lịch': '1', 'Di sản': '1' }));
     expect(optionCounts('Thẻ')).toEqual({ 'Tất cả': null, Camera: '1' });
   });
 
@@ -296,7 +344,7 @@ describe('Số bài cạnh lựa chọn lọc', () => {
     ));
     expect(enumCountPaths()).toHaveLength(initialOptionRequests);
     expect(fetchMock.mock.calls.filter(([path]) => path === tagCountPath)).toHaveLength(1);
-    expect(optionCounts('Lĩnh vực')['Du lịch']).toBe('1');
+    await waitFor(() => expect(chipCounts()['Du lịch']).toBe('1'));
     expect(optionCounts('Thẻ').Camera).toBe('1');
   });
 
@@ -304,9 +352,7 @@ describe('Số bài cạnh lựa chọn lọc', () => {
     openAt('search=zzz');
     const fetchMock = renderCounts(500);
     await waitFor(() => expect(fetchMock.mock.calls.some(([path]) => path.includes('pageSize=1'))).toBe(true));
-    fireEvent.click(combo('Lĩnh vực'));
-    await waitFor(() => expect(countOf(screen.getByRole('option', { name: 'Du lịch' }))).toBe('1'));
-    fireEvent.click(combo('Lĩnh vực'));
+    await waitFor(() => expect(chipCounts()['Du lịch']).toBe('1'));
     expect(optionCounts('Công nghệ')).toEqual({ 'Tất cả': null, 'Kết hợp': null, 'Phần mềm': null });
     await select('Công nghệ', 'Kết hợp');
     expect(window.location.search).toBe('?search=zzz&techType=hybrid');
@@ -589,7 +635,7 @@ describe('Đã đọc', () => {
   it('ẩn khỏi trang chủ, giữ focus, làm mới số đếm và có lối sang mục Đã đọc', async () => {
     const { fetchMock, getStored } = setupRead(false);
     const button = await readButton(false);
-    expect(optionCounts('Lĩnh vực')['Du lịch']).toBe('1');
+    await waitFor(() => expect(chipCounts()['Du lịch']).toBe('1'));
     act(() => button.focus());
     fireEvent.click(button);
     // Bài rời trang chủ ngay khi bấm, không chờ API (CR-051).
@@ -599,8 +645,7 @@ describe('Đã đọc', () => {
     expect(screen.queryByText(/Chạy lệnh seed/)).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Tìm kiếm và lọc giải pháp' }));
     await waitFor(() => expect(screen.getByTestId('library-total').textContent).toBe('0'));
-    fireEvent.click(combo('Lĩnh vực'));
-    await waitFor(() => expect(countOf(screen.getByRole('option', { name: 'Du lịch' }))).toBe('0'));
+    await waitFor(() => expect(chipCounts()['Du lịch']).toBe('0'));
     expect(fetchMock.mock.calls.filter(([path]) => path === '/api/tags?read=false&status=new%2Carchive&home=1')).toHaveLength(2);
     expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?feasibility=pending&page=1&pageSize=1&read=false&status=new%2Carchive&home=1')).toHaveLength(2);
     expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?read=true&pageSize=1')).toHaveLength(2);
@@ -687,12 +732,10 @@ describe('Chấm màu thẻ ở bộ lọc', () => {
       </ToastProvider>,
     );
 
-    const domain = await screen.findByRole('combobox', { name: 'Lọc theo Lĩnh vực' });
-    fireEvent.click(domain);
-    expect(dotColor(await screen.findByRole('option', { name: 'Du lịch' }))).toBe('rgb(59, 130, 246)');
-    expect(dotColor(screen.getByRole('option', { name: 'Di sản' }))).toBeNull();
-    fireEvent.click(screen.getByRole('option', { name: 'Du lịch' }));
-    fireEvent.keyDown(domain, { key: 'Escape' });
+    // Chip Lĩnh vực hiện chấm màu của thẻ (CR-058); giá trị chưa có màu thì không có chấm.
+    expect(dotColor(await within(domainGroup()).findByRole('button', { name: 'Du lịch' }))).toBe('rgb(59, 130, 246)');
+    expect(dotColor(await within(domainGroup()).findByRole('button', { name: 'Di sản' }))).toBeNull();
+    await clickChip('Du lịch');
     expect(dotColor(screen.getByRole('button', { name: 'Bỏ điều kiện Lĩnh vực: Du lịch' }))).toBe('rgb(59, 130, 246)');
 
     const tags = screen.getByRole('combobox', { name: 'Lọc theo Thẻ' });

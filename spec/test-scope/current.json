@@ -1,59 +1,74 @@
 {
   "specVersion": "23.0.0",
-  "scopeVersion": 79,
-  "generatedAt": "2026-12-17T09:58:17.164Z",
+  "scopeVersion": 80,
+  "generatedAt": "2026-12-17T15:30:00.000Z",
   "trigger": "feature-update",
   "workItem": "feature/redesign-ui-nta",
   "implementationStatus": "partial",
   "specRefs": [
-    "R-46",
+    "R-20",
+    "R-21",
     "R-53",
-    "R-54"
+    "R-54",
+    "R-55"
   ],
   "changeRequests": [
     "CR-068"
   ],
   "changed": {
     "files": [
-      "apps/web/src/components/layout/app-shell-sidebar-toggle.test.tsx",
-      "apps/web/src/components/layout/app-shell.test.tsx",
-      "apps/web/src/components/layout/app-shell.tsx",
-      "apps/web/src/components/layout/mobile-drawer.tsx",
-      "apps/web/src/components/layout/sidebar.tsx",
-      "apps/web/src/components/layout/sync-status.tsx",
-      "apps/web/src/components/layout/topbar-search.tsx",
-      "apps/web/src/components/layout/topbar.tsx",
-      "apps/web/src/components/library/library-toolbar.test.tsx",
+      "apps/web/src/components/library/domain-chips.tsx",
+      "apps/web/src/components/library/home-hero.tsx",
+      "apps/web/src/components/library/home-screen.test.tsx",
+      "apps/web/src/components/library/home-stats.tsx",
+      "apps/web/src/components/library/library-filters.test.tsx",
+      "apps/web/src/components/library/library-filters.tsx",
+      "apps/web/src/components/library/library-scoped-facets.test.tsx",
+      "apps/web/src/components/library/library-screen.test.tsx",
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/components/library/library-tabs.tsx",
       "apps/web/src/components/library/library-toolbar.tsx",
-      "apps/web/src/components/library/search-box.tsx",
+      "apps/web/src/components/library/pick-buttons.test.tsx",
+      "apps/web/src/components/library/pick-buttons.tsx",
+      "apps/web/src/components/library/solution-card.tsx",
+      "apps/web/src/components/library/solution-grid.tsx",
+      "apps/web/src/components/library/solution-row.tsx",
+      "apps/web/src/lib/filter-counts.ts",
       "docs/DESIGN.md"
     ],
     "modules": [
-      "Sidebar và drawer NTA",
-      "Topbar và trạng thái đồng bộ",
-      "Tìm kiếm dùng chung Home, Thư viện và các màn khác"
+      "Home: banner và bốn số liệu",
+      "Thư viện: tiêu đề, chip Lĩnh vực, nút phễu và bộ lọc",
+      "Thẻ lưới và hàng danh sách NTA"
     ]
   },
   "impact": {
     "direct": [
-      "Sidebar navy rộng 208px ở desktop, có logo NTA, mục Home, nhóm điều hướng, số đếm và mục Thông báo (sắp có).",
-      "Topbar có đúng một ô tìm kiếm. Home và Thư viện lọc sau 300ms hoặc ngay khi Enter. Màn khác chỉ điều hướng khi Enter.",
-      "Phím / và Ctrl+K đưa focus vào ô tìm. Phím / trong trường đang nhập giữ hành vi nhập ký tự.",
-      "Trạng thái đồng bộ, Tin tức lỗi, giờ và số mục mới vẫn có text trợ năng dưới 1180px."
+      "Home / có banner với nút Khám phá thư viện → /solutions và bốn số liệu bấm được: Giải pháp AI → /solutions (đọc /api/solutions?pageSize=1 lấy pagination.total), Danh sách rút gọn → /solutions?shortlisted=1, Đã thích → /solutions?liked=1, Đã đọc → /solutions?read=1; đang tải hoặc lỗi hiện —.",
+      "Thư viện /solutions có breadcrumb Home > Thư viện giải pháp, tiêu đề, phụ đề; không có banner và số liệu. Biến thể chọn bằng prop, không suy pathname.",
+      "Lọc Lĩnh vực bằng chip aria-pressed chọn nhiều, Tất cả bỏ chọn, giữ số đếm CR-055 và màu thẻ CR-058; nút phễu aria-expanded mặc định mở và tự mở khi bộ lọc ẩn đang bật.",
+      "Thẻ lưới và hàng danh sách hiển thị Lĩnh vực, Khả thi, địa điểm, ngày cập nhật, Danh sách rút gọn, Đã đọc và Xem chi tiết; bỏ badge Công nghệ, danh sách chỉ số và dòng phần cứng.",
+      "Lưới 1 cột, 2 cột từ 701px, 3 cột từ xl; dưới 701px chip và bộ lọc cuộn ngang trong hàng; mọi nút bấm ≥44px."
     ],
     "dependents": [
-      "Topbar xuống hàng dưới 1024px. Sidebar/drawer cuộn nếu chiều cao giới hạn."
+      "PickButtons có 5 biến thể toggle/heart/mini/square/text và prop buttons cho Phase 4/5; variant text không đặt aria-label.",
+      "Sắp xếp giữ giá trị sort cũ, chỉ đổi nhãn Đọc gần nhất/Đọc cũ nhất ở phạm vi Đã đọc.",
+      "HomeStats dùng /api/solutions?pageSize=1 một lần cho tổng Giải pháp AI; ba số còn lại lấy từ PicksProvider."
     ],
     "regression": [
-      "R-46: focus hoán đổi qua nút đóng/mở, sidebar desktop inert khi đóng, drawer mobile nhận Esc.",
-      "CR-054: Home và Thư viện giữ bộ lọc, xóa từ khóa, Enter về trang 1, Back khôi phục ô tìm.",
-      "Khung điều hướng ẩn trong bản in Hồ sơ giải pháp."
+      "CR-022: thẻ thiết bị/tùy chỉnh trên thẻ lưới và hàng danh sách bấm được để lọc.",
+      "CR-054/CR-055: nhớ bộ lọc theo mục và số đếm theo tập; CR-058 màu thẻ.",
+      "CR-057/CR-061: thẻ rời danh sách ngay khi lưu (kể cả lỗi thì hoàn lại và trả focus đúng nút), focus được giữ sau lưu.",
+      "CR-066/CR-067: tab Mới/Lưu trữ, tự mở Lưu trữ khi Mới hết bài, không ghi request khi cuộn.",
+      "Trang Chi tiết, Phân tích, Tin tức, Hồ sơ giải pháp không đổi API/schema/contract."
     ]
   },
   "acceptance": [
-    "Home, Thư viện và Phân tích mỗi màn có một ô tìm, không tràn ngang khi thử 375, 768, 1024, 1180 và 1280px.",
-    "Enter từ màn khác mở /solutions với query search được mã hóa đúng.",
-    "Nút desktop và drawer mobile trả focus đúng sau đóng hoặc mở."
+    "Home / có banner và bốn số liệu với đúng bốn đích link; /solutions không có banner và số liệu.",
+    "Thẻ lưới và hàng danh sách có Lĩnh vực và Khả thi; không còn badge Công nghệ, chỉ số hay dòng phần cứng.",
+    "Mọi bộ lọc, khoảng ngày, chip điều kiện, Xóa lọc, sắp xếp, số bài/trang, phân trang vẫn hoạt động; props LibrarySelect và DateRangeFilter không đổi.",
+    "Không tràn ngang ở 375/1024/1280/1536px; từ 701px trở xuống chip/bộ lọc cuộn ngang trong hàng và lưới 1 cột; file nguồn ≤300 dòng.",
+    "Full test loại .tmp: 1459 pass, 29 skip; 1 ca đỏ ngoài scope sheet.test.ts do docs/sheet-template.csv bị xóa sẵn; typecheck/lint/build PASS."
   ],
   "risk": "high"
 }

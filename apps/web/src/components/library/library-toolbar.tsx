@@ -55,7 +55,7 @@ export function LibraryToolbar({ search, sort, view, readScope, total, onSearch,
         onSelect={onSort}
         className="max-w-full"
       />
-      <div role="group" aria-label="Kiểu hiển thị" className="ml-auto flex gap-1 sm:ml-0">
+      <div role="group" aria-label="Kiểu hiển thị" className="ml-auto flex gap-1 rounded-[var(--radius-md)] border border-line bg-surface-soft p-1 sm:ml-0">
         {VIEWS.map(({ value, label, icon: Icon }) => (
           <button
             key={value}
@@ -63,7 +63,7 @@ export function LibraryToolbar({ search, sort, view, readScope, total, onSearch,
             aria-label={label}
             aria-pressed={view === value}
             onClick={() => onView(value)}
-            className={cn('flex size-11 items-center justify-center rounded-[var(--radius-md)] border', view === value ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface')}
+            className={cn('flex size-11 items-center justify-center rounded-[var(--radius-sm)] focus-visible:outline-2 focus-visible:outline-brand', view === value ? 'bg-brand text-white' : 'text-brand hover:bg-lav-2')}
           >
             <Icon aria-hidden="true" className="size-5" />
           </button>

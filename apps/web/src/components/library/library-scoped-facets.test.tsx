@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { EvaluationPatch, SolutionDTO } from '@aih/contracts';
 import { ToastProvider } from '@/components/common/toast-provider';
 import { PicksProvider } from '@/components/layout/picks-provider';
@@ -24,6 +24,18 @@ const listPath = (search: string) => (/(shortlisted|liked|read)=/.test(search) ?
 
 const app = () => <ToastProvider><PicksProvider><LibraryScreen variant={window.location.pathname === '/' ? 'home' : 'library'} /></PicksProvider></ToastProvider>;
 const combo = (name: string) => screen.getByRole('combobox', { name: new RegExp(`^Lọc theo ${name}(, \\d+ đã chọn)?$`) });
+
+/** Lĩnh vực là chip chọn nhiều luôn hiện (R-21); các nhóm còn lại vẫn là select. */
+const domainGroup = () => screen.getByRole('group', { name: 'Lọc theo Lĩnh vực' });
+const chip = (label: string) => within(domainGroup()).getByRole('button', { name: label });
+
+/** Số bài của chip: nối qua aria-describedby như option của select (CR-055). */
+async function expectChipCount(label: string, count: string) {
+  await waitFor(() => {
+    const id = chip(label).getAttribute('aria-describedby');
+    expect(id && document.getElementById(id)?.textContent).toBe(count);
+  });
+}
 
 function show(query: string) {
   location.search = query;
@@ -92,10 +104,8 @@ it('CR-055: facets use the whole five-item Shortlist, ignore search, and keep se
   show('shortlisted=1&search=absent&tags=disappeared');
   const { rerender } = render(app());
 
-  fireEvent.click(combo('Lĩnh vực'));
-  await expectOptionCount('Du lịch', '5');
-  expect(screen.queryByRole('option', { name: 'Di sản' })).toBeNull();
-  fireEvent.keyDown(combo('Lĩnh vực'), { key: 'Escape' });
+  await expectChipCount('Du lịch', '5');
+  expect(within(domainGroup()).queryByRole('button', { name: 'Di sản' })).toBeNull();
   fireEvent.click(combo('Công nghệ'));
   await expectOptionCount('Phần mềm', '5');
   expect(screen.queryByRole('option', { name: 'Kết hợp' })).toBeNull();
@@ -112,9 +122,8 @@ it('CR-055: facets use the whole five-item Shortlist, ignore search, and keep se
   // Hai cờ cùng áp vào request danh sách, còn Đã đọc quyết định tập nền của bộ lọc.
   show('read=1&shortlisted=1');
   rerender(app());
-  fireEvent.click(combo('Lĩnh vực'));
-  await expectOptionCount('Du lịch', '1');
-  await expectOptionCount('Di sản', '2');
+  await expectChipCount('Du lịch', '1');
+  await expectChipCount('Di sản', '2');
   expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/solutions?shortlisted=true&read=true&page=1&pageSize=10');
 });
 
@@ -128,15 +137,12 @@ it.each([
   show(`${section}=1&domain=tourism`);
   render(app());
   const pick = await screen.findByRole('button', { name: `${button}: ${row.title}` });
-  fireEvent.click(combo('Lĩnh vực'));
-  await expectOptionCount('Du lịch', '1');
-  fireEvent.keyDown(combo('Lĩnh vực'), { key: 'Escape' });
+  await expectChipCount('Du lịch', '1');
   fireEvent.click(pick);
-  fireEvent.click(combo('Lĩnh vực'));
-  await expectOptionCount('Du lịch', '0');
-  expect(screen.getByRole('option', { name: 'Du lịch' }).getAttribute('aria-selected')).toBe('true');
-  fireEvent.click(screen.getByRole('option', { name: 'Du lịch' }));
-  expect(screen.queryByRole('option', { name: 'Du lịch' })).toBeNull();
+  await expectChipCount('Du lịch', '0');
+  expect(chip('Du lịch').getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(chip('Du lịch'));
+  expect(within(domainGroup()).queryByRole('button', { name: 'Du lịch' })).toBeNull();
   const facetRequests = fetchMock.mock.calls.filter(([path]) => path === `/api/tags?${section}=true`);
   expect(facetRequests.length).toBeGreaterThanOrEqual(2);
 });

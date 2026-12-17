@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { ChevronRight } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
 import { ErrorCallout } from '@/components/common/error-callout';
 import { usePicks } from '@/components/layout/picks-provider';
@@ -15,6 +16,8 @@ import { libraryFiltersQueryString } from '@/lib/library-section-filters';
 import { useResource } from '@/lib/use-resource';
 import { tagOptions, useScopedTagCounts, useTagGroups, type TagOption } from '@/lib/use-tags';
 import { EmptyResults, type OtherTab } from './library-empty-results';
+import { HomeHero } from './home-hero';
+import { HomeStats } from './home-stats';
 import { LibraryFilters } from './library-filters';
 import { LibraryPagination } from './library-pagination';
 import { LibraryTabs, TAB_PANEL_ID, tabId } from './library-tabs';
@@ -56,7 +59,6 @@ function Results({ onClear, resource, data, otherTab, ...gridProps }: ResultsPro
     if (resource.refreshFailed) return <ErrorCallout message="Không tải được danh sách giải pháp." onRetry={resource.reload} />;
     return <SolutionGridSkeleton />;
   }
-
   return <SolutionGrid solutions={shown} fetchedBefore={data.fetchedBefore} {...gridProps} />;
 }
 
@@ -167,14 +169,17 @@ export function LibraryScreen({ variant = 'home' }: { variant?: LibraryVariant }
   }, [data, query.page, setPage, resource.stale]);
 
   // Thẻ ẩn lạc quan mất focus cùng lúc với DOM: chuyển về thanh lọc; lưu lỗi thì trả focus về đúng nút (CR-051).
-  React.useEffect(() => {
+  // Layout effect: trả focus đồng bộ trong đúng commit khôi phục thẻ — useEffect chạy ở task riêng nên
+  // dưới tải cao có khoảng mắt thẻ đã hiện mà focus còn ở thanh lọc.
+  React.useLayoutEffect(() => {
     const lost = lastResultFocus.current;
     if (!lost || lost.isConnected) return;
     const active = document.activeElement;
     if (active && active !== document.body && active !== toolbarRef.current) return;
     const label = lost.getAttribute('aria-label');
     const same = Array.from(resultsRef.current?.querySelectorAll<HTMLElement>('[aria-label]') ?? [])
-      .find((element) => element.getAttribute('aria-label') === label);    if (same) {
+      .find((element) => element.getAttribute('aria-label') === label);
+    if (same) {
       lastResultFocus.current = same;
       same.focus({ preventScroll: true });
     } else {
@@ -225,8 +230,25 @@ export function LibraryScreen({ variant = 'home' }: { variant?: LibraryVariant }
 
   return (
     <>
+      {/* Hai màn (R-54): Home có banner + số liệu; Thư viện có breadcrumb + tiêu đề. */}
+      {variant === 'home' ? (
+        <>
+          <HomeHero />
+          <HomeStats />
+        </>
+      ) : (
+        <header className="mb-5">
+          <nav aria-label="Đường dẫn trang" className="flex items-center gap-2 text-xs text-ink-muted">
+            <span>Home</span>
+            <ChevronRight aria-hidden="true" className="size-3.5" />
+            <span className="font-medium text-ink">Thư viện giải pháp</span>
+          </nav>
+          <div aria-hidden="true" className="mt-2 h-px w-full max-w-[262px] bg-line" />
+          <h1 className="mt-4 text-[clamp(1.75rem,1.5rem+0.8vw,1.875rem)] leading-tight font-bold tracking-tight text-ink">Thư viện giải pháp</h1>
+          <p className="mt-1 text-sm text-ink-soft">Khám phá các giải pháp AI hữu ích, được tuyển chọn bởi NTA Solution</p>
+        </header>
+      )}
       <section ref={toolbarRef} tabIndex={-1} aria-label="Tìm kiếm và lọc giải pháp" className="mb-5 rounded-[var(--radius-2xl)] border border-line bg-surface p-3 shadow-xs sm:p-3.5">
-        <h1 className="sr-only">Thư viện giải pháp</h1>
         <LibraryToolbar
           search={query.search}
           sort={query.sort}

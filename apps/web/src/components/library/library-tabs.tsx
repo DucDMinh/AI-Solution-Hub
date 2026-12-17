@@ -36,7 +36,7 @@ export function LibraryTabs({ tab, counts, onChange }: LibraryTabsProps) {
   }
 
   return (
-    <div role="tablist" aria-label="Trạng thái giải pháp" className="mb-4 flex flex-wrap gap-2">
+    <div role="tablist" aria-label="Trạng thái giải pháp" className="mb-4 flex flex-wrap gap-1 border-b border-line">
       {TAB_VALUES.map((value) => {
         const selected = value === tab;
         return (
@@ -52,12 +52,12 @@ export function LibraryTabs({ tab, counts, onChange }: LibraryTabsProps) {
             onClick={() => onChange(value)}
             onKeyDown={onKeyDown}
             className={cn(
-              'flex min-h-11 items-center gap-2 rounded-[var(--radius-pill)] border px-4 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-brand',
-              selected ? 'border-brand bg-brand-soft text-brand' : 'border-input bg-surface text-ink hover:bg-surface-sage',
+              '-mb-px flex min-h-11 items-center gap-2 border-b-2 px-4 text-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-brand',
+              selected ? 'border-brand font-semibold text-brand-ink' : 'border-transparent text-ink-soft hover:text-ink',
             )}
           >
             {STATUS[value].label}
-            <span className="inline-flex h-[22px] min-w-7 items-center justify-center rounded-[var(--radius-pill)] bg-surface-sunken px-2 text-xs font-bold text-ink-muted tabular-nums">
+            <span className="inline-flex h-[22px] min-w-7 items-center justify-center rounded-[var(--radius-pill)] bg-lav px-2 text-xs font-bold text-brand-ink tabular-nums">
               {counts[value] ?? '—'}
             </span>
           </button>
