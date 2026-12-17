@@ -11,7 +11,7 @@ export function StatCard({ label, value }: { label: string; value: number | stri
       {value === undefined ? (
         <Skeleton className="h-7 w-12" />
       ) : (
-        <p className="text-[23px] leading-tight font-bold tabular-nums">{value}</p>
+        <p className="text-[1.4375rem] leading-tight font-bold tabular-nums">{value}</p>
       )}
     </Card>
   );

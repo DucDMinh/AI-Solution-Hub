@@ -28,7 +28,7 @@ export type ButtonProps = IconButtonProps | LabeledButtonProps;
 const variantClass: Record<ButtonVariant, string> = {
   default: 'border border-transparent text-surface [background-image:var(--grad)] hover:brightness-95',
   secondary: 'border border-transparent bg-lav text-brand-ink hover:bg-lav-2',
-  outline: 'border border-line-strong bg-surface text-ink hover:bg-lav',
+  outline: 'border border-input bg-surface text-ink hover:bg-lav',
   ghost: 'border border-transparent text-brand-ink hover:bg-lav',
   destructive: 'border border-transparent bg-destructive text-destructive-foreground hover:brightness-95',
 };

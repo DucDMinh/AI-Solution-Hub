@@ -21,7 +21,7 @@ export function Badge({ className, variant = 'default', ...props }: BadgeProps) 
   return (
     <span
       className={cn(
-        'inline-flex h-[22px] items-center rounded-full px-2.5 text-xs whitespace-nowrap',
+        'inline-flex min-h-[22px] items-center rounded-full px-2.5 py-0.5 text-xs',
         variant === 'info-strong' ? 'font-bold' : 'font-medium',
         variantClass[variant],
         className,
