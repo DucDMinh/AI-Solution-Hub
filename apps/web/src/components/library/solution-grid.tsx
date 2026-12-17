@@ -41,7 +41,7 @@ export function SolutionGrid({ solutions, fetchedBefore, ...cardProps }: Solutio
   return (
     <ul className={gridClass(cardProps.view)}>
       {solutions.map((solution) => (
-        <li key={solution.id} data-scroll-solution={solution.status === 'new' ? solution.id : undefined} className="flex min-w-0 flex-col">
+        <li key={solution.id} className="flex min-w-0 flex-col">
           <SolutionCard solution={withEdits(solution, fetchedBefore)} {...cardProps} />
         </li>
       ))}

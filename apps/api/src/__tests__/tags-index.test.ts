@@ -25,8 +25,8 @@ const DEFINITIONS: TagDefinitionDTO[] = [
   definition(9, 'tech_type', 'hybrid', 'Lai', 2),
 ];
 
-// Năm bài: `a` và `b` là ví dụ thường, `c` có scale_tier NULL và thẻ lạ, `d` là bài archived (không được đếm),
-// `e` có scrolled_at nên ở trang chủ thuộc archive dù status là archive.
+// Năm bài: `a` và `b` là ví dụ thường, `c` có scale_tier NULL, thẻ lạ và scrolled_at nhưng status new (CR-067: vẫn ở Mới),
+// `d` là bài archived (không được đếm), `e` là archive theo status.
 const FULL_ROWS: RawSolutionRow[] = [
   fullRow('a', { tags_json: ['Vision'], custom_tags: ['ai-ho-tro'], is_shortlisted: true }),
   fullRow('b', { tech_type: 'hybrid', scale_tier: 'large', status: 'archive', is_read: true, is_liked: true, tags_json: ['shared'] }),
@@ -57,8 +57,8 @@ const SCOPE_CASES: [string, TagCountScope, number[]][] = [
   ['shortlisted=true', { shortlisted: true }, [1, 1, 1, 0, 0, 0, 1, 1, 2, 0, 1, 1]],
   ['liked=true', { liked: true }, [0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1]],
   ['status=archive', { statuses: ['archive'] }, [0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 0, 2]],
-  ['home=1 & archive (scrolled_at tính là archive)', { home: true, statuses: ['archive'] }, [0, 2, 1, 0, 1, 1, 1, 2, 1, 1, 1, 2]],
-  ['home=1 & new', { home: true, statuses: ['new'] }, [1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0]],
+  // CR-067: scrolled_at không đổi trạng thái; `c` (status new có scrolled_at) vẫn đếm ở Mới.
+  ['status=new (scrolled_at không đẩy sang archive)', { statuses: ['new'] }, [1, 1, 2, 0, 0, 1, 1, 1, 1, 0, 2, 0]],
 ];
 
 describe('buildTagGroups: số đếm khớp đường đọc DB cũ (CR-062 task-04)', () => {

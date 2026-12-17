@@ -1,5 +1,5 @@
 // Cột đọc ở pha 1 (cache chỉ mục, lọc, sắp xếp, đếm, điều hướng). Mọi cột mà `RawSolutionRow`,
-// `filterAndSortSolutions`, comparator, `navigation`, `tagSlugs`, `homeStatus` đọc phải có ở đây.
+// `filterAndSortSolutions`, comparator, `navigation`, `tagSlugs` đọc phải có ở đây.
 // Thêm cột mới mà logic lọc đọc thì thêm vào đây. Không đưa cột nặng (summary, reason, operation_details,
 // metrics_json, metrics_raw, sources_json, images_json, videos_json) vào danh sách này.
 export const LIST_INDEX_COLUMNS = [
@@ -8,7 +8,6 @@ export const LIST_INDEX_COLUMNS = [
   'domain',
   'tech_type',
   'status',
-  'scrolled_at',
   'added_date',
   'sheet_updated_at',
   'synced_at',

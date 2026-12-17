@@ -1,68 +1,69 @@
 {
-  "specVersion": "21.4.0",
-  "scopeVersion": 75,
-  "generatedAt": "2026-12-16T10:14:04.000Z",
+  "specVersion": "22.0.0",
+  "scopeVersion": 76,
+  "generatedAt": "2026-12-17T04:57:13.000Z",
   "trigger": "feature-update",
-  "workItem": "feature/solutions-list-sql-pushdown",
+  "workItem": "feature/remove-auto-archive-on-scroll",
   "implementationStatus": "implemented",
   "specRefs": [
-    "R-12",
     "R-20",
-    "R-21",
-    "R-25",
-    "R-27",
-    "R-37",
-    "R-50",
-    "R-51",
     "R-52"
   ],
   "changeRequests": [
-    "CR-062"
+    "CR-067"
   ],
   "changed": {
     "files": [
       "SPECIFICATIONS.md",
-      "spec/updates/2026-12-16-solutions-list-sql-pushdown.md",
+      "spec/updates/2026-12-17-remove-auto-archive-on-scroll.md",
+      "apps/api/src/modules/solutions/home-status.ts",
+      "apps/api/src/modules/solutions/list-query.ts",
       "apps/api/src/modules/solutions/routes.ts",
-      "apps/api/src/modules/solutions/solution-cache.ts",
       "apps/api/src/modules/solutions/solution-columns.ts",
       "apps/api/src/modules/tags/read.ts",
-      "apps/api/src/modules/tags/routes.ts"
+      "apps/api/src/modules/tags/routes.ts",
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/components/library/solution-grid.tsx",
+      "apps/web/src/components/library/use-scrolled-solutions.ts",
+      "apps/web/src/components/detail/detail-screen.tsx",
+      "apps/web/src/lib/filter-counts.ts",
+      "apps/web/src/lib/scrolled-solutions.ts"
     ],
     "modules": [
-      "Library (danh sách, đếm, tab Mới/Lưu trữ)",
-      "Chi tiết (previousId/nextId)",
-      "Tags API (GET /api/tags)"
+      "Library (tab Mới/Lưu trữ, danh sách, đếm)",
+      "Chi tiết (previousId/nextId, nhãn Mới/Lưu trữ)",
+      "Solutions API và Tags API"
     ]
   },
   "impact": {
     "direct": [
-      "Danh sách GET /api/solutions: lọc, tìm kiếm, sắp xếp, phân trang chạy trên chỉ mục nhẹ; pha 2 đọc đầy đủ các bài của trang",
-      "Đếm pageSize=1 và số đếm cạnh bộ lọc, tab Mới/Lưu trữ",
-      "Chi tiết GET /api/solutions/:id: previousId/nextId từ chỉ mục, dòng đọc tươi từ DB",
-      "GET /api/tags đếm từ cùng ảnh chụp cache",
-      "Vô hiệu ảnh chụp sau PATCH evaluation, POST scrolled, sync, ghi thẻ và backfill thẻ"
+      "Cuộn tab Mới (Grid và List, kể cả tới đáy) không gửi request ghi nào và không đổi tab của bài",
+      "Tab Mới/Lưu trữ, số bài trên tab, pill tổng và số đếm thẻ chỉ theo status của Sheet",
+      "Bài có scrolled_at và status=new hiện ở tab Mới",
+      "POST /api/solutions/scrolled không còn (404)"
     ],
     "dependents": [
-      "fetchAllSolutions của Analytics/Portfolio (đọc theo trang 100 bài)",
-      "Sắp xếp mục Đã đọc theo read_at (CR-061) và phân loại Mới/Lưu trữ theo scrolled_at (CR-064) trên đường hai pha",
-      "Tải lại nền sau Lưu đánh giá và sau thao tác thẻ trên Thư viện"
+      "GET /api/solutions/:id: nhãn status và previousId/nextId trong tab theo status của Sheet",
+      "GET /api/tags với home=1 và status đếm theo status của Sheet",
+      "Tải danh sách, số đếm và Chi tiết không còn chờ lượt ghi dấu đã lướt qua",
+      "Chỉ mục nhẹ R-52 không còn đọc cột scrolled_at"
     ],
     "regression": [
-      "Mọi tổ hợp lọc hiện có: tag AND, domain OR, khoảng ngày theo giờ VN, feasibility NULL = pending, tìm kiếm có dấu và không dấu",
-      "Bài is_archived bị loại khỏi danh sách, đếm và điều hướng ở mọi tab; Chi tiết của bài đó vẫn mở được (đọc dòng trực tiếp)",
-      "Thứ tự kết quả, pagination và previousId/nextId không đổi",
-      "Sync ghi dữ liệu xong: danh sách và số đếm phản ánh ngay; ghi ngoài API chỉ hiện sau tối đa TTL",
-      "Contract không đổi: shape response, pagination, mã lỗi"
+      "CR-066 vẫn tự mở Lưu trữ khi Mới rỗng theo Sheet và Lưu trữ có kết quả cùng bộ lọc; quay lại Mới thủ công thì được giữ",
+      "Bài đã đọc vẫn ẩn khỏi Trang chủ; mục Đã đọc vẫn xếp theo read_at (CR-061)",
+      "Bài mất khỏi Sheet (is_archived) vẫn bị ẩn khỏi danh sách, đếm và điều hướng",
+      "Lọc, tìm kiếm, khoảng ngày, sắp xếp, phân trang và URL của hai tab",
+      "Đã thích, Danh sách rút gọn, Đã đọc: danh sách gộp cả hai trạng thái, số đếm không đổi",
+      "Liên kết Trạng thái ở màn Phân tích (/?status=new|archive) mở đúng tab",
+      "Thao tác Thích, Danh sách rút gọn, Đã đọc trên thẻ và Chi tiết vẫn cập nhật danh sách và số đếm"
     ]
   },
   "acceptance": [
-    "Contract GET /api/solutions, GET /api/solutions/:id và GET /api/tags không đổi (cùng query, shape, pagination, thứ tự)",
-    "Truy vấn pha chỉ mục không chứa cột nặng; request pageSize=1 đọc tối đa một dòng đầy đủ",
-    "Sau PATCH evaluation hoặc ghi thẻ qua API, danh sách, số đếm và GET /api/tags phản ánh ở request kế tiếp",
-    "Ghi ngoài API (SQL tay) hoặc từ instance khác: hiện sau tối đa 5 phút (SOLUTION_INDEX_TTL_MS mặc định 300000)",
-    "SOLUTION_INDEX_TTL_MS=0 tắt cache: kết quả trùng với bản có cache",
-    "Kiểm trên môi trường đã áp migration 0010 (read_at) và 0011 (scrolled_at); DB thiếu một trong hai cột thì không coi là PASS"
+    "Cuộn tab Mới (Grid và List, kể cả tới đáy trang) không ghi nhận gì và không đổi tab của bài nào",
+    "Tab Mới / Lưu trữ trên Trang chủ chỉ quyết định theo status của Sheet",
+    "Bài trước đây đã bị chuyển sang Lưu trữ do cuộn quay lại tab Mới nếu Sheet ghi new",
+    "Số đếm trên tab và số đếm thẻ (tags) theo cùng quy tắc đó",
+    "Kiểm trên môi trường đã áp migration 0010 (read_at); không xoá cột scrolled_at và không sửa dữ liệu"
   ],
   "risk": "medium"
 }

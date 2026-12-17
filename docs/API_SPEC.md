@@ -112,7 +112,7 @@ Query parameters:
 | Tech | `techType` | `hybrid`, `software`; một hoặc nhiều giá trị phân tách dấu phẩy |
 | Tags | `tags` | Các mã thẻ phân cách bằng dấu phẩy. Giải pháp phải có đủ tất cả mã đã chọn trong tập thẻ thiết bị và thẻ tùy chỉnh gộp chung (CR-024). |
 | Status | `status` | `new`, `archive`; một hoặc nhiều giá trị phân tách dấu phẩy |
-| Trang chủ | `home` | `1` áp dụng trạng thái phân tab của Trang chủ cho lọc và payload. Bài thuộc Lưu trữ khi trạng thái Sheet là `archive` hoặc có `scrolled_at` (CR-064). Bỏ qua tham số để dùng trạng thái nguồn. |
+| Trang chủ | `home` | Web Trang chủ vẫn gửi `1`; API chấp nhận và bỏ qua (CR-067). Tab Mới/Lưu trữ chỉ phân theo `status` của Sheet. |
 | Feasibility | `feasibility` | `pending`, `feasible`, `not_feasible`; một hoặc nhiều giá trị phân tách dấu phẩy |
 | Scale | `scaleTier` | `small`, `medium`, `large`; một hoặc nhiều giá trị phân tách dấu phẩy |
 | Shortlist | `shortlisted` | `true` hoặc `false` |
@@ -136,9 +136,9 @@ Query parameters:
 - **CR-050:** danh sách chỉ sắp theo `sort` đang chọn, kèm tie-break ở trên; bỏ quy tắc `status=new` luôn đứng trước `archive`. `previousId`/`nextId` dùng cùng thứ tự. Trang chủ Library gửi `status=new` hoặc `status=archive` theo tab nên mỗi tab chỉ có một trạng thái.
 
 - **CR-062 (đọc hai pha) và CR-063 (cache đọc), as-built:** `GET /api/solutions` và phần điều hướng (`previousId`/`nextId`) của `GET /api/solutions/:id` không truy vấn lại cả bảng ở mỗi request. Ảnh chụp trong bộ nhớ API gồm chỉ mục nhẹ của `ai_solutions` (`LIST_INDEX_SQL`, không có `summary`, `reason`, `operation_details`, `metrics_json`, `metrics_raw`, `sources_json`, `images_json`, `videos_json`) và toàn bộ `tag_definitions` theo thứ tự `GET /api/tags`. Pha 1 lọc, sắp xếp, đếm và phân trang trên ảnh chụp. Pha 2 đọc đầy đủ cột (`SELECT * ... WHERE id = ANY($1::text[])`) chỉ cho các id của trang hiện tại. Bài bị xoá giữa hai pha bị bỏ khỏi trang mà không báo lỗi. Contract, thứ tự và kết quả không đổi. Nhiều request đồng thời lúc cache lạnh chỉ sinh một lần đọc mỗi bảng.
-  - Cần migration `0010` (`read_at`) và `0011` (`scrolled_at`) trên DB đích trước khi chạy bản này; chỉ mục nhẹ đọc cả hai cột.
+  - Cần migration `0010` (`read_at`) trên DB đích trước khi chạy bản này. Cột `scrolled_at` (migration `0011`) không còn được đọc (CR-067).
   - TTL: `SOLUTION_INDEX_TTL_MS` (mặc định `300000` ms). `0` tắt cache và mỗi request đọc lại. Giá trị không hợp lệ về mặc định. Một lượt tải treo quá 30 giây không còn chặn các request sau.
-  - Điểm vô hiệu, ảnh chụp bị bỏ ngay: `PATCH /api/solutions/:id/evaluation` (kể cả khi `updateEvaluation` trả lỗi như `NOTE_REQUIRED` hoặc `404`; lỗi kiểm tra body trước khi vào đường ghi không vô hiệu); `POST /api/solutions/scrolled` khi `updated > 0`; đồng bộ Sheet, một lần sau khi Solutions commit và một lần sau khi gửi thông báo (kể cả lượt thất bại; `409 SYNC_RUNNING` và `503 SYNC_NOT_CONFIGURED` không vô hiệu); `POST /api/tags`, `PATCH /api/tags/:id`, `POST /api/tags/merge`; backfill màu thẻ lúc khởi động, khi kết thúc (thành công hay lỗi).
+  - Điểm vô hiệu, ảnh chụp bị bỏ ngay: `PATCH /api/solutions/:id/evaluation` (kể cả khi `updateEvaluation` trả lỗi như `NOTE_REQUIRED` hoặc `404`; lỗi kiểm tra body trước khi vào đường ghi không vô hiệu); đồng bộ Sheet, một lần sau khi Solutions commit và một lần sau khi gửi thông báo (kể cả lượt thất bại; `409 SYNC_RUNNING` và `503 SYNC_NOT_CONFIGURED` không vô hiệu); `POST /api/tags`, `PATCH /api/tags/:id`, `POST /api/tags/merge`; backfill màu thẻ lúc khởi động, khi kết thúc (thành công hay lỗi).
   - Giới hạn đã biết: (a) ghi ngoài API (SQL tay, migration, instance khác) chỉ hiện sau tối đa TTL. Pha 1 có thể cũ trong khoảng đó, còn pha 2 đọc tươi nên một trang có thể chứa bài vừa đổi trạng thái và không còn khớp bộ lọc cho tới khi hết TTL. (b) `GET /api/tags` cũng cũ tối đa TTL với ghi ngoài API. Mỗi môi trường chạy một instance (`render.yaml: plan: free`), nên không có ảnh chụp dùng chung giữa các instance.
   - Dòng solution trả ra luôn đọc tươi từ DB; chỉ thứ tự, bộ lọc, số đếm, phân trang và điều hướng lấy từ ảnh chụp. Môi trường chạy test ghi thẳng DB rồi đọc qua API nên đặt `SOLUTION_INDEX_TTL_MS=0`.
   - Mỗi lượt tải ghi một dòng log `solution_cache_load` (số dòng, thời gian, lý do), không chứa dữ liệu dòng. Mã nguồn: `apps/api/src/modules/solutions/solution-cache.ts`; cột chỉ mục: `apps/api/src/modules/solutions/solution-columns.ts`.
@@ -152,12 +152,6 @@ Không xác thực. Trả toàn bộ solution detail, sources/images/videos/tags
 - Optional query context giữ filter/search/sort cho `previousId`/`nextId`.
 - Nếu giải pháp không nằm trong danh sách theo ngữ cảnh lọc (ví dụ bài đã đọc với `read=false`), cả `previousId` và `nextId` là `null`.
 - `404` nếu `id` không tồn tại.
-
-### POST `/api/solutions/scrolled`
-
-CR-064. Body `{"ids":["solution-id"]}` nhận 1–100 ID, mỗi ID từ 1–120 ký tự và không chứa NUL. Trả `200 {"data":{"updated":n}}` với số bản ghi mới được đánh dấu. Bài chưa đọc, còn hoạt động, có trạng thái nguồn `new` và chưa có dấu được ghi `scrolled_at`. ID trùng, không tồn tại hoặc đã được xử lý không tăng số đếm. Một lần ghi có cập nhật sẽ vô hiệu cache giải pháp trên API instance đó.
-
-Trạng thái phân tab dùng chung qua `home=1` trên danh sách, điều hướng Chi tiết và phạm vi đếm thẻ. Dấu tồn tại sau khi đồng bộ Sheet và độc lập với thao tác Đã đọc.
 
 ### PATCH `/api/solutions/:id/evaluation`
 

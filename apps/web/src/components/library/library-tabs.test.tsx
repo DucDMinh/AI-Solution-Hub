@@ -1,10 +1,10 @@
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { PicksProvider } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { LibraryScreen } from './library-screen';
-import { failed, json, requestPaths, stubTabs } from './library-tabs.fixture';
+import { failed, requestPaths, stubTabs } from './library-tabs.fixture';
 
 const url = vi.hoisted(() => ({ search: '' }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
@@ -26,45 +26,25 @@ function renderScreen() {
   );
 }
 
-it('giữ thẻ ở Mới khi cuộn và đợi ghi xong trước khi tải Lưu trữ', async () => {
+it('cuộn tab Mới không gửi request ghi và bài vẫn ở Mới (CR-067)', async () => {
   vi.stubGlobal('scrollY', 0);
   let top = 20;
-  const measureVisibleCard = vi.fn();
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-    if (this.dataset.scrollSolution === mockSolutions[0].id && top >= 0) measureVisibleCard();
-    return new DOMRect(0, this.dataset.scrollSolution ? top : 0, 100, 100);
-  });
-  const totals = { new: 1, archive: 0 };
-  const baseFetch = stubTabs(totals);
-  let finishWrite = () => {};
-  const write = new Promise<Response>((resolve) => {
-    finishWrite = () => {
-      totals.new = 0;
-      totals.archive = 1;
-      resolve(json({ data: { updated: 1 } }));
-    };
-  });
-  const fetchMock = vi.fn((path: string, init?: RequestInit) =>
-    path === '/api/solutions/scrolled' ? write : baseFetch(path, init),
-  );
-  vi.stubGlobal('fetch', fetchMock);
-  const { container } = renderScreen();
-  await waitFor(() => expect(measureVisibleCard).toHaveBeenCalled());
+  // Mọi phần tử có cùng toạ độ: khi `top` âm, thẻ bị cuộn qua mép trên và là trường hợp CR-064 từng ghi nhận.
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, top, 100, 100));
+  const fetchMock = stubTabs({ new: 1, archive: 0 });
+  renderScreen();
+  await waitFor(() => expect(within(screen.getByRole('tabpanel')).getAllByRole('listitem')).toHaveLength(1));
+  await waitFor(() => expect(screen.getByRole('tab', { name: /^Lưu trữ/ }).textContent).toBe('Lưu trữ0'));
   top = -101;
   vi.stubGlobal('scrollY', 250);
   fireEvent.scroll(window);
-  expect(fetchMock).toHaveBeenCalledWith('/api/solutions/scrolled', expect.objectContaining({
-    body: JSON.stringify({ ids: [mockSolutions[0].id] }),
-  }));
-  expect(container.querySelector('[data-scroll-solution]')).not.toBeNull();
-  const archive = screen.getByRole('tab', { name: /^Lưu trữ/ });
-  fireEvent.click(archive);
-  const archiveList = '/api/solutions?page=1&pageSize=10&read=false&status=archive&home=1';
-  expect(requestPaths(baseFetch)).not.toContain(archiveList);
-  await act(async () => finishWrite());
-  await waitFor(() => expect(archive.textContent).toBe('Lưu trữ1'));
+  vi.stubGlobal('scrollY', 900);
+  fireEvent.scroll(window);
+  expect(requestPaths(fetchMock).filter((path) => path.startsWith('/api/solutions/scrolled'))).toEqual([]);
+  expect(fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'POST')).toEqual([]);
+  expect(screen.getByRole('tab', { name: /^Mới/ }).textContent).toBe('Mới1');
+  expect(screen.getByRole('tab', { name: /^Lưu trữ/ }).textContent).toBe('Lưu trữ0');
   expect(within(screen.getByRole('tabpanel')).getAllByRole('listitem')).toHaveLength(1);
-  expect(requestPaths(baseFetch)).toContain(archiveList);
 });
 
 describe('Tab Mới / Lưu trữ trên trang chủ (CR-050)', () => {

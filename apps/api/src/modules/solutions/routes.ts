@@ -1,22 +1,13 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { Pool } from 'pg';
-import { z } from 'zod';
 import { EvaluationPatchSchema } from '@aih/contracts';
 import { ApiError, ok } from '../../plugins/errors.ts';
 import { updateEvaluation } from './evaluation.ts';
 import { filterAndSortSolutions, paginate, parseListQuery } from './list-query.ts';
 import { serializeSolution } from './serialize.ts';
 import { navigation } from './detail.ts';
-import { homeStatus } from './home-status.ts';
 import type { SolutionRow } from './solution-cache.ts';
 import { DETAIL_ROW_SQL, PAGE_ROWS_SQL } from './solution-columns.ts';
-
-const ScrolledIdSchema = z.string().min(1).max(120).refine((id) => !id.includes('\0'));
-const ScrolledBatchSchema = z.object({ ids: z.array(ScrolledIdSchema).min(1).max(100) }).strict();
-
-function serializeForScope(row: SolutionRow, home: boolean) {
-  return serializeSolution(home ? { ...row, status: homeStatus(row) } : row);
-}
 
 /**
  * Pha 2 của danh sách: đọc đầy đủ cột chỉ cho id của trang, rồi trả theo đúng thứ tự trang.
@@ -43,7 +34,7 @@ const routes: FastifyPluginAsync = async (app) => {
     const page = paginate(sorted, query.page, query.pageSize);
     const pageRows = await loadPageRows(pool, page.items.map((row) => row.id));
     return {
-      data: pageRows.map((row) => serializeForScope(row, query.home === '1')),
+      data: pageRows.map((row) => serializeSolution(row)),
       pagination: {
         page: query.page,
         pageSize: query.pageSize,
@@ -65,24 +56,10 @@ const routes: FastifyPluginAsync = async (app) => {
     const { rows, tagLabels } = await app.solutionCache.snapshot();
     const nav = navigation(filterAndSortSolutions(rows, query, tagLabels), row.id);
     return {
-      data: serializeForScope(row, query.home === '1'),
+      data: serializeSolution(row),
       previousId: nav.previousId,
       nextId: nav.nextId,
     };
-  });
-
-  app.post('/api/solutions/scrolled', async (request) => {
-    const { ids } = ScrolledBatchSchema.parse(request.body);
-    const pool = (app as typeof app & { pool: Pool }).pool;
-    const result = await pool.query(
-      `UPDATE ai_solutions SET scrolled_at = NOW()
-       WHERE id = ANY($1::varchar[]) AND status = 'new' AND NOT is_archived
-         AND NOT is_read AND scrolled_at IS NULL`,
-      [ids],
-    );
-    const updated = result.rowCount ?? 0;
-    if (updated > 0) app.solutionCache.invalidate();
-    return ok({ updated });
   });
 
   app.patch<{ Params: { id: string } }>('/api/solutions/:id/evaluation', async (request) => {

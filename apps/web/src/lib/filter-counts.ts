@@ -3,7 +3,6 @@
 import { apiEnvelope } from './api-client';
 import { FILTER_VALUES, HOME_COUNT_STATUS, libraryFacetParams, solutionsApiQueryString, type LibraryQuery, type LibrarySection, type LibraryTab } from './library-query';
 import { useResource } from './use-resource';
-import { afterScrolledWrites } from './scrolled-solutions';
 
 /** `status` không nằm ở đây: tab trang chủ là điều kiện nền, không phải một lựa chọn để đếm (CR-050). */
 const COUNTED_KEYS = ['techType', 'feasibility', 'scaleTier'] as const;
@@ -80,8 +79,6 @@ export function useOtherTabTotal(query: LibraryQuery, tab: LibraryTab, enabled: 
   const url = `/api/solutions?${solutionsApiQueryString({ ...query, status: tab, page: 1, pageSize: 1 })}`;
   const resource = useResource(`other-tab-total:${enabled ? url : 'off'}`, async () => {
     if (!enabled) return undefined;
-    const pending = afterScrolledWrites();
-    if (pending) await pending;
     return (await apiEnvelope<CountEnvelope>(url)).pagination.total;
   }, { swr: true });
   return {
