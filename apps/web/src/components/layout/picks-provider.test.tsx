@@ -17,6 +17,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   window.localStorage.clear();
   url.search = '';
+  window.history.replaceState(null, '', '/');
 });
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -290,7 +291,7 @@ function Shell() {
       {view === 'library' ? (
         <>
           <ShortlistErrorNotice />
-          <LibraryScreen />
+          <LibraryScreen variant={window.location.pathname === '/' ? 'home' : 'library'} />
         </>
       ) : (
         <DetailScreen id="A" query="" />
@@ -326,6 +327,7 @@ describe('PicksProvider: quay lại Thư viện sau lưu ở Chi tiết (CR-056)
   it('Danh sách rút gọn sau lưu Khả thi ở Chi tiết hiện bài mới từ request mới, không lấy danh sách cache cũ', async () => {
     const { hold } = stubLibrary();
     url.search = 'shortlisted=1';
+    window.history.replaceState(null, '', '/solutions?shortlisted=1');
     render(<PicksProvider><Shell /></PicksProvider>);
     await screen.findByText(rowB.title);
     expect(screen.queryByText(rowA.title)).toBeNull();

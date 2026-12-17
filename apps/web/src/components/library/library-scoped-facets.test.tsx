@@ -19,12 +19,15 @@ afterEach(() => {
 });
 
 const json = (body: unknown) => new Response(JSON.stringify(body));
-const app = () => <ToastProvider><PicksProvider><LibraryScreen /></PicksProvider></ToastProvider>;
+/** Danh sách có cờ chỉ mở trong Thư viện; link `/?cờ` đã được redirect (CR-068). */
+const listPath = (search: string) => (/(shortlisted|liked|read)=/.test(search) ? '/solutions' : '/');
+
+const app = () => <ToastProvider><PicksProvider><LibraryScreen variant={window.location.pathname === '/' ? 'home' : 'library'} /></PicksProvider></ToastProvider>;
 const combo = (name: string) => screen.getByRole('combobox', { name: new RegExp(`^Lọc theo ${name}(, \\d+ đã chọn)?$`) });
 
 function show(query: string) {
   location.search = query;
-  window.history.replaceState(null, '', `/?${query}`);
+  window.history.replaceState(null, '', `${listPath(query)}?${query}`);
 }
 
 function matches(row: SolutionDTO, query: URLSearchParams): boolean {
