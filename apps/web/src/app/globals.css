@@ -292,9 +292,9 @@ dialog::backdrop {
 
 /* Preview trên màn: canvas giả lập, tờ 210mm có bóng, xếp dọc; wrapper cuộn ngang trên hẹp. */
 .portfolio-preview {
-  background: #e1e9f1;
+  background: var(--surface);
   overflow-x: auto;
-  padding: 16px 12px 32px;
+  padding: 1.125rem;
 }
 
 .portfolio-doc {

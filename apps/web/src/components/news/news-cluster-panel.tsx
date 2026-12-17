@@ -79,7 +79,7 @@ export function NewsClusterPanel({ cluster, onViewDeal }: {
         <SummaryBlock group="image" count={imageDeals.length} text={cluster.imageSummary} />
         <SummaryBlock group="chat" count={chatDeals.length} text={cluster.chatSummary} />
       </div>
-      <div className="grid min-w-0 gap-4 border-t border-line pt-3 @min-[43rem]/panel:grid-cols-2">
+      <div className="grid min-w-0 gap-4 border-t border-line pt-3 @min-[38rem]/panel:grid-cols-2">
         {NEWS_GROUP_ORDER.map((group) => (
           <DealGroup key={group} group={group} deals={group === 'image' ? imageDeals : chatDeals} onViewDeal={onViewDeal} />
         ))}

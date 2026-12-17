@@ -54,9 +54,9 @@ function usePrint() {
     if (!root) return;
     setPreparing(true);
     await imagesSettled(root);
+    setPreparing(false);
     // Đã rời màn trong lúc chờ thì không in màn khác.
     if (!root.isConnected) return;
-    setPreparing(false);
     window.print();
   };
 
@@ -102,7 +102,7 @@ function PortfolioBuilder({ eligible, chosen, documentRef, exportedAt }: Portfol
       <section
         ref={documentRef}
         aria-label="Xem trước bản in"
-        className="portfolio-preview min-w-0 rounded-[var(--radius-lg)] border border-line bg-surface p-[1.125rem] shadow-sm print:border-0 print:p-0 print:shadow-none"
+        className="portfolio-preview min-w-0 rounded-[var(--radius-lg)] border border-line shadow-sm print:border-0 print:shadow-none"
       >
         {chosen.length === 0 ? (
           <p className="text-ink-muted print:hidden">Chọn giải pháp để xem trước.</p>
