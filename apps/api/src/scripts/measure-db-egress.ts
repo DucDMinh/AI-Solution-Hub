@@ -84,7 +84,7 @@ const GROUP_LABELS: Record<MeasureGroup, string> = { library: 'Mở Library', de
 
 // Đối chiếu từng URL với web (library-query.ts solutionsApiQueryString/libraryFacetParams, filter-counts.ts,
 // picks-provider.tsx, use-tags.ts). Không import được vì các module kéo React nên là hằng số; web đổi thì sửa tại đây.
-// `home=1` của CR-064 chưa có trong schema HEAD nên chưa đưa vào; khi merge CR-064 thì thêm vào đây.
+// `home=1` không đưa vào đây: sau CR-067 API nhận và bỏ qua tham số (web vẫn gửi), nên không đổi kết quả hay chi phí đọc.
 const HOME_SCOPE = 'read=false&status=new%2Carchive';
 const FACETS: ReadonlyArray<readonly [string, string]> = [
   ['techType', 'hybrid'], ['techType', 'software'],

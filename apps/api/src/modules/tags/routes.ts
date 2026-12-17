@@ -10,9 +10,10 @@ const routes: FastifyPluginAsync = async (app) => {
 
   // Đếm từ cùng snapshot cache với `/api/solutions`: trong TTL không đọc lại ai_solutions/tag_definitions.
   app.get('/api/tags', async (request) => {
-    const { read, status, shortlisted, liked, home } = TagCountQuerySchema.parse(request.query);
+    // `home=1` (CR-067) được schema chấp nhận nhưng không đổi kết quả: đếm theo `status` của Sheet.
+    const { read, status, shortlisted, liked } = TagCountQuerySchema.parse(request.query);
     const snapshot = await app.solutionCache.snapshot();
-    return ok(buildTagGroups(snapshot, { read, statuses: status, shortlisted, liked, home: home === '1' }));
+    return ok(buildTagGroups(snapshot, { read, statuses: status, shortlisted, liked }));
   });
 
   // Ba route ghi vô hiệu cache ảnh chụp Solutions trong finally: thẻ đổi nhãn/màu/alias ảnh hưởng mọi danh sách.

@@ -15,7 +15,7 @@ function solutionRow(overrides: Record<string, unknown>): Record<string, unknown
     reason: 'Lý do nặng', impact: 'Hiệu quả', metrics_json: [{ v: 1 }], metrics_raw: 'raw', sources_json: [],
     operation_details: 'Bước nặng', images_json: [], videos_json: [], tags_json: [], scale_tier: 'small',
     sheet_updated_at: '2026-01-01T00:00:00Z', feasibility: 'pending', internal_note: null,
-    is_shortlisted: false, is_liked: false, is_read: false, read_at: null, scrolled_at: null,
+    is_shortlisted: false, is_liked: false, is_read: false, read_at: null,
     custom_tags: [], evaluated_at: null, synced_at: '2026-01-01T00:00:00Z', notified_at: null, is_archived: false,
     ...overrides,
   };

@@ -52,8 +52,9 @@ describe('LIST_INDEX_COLUMNS', () => {
     expect(LIST_INDEX_SQL).not.toContain('*');
   });
 
-  it('giữ các cột mà comparator CR-061/CR-064 và lọc home đọc', () => {
-    expect(LIST_INDEX_COLUMNS).toEqual(expect.arrayContaining(['read_at', 'scrolled_at', 'is_read', 'is_liked', 'status', 'synced_at']));
+  it('giữ các cột mà comparator CR-061 và lọc đọc, không còn scrolled_at (CR-067)', () => {
+    expect(LIST_INDEX_COLUMNS).toEqual(expect.arrayContaining(['read_at', 'is_read', 'is_liked', 'status', 'synced_at']));
+    expect(LIST_INDEX_COLUMNS).not.toContain('scrolled_at');
   });
 });
 
@@ -66,7 +67,7 @@ const HEAVY = {
 
 function row(overrides: Partial<Row>): Row {
   return {
-    id: 'x', title: 'Giải pháp', domain: 'tourism', tech_type: 'software', status: 'new', scrolled_at: null,
+    id: 'x', title: 'Giải pháp', domain: 'tourism', tech_type: 'software', status: 'new',
     added_date: '2026-01-01', sheet_updated_at: '2026-01-01T00:00:00Z', synced_at: '2026-01-01T00:00:00Z',
     is_archived: false, feasibility: 'pending', scale_tier: 'small', is_shortlisted: false, is_liked: false,
     is_read: false, read_at: null, tags_json: [], custom_tags: [], location: 'HCM', hardware: null,
@@ -78,16 +79,16 @@ function row(overrides: Partial<Row>): Row {
 const SEARCH_COLUMNS = ['title', 'location', 'hardware', 'software', 'impact', 'internal_note'] as const;
 const SEARCH_ROWS: Row[] = SEARCH_COLUMNS.map((column) => row({ id: `only-${column}`, [column]: `khoa-${column}` }));
 
-// Fixture có read_at, scrolled_at, dấu tiếng Việt, tag dạng mảng/chuỗi, NULL và hoà ở mọi khoá sắp xếp.
+// Fixture có read_at, dấu tiếng Việt, tag dạng mảng/chuỗi, NULL và hoà ở mọi khoá sắp xếp.
 const FULL_ROWS: Row[] = [
-  row({ id: 'r1', title: 'Nhận diện khuôn mặt', tags_json: ['camera'], sheet_updated_at: '2026-01-05T00:00:00Z', is_read: true, read_at: '2026-03-02T00:00:00Z', is_shortlisted: true, feasibility: 'feasible', scrolled_at: '2026-02-01T00:00:00Z' }),
+  row({ id: 'r1', title: 'Nhận diện khuôn mặt', tags_json: ['camera'], sheet_updated_at: '2026-01-05T00:00:00Z', is_read: true, read_at: '2026-03-02T00:00:00Z', is_shortlisted: true, feasibility: 'feasible' }),
   row({ id: 'r2', title: 'Cà phê thông minh', domain: 'fnb', tech_type: 'hybrid', is_read: true, read_at: '2026-03-05T00:00:00Z', feasibility: null, sheet_updated_at: null, is_liked: true, custom_tags: ['indoor'] }),
   row({ id: 'r3', title: 'Đánh giá nhà hàng', status: 'archive', is_read: true, read_at: null, sheet_updated_at: '2026-01-03T00:00:00Z', feasibility: 'not_feasible', is_shortlisted: true, scale_tier: null, location: 'Hà Nội' }),
   row({ id: 'r4', title: 'Cảm biến nhiệt', tags_json: 'sensor|camera', added_date: '2026-01-02', sheet_updated_at: '2026-01-05T00:00:00Z' }),
   row({ id: 'r5', title: 'Ghi chú', custom_tags: '["indoor"]', is_liked: true, is_read: true, read_at: '2026-03-02T00:00:00Z', sheet_updated_at: '2026-01-04T00:00:00Z' }),
   row({ id: 'r6', is_archived: true, is_read: true, read_at: '2026-04-01T00:00:00Z', sheet_updated_at: '2026-01-06T00:00:00Z' }),
   row({ id: 'r7', title: 'Nhận diện giọng nói', feasibility: 'feasible', sheet_updated_at: '2026-01-02T00:00:00Z', scale_tier: 'medium', tags_json: ['camera'], custom_tags: ['indoor'] }),
-  row({ id: 'r8', title: 'Du lịch', domain: 'tourism', sheet_updated_at: '2026-01-05T00:00:00Z', added_date: '2026-01-09', is_read: true, read_at: null, status: 'new', scrolled_at: '2026-02-02T00:00:00Z' }),
+  row({ id: 'r8', title: 'Du lịch', domain: 'tourism', sheet_updated_at: '2026-01-05T00:00:00Z', added_date: '2026-01-09', is_read: true, read_at: null, status: 'new' }),
 ];
 
 const TAG_LABELS = solutionTagLabels([{ group_key: 'device_tag', slug: 'camera', display_label: 'Camera AI', aliases: ['Vision'] }]);

@@ -17,7 +17,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { TagCountQuerySchema, type TagDefinitionDTO } from '@aih/contracts';
 import { buildApp } from '../app.ts';
 import { navigation } from '../modules/solutions/detail.ts';
-import { homeStatus } from '../modules/solutions/home-status.ts';
 import {
   filterAndSortSolutions, paginate, parseListQuery, solutionTagLabels, type RawSolutionRow,
 } from '../modules/solutions/list-query.ts';
@@ -34,6 +33,7 @@ const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const PG_LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 // Cột jsonb trong fixture: mọi giá trị phải được mã hoá JSON, kể cả chuỗi vô hướng.
 const JSONB_COLUMNS = new Set(['tags_json', 'custom_tags', 'metrics_json', 'sources_json', 'images_json', 'videos_json', 'aliases']);
+// API không còn đọc hay ghi `scrolled_at` (CR-067), nhưng fixture vẫn gieo dấu cũ vào cột này nên DB của gate phải có nó.
 const REQUIRED_COLUMNS = ['read_at', 'scrolled_at'] as const;
 
 type FullRow = RawSolutionRow & SolutionRowForSerialize;
@@ -114,6 +114,7 @@ function solutionFixture(): Record<string, unknown>[] {
     // i = 9: đã đọc nhưng read_at NULL (dữ liệu cũ trước CR-061).
     is_read: i % 3 === 0 || i === 9,
     read_at: i % 3 === 0 && i !== 9 ? `2026-03-${pad(i + 1)}T08:00:00Z` : null,
+    // CR-067: bài status new có scrolled_at vẫn ở Mới; dữ liệu này kiểm rằng cột cũ không còn đổi trạng thái.
     scrolled_at: i % 4 === 1 ? `2026-02-${pad(i + 1)}T00:00:00Z` : null,
     is_archived: i === 6 || i === 13,
     synced_at: '2026-01-01T00:00:00Z',
@@ -213,11 +214,6 @@ async function loadReference(pool: Pool): Promise<Reference> {
   return { rows, definitions, labels: solutionTagLabels(byId) };
 }
 
-/** Mirror `serializeForScope` của routes.ts: khi home=1 trạng thái hiển thị là homeStatus. */
-function serializeForScope(row: FullRow, home: boolean) {
-  return serializeSolution(home ? { ...row, status: homeStatus(row) } : row);
-}
-
 function normalize(value: unknown): unknown {
   return JSON.parse(JSON.stringify(value)) as unknown;
 }
@@ -226,7 +222,7 @@ function expectedList(ref: Reference, raw: Option) {
   const query = parseListQuery(raw);
   const page = paginate(filterAndSortSolutions(ref.rows, query, ref.labels), query.page, query.pageSize);
   return normalize({
-    data: page.items.map((row) => serializeForScope(row, query.home === '1')),
+    data: page.items.map((row) => serializeSolution(row)),
     pagination: { page: query.page, pageSize: query.pageSize, total: page.total, totalPages: page.totalPages },
   });
 }
@@ -236,7 +232,7 @@ function expectedDetail(ref: Reference, id: string, raw: Option) {
   if (!row) throw new Error(`Thiếu bài ${id} trong fixture.`);
   const query = parseListQuery(raw);
   const nav = navigation(filterAndSortSolutions(ref.rows, query, ref.labels), row.id);
-  return normalize({ data: serializeForScope(row, query.home === '1'), previousId: nav.previousId, nextId: nav.nextId });
+  return normalize({ data: serializeSolution(row), previousId: nav.previousId, nextId: nav.nextId });
 }
 
 function expectedTags(ref: Reference, raw: Option) {
@@ -246,7 +242,6 @@ function expectedTags(ref: Reference, raw: Option) {
     statuses: parsed.status,
     shortlisted: parsed.shortlisted,
     liked: parsed.liked,
-    home: parsed.home === '1',
   };
   return normalize({ data: buildTagGroups({ definitions: ref.definitions, rows: ref.rows }, scope) });
 }
@@ -456,29 +451,25 @@ describe.skipIf(GATE_URL === '')('Postgres thật: gate CR-062 task-05', () => {
     }
   });
 
-  it('POST /api/solutions/scrolled ($1::varchar[]): ghi đúng bài đủ điều kiện, cache vô hiệu, home=1 thấy trạng thái mới', async () => {
-    const app = await buildApp({ pool: db(), syncSchedulePool: db(),solutionCache: { ttlMs: 300_000, now: () => 1_000_000 } });
+  it('CR-067: POST scrolled trả 404 và không ghi; bài status new có scrolled_at vẫn ở Mới với home=1 (danh sách, Chi tiết, tags)', async () => {
+    const app = await buildApp({ pool: db(), syncSchedulePool: db(), solutionCache: { ttlMs: 300_000, now: () => 1_000_000 } });
     try {
-      await getJson(app, '/api/solutions?home=1&status=new&pageSize=100');
       const scrolledBefore = await scrolledAt(db(), 'sol_02');
       expect(scrolledBefore).not.toBeNull();
-      const response = await app.inject({
-        method: 'POST',
-        url: '/api/solutions/scrolled',
-        payload: { ids: ['Sol_05', 'sol-08-b', 'sol_02', 'SOL-03-a', 'khong-co'] },
-      });
-      expect(response.statusCode).toBe(200);
-      // sol_02 đã có scrolled_at (giữ nguyên), SOL-03-a đang archive, khong-co không tồn tại: chỉ hai bài được ghi.
-      expect(response.json()).toEqual({ data: { updated: 2 } });
+      const response = await app.inject({ method: 'POST', url: '/api/solutions/scrolled', payload: { ids: ['sol_02'] } });
+      expect(response.statusCode).toBe(404);
       expect(await scrolledAt(db(), 'sol_02')).toEqual(scrolledBefore);
 
       const ref = await loadReference(db());
       const newScope = await getJson(app, '/api/solutions?home=1&status=new&pageSize=100');
+      expect(idsOf(newScope.body)).toContain('sol_02');
       expect(normalize(newScope.body)).toEqual(expectedList(ref, { home: '1', status: 'new', pageSize: '100' }));
-      expect(idsOf(newScope.body)).not.toContain('Sol_05');
 
-      const archiveScope = await getJson(app, '/api/solutions?home=1&status=archive&pageSize=100');
-      expect(idsOf(archiveScope.body)).toEqual(expect.arrayContaining(['Sol_05', 'sol-08-b']));
+      const detail = await getJson(app, `/api/solutions/${encodeURIComponent('sol_02')}?home=1&status=new`);
+      expect(normalize(detail.body)).toEqual(expectedDetail(ref, 'sol_02', { home: '1', status: 'new' }));
+
+      const tags = await getJson(app, '/api/tags?home=1&status=new');
+      expect(normalize(tags.body)).toEqual(expectedTags(ref, { home: '1', status: 'new' }));
     } finally {
       await app.close();
     }

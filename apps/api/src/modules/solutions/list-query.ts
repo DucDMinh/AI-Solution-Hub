@@ -1,5 +1,4 @@
 import { SolutionFilterQuerySchema, type SolutionFilterQuery, type TagDefinitionDTO } from '@aih/contracts';
-import { homeStatus } from './home-status.ts';
 
 export interface RawSolutionRow {
   id: string;
@@ -7,7 +6,6 @@ export interface RawSolutionRow {
   domain: string;
   tech_type: string;
   status: string;
-  scrolled_at?: string | Date | null;
   added_date: string | Date;
   sheet_updated_at: string | Date | null;
   synced_at: string | Date | null;
@@ -241,7 +239,7 @@ export function filterAndSortSolutions<T extends RawSolutionRow>(
     if (updatedRange && !withinUpdatedRange(row.sheet_updated_at, updatedRange)) return false;
     if (domains.length > 0 && !hasAny([row.domain], domains)) return false;
     if (!matchesAny(query.techType, row.tech_type)) return false;
-    if (!matchesAny(query.status, query.home === '1' ? homeStatus(row) : row.status)) return false;
+    if (!matchesAny(query.status, row.status)) return false;
     if (!matchesAny(query.feasibility, effectiveFeasibility(row.feasibility))) return false;
     if (!matchesAny(query.scaleTier, row.scale_tier)) return false;
     if (query.shortlisted !== undefined && row.is_shortlisted !== query.shortlisted) return false;

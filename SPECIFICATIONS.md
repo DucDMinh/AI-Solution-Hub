@@ -1,6 +1,6 @@
 ---
-spec_version: 21.4.0
-updated_at: 2026-12-16
+spec_version: 22.0.0
+updated_at: 2026-12-17
 ---
 
 # SPECIFICATIONS — AI Solutions Hub
@@ -225,9 +225,11 @@ CR-008 lưu thêm ô `metrics` nguyên văn bên cạnh danh sách đã tách tr
 Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`; trang chủ chia hai tab **Mới** (`status=new`) và **Lưu trữ** (`status=archive`) theo CR-050 bên dưới, thay hai nhóm xếp chồng; sort Mới nhất/Cũ nhất/Khả thi trước. Card gồm thumbnail 16:9 hoặc placeholder, badge domain/techType/status/feasibility, biểu tượng shortlist, tên, địa điểm, summary và tối đa 3 metrics.  
 **Nguồn:** `docs/BRD.md:675-688,741-757`.
 
-**CR-064 — Lưu trữ khi lướt qua:** Chỉ tại tab Mới, khi cuộn xuống, thẻ từng xuất hiện trong vùng nhìn và đi hẳn qua mép trên được ghi nhận đã lướt qua. Thẻ chưa qua hết mép trên vẫn ở Mới. Không cần bộ đếm thời gian hay mở Chi tiết. Danh sách đang cuộn giữ vị trí thẻ. Khi đổi tab hoặc quay lại Trang chủ, bài đã lướt qua thuộc Lưu trữ nếu còn khớp điều kiện lọc. Trạng thái lưu trong DB, dùng chung giữa người truy cập, tồn tại sau tải lại và đồng bộ Sheet. Bài thuộc Lưu trữ khi trạng thái nguồn là `archive` hoặc đã lướt qua. Đồng bộ tiếp tục cập nhật trạng thái nguồn, giữ dấu đã lướt qua và quy tắc ẩn bản ghi mất khỏi Sheet (R-14). Dấu đã lướt qua độc lập với Đã đọc (R-51) và không ghi ngược lên Sheet.
+**[DEPRECATED — CR-067] CR-064 — Lưu trữ khi lướt qua:** Chỉ tại tab Mới, khi cuộn xuống, thẻ từng xuất hiện trong vùng nhìn và đi hẳn qua mép trên được ghi nhận đã lướt qua. Thẻ chưa qua hết mép trên vẫn ở Mới. Không cần bộ đếm thời gian hay mở Chi tiết. Danh sách đang cuộn giữ vị trí thẻ. Khi đổi tab hoặc quay lại Trang chủ, bài đã lướt qua thuộc Lưu trữ nếu còn khớp điều kiện lọc. Trạng thái lưu trong DB, dùng chung giữa người truy cập, tồn tại sau tải lại và đồng bộ Sheet. Bài thuộc Lưu trữ khi trạng thái nguồn là `archive` hoặc đã lướt qua. Đồng bộ tiếp tục cập nhật trạng thái nguồn, giữ dấu đã lướt qua và quy tắc ẩn bản ghi mất khỏi Sheet (R-14). Dấu đã lướt qua độc lập với Đã đọc (R-51) và không ghi ngược lên Sheet.
 
-**CR-065 — Ngoại lệ khi cuộn tới đáy:** Khi người dùng cuộn xuống tới đáy trang danh sách ở tab Mới, ghi nhận các thẻ đang hiện trọn trong vùng nhìn thấy, kể cả cả hai thẻ ở hàng cuối. Giữ nguyên điều kiện đi hết qua mép trên với những thẻ đã lướt qua. Thẻ chỉ hiện một phần ở đáy không được ghi nhận theo ngoại lệ. Áp dụng cho Grid và List, không dùng bộ đếm thời gian, giữ vị trí thẻ khi cuộn. Trạng thái dùng chung và thời điểm cập nhật danh sách tiếp tục theo CR-064.
+**[DEPRECATED — CR-067] CR-065 — Ngoại lệ khi cuộn tới đáy:** Khi người dùng cuộn xuống tới đáy trang danh sách ở tab Mới, ghi nhận các thẻ đang hiện trọn trong vùng nhìn thấy, kể cả cả hai thẻ ở hàng cuối. Giữ nguyên điều kiện đi hết qua mép trên với những thẻ đã lướt qua. Thẻ chỉ hiện một phần ở đáy không được ghi nhận theo ngoại lệ. Áp dụng cho Grid và List, không dùng bộ đếm thời gian, giữ vị trí thẻ khi cuộn. Trạng thái dùng chung và thời điểm cập nhật danh sách tiếp tục theo CR-064.
+
+**CR-067 — Phân tab Mới / Lưu trữ đúng theo Google Sheet (thay CR-064 và CR-065):** Trên Trang chủ, tab của một bài chỉ do `status` của Google Sheet quyết định: `new` ở **Mới**, `archive` ở **Lưu trữ**. Cuộn trang (Grid và List, kể cả tới đáy) không ghi nhận gì và không đổi tab của bài nào; không còn API ghi dấu đã lướt qua. Bài trước đây bị chuyển sang Lưu trữ do cuộn quay lại đúng tab theo Sheet. Số bài trên tab, pill tổng, số đếm thẻ (`GET /api/tags`), danh sách, Bài trước/Bài tiếp và nhãn Mới/Lưu trữ dùng cùng quy tắc này; tham số `home=1` không làm đổi phân loại. Dấu `scrolled_at` đã ghi được giữ nguyên trong DB và bị bỏ qua: không xoá cột, không thêm migration, không sửa dữ liệu. Quy tắc ẩn bài đã đọc khỏi Trang chủ (R-51), ẩn bản ghi mất khỏi Sheet (R-14) và tự mở Lưu trữ khi Mới hết bài (CR-066) giữ nguyên.
 
 **CR-037 — Mở Chi tiết từ thẻ giải pháp:** Trong lưới và danh sách Library, liên kết **Chi tiết** trên thẻ mở đúng trang Chi tiết với cùng ngữ cảnh bộ lọc; liên kết dùng được bằng bàn phím. **CR-045:** thân thẻ (ảnh hoặc ảnh thay thế, tiêu đề, mô tả, khoảng trống, badge, chỉ số, địa điểm) không còn là vùng bấm mở Chi tiết; chỉ liên kết **Chi tiết** mở Chi tiết. Các nút Danh sách rút gọn, Hồ sơ giải pháp, Đánh giá và các thẻ lọc tiếp tục thực hiện thao tác riêng. **CR-061:** riêng tiêu đề nay là liên kết mở Chi tiết (đoạn CR-061 ngay dưới).
 
@@ -384,9 +386,9 @@ Yêu cầu phi chức năng: không đổi contract hay hành vi người dùng 
 - **Pha 2 (trang hiện tại):** chỉ đọc đầy đủ các bài của trang đang xem, theo `id`. Request đếm `pageSize=1` được phép đọc tối đa một dòng đầy đủ ở pha này.
 - **Chi tiết:** dòng giải pháp đọc tươi từ DB theo `id`; `previousId`/`nextId` tính từ chỉ mục nhẹ, không đọc lại cả bảng.
 - **Ảnh chụp trong bộ nhớ:** chỉ mục nhẹ và danh mục thẻ giữ trong bộ nhớ của instance API (mỗi môi trường một instance). TTL mặc định 300 000 ms, cấu hình bằng `SOLUTION_INDEX_TTL_MS`; `0` tắt cache. `GET /api/tags` đếm từ cùng ảnh chụp.
-- **Vô hiệu ảnh chụp:** sau `PATCH /api/solutions/:id/evaluation` (kể cả khi lỗi); sau `POST /api/solutions/scrolled` khi có bài được ghi; sau lượt đồng bộ đã bắt đầu chạy và ghi dữ liệu bài, và khi lượt đó kết thúc (kể cả khi lỗi); lượt bị từ chối vì đang chạy không vô hiệu; sau mọi ghi thẻ qua API (`POST /api/tags`, `PATCH /api/tags/:id`, `POST /api/tags/merge`); sau bước gán màu thẻ lúc khởi động.
+- **Vô hiệu ảnh chụp:** sau `PATCH /api/solutions/:id/evaluation` (kể cả khi lỗi); sau `POST /api/solutions/scrolled` khi có bài được ghi ([DEPRECATED — CR-067] endpoint bị bỏ nên không còn điểm vô hiệu này); sau lượt đồng bộ đã bắt đầu chạy và ghi dữ liệu bài, và khi lượt đó kết thúc (kể cả khi lỗi); lượt bị từ chối vì đang chạy không vô hiệu; sau mọi ghi thẻ qua API (`POST /api/tags`, `PATCH /api/tags/:id`, `POST /api/tags/merge`); sau bước gán màu thẻ lúc khởi động.
 - **Giới hạn chấp nhận:** thay đổi ghi trực tiếp vào DB ngoài API (SQL tay) hoặc từ instance khác chỉ hiện sau tối đa TTL.
-- **Triển khai:** cột `read_at` (migration 0010, CR-061) và `scrolled_at` (migration 0011, CR-064) nằm trong chỉ mục nhẹ, nên môi trường phải đã áp cả hai migration. CR-062 không thêm migration.
+- **Triển khai:** cột `read_at` (migration 0010, CR-061) nằm trong chỉ mục nhẹ, nên môi trường phải đã áp migration này. CR-062 không thêm migration. **CR-067:** cột `scrolled_at` (migration 0011, CR-064) được giữ lại trong DB nhưng không còn được đọc hay ghi.
 - Công cụ đo egress và gate Postgres thật là công cụ kiểm thử, không phải yêu cầu sản phẩm.
 
 **Nguồn:** `spec/changes/2026-12-16-solutions-list-sql-pushdown.md` (CR-062); phương án và giới hạn: `tasks/feature-solutions-list-sql-pushdown/README.md`.

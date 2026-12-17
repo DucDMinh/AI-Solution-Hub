@@ -1,6 +1,5 @@
 import type { TagDefinitionDTO, TagGroupDTO, TagGroupKey, TagItemDTO } from '@aih/contracts';
 import { solutionTagLabels, stringList, tagLookupKey, tagSlugs } from '../solutions/list-query.ts';
-import { homeStatus } from '../solutions/home-status.ts';
 
 /** Nhóm trùng tên một cột của solution: giá trị nằm ở cột đó, không nằm trong mảng tag. */
 const COLUMN_GROUPS = ['domain', 'tech_type', 'scale_tier'] as const;
@@ -14,12 +13,10 @@ export type SolutionTagRow = Record<(typeof COLUMN_GROUPS)[number], string | nul
   is_shortlisted?: boolean;
   is_liked?: boolean;
   status: string;
-  scrolled_at?: string | Date | null;
 };
 
 /** Phạm vi đếm số bài; `undefined` ở mỗi trường nghĩa là không lọc theo trường đó. */
 export interface TagCountScope {
-  home?: boolean;
   read?: boolean;
   shortlisted?: boolean;
   liked?: boolean;
@@ -88,7 +85,7 @@ export function buildTagGroups(snapshot: TagCountSnapshot, scope: TagCountScope 
     (scope.read === undefined || (row.is_read ?? false) === scope.read) &&
     (scope.shortlisted === undefined || (row.is_shortlisted ?? false) === scope.shortlisted) &&
     (scope.liked === undefined || (row.is_liked ?? false) === scope.liked) &&
-    (!scope.statuses || scope.statuses.includes(scope.home ? homeStatus(row) : row.status))
+    (!scope.statuses || scope.statuses.includes(row.status))
   ));
 
   const groups = new Map<TagGroupKey, TagItemDTO[]>();

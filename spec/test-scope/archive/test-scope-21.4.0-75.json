@@ -1,0 +1,68 @@
+{
+  "specVersion": "21.4.0",
+  "scopeVersion": 75,
+  "generatedAt": "2026-12-16T10:14:04.000Z",
+  "trigger": "feature-update",
+  "workItem": "feature/solutions-list-sql-pushdown",
+  "implementationStatus": "implemented",
+  "specRefs": [
+    "R-12",
+    "R-20",
+    "R-21",
+    "R-25",
+    "R-27",
+    "R-37",
+    "R-50",
+    "R-51",
+    "R-52"
+  ],
+  "changeRequests": [
+    "CR-062"
+  ],
+  "changed": {
+    "files": [
+      "SPECIFICATIONS.md",
+      "spec/updates/2026-12-16-solutions-list-sql-pushdown.md",
+      "apps/api/src/modules/solutions/routes.ts",
+      "apps/api/src/modules/solutions/solution-cache.ts",
+      "apps/api/src/modules/solutions/solution-columns.ts",
+      "apps/api/src/modules/tags/read.ts",
+      "apps/api/src/modules/tags/routes.ts"
+    ],
+    "modules": [
+      "Library (danh sách, đếm, tab Mới/Lưu trữ)",
+      "Chi tiết (previousId/nextId)",
+      "Tags API (GET /api/tags)"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Danh sách GET /api/solutions: lọc, tìm kiếm, sắp xếp, phân trang chạy trên chỉ mục nhẹ; pha 2 đọc đầy đủ các bài của trang",
+      "Đếm pageSize=1 và số đếm cạnh bộ lọc, tab Mới/Lưu trữ",
+      "Chi tiết GET /api/solutions/:id: previousId/nextId từ chỉ mục, dòng đọc tươi từ DB",
+      "GET /api/tags đếm từ cùng ảnh chụp cache",
+      "Vô hiệu ảnh chụp sau PATCH evaluation, POST scrolled, sync, ghi thẻ và backfill thẻ"
+    ],
+    "dependents": [
+      "fetchAllSolutions của Analytics/Portfolio (đọc theo trang 100 bài)",
+      "Sắp xếp mục Đã đọc theo read_at (CR-061) và phân loại Mới/Lưu trữ theo scrolled_at (CR-064) trên đường hai pha",
+      "Tải lại nền sau Lưu đánh giá và sau thao tác thẻ trên Thư viện"
+    ],
+    "regression": [
+      "Mọi tổ hợp lọc hiện có: tag AND, domain OR, khoảng ngày theo giờ VN, feasibility NULL = pending, tìm kiếm có dấu và không dấu",
+      "Bài is_archived bị loại khỏi danh sách, đếm và điều hướng ở mọi tab; Chi tiết của bài đó vẫn mở được (đọc dòng trực tiếp)",
+      "Thứ tự kết quả, pagination và previousId/nextId không đổi",
+      "Sync ghi dữ liệu xong: danh sách và số đếm phản ánh ngay; ghi ngoài API chỉ hiện sau tối đa TTL",
+      "Contract không đổi: shape response, pagination, mã lỗi"
+    ]
+  },
+  "acceptance": [
+    "Contract GET /api/solutions, GET /api/solutions/:id và GET /api/tags không đổi (cùng query, shape, pagination, thứ tự)",
+    "Truy vấn pha chỉ mục không chứa cột nặng; request pageSize=1 đọc tối đa một dòng đầy đủ",
+    "Sau PATCH evaluation hoặc ghi thẻ qua API, danh sách, số đếm và GET /api/tags phản ánh ở request kế tiếp",
+    "Ghi ngoài API (SQL tay) hoặc từ instance khác: hiện sau tối đa 5 phút (SOLUTION_INDEX_TTL_MS mặc định 300000)",
+    "SOLUTION_INDEX_TTL_MS=0 tắt cache: kết quả trùng với bản có cache",
+    "Kiểm trên môi trường đã áp migration 0010 (read_at) và 0011 (scrolled_at); DB thiếu một trong hai cột thì không coi là PASS"
+  ],
+  "risk": "medium"
+}
