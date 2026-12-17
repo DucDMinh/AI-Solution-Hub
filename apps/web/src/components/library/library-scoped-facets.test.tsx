@@ -6,6 +6,7 @@ import { ToastProvider } from '@/components/common/toast-provider';
 import { PicksProvider } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { LibraryScreen } from './library-screen';
+import { openFilterRow } from './library-filter-row.fixture';
 
 const location = vi.hoisted(() => ({ search: '' }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(location.search), useRouter: () => ({ push: vi.fn() }) }));
@@ -127,6 +128,19 @@ it('CR-055: facets use the whole five-item Shortlist, ignore search, and keep se
   expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/solutions?shortlisted=true&read=true&page=1&pageSize=10');
 });
 
+it('MINOR-3: chip Lĩnh vực đang focus mà hết bài và bị gỡ thì focus chuyển sang "Tất cả"', async () => {
+  stubApi(rows);
+  show('liked=1&domain=tourism');
+  render(app());
+  await expectChipCount('Du lịch', '1');
+  fireEvent.click(await screen.findByRole('button', { name: `Thích: ${rows[0].title}` }));
+  await expectChipCount('Du lịch', '0');
+  chip('Du lịch').focus();
+  fireEvent.click(chip('Du lịch'));
+  await waitFor(() => expect(within(domainGroup()).queryByRole('button', { name: 'Du lịch' })).toBeNull());
+  expect(document.activeElement).toBe(within(domainGroup()).getByRole('button', { name: 'Tất cả' }));
+});
+
 it.each([
   { section: 'shortlisted', button: 'Danh sách rút gọn' },
   { section: 'liked', button: 'Thích' },
@@ -154,6 +168,7 @@ it.each([
   const fetchMock = stubApi(rows);
   show(`${section}=1`);
   render(app());
+  openFilterRow();
   const choice = await screen.findByRole('button', { name: 'Chỉ mục đã chọn, 1 giải pháp' });
   fireEvent.click(choice);
   expect(window.location.search).toContain('shortlisted=1');

@@ -118,7 +118,7 @@ export function SolutionFooter({ solution, href, buttons }: {
       <PickButtons solution={solution} variant="mini" buttons={buttons} />
       <Link
         href={href}
-        aria-label={`Chi tiết: ${solution.title}`}
+        aria-label={`Xem chi tiết: ${solution.title}`}
         className="flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-3 text-sm font-semibold text-brand hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-brand"
       >
         Xem chi tiết <ArrowRight aria-hidden="true" className="size-4" />

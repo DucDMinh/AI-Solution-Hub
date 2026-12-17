@@ -218,11 +218,11 @@ function ShortlistToggle({ query, onChange, onSectionChange }: LibraryFiltersPro
 
 export function LibraryFilters(props: LibraryFiltersProps & FilterCountsProps & SectionChangeProps) {
   const { query, onChange } = props;
-  // Mặc định mở (R-21): các test và người dùng thấy đủ bộ lọc ngay; phễu thu lại được bằng nút.
-  const [open, setOpen] = React.useState(true);
   const hiddenActive = SELECT_KEYS.some((key) => selectedFilterValues(query, key).length > 0)
     || Boolean(query.shortlisted)
     || Boolean(query.updatedFrom || query.updatedTo);
+  // Đóng mặc định (R-21): bộ lọc còn lại nằm sau nút phễu; mở sẵn chỉ khi URL đang có bộ lọc nằm trong hàng ẩn.
+  const [open, setOpen] = React.useState(hiddenActive);
   // Vừa bật một bộ lọc đang nằm trong hàng ẩn (bấm thẻ trên bài viết) thì tự mở hàng đó ra.
   React.useEffect(() => {
     if (hiddenActive) setOpen(true);
@@ -258,7 +258,8 @@ export function LibraryFilters(props: LibraryFiltersProps & FilterCountsProps & 
           id={filtersId}
           role="group"
           aria-label="Bộ lọc"
-          className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] min-[701px]:flex-wrap min-[701px]:overflow-x-visible"
+          // p-1.5 + -m-1.5: vòng focus (2px + offset 3px) nằm trong phần đệm, layout không đổi.
+          className="-m-1.5 flex items-center gap-2 overflow-x-auto p-1.5 [scrollbar-width:none] min-[701px]:flex-wrap min-[701px]:overflow-x-visible"
         >
           {SELECT_KEYS.map((key) => <FilterSelect key={key} field={key} {...props} />)}
           <ShortlistToggle {...props} />

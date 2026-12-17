@@ -8,6 +8,7 @@ import { AppShell } from '@/components/layout/app-shell';
 import { PicksProvider } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { LibraryScreen } from './library-screen';
+import { openFilterRow } from './library-filter-row.fixture';
 
 // CR-068: Home (`/`) và Thư viện (`/solutions`) là hai route; link cũ `/?cờ` được redirect (xem next-redirects.test).
 const navigation = vi.hoisted(() => ({ search: '', push: vi.fn() }));
@@ -181,6 +182,7 @@ describe('Home không bao giờ ghi URL có cờ danh sách (CR-068)', () => {
       replaceState(state, unused, url);
     });
     const page = open('/?sort=oldest');
+    openFilterRow();
     fireEvent.click(shortlistButton());
 
     expect(navigation.push).toHaveBeenCalledWith('/solutions?search=kho&sort=oldest&shortlisted=1');

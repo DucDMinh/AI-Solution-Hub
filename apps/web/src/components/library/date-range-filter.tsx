@@ -102,7 +102,7 @@ export function DateRangeFilter({ query, onChange }: DateRangeFilterProps) {
           id={panelId}
           role="dialog"
           aria-label="Lọc theo khoảng ngày cập nhật"
-          className={`absolute top-full z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-[var(--radius-lg)] border border-line bg-surface p-3 shadow-lg max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:top-auto max-sm:w-auto ${alignRight ? 'right-0' : 'left-0'}`}
+          className={`absolute top-full z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-[var(--radius-lg)] border border-line bg-surface p-3 shadow-lg max-[701px]:fixed max-[701px]:inset-x-4 max-[701px]:bottom-4 max-[701px]:top-auto max-[701px]:w-auto ${alignRight ? 'right-0' : 'left-0'}`}
         >
           {DATE_FIELDS.map(({ key, label }) => (
             <div key={key} className="mb-2.5 flex flex-col gap-1">

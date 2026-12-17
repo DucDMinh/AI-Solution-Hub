@@ -46,6 +46,20 @@ function toneClass(variant: PickVariant, pressed: boolean): string {
   return pressed ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface';
 }
 
+/** Bộ nhãn chữ của biến thể `text` cho nút Shortlist: `list` = danh sách rút gọn, `save` = lưu lại. */
+export type TextLabels = 'list' | 'save';
+
+const TEXT_LABELS: Record<TextLabels, { on: string; off: string }> = {
+  list: { on: 'Đã trong danh sách', off: 'Thêm vào danh sách' },
+  save: { on: 'Đã lưu', off: 'Lưu lại' },
+};
+
+/** Nhãn chữ: chỉ Shortlist mang bộ nhãn theo ngữ cảnh; kind khác hiện tên của chính nó. */
+function textLabelOf(kind: PickKind, name: string, pressed: boolean, labels: TextLabels): string {
+  if (kind !== 'shortlist') return name;
+  return pressed ? TEXT_LABELS[labels].on : TEXT_LABELS[labels].off;
+}
+
 interface PickButtonsProps {
   solution: SolutionDTO;
   /** Nhãn chữ luôn hiện. */
@@ -56,9 +70,11 @@ interface PickButtonsProps {
   variant?: PickVariant;
   /** Tập nút hiển thị; mặc định theo biến thể. */
   buttons?: readonly PickKind[];
+  /** Bộ nhãn chữ của biến thể `text`; chỉ ảnh hưởng nút Shortlist. */
+  textLabels?: TextLabels;
 }
 
-export function PickButtons({ solution, showLabel = false, responsive = false, variant = 'toggle', buttons }: PickButtonsProps) {
+export function PickButtons({ solution, showLabel = false, responsive = false, variant = 'toggle', buttons, textLabels = 'list' }: PickButtonsProps) {
   const picks = usePicks();
   const pending = picks.pendingPicks.get(solution.id);
   const defs: Record<PickKind, {
@@ -83,8 +99,6 @@ export function PickButtons({ solution, showLabel = false, responsive = false, v
     },
   };
   const kinds = buttons ?? DEFAULT_BUTTONS[variant];
-  const labelOf = (name: string, pressed: boolean) =>
-    variant === 'text' ? (pressed ? 'Đã trong danh sách' : 'Thêm vào danh sách') : name;
   return (
     <div className={cn('flex flex-wrap gap-2', responsive && RESPONSIVE_CONTAINER)}>
       {kinds.map((kind) => {
@@ -93,7 +107,8 @@ export function PickButtons({ solution, showLabel = false, responsive = false, v
           <button
             key={kind}
             type="button"
-            aria-pressed={pressed}
+            // Nút `text` của rút gọn đã đổi chữ theo trạng thái nên không kèm aria-pressed.
+            aria-pressed={variant === 'text' && kind === 'shortlist' ? undefined : pressed}
             // Focus-restore (CR-057) tìm nút lại theo aria-label: giữ nhãn ở mọi biến thể trừ `text`.
             aria-label={variant === 'text' ? undefined : `${name}: ${solution.title}`}
             title={title}
@@ -109,7 +124,7 @@ export function PickButtons({ solution, showLabel = false, responsive = false, v
           >
             <Icon aria-hidden="true" className="size-5" fill={pressed ? 'currentColor' : 'none'} />
             {variant === 'text'
-              ? <span>{labelOf(name, pressed)}</span>
+              ? <span>{textLabelOf(kind, name, pressed, textLabels)}</span>
               : responsive
                 ? <span className="hidden md:inline">{name}</span>
                 : showLabel ? name : null}

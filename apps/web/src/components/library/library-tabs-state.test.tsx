@@ -34,7 +34,7 @@ describe('Số đếm tab kia: lỗi và chưa về không được báo như "�
     const archiveTab = screen.getByRole('tab', { name: /^Lưu trữ/ });
     await waitFor(() => expect(screen.getByRole('tab', { name: /^Mới/ }).textContent).toBe('Mới5'));
     await waitFor(() => expect(archiveTab.textContent).toBe('Lưu trữ—'));
-    expect((await screen.findAllByRole('link', { name: /^Chi tiết:/ })).length).toBeGreaterThan(0);
+    expect((await screen.findAllByRole('link', { name: /^Xem chi tiết:/ })).length).toBeGreaterThan(0);
   });
 
   it('tab Mới rỗng, đếm tab kia lỗi: trạng thái trung tính, không số, không báo "đã đọc hết"', async () => {
@@ -63,7 +63,7 @@ describe('Số đếm tab kia: lỗi và chưa về không được báo như "�
     expect(screen.queryByRole('heading', { name: 'Không có giải pháp ở tab này' })).toBeNull();
     await act(async () => release());
     await waitFor(() => expect(screen.getByRole('tab', { name: /^Lưu trữ/ }).getAttribute('aria-selected')).toBe('true'));
-    expect((await screen.findAllByRole('link', { name: /^Chi tiết:/ })).length).toBeGreaterThan(0);
+    expect((await screen.findAllByRole('link', { name: /^Xem chi tiết:/ })).length).toBeGreaterThan(0);
     expect(screen.queryByText('Không còn giải pháp chưa đọc')).toBeNull();
   });
 

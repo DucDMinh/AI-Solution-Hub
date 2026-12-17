@@ -183,10 +183,10 @@ describe.each([['/', 'home'], ['/solutions', 'library']] as const)('%s: tự m�
     }));
     renderScreen();
     fireEvent.click(await screen.findByRole('button', { name: 'Đã đọc: Bài cuối' }));
-    expect(screen.queryByRole('link', { name: 'Chi tiết: Bài cuối' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Xem chi tiết: Bài cuối' })).toBeNull();
     expect(selected(newTab())).toBe(true);
     release();
     await waitFor(() => expect(selected(archiveTab())).toBe(true));
-    expect(await screen.findByRole('link', { name: 'Chi tiết: Bài lưu trữ' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Xem chi tiết: Bài lưu trữ' })).toBeTruthy();
   });
 });

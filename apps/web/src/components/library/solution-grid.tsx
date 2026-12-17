@@ -8,7 +8,6 @@ import { cn } from '@/lib/utils';
 import { SolutionCard } from './solution-card';
 import { SolutionRow } from './solution-row';
 
-// Từ 700px xuống lưới 1 cột; trên 700px 2 cột, xl 3 cột (R-53 responsive).
 function gridClass(view: LibraryView): string {
   return cn('grid gap-4', view === 'grid' ? 'grid-cols-1 min-[701px]:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1');
 }

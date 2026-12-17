@@ -26,7 +26,7 @@ export function HomeHero() {
       <div className="mt-4">
         <Link
           href="/solutions"
-          className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-md)] bg-[linear-gradient(100deg,#5457f4,#7b46f4)] px-5 text-sm font-semibold whitespace-nowrap text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-white"
+          className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-md)] bg-[image:var(--grad)] px-5 text-sm font-semibold whitespace-nowrap text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-white"
         >
           Khám phá thư viện
           <ArrowRight aria-hidden="true" className="size-4" />

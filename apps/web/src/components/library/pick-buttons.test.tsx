@@ -68,6 +68,24 @@ describe('PickButtons', () => {
     expect((await screen.findByRole('button', { name: 'Đã trong danh sách' })).textContent).toBe('Đã trong danh sách');
   });
 
+  it('variant text với bộ nhãn save hiện Lưu lại / Đã lưu, giữ icon bookmark của Shortlist', async () => {
+    const { rerender } = render(<PicksProvider><PickButtons solution={{ ...solution, isShortlisted: false }} variant="text" textLabels="save" /></PicksProvider>);
+    expect((await screen.findByRole('button', { name: 'Lưu lại' })).textContent).toBe('Lưu lại');
+
+    rerender(<PicksProvider><PickButtons solution={solution} variant="text" textLabels="save" /></PicksProvider>);
+    const saved = await screen.findByRole('button', { name: 'Đã lưu' });
+    expect(saved.textContent).toBe('Đã lưu');
+    // Chữ đã nói trạng thái nên không kèm aria-pressed.
+    expect(saved.getAttribute('aria-pressed')).toBeNull();
+  });
+
+  it('variant text với kind khác Shortlist hiện tên của chính nó, không hiện nhãn danh sách', async () => {
+    render(<PicksProvider><PickButtons solution={solution} variant="text" buttons={['like', 'read']} /></PicksProvider>);
+    expect((await screen.findByRole('button', { name: 'Thích', pressed: true })).textContent).toBe('Thích');
+    expect(screen.getByRole('button', { name: 'Đã đọc', pressed: false }).textContent).toBe('Đã đọc');
+    expect(screen.queryByText('Thêm vào danh sách')).toBeNull();
+  });
+
   it('prop buttons chọn tập nút thay vì tập mặc định của biến thể', async () => {
     render(<PicksProvider><PickButtons solution={solution} variant="square" buttons={['like']} /></PicksProvider>);
     expect(await screen.findByRole('button', { name: `Thích: Giải pháp A` })).toBeTruthy();

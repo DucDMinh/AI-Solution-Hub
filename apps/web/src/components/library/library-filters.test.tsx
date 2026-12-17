@@ -4,7 +4,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { ToastProvider } from '@/components/common/toast-provider';
 import { PicksProvider, usePicks } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
+import { FEASIBILITY, TECH_LABEL } from '@/lib/solution-view';
 import { LibraryScreen } from './library-screen';
+import { openFilterRow } from './library-filter-row.fixture';
 
 const url = vi.hoisted(() => ({ search: '' }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }) }));
@@ -58,6 +60,7 @@ function renderLibrary(patchStatus = 200) {
 }
 
 async function select(name: string, option: string) {
+  openFilterRow();
   const trigger = screen.getByRole('combobox', { name: new RegExp(`^Lọc theo ${name}(, \\d+ đã chọn)?$`) });
   fireEvent.click(trigger);
   expect(trigger.getAttribute('aria-expanded')).toBe('true');
@@ -104,7 +107,7 @@ describe('Lọc thư viện', () => {
     expect(chip('Tất cả').getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('nút phễu có aria-expanded, mở mặc định và tự mở lại khi bật bộ lọc đang ẩn (R-21)', async () => {
+  it('nút phễu có aria-expanded, đóng mặc định và tự mở lại khi bật bộ lọc đang ẩn (R-21)', async () => {
     const tagged = { ...solution, tags: 'camera', customTags: '' };
     const fetchMock = vi.fn(async (path: string) => {
       if (path.startsWith('/api/tags')) return json({ data: groups });
@@ -114,11 +117,13 @@ describe('Lọc thư viện', () => {
     renderWith(fetchMock);
 
     const funnel = () => screen.getByRole('button', { name: 'Bộ lọc' });
-    expect(funnel().getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByRole('group', { name: 'Bộ lọc' })).toBeTruthy();
+    expect(funnel().getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('group', { name: 'Bộ lọc' })).toBeNull();
 
     fireEvent.click(funnel());
-    expect(funnel().getAttribute('aria-expanded')).toBe('false');
+    expect(funnel().getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('group', { name: 'Bộ lọc' })).toBeTruthy();
+    fireEvent.click(funnel());
     expect(screen.queryByRole('group', { name: 'Bộ lọc' })).toBeNull();
 
     // Bấm thẻ trên bài viết bật Thẻ → nhóm đó nằm trong hàng ẩn nên hàng tự mở ra.
@@ -126,6 +131,18 @@ describe('Lọc thư viện', () => {
     expect(funnel().getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('group', { name: 'Bộ lọc' })).toBeTruthy();
     expect(window.location.search).toBe('?tags=camera');
+  });
+
+  it('R-21: URL có bộ lọc nằm trong hàng ẩn thì hàng mở sẵn; URL chỉ có chip Lĩnh vực thì hàng đóng', async () => {
+    url.search = 'techType=hybrid';
+    window.history.replaceState(null, '', `/solutions?${url.search}`);
+    renderLibrary();
+    expect(screen.getByRole('button', { name: 'Bộ lọc' }).getAttribute('aria-expanded')).toBe('true');
+    cleanup();
+    url.search = 'domain=tourism';
+    window.history.replaceState(null, '', `/solutions?${url.search}`);
+    renderLibrary();
+    expect(screen.getByRole('button', { name: 'Bộ lọc' }).getAttribute('aria-expanded')).toBe('false');
   });
 
   it('khôi phục filter từ URL, bỏ giá trị enum lạ', async () => {
@@ -156,7 +173,8 @@ describe('Lọc thư viện', () => {
     // Bật/tắt tại chỗ là hành vi của Thư viện; ở Home nút này điều hướng sang /solutions (library-routes.test).
     window.history.replaceState(null, '', '/solutions');
     renderWith(fetchMock);
-    const cards = () => screen.findAllByRole('link', { name: /^Chi tiết:/ });
+    openFilterRow();
+    const cards = () => screen.findAllByRole('link', { name: /^Xem chi tiết:/ });
     expect(await cards()).toHaveLength(2);
 
     fireEvent.click(screen.getByRole('button', { name: /^Chỉ mục đã chọn/ }));
@@ -180,7 +198,24 @@ describe('Lọc thư viện', () => {
     expect(screen.queryByRole('heading', { name: /^Lưu trữ/ })).toBeNull();
     // Danh sách tối đa 3 chỉ số bỏ khỏi thẻ (CR-068) — xem ở xem nhanh/xem đầy đủ.
     expect(screen.queryByRole('list', { name: 'Chỉ số' })).toBeNull();
-    await waitFor(() => expect(screen.getAllByText('Du lịch').length).toBeGreaterThan(0));
+    // Nhãn Lĩnh vực và Khả thi phải nằm trong chính thẻ (scope `li`), không phải chip lọc phía trên.
+    const card = within((await screen.findByRole('link', { name: `Xem chi tiết: ${solution.title}` })).closest('li')!);
+    expect(card.getByText('Du lịch')).toBeTruthy();
+    expect(card.getByText(FEASIBILITY[solution.feasibility].label)).toBeTruthy();
+  });
+
+  it('card không hiện Công nghệ, chỉ số hay dòng phần cứng dù bài có các trường đó (CR-068)', async () => {
+    const hidden = { ...solution, techType: 'software', hardware: 'Camera ABC', metrics: 'a|b|c|d' };
+    renderWith(vi.fn(async (path: string) => {
+      if (path.startsWith('/api/tags')) return json({ data: groups });
+      if (path.includes('shortlisted=true&pageSize=100')) return json({ data: [] });
+      return json({ data: [hidden], pagination: { total: 1 } });
+    }));
+    const card = within((await screen.findByRole('link', { name: `Xem chi tiết: ${hidden.title}` })).closest('li')!);
+    expect(card.getByText('Du lịch')).toBeTruthy();
+    expect(card.queryByText(TECH_LABEL.software)).toBeNull();
+    expect(card.queryByText('Camera ABC')).toBeNull();
+    expect(card.queryByRole('list', { name: 'Chỉ số' })).toBeNull();
   });
 });
 
@@ -212,6 +247,7 @@ function chipCounts(): Record<string, string | null> {
 
 /** Mở một select, đọc số của từng lựa chọn rồi đóng lại. Không gọi trong `waitFor`: click đổi DOM sẽ lặp vô hạn. */
 function optionCounts(name: string): Record<string, string | null> {
+  openFilterRow();
   fireEvent.click(combo(name));
   const entries = screen.getAllByRole('option').map((option) => {
     const count = countOf(option);
@@ -234,6 +270,7 @@ describe('Lọc nhiều giá trị', () => {
     ['Quy mô', 'Nhỏ', 'Lớn', 'scaleTier=small%2Clarge'],
   ])('%s: chọn hai giá trị, badge theo số đã chọn, chip bỏ từng giá trị', async (group, first, second, expected) => {
     const fetchMock = renderLibrary();
+    openFilterRow();
     expect(combo(group).getAttribute('aria-label')).toBe(`Lọc theo ${group}`);
     await select(group, first);
     expect(combo(group).getAttribute('aria-label')).toBe(`Lọc theo ${group}, 1 đã chọn`);
@@ -308,6 +345,7 @@ describe('Số bài cạnh lựa chọn lọc', () => {
 
   /** Số theo enum đến từ request riêng: mở select một lần rồi đợi số xuất hiện. */
   async function waitForEnumCounts() {
+    openFilterRow();
     fireEvent.click(combo('Công nghệ'));
     await waitFor(() => expect(countOf(screen.getByRole('option', { name: 'Kết hợp' }))).toBe('1'));
     fireEvent.click(combo('Công nghệ'));
@@ -371,6 +409,7 @@ describe('Khoảng ngày cập nhật', () => {
   const dateTrigger = () => screen.getByRole('button', { name: /Khoảng ngày cập nhật/ });
 
   function openDates() {
+    openFilterRow();
     fireEvent.click(dateTrigger());
     expect(dateTrigger().getAttribute('aria-expanded')).toBe('true');
   }
@@ -554,19 +593,20 @@ describe('Đã thích', () => {
     vi.stubGlobal('fetch', fetchMock);
     render(<PicksProvider><LikeCount /><LibraryScreen variant={window.location.pathname === '/' ? 'home' : 'library'} /></PicksProvider>);
 
-    const link = await screen.findByRole('link', { name: `Chi tiết: ${solution.title}` });
+    const link = await screen.findByRole('link', { name: `Xem chi tiết: ${solution.title}` });
     expect(link.getAttribute('href')).toBe(`/solutions/${solution.id}?liked=1`);
     expect(window.location.search).toBe('?liked=1');
+    openFilterRow();
     expect(screen.queryByRole('combobox', { name: 'Lọc theo Đã thích' })).toBeNull();
     expect(screen.getByLabelText('Số bài đã thích').textContent).toBe('1');
     const button = screen.getByRole('button', { name: `Thích: ${solution.title}`, pressed: true });
     fireEvent.click(button);
     // Bỏ thích: thẻ rời ngay, trước khi PATCH trả về (CR-057).
-    expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
+    expect(screen.queryByRole('link', { name: `Xem chi tiết: ${solution.title}` })).toBeNull();
     await waitFor(() => expect(screen.getByLabelText('Số bài đã thích').textContent).toBe('0'));
     await screen.findByText('Không tìm thấy giải pháp phù hợp');
     expect(fetchMock.mock.calls.filter(([path]) => path === '/api/solutions?liked=true&page=1&pageSize=10')).toHaveLength(2);
-    expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
+    expect(screen.queryByRole('link', { name: `Xem chi tiết: ${solution.title}` })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Bỏ điều kiện Đã thích' })).toBeNull();
     expect(window.location.search).toBe('?liked=1');
   });
@@ -641,7 +681,7 @@ describe('Đã đọc', () => {
     // Bài rời trang chủ ngay khi bấm, không chờ API (CR-051).
     expect(screen.queryByRole('button', { name: `Đã đọc: ${solution.title}` })).toBeNull();
     expect((await screen.findByRole('link', { name: 'Xem mục Đã đọc' })).getAttribute('href')).toBe('/solutions?read=1');
-    expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
+    expect(screen.queryByRole('link', { name: `Xem chi tiết: ${solution.title}` })).toBeNull();
     expect(screen.queryByText(/Chạy lệnh seed/)).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Tìm kiếm và lọc giải pháp' }));
     await waitFor(() => expect(screen.getByTestId('library-total').textContent).toBe('0'));
@@ -672,7 +712,8 @@ describe('Đã đọc', () => {
     openAt('read=1');
     const { fetchMock, getStored } = setupRead(true);
     const button = await readButton(true);
-    expect(screen.getByRole('link', { name: `Chi tiết: ${solution.title}` }).getAttribute('href')).toContain('?read=1');
+    expect(screen.getByRole('link', { name: `Xem chi tiết: ${solution.title}` }).getAttribute('href')).toContain('?read=1');
+    openFilterRow();
     expect(screen.queryByRole('combobox', { name: 'Lọc theo Đã đọc' })).toBeNull();
     expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/tags?read=true');
     fireEvent.click(button);
@@ -738,6 +779,7 @@ describe('Chấm màu thẻ ở bộ lọc', () => {
     await clickChip('Du lịch');
     expect(dotColor(screen.getByRole('button', { name: 'Bỏ điều kiện Lĩnh vực: Du lịch' }))).toBe('rgb(59, 130, 246)');
 
+    openFilterRow();
     const tags = screen.getByRole('combobox', { name: 'Lọc theo Thẻ' });
     fireEvent.click(tags);
     fireEvent.click(await screen.findByRole('option', { name: 'Camera' }));

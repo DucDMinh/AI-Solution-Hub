@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import type { EvaluationPatch, SolutionDTO } from '@aih/contracts';
 import { DetailScreen } from '@/components/detail/detail-screen';
 import { EvaluationPanel } from '@/components/detail/evaluation-panel';
+import { openFilterRow } from '@/components/library/library-filter-row.fixture';
 import { LibraryScreen } from '@/components/library/library-screen';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { refreshResources } from '@/lib/use-resource';
@@ -268,6 +269,7 @@ function stubLibrary() {
 
 /** Mở menu Khả thi rồi chờ số trên tuỳ chọn Khả thi khớp `expected`; menu được đóng lại sau đó. */
 async function expectFeasibleCount(expected: string) {
+  openFilterRow();
   const trigger = screen.getByRole('combobox', { name: /^Lọc theo Khả thi/ });
   fireEvent.click(trigger);
   await waitFor(() => expect(feasibleCount()).toBe(expected));
@@ -314,6 +316,7 @@ describe('PicksProvider: quay lại Thư viện sau lưu ở Chi tiết (CR-056)
 
     hold.match = (path) => path.startsWith('/api/solutions?feasibility=feasible&page=1&pageSize=1');
     fireEvent.click(screen.getByRole('button', { name: 'Mở Thư viện' }));
+    openFilterRow();
     const trigger = screen.getByRole('combobox', { name: /^Lọc theo Khả thi/ });
     fireEvent.click(trigger);
     screen.getByRole('option', { name: 'Khả thi' });

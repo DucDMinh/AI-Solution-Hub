@@ -18,7 +18,8 @@ interface DomainChipsProps {
   onChange: (next: string[]) => void;
 }
 
-function Chip({ pressed, label, count, color, onClick }: {
+function Chip({ value, pressed, label, count, color, onClick }: {
+  value: string;
   pressed: boolean;
   label: string;
   count?: number;
@@ -30,6 +31,7 @@ function Chip({ pressed, label, count, color, onClick }: {
   return (
     <button
       type="button"
+      data-value={value}
       aria-pressed={pressed}
       aria-describedby={count === undefined ? undefined : id}
       onClick={onClick}
@@ -53,23 +55,44 @@ function Chip({ pressed, label, count, color, onClick }: {
 
 /**
  * Chip chọn Lĩnh vực (R-21): chọn nhiều, "Tất cả" bỏ chọn, giữ số đếm (CR-055) và
- * màu chấm thẻ (CR-058). Từ 700px xuống cuộn ngang trong hàng.
+ * màu chấm thẻ (CR-058). Từ 700px xuống cuộn ngang trong hàng; phần đệm bù vòng focus.
  */
 export function DomainChips({ options, selected, onChange }: DomainChipsProps) {
   const all = options.find((option) => option.value === '');
   const domains = options.filter((option) => option.value !== '');
+  const group = React.useRef<HTMLDivElement>(null);
+  // Chip đang focus (data-value). Khi nó bị gỡ khỏi DOM (hết bài) trình duyệt đưa focus về body,
+  // nên đưa focus về "Tất cả" để bàn phím không bị rơi khỏi nhóm.
+  const focused = React.useRef<string | null>(null);
+  React.useLayoutEffect(() => {
+    const value = focused.current;
+    if (value === null || options.some((option) => option.value === value)) return;
+    focused.current = null;
+    const lostFocus = document.activeElement === null || document.activeElement === document.body;
+    if (lostFocus) group.current?.querySelector<HTMLButtonElement>('button[data-value=""]')?.focus();
+  });
   const toggle = (value: string) =>
     onChange(selected.includes(value) ? selected.filter((item) => item !== value) : [...selected, value]);
   return (
     <div
+      ref={group}
       role="group"
       aria-label="Lọc theo Lĩnh vực"
-      className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5 [scrollbar-width:none] min-[701px]:flex-wrap min-[701px]:overflow-x-visible"
+      onFocus={(event) => { focused.current = (event.target as HTMLElement).dataset.value ?? null; }}
+      // Chỉ giữ dấu khi blur do node bị gỡ. Blur ra phần tử khác hoặc bấm ra nền (node còn đó) thì bỏ dấu,
+      // để lần gỡ chip sau này không kéo focus và cuộn trang.
+      onBlur={(event) => {
+        const node = event.target as HTMLElement;
+        if (event.relatedTarget) { focused.current = null; return; }
+        queueMicrotask(() => { if (node.isConnected && document.activeElement !== node) focused.current = null; });
+      }}
+      className="-mx-1.5 -my-1.5 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto p-1.5 [scrollbar-width:none] min-[701px]:flex-wrap min-[701px]:overflow-x-visible"
     >
-      <Chip pressed={selected.length === 0} label={all?.label ?? 'Tất cả'} onClick={() => onChange([])} />
+      <Chip value="" pressed={selected.length === 0} label={all?.label ?? 'Tất cả'} onClick={() => onChange([])} />
       {domains.map((option) => (
         <Chip
           key={option.value}
+          value={option.value}
           pressed={selected.includes(option.value)}
           label={option.label}
           count={option.count}
