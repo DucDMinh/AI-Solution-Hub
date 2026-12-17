@@ -79,10 +79,12 @@ describe.each([['/', 'home'], ['/solutions', 'library']] as const)('%s: tự m�
   it('Mới 0 bài, Lưu trữ còn bài: chuyển sang Lưu trữ trang 1 và giữ trong URL', async () => {
     stubHome({ new: 0, archive: 2, readTotal: 3 });
     renderScreen();
-    await waitFor(() => expect(selected(archiveTab())).toBe(true));
-    expect(selected(newTab())).toBe(false);
-    expect(window.location.search).toContain('status=archive');
-    expect(window.location.search).not.toContain('page=');
+    await waitFor(() => {
+      expect(selected(archiveTab())).toBe(true);
+      expect(selected(newTab())).toBe(false);
+      expect(window.location.search).toContain('status=archive');
+      expect(window.location.search).not.toContain('page=');
+    });
   });
 
   it('cả hai tab hết bài: giữ trạng thái rỗng, không chuyển tab', async () => {
