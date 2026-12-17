@@ -1,62 +1,108 @@
 {
-  "specVersion": "23.0.0",
-  "scopeVersion": 81,
-  "generatedAt": "2026-12-17T15:38:07.947Z",
-  "trigger": "bug-fix",
+  "specVersion": "23.1.0",
+  "scopeVersion": 82,
+  "generatedAt": "2026-12-17T23:47:42+07:00",
+  "trigger": "feature-update",
   "workItem": "feature/redesign-ui-nta",
   "implementationStatus": "partial",
   "specRefs": [
     "R-20",
-    "R-21",
     "R-53",
-    "R-54",
     "R-55"
   ],
   "changeRequests": [
     "CR-068"
   ],
+  "phase": "phase-4",
+  "commits": [
+    "b5c6746",
+    "c87fc79",
+    "e2c99a3",
+    "9f48555"
+  ],
   "changed": {
     "files": [
-      "apps/web/src/components/library/library-filters.tsx",
-      "apps/web/src/components/library/library-select.tsx",
-      "apps/web/src/components/library/date-range-filter.tsx",
-      "apps/web/src/components/library/domain-chips.tsx",
-      "apps/web/src/components/library/pick-buttons.tsx",
+      "apps/web/src/components/library/use-quick-view.ts",
+      "apps/web/src/components/library/quick-view.tsx",
+      "apps/web/src/components/library/quick-view.test.tsx",
+      "apps/web/src/components/library/quick-view-content.test.tsx",
+      "apps/web/src/components/library/quick-view-home.test.tsx",
+      "apps/web/src/components/library/quick-view-leave.test.tsx",
+      "apps/web/src/components/library/quick-view.fixture.tsx",
+      "apps/web/src/components/library/visible-solutions.ts",
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/components/library/library-results.tsx",
       "apps/web/src/components/library/solution-card.tsx",
-      "apps/web/src/components/library/home-hero.tsx",
       "apps/web/src/components/library/solution-grid.tsx",
-      "e2e/smoke-cdp.mjs",
-      "docs/DESIGN.md"
+      "apps/web/src/components/library/solution-row.tsx",
+      "apps/web/src/components/library/search-box.tsx",
+      "apps/web/src/components/library/pick-buttons.tsx",
+      "apps/web/src/components/library/portfolio-pick.test.tsx",
+      "apps/web/src/components/news/news-cluster-panel.tsx",
+      "apps/web/src/components/news/news-cluster-card.tsx",
+      "apps/web/src/components/news/news-cluster-deal-card.tsx",
+      "apps/web/src/components/news/news-clusters.tsx",
+      "apps/web/src/components/news/news-deal-filters.tsx",
+      "apps/web/src/components/news/news-deal-list.tsx",
+      "apps/web/src/components/news/news-deals.tsx",
+      "apps/web/src/components/news/news-screen.tsx",
+      "apps/web/src/components/portfolio/portfolio-screen.tsx",
+      "apps/web/src/components/portfolio/portfolio-selection.tsx",
+      "apps/web/src/components/portfolio/portfolio-settings.tsx",
+      "apps/web/src/components/analytics/analytics-screen.tsx",
+      "apps/web/src/components/common/data-table.tsx",
+      "apps/web/src/components/common/page-head.tsx",
+      "apps/web/src/components/sync/sync-schedule.tsx",
+      "apps/web/src/components/sync/sync-screen.tsx",
+      "apps/web/src/components/tags/tag-manager-screen.tsx",
+      "apps/web/src/app/global-error.tsx",
+      "apps/web/src/app/globals.css",
+      "e2e/smoke-cdp.mjs"
     ],
     "modules": [
-      "Home và Thư viện: hàng bộ lọc, chip Lĩnh vực",
-      "Dropdown bộ lọc, Sắp xếp và Khoảng ngày ở màn hẹp",
-      "Nút chữ của PickButtons cho Phase 4"
+      "Xem nhanh (bảng xem nhanh cạnh danh sách từ 1280px, phủ lên dưới 1280px) trên Home và Thư viện",
+      "Home và Thư viện: danh sách, thẻ và hàng dùng xem nhanh; mở bằng tiêu đề thẻ hoặc Xem chi tiết",
+      "Tin tức: Cụm tin hai cột từ 1101px; hai nhóm deal cạnh nhau từ 1280px",
+      "Hồ sơ giải pháp (portfolio): giao diện NTA v2, nút in không kẹt, khung xem trước là panel trắng",
+      "Tin tức, Phân tích, Đồng bộ, Quản lý thẻ, global error: giao diện NTA v2"
     ]
   },
   "impact": {
     "direct": [
-      "Hàng bộ lọc sau nút phễu đóng mặc định; mở sẵn khi URL có bộ lọc nằm trong hàng và tự mở khi bật thẻ từ bài (R-21).",
-      "Từ 700px xuống, panel lựa chọn, Sắp xếp và popover Khoảng ngày là bảng dính đáy, không bị hàng cuộn cắt; từ 701px vẫn là popover cạnh nút.",
-      "Link thẻ có tên đọc \"Xem chi tiết: <tiêu đề>\".",
-      "Chip Lĩnh vực đang focus bị gỡ (hết bài) thì focus sang \"Tất cả\"; đã rời chip thì không kéo focus.",
-      "PickButtons dạng text: rút gọn nhận textLabels list|save, không có aria-pressed; thích và đã đọc hiện tên của chính nó."
+      "Xem nhanh (R-55): từ 1280px Home mở sẵn bài đầu danh sách; thu hẹp dưới 1280px thì bảng tự đóng. Thư viện chỉ mở khi người dùng chọn bài.",
+      "Bấm tiêu đề thẻ hoặc Xem chi tiết mở xem nhanh; Ctrl/giữa chuột vẫn mở trang đầy đủ /solutions/[id].",
+      "Esc đóng xem nhanh, trừ khi popover khác (ví dụ Khoảng ngày) đang xử lý Esc.",
+      "Dưới 1280px, Ctrl+K đóng bảng xem nhanh rồi vào ô tìm. Ctrl+K và / phải chạy trên màn Chi tiết.",
+      "Bài đang mở rời danh sách (bỏ Thích, bỏ Danh sách rút gọn, Đã đọc, hoặc đổi bộ lọc): bảng đóng, không tự mở bài khác. Lưu lỗi thì thẻ hiện lại nhưng bảng vẫn đóng.",
+      "Tải nền bỏ bài đang mở thì Home mở bài đầu mới (đã nêu với user, chưa đổi).",
+      "Cụm tin (Tin tức): hai cột từ 1101px (spec 23.1.0).",
+      "Nút in không kẹt; khung xem trước Hồ sơ là panel trắng.",
+      "Giao diện NTA v2 cho Hồ sơ, Tin tức, Phân tích, Đồng bộ, Quản lý thẻ và global error."
     ],
     "dependents": [
-      "Phase 4 dùng textLabels=\"save\" cho \"Lưu lại\"/\"Đã lưu\" ở xem nhanh dạng danh sách.",
-      "Màn Tin tức dùng LibrarySelect không phải dạng pill nên không đổi."
+      "Thư viện và Home dùng solution-card, solution-grid, solution-row và visible-solutions.ts; ảnh hưởng đến thẻ, hàng và danh sách.",
+      "Tin tức dùng news-cluster-panel và news-deals; Hồ sơ dùng portfolio-screen và portfolio-selection."
     ],
     "regression": [
-      "Mọi bộ lọc, chip điều kiện, Xóa lọc và khoảng ngày vẫn ghi URL và gọi API như trước.",
-      "CR-057: thẻ rời danh sách và khôi phục focus như trước.",
-      "CR-022: bấm thẻ trên bài để lọc."
+      "CR-057: bỏ Thích, Danh sách rút gọn, Đã đọc làm thẻ rời danh sách ngay và khôi phục khi lỗi.",
+      "CR-051: Đã đọc đưa bài ra khỏi danh sách trước khi API trả về; số sidebar đổi ±1.",
+      "CR-022: bấm thẻ trên bài để lọc; thẻ thiết bị và thẻ tùy chỉnh vẫn lọc được.",
+      "CR-061: thanh nút dính của xem đầy đủ (đầu bảng và thanh gọn khi cuộn).",
+      "Thẻ giải pháp và hàng danh sách: nút, Đã đọc, Danh sách rút gọn vẫn gọi đúng API."
     ]
   },
   "acceptance": [
-    "Mở Home/Thư viện không có bộ lọc: hàng lọc đóng, nút phễu aria-expanded=false; URL có bộ lọc trong hàng thì mở sẵn.",
-    "Ở 375, 667, 700px mở từng dropdown và Khoảng ngày: thấy đủ lựa chọn; ở 701px trở lên popover không bị cắt; không tràn ngang.",
-    "Vòng focus trên chip và nút lọc không bị cắt.",
-    "typecheck, lint, build PASS; test apps/web 733 PASS; toàn repo loại .tmp chỉ đỏ sheet.test.ts do docs/sheet-template.csv bị xóa sẵn; e2e smoke-cdp chưa chạy."
+    "Home ở từ 1280px trở lên: mở sẵn bài đầu danh sách; thu hẹp xuống dưới 1280px thì bảng tự đóng; chọn lại bài thì mở bảng.",
+    "Thư viện (/solutions): không mở sẵn bảng; chỉ mở khi chọn bài.",
+    "Click thường vào tiêu đề thẻ hoặc Xem chi tiết mở xem nhanh; Ctrl/giữa chuột mở /solutions/[id] trang đầy đủ.",
+    "Esc đóng xem nhanh; khi popover Khoảng ngày đang mở, Esc đóng popover trước.",
+    "Dưới 1280px: Ctrl+K đóng bảng xem nhanh rồi đưa focus vào ô tìm. Trên 1280px bảng không đóng theo Ctrl+K.",
+    "Trên màn Chi tiết: Ctrl+K và / hoạt động.",
+    "Bài đang mở rời danh sách (bỏ Thích, Danh sách rút gọn, Đã đọc hoặc đổi bộ lọc): bảng đóng và không tự mở bài khác; lưu lỗi thì thẻ hiện lại, bảng vẫn đóng.",
+    "Cụm tin: hai cột từ 1101px; từ 1280px hai nhóm deal nằm cạnh nhau.",
+    "Nút in không kẹt trên các màn đã sửa; Tin tức, Phân tích, Đồng bộ, Quản lý thẻ, global error hiển thị theo giao diện NTA v2.",
+    "typecheck, lint, build PASS; 1493 test PASS, 29 skip; 1 test đỏ sẵn (packages/core sheet.test do docs/sheet-template.csv đã bị xóa, không thuộc thay đổi này).",
+    "CHƯA KIỂM ĐƯỢC, tester cần kiểm: in A4 Hồ sơ (CR-031) vì DB local không có bài Khả thi; khung xem trước Hồ sơ nền trắng; màn 1536px; global error; e2e/smoke-cdp.mjs đã sửa nhưng chưa chạy."
   ],
   "risk": "medium"
 }
