@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { TriangleAlert } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { Button } from '@/components/ui/button';
+import { LIBRARY_PATH } from '@/lib/library-paths';
 
 export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
@@ -18,7 +19,7 @@ export default function ErrorPage({ reset }: { error: Error & { digest?: string 
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Button onClick={reset}>Thử lại</Button>
             <Link
-              href="/"
+              href={LIBRARY_PATH}
               className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] border border-line px-4 text-sm font-semibold"
             >
               Về Thư viện

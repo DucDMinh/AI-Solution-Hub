@@ -3,10 +3,11 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
-  Bell, Bookmark, BookOpenCheck, ChartColumn, Folder, Heart, LayoutGrid, Newspaper, PanelLeftClose, RefreshCw, Sparkles, Tag,
-  type LucideIcon,
+  Bell, Bookmark, BookOpenCheck, ChartColumn, Folder, Heart, House, LayoutGrid, Newspaper, PanelLeftClose, RefreshCw,
+  Sparkles, Tag, type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { HOME_PATH, isDetailPath, isListPath, LIBRARY_PATH, type ListPath } from '@/lib/library-paths';
 import { librarySection, parseLibraryQuery, type LibrarySection } from '@/lib/library-query';
 import { librarySectionHref, restoreActiveLibraryFilters } from '@/lib/library-section-filters';
 import { cn } from '@/lib/utils';
@@ -27,14 +28,19 @@ interface NavItem {
   section?: LibrarySection;
 }
 
+const SHORTLIST_HREF = `${LIBRARY_PATH}?shortlisted=1`;
+const LIKED_HREF = `${LIBRARY_PATH}?liked=1`;
+const READ_HREF = `${LIBRARY_PATH}?read=1`;
+
 const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Khám phá',
     items: [
-      { label: 'Thư viện giải pháp', icon: LayoutGrid, href: '/', section: 'home' },
-      { label: 'Danh sách rút gọn', icon: Bookmark, count: 'shortlist', href: '/?shortlisted=1', section: 'shortlisted' },
-      { label: 'Đã thích', icon: Heart, count: 'liked', href: '/?liked=1', section: 'liked' },
-      { label: 'Đã đọc', icon: BookOpenCheck, count: 'read', href: '/?read=1', section: 'read' },
+      { label: 'Home', icon: House, href: HOME_PATH, section: 'home' },
+      { label: 'Thư viện giải pháp', icon: LayoutGrid, href: LIBRARY_PATH, section: 'home' },
+      { label: 'Danh sách rút gọn', icon: Bookmark, count: 'shortlist', href: SHORTLIST_HREF, section: 'shortlisted' },
+      { label: 'Đã thích', icon: Heart, count: 'liked', href: LIKED_HREF, section: 'liked' },
+      { label: 'Đã đọc', icon: BookOpenCheck, count: 'read', href: READ_HREF, section: 'read' },
       { label: 'Hồ sơ giải pháp', icon: Folder, count: 'portfolio', href: '/portfolio' },
       { label: 'Tin tức', icon: Newspaper, href: '/news' },
     ],
@@ -50,19 +56,13 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   },
 ];
 
-const SHORTLIST_HREF = '/?shortlisted=1';
-const LIKED_HREF = '/?liked=1';
-const READ_HREF = '/?read=1';
-
-/** Các mục danh sách dùng query để chia sẻ cùng route Thư viện. */
+/** Các mục danh sách dùng query để chia sẻ cùng route; thứ tự cờ khớp `librarySection`. */
 function isActive(href: string | undefined, { pathname, shortlisted, liked, read }: SidebarProps): boolean {
-  if (read && (pathname === '/' || pathname.startsWith('/solutions/'))) return href === READ_HREF;
-  if (pathname === '/') {
-    if (liked) return href === LIKED_HREF;
-    if (shortlisted) return href === SHORTLIST_HREF;
-    return href === '/';
+  if (isListPath(pathname)) {
+    const flagged = read ? READ_HREF : liked ? LIKED_HREF : shortlisted ? SHORTLIST_HREF : undefined;
+    return href === (flagged ?? pathname);
   }
-  if (pathname.startsWith('/solutions/')) return href === (liked ? LIKED_HREF : '/');
+  if (isDetailPath(pathname)) return href === (read ? READ_HREF : liked ? LIKED_HREF : LIBRARY_PATH);
   return href === pathname;
 }
 
@@ -115,14 +115,16 @@ function NavEntry({ item, ...sidebar }: SidebarProps & { item: NavItem }) {
       onNavigate={(event) => {
         if (!section || !sidebar.navigate) return;
         const { pathname, search } = window.location;
-        const current = pathname === '/' ? parseLibraryQuery(Object.fromEntries(new URLSearchParams(search))) : undefined;
+        // Home và Thư viện cùng mục không cờ: "đang mở" còn đòi đúng màn của mục vừa bấm.
+        const itemPath: ListPath = href === HOME_PATH ? HOME_PATH : LIBRARY_PATH;
+        const current = pathname === itemPath ? parseLibraryQuery(Object.fromEntries(new URLSearchParams(search))) : undefined;
         if (current && librarySection(current) === section) {
           event.preventDefault();
-          const restored = restoreActiveLibraryFilters(section, current);
+          const restored = restoreActiveLibraryFilters(section, current, itemPath);
           if (restored) sidebar.navigate(restored);
           return;
         }
-        const destination = librarySectionHref(section);
+        const destination = librarySectionHref(section, itemPath);
         if (destination !== href) {
           event.preventDefault();
           sidebar.navigate(destination);

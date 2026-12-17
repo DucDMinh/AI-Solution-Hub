@@ -9,7 +9,7 @@ import { LibraryScreen } from './library-screen';
 
 // CR-057: thẻ rời danh sách ngay khi không còn khớp điều kiện lọc, API để sau.
 const url = vi.hoisted(() => ({ search: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }) }));
 
 type Picks = ReturnType<typeof usePicks>;
 type PatchBody = { is_liked?: boolean; is_read?: boolean; is_shortlisted?: boolean; feasibility?: SolutionDTO['feasibility'] };
@@ -99,19 +99,21 @@ function Capture() {
 }
 
 function Shell({ show }: { show: boolean }) {
+  const variant = window.location.pathname === '/' ? 'home' : 'library';
   return (
     <ToastProvider>
       <PicksProvider>
         <Capture />
-        {show ? <LibraryScreen /> : null}
+        {show ? <LibraryScreen variant={variant} /> : null}
       </PicksProvider>
     </ToastProvider>
   );
 }
 
-function mountAt(search: string, seed: SolutionDTO[]) {
+/** Có cờ danh sách thì là Thư viện (CR-068), còn lại mặc định là Home. */
+function mountAt(search: string, seed: SolutionDTO[], path = /(shortlisted|liked|read)=/.test(search) ? '/solutions' : '/') {
   url.search = search;
-  window.history.replaceState(null, '', search ? `/?${search}` : '/');
+  window.history.replaceState(null, '', search ? `${path}?${search}` : path);
   const api = fakeApi(seed);
   vi.stubGlobal('fetch', api.fetch);
   const view = render(<Shell show />);
@@ -385,7 +387,7 @@ describe('Thư viện gỡ thẻ ngay khi không còn khớp (CR-057)', () => {
   });
 
   it('AC9: đổi mục chỉ tải danh sách của mục mới, không phát thêm request', async () => {
-    const { api } = mountAt('', [row(1, { isLiked: true }), row(2, { isShortlisted: true })]);
+    const { api } = mountAt('', [row(1, { isLiked: true }), row(2, { isShortlisted: true })], '/solutions');
     await likeButton('Bài 1');
     const before = listCalls(api).length;
 

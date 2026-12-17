@@ -6,6 +6,7 @@ import { BookOpenCheck, Search, Sheet } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { usePicks } from '@/components/layout/picks-provider';
 import { Button } from '@/components/ui/button';
+import { LIBRARY_PATH } from '@/lib/library-paths';
 import { librarySection, PILL_FILTER_KEYS, type LibraryQuery, type LibraryTab } from '@/lib/library-query';
 import { OtherTabEmpty } from './library-tabs';
 import { SolutionGridSkeleton } from './solution-grid';
@@ -42,7 +43,7 @@ export function EmptyResults({ query, onClear, otherTab }: { query: LibraryQuery
         icon={BookOpenCheck}
         title="Không còn giải pháp chưa đọc"
         description="Bạn có thể mở mục Đã đọc để xem lại các giải pháp."
-        action={<Link href="/?read=1" className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-brand-hover">Xem mục Đã đọc</Link>}
+        action={<Link href={`${LIBRARY_PATH}?read=1`} className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-brand-hover">Xem mục Đã đọc</Link>}
       />
     );
   }

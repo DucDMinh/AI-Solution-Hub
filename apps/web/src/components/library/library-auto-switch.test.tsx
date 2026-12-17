@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PicksProvider } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
@@ -7,7 +7,7 @@ import { LibraryScreen } from './library-screen';
 
 // CR-066: tab Mới hết bài thì tự mở Lưu trữ, chỉ khi cả hai truy vấn đã tải thành công.
 const url = vi.hoisted(() => ({ search: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }) }));
 
 afterEach(() => {
   url.search = '';
@@ -17,10 +17,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+let variant: 'home' | 'library' = 'home';
+
 function renderScreen() {
   return render(
     <PicksProvider>
-      <LibraryScreen />
+      <LibraryScreen variant={variant} />
     </PicksProvider>,
   );
 }
@@ -68,7 +70,12 @@ const newTab = () => screen.getByRole('tab', { name: /^Mới/ });
 const archiveTab = () => screen.getByRole('tab', { name: /^Lưu trữ/ });
 const selected = (tab: HTMLElement) => tab.getAttribute('aria-selected') === 'true';
 
-describe('Tự mở Lưu trữ khi tab Mới hết thẻ (CR-066)', () => {
+describe.each([['/', 'home'], ['/solutions', 'library']] as const)('%s: tự mở Lưu trữ khi tab Mới hết thẻ (CR-066)', (path, screenVariant) => {
+  beforeEach(() => {
+    variant = screenVariant;
+    window.history.replaceState(null, '', path);
+  });
+
   it('Mới 0 bài, Lưu trữ còn bài: chuyển sang Lưu trữ trang 1 và giữ trong URL', async () => {
     stubHome({ new: 0, archive: 2, readTotal: 3 });
     renderScreen();

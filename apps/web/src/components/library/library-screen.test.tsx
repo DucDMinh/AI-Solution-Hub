@@ -10,7 +10,7 @@ import { refreshResources } from '@/lib/use-resource';
 import { LibraryScreen } from './library-screen';
 
 const url = vi.hoisted(() => ({ search: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }) }));
 
 afterEach(() => {
   url.search = '';
@@ -705,6 +705,6 @@ describe('trang chủ hết bài chưa đọc', () => {
     renderScreen();
     expect(await screen.findByText('Không còn giải pháp chưa đọc')).toBeTruthy();
     expect(screen.queryByText(/Chạy lệnh seed/)).toBeNull();
-    expect(screen.getByRole('link', { name: 'Xem mục Đã đọc' }).getAttribute('href')).toBe('/?read=1');
+    expect(screen.getByRole('link', { name: 'Xem mục Đã đọc' }).getAttribute('href')).toBe('/solutions?read=1');
   });
 });

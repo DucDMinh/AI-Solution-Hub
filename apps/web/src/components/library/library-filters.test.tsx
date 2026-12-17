@@ -7,7 +7,7 @@ import { mockSolutions } from '@/lib/solutions-fixture';
 import { LibraryScreen } from './library-screen';
 
 const url = vi.hoisted(() => ({ search: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }) }));
 
 afterEach(() => {
   url.search = '';
@@ -28,12 +28,15 @@ const groups = [
 ];
 const solution = { ...mockSolutions[0], domain: 'tourism', metrics: 'a|b|c|d' };
 
+/** Danh sách có cờ chỉ mở trong Thư viện; link `/?cờ` đã được redirect (CR-068). */
+const listPath = (search: string) => (/(shortlisted|liked|read)=/.test(search) ? '/solutions' : '/');
+
 function renderWith(fetchMock: ReturnType<typeof vi.fn>) {
   vi.stubGlobal('fetch', fetchMock);
   render(
     <ToastProvider>
       <PicksProvider>
-        <LibraryScreen />
+        <LibraryScreen variant={window.location.pathname === '/' ? 'home' : 'library'} />
       </PicksProvider>
     </ToastProvider>,
   );
@@ -100,7 +103,7 @@ describe('Lọc thư viện', () => {
 
   it('khôi phục filter từ URL, bỏ giá trị enum lạ', async () => {
     url.search = 'shortlisted=1&status=bogus';
-    window.history.replaceState(null, '', `/?${url.search}`);
+    window.history.replaceState(null, '', `${listPath(url.search)}?${url.search}`);
     renderLibrary();
     expect(screen.getByRole('button', { name: /^Chỉ mục đã chọn/ }).getAttribute('aria-pressed')).toBe('true');
     expect(window.location.search).toBe('?shortlisted=1');
@@ -108,7 +111,7 @@ describe('Lọc thư viện', () => {
 
   it('link cũ ?shortlisted=true vẫn bật filter (chuẩn hoá về shortlisted=1)', async () => {
     url.search = 'shortlisted=true';
-    window.history.replaceState(null, '', `/?${url.search}`);
+    window.history.replaceState(null, '', `${listPath(url.search)}?${url.search}`);
     renderLibrary();
     expect(screen.getByRole('button', { name: /^Chỉ mục đã chọn/ }).getAttribute('aria-pressed')).toBe('true');
     expect(window.location.search).toBe('?shortlisted=1');
@@ -123,6 +126,8 @@ describe('Lọc thư viện', () => {
       if (path.includes('shortlisted=true')) return json({ data: [shortlistedOnly], pagination: { total: 1 } });
       return json({ data: [shortlistedOnly, other], pagination: { total: 2 } });
     });
+    // Bật/tắt tại chỗ là hành vi của Thư viện; ở Home nút này điều hướng sang /solutions (library-routes.test).
+    window.history.replaceState(null, '', '/solutions');
     renderWith(fetchMock);
     const cards = () => screen.findAllByRole('link', { name: /^Chi tiết:/ });
     expect(await cards()).toHaveLength(2);
@@ -173,7 +178,7 @@ function optionCounts(name: string): Record<string, string | null> {
 
 function openAt(search: string) {
   url.search = search;
-  window.history.replaceState(null, '', `/?${search}`);
+  window.history.replaceState(null, '', `${listPath(search)}?${search}`);
 }
 
 describe('Lọc nhiều giá trị', () => {
@@ -501,7 +506,7 @@ describe('Đã thích', () => {
       return json({ data, pagination: { total: data.length } });
     });
     vi.stubGlobal('fetch', fetchMock);
-    render(<PicksProvider><LikeCount /><LibraryScreen /></PicksProvider>);
+    render(<PicksProvider><LikeCount /><LibraryScreen variant={window.location.pathname === '/' ? 'home' : 'library'} /></PicksProvider>);
 
     const link = await screen.findByRole('link', { name: `Chi tiết: ${solution.title}` });
     expect(link.getAttribute('href')).toBe(`/solutions/${solution.id}?liked=1`);
@@ -589,7 +594,7 @@ describe('Đã đọc', () => {
     fireEvent.click(button);
     // Bài rời trang chủ ngay khi bấm, không chờ API (CR-051).
     expect(screen.queryByRole('button', { name: `Đã đọc: ${solution.title}` })).toBeNull();
-    expect((await screen.findByRole('link', { name: 'Xem mục Đã đọc' })).getAttribute('href')).toBe('/?read=1');
+    expect((await screen.findByRole('link', { name: 'Xem mục Đã đọc' })).getAttribute('href')).toBe('/solutions?read=1');
     expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
     expect(screen.queryByText(/Chạy lệnh seed/)).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Tìm kiếm và lọc giải pháp' }));
@@ -677,7 +682,7 @@ describe('Chấm màu thẻ ở bộ lọc', () => {
     render(
       <ToastProvider>
         <PicksProvider>
-          <LibraryScreen />
+          <LibraryScreen variant={window.location.pathname === '/' ? 'home' : 'library'} />
         </PicksProvider>
       </ToastProvider>,
     );
@@ -700,7 +705,7 @@ describe('Chấm màu thẻ ở bộ lọc', () => {
   // Chip hiện nhãn đã tra; URL có thể chứa nhãn hiển thị thay cho slug, chấm vẫn phải đúng.
   async function renderChips(tagGroups: typeof colored, search: string) {
     url.search = search;
-    window.history.replaceState(null, '', `/?${search}`);
+    window.history.replaceState(null, '', `${listPath(search)}?${search}`);
     vi.stubGlobal('fetch', vi.fn(async (path: string) => {
       if (path.startsWith('/api/tags')) return json({ data: tagGroups });
       if (path.includes('shortlisted=true&pageSize=100')) return json({ data: [] });
@@ -709,7 +714,7 @@ describe('Chấm màu thẻ ở bộ lọc', () => {
     render(
       <ToastProvider>
         <PicksProvider>
-          <LibraryScreen />
+          <LibraryScreen variant={window.location.pathname === '/' ? 'home' : 'library'} />
         </PicksProvider>
       </ToastProvider>,
     );

@@ -10,6 +10,7 @@ import { PageHead } from '@/components/common/page-head';
 import { StatCard } from '@/components/common/stat-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { fetchAllSolutions } from '@/lib/fetch-all-solutions';
+import { LIBRARY_PATH } from '@/lib/library-paths';
 import type { FilterKey } from '@/lib/library-query';
 import { FEASIBILITY, SCALE_LABEL, STATUS, TECH_LABEL } from '@/lib/solution-view';
 import { useResource } from '@/lib/use-resource';
@@ -68,7 +69,7 @@ function Distribution({ dimension, solutions, domains }: { dimension: Dimension;
         {bars.map(([value, count]) => (
           <li key={value}>
             {value ? (
-              <Link href={`/?${new URLSearchParams({ [dimension.filter]: value })}`} className={`${BAR_BOX} hover:bg-surface-sage`}>
+              <Link href={`${LIBRARY_PATH}?${new URLSearchParams({ [dimension.filter]: value })}`} className={`${BAR_BOX} hover:bg-surface-sage`}>
                 <Bar label={dimension.label(value, domains)} count={count} max={max} />
               </Link>
             ) : (

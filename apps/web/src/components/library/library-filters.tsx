@@ -185,7 +185,7 @@ function ShortlistToggle({ query, onChange, onSectionChange }: LibraryFiltersPro
     <button
       type="button"
       aria-pressed={active}
-      aria-label={section === 'shortlisted' ? `${label}, về Trang chủ` : label}
+      aria-label={section === 'shortlisted' ? `${label}, về Thư viện` : label}
       onClick={toggle}
       className={
         active
@@ -194,7 +194,7 @@ function ShortlistToggle({ query, onChange, onSectionChange }: LibraryFiltersPro
       }
     >
       <Star aria-hidden="true" className="size-4 shrink-0 text-[var(--warn-ink)]" />
-      {section === 'shortlisted' ? 'Về Trang chủ' : 'Đã chọn'}
+      {section === 'shortlisted' ? 'Về Thư viện' : 'Đã chọn'}
       {count !== undefined ? (
         <span aria-hidden="true" className="tabular-nums">{count}</span>
       ) : null}
