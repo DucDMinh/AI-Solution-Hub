@@ -7,7 +7,7 @@ import { mockSolutions } from '@/lib/solutions-fixture';
 import { LibraryScreen } from './library-screen';
 
 const url = vi.hoisted(() => ({ search: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }) }));
 
 afterEach(() => {
   url.search = '';
@@ -33,7 +33,7 @@ function renderWith(fetchMock: ReturnType<typeof vi.fn>) {
   render(
     <ToastProvider>
       <PicksProvider>
-        <LibraryScreen />
+        <LibraryScreen variant={window.location.pathname === '/' ? 'home' : 'library'} />
       </PicksProvider>
     </ToastProvider>,
   );
@@ -123,6 +123,8 @@ describe('Lọc thư viện', () => {
       if (path.includes('shortlisted=true')) return json({ data: [shortlistedOnly], pagination: { total: 1 } });
       return json({ data: [shortlistedOnly, other], pagination: { total: 2 } });
     });
+    // Bật/tắt tại chỗ là hành vi của Thư viện; ở Home nút này điều hướng sang /solutions (library-routes.test).
+    window.history.replaceState(null, '', '/solutions');
     renderWith(fetchMock);
     const cards = () => screen.findAllByRole('link', { name: /^Chi tiết:/ });
     expect(await cards()).toHaveLength(2);
@@ -589,7 +591,7 @@ describe('Đã đọc', () => {
     fireEvent.click(button);
     // Bài rời trang chủ ngay khi bấm, không chờ API (CR-051).
     expect(screen.queryByRole('button', { name: `Đã đọc: ${solution.title}` })).toBeNull();
-    expect((await screen.findByRole('link', { name: 'Xem mục Đã đọc' })).getAttribute('href')).toBe('/?read=1');
+    expect((await screen.findByRole('link', { name: 'Xem mục Đã đọc' })).getAttribute('href')).toBe('/solutions?read=1');
     expect(screen.queryByRole('link', { name: `Chi tiết: ${solution.title}` })).toBeNull();
     expect(screen.queryByText(/Chạy lệnh seed/)).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Tìm kiếm và lọc giải pháp' }));

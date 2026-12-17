@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { LIBRARY_PATH } from '@/lib/library-paths';
 
 /** Trang lỗi toàn cục khi layout gốc không render được; Next yêu cầu có <html>/<body>. */
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -21,7 +22,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
               Thử lại
             </button>
             <a
-              href="/"
+              href={LIBRARY_PATH}
               style={{ display: 'inline-flex', minHeight: 44, alignItems: 'center', padding: '0 16px', borderRadius: 8, border: '1px solid #d1d5db', color: '#1f2937', textDecoration: 'none' }}
             >
               Về Thư viện

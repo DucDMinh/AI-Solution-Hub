@@ -8,10 +8,12 @@ import { SidebarContent, type NavCounts } from './sidebar';
 import { SkipLink } from './skip-link';
 import { SyncStatus } from './sync-status';
 import { Topbar } from './topbar';
+import { HOME_PATH, isDetailPath } from '@/lib/library-paths';
 import { parseLibraryQuery } from '@/lib/library-query';
 import { cn } from '@/lib/utils';
 
 const SCREEN_TITLES: Record<string, string> = {
+  [HOME_PATH]: 'Home',
   '/portfolio': 'Hồ sơ giải pháp',
   '/analytics': 'Phân tích',
   '/sync': 'Nhật ký đồng bộ',
@@ -19,7 +21,7 @@ const SCREEN_TITLES: Record<string, string> = {
 };
 
 function screenTitle(pathname: string): string {
-  if (pathname.startsWith('/solutions/')) return 'Chi tiết giải pháp';
+  if (isDetailPath(pathname)) return 'Chi tiết giải pháp';
   return SCREEN_TITLES[pathname] ?? 'Thư viện giải pháp';
 }
 

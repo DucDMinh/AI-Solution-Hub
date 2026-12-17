@@ -8,7 +8,7 @@ import { mockSolutions } from '@/lib/solutions-fixture';
 import { LibraryScreen } from './library-screen';
 
 const url = vi.hoisted(() => ({ search: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }) }));
 
 afterEach(() => {
   url.search = '';

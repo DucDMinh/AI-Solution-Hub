@@ -167,7 +167,7 @@ describe('DetailScreen', () => {
     renderDetail(() => json({ data: mockSolutions[0], previousId: null, nextId: 's2' }), '?sort=oldest');
     expect((await screen.findByRole('link', { name: 'Giải pháp sau' })).getAttribute('href')).toBe('/solutions/s2?sort=oldest');
     expect(screen.queryByRole('link', { name: 'Giải pháp trước' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Về Thư viện' }).getAttribute('href')).toBe('/?sort=oldest');
+    expect(screen.getByRole('link', { name: 'Về Thư viện' }).getAttribute('href')).toBe('/solutions?sort=oldest');
   });
 
   it.each(['shortlisted', 'liked', 'read'])('?%s=1: gọi API bằng true, link vẫn giữ dạng 1', async (key) => {
@@ -189,7 +189,7 @@ describe('DetailScreen', () => {
 
     expect((await screen.findByRole('link', { name: 'Giải pháp sau' })).getAttribute('href')).toBe(`/solutions/s2${query}`);
     expect(screen.getByRole('link', { name: 'Giải pháp trước' }).getAttribute('href')).toBe(`/solutions/s0${query}`);
-    expect(screen.getByRole('link', { name: 'Về Thư viện' }).getAttribute('href')).toBe(`/${query}`);
+    expect(screen.getByRole('link', { name: 'Về Thư viện' }).getAttribute('href')).toBe(`/solutions${query}`);
     expect(fetcher.mock.calls.map(([path]) => path)).toContain(`/api/solutions/s1?sort=oldest&${key}=true`);
   });
 
@@ -219,6 +219,7 @@ describe('DetailScreen', () => {
   it('404 → trạng thái không tìm thấy', async () => {
     renderDetail(() => json({ error: { code: 'SOLUTION_NOT_FOUND', message: 'x' } }, 404));
     expect(await screen.findByRole('heading', { name: 'Không tìm thấy giải pháp' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Về Thư viện' }).getAttribute('href')).toBe('/solutions');
   });
 
   it('header có năm triển khai, ngày cập nhật và tag theo display label', async () => {

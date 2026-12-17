@@ -2,6 +2,10 @@ import {
   clearedQuery, DEFAULT_PAGE_SIZE, libraryQueryString, librarySection, parseLibraryQuery,
   type LibraryQuery, type LibrarySection,
 } from './library-query';
+import { LIBRARY_PATH, type ListPath } from './library-paths';
+
+/** `homePath` chỉ áp cho mục không cờ (Home hoặc Thư viện); ba danh sách có cờ chỉ mở trong Thư viện. */
+const sectionPath = (section: LibrarySection, homePath: ListPath) => (section === 'home' ? homePath : LIBRARY_PATH);
 
 const storageKey = (section: LibrarySection) => `aih.libraryFilters.${section}`;
 
@@ -23,20 +27,23 @@ export function rememberLibraryFilters(query: LibraryQuery, allowEmpty: boolean)
 }
 
 /** Chỉ điều hướng chủ động mới đọc bộ lọc đã nhớ. URL đích vẫn là nguồn cho lịch sử và deep link. */
-export function librarySectionHref(section: LibrarySection): string {
+export function librarySectionHref(section: LibrarySection, homePath: ListPath = LIBRARY_PATH): string {
+  const path = sectionPath(section, homePath);
   const filters = readLibraryFilters(section);
-  if (filters) return `/${libraryFiltersQueryString(filters)}`;
+  if (filters) return `${path}${libraryFiltersQueryString(filters)}`;
   const defaults: LibraryQuery = { search: '', sort: 'newest', page: 1, pageSize: DEFAULT_PAGE_SIZE };
   if (section !== 'home') defaults[section] = '1';
-  return `/${libraryQueryString(defaults)}`;
+  return `${path}${libraryQueryString(defaults)}`;
 }
 
 /** Bấm lại mục hiện tại chỉ điều hướng khi bộ lọc đã nhớ khác điều kiện đang mở. */
-export function restoreActiveLibraryFilters(section: LibrarySection, current: LibraryQuery): string | undefined {
+export function restoreActiveLibraryFilters(
+  section: LibrarySection, current: LibraryQuery, homePath: ListPath = LIBRARY_PATH,
+): string | undefined {
   const filters = readLibraryFilters(section);
   if (!filters || libraryFiltersQueryString(filters) === libraryFiltersQueryString(current)) return;
   const { sort, status, pageSize } = current;
-  return `/${libraryQueryString({ ...filters, sort, status, pageSize, page: 1 })}`;
+  return `${sectionPath(section, homePath)}${libraryQueryString({ ...filters, sort, status, pageSize, page: 1 })}`;
 }
 
 function readLibraryFilters(section: LibrarySection): LibraryQuery | undefined {

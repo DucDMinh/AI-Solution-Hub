@@ -10,7 +10,7 @@ import { refreshResources } from '@/lib/use-resource';
 import { PicksProvider, ShortlistErrorNotice, usePicks } from './picks-provider';
 
 const url = vi.hoisted(() => ({ search: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }) }));
 
 afterEach(() => {
   cleanup();

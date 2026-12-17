@@ -9,6 +9,7 @@ import { ErrorCallout } from '@/components/common/error-callout';
 import { usePicks } from '@/components/layout/picks-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, apiEnvelope } from '@/lib/api-client';
+import { LIBRARY_PATH } from '@/lib/library-paths';
 import { detailApiQueryString } from '@/lib/library-query';
 import { imageUrls } from '@/lib/solution-view';
 import { useResource } from '@/lib/use-resource';
@@ -65,7 +66,7 @@ export function DetailScreen({ id, query }: { id: string; query: string }) {
           headingLevel="h1"
           title="Không tìm thấy giải pháp"
           description="Giải pháp này không tồn tại hoặc đường dẫn đã sai."
-          action={<Link href="/" className={NAV_LINK}>Về Thư viện</Link>}
+          action={<Link href={LIBRARY_PATH} className={NAV_LINK}>Về Thư viện</Link>}
         />
       );
     }
@@ -79,7 +80,7 @@ export function DetailScreen({ id, query }: { id: string; query: string }) {
     <article className="text-left [overflow-wrap:anywhere] md:grid md:grid-cols-[minmax(0,1fr)_5.5rem] md:gap-x-6">
       <DetailActionBar solution={solution} />
       <div className="min-w-0 md:col-start-1 md:row-start-1">
-        <DetailHeader solution={solution} backHref={`/${query}`} />
+        <DetailHeader solution={solution} backHref={`${LIBRARY_PATH}${query}`} />
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.68fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-6">
             <MediaGallery key={solution.id} images={imageUrls(solution)} title={solution.title} />

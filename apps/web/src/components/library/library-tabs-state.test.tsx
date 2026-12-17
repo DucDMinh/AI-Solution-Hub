@@ -7,7 +7,7 @@ import { LibraryScreen } from './library-screen';
 import { failed, json, stubTabs } from './library-tabs.fixture';
 
 const url = vi.hoisted(() => ({ search: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }) }));
 
 afterEach(() => {
   url.search = '';
@@ -17,10 +17,10 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-function renderScreen() {
+function renderScreen(variant: 'home' | 'library' = 'home') {
   return render(
     <PicksProvider>
-      <LibraryScreen />
+      <LibraryScreen variant={variant} />
     </PicksProvider>,
   );
 }
@@ -46,7 +46,8 @@ describe('Số đếm tab kia: lỗi và chưa về không được báo như "�
     expect(screen.getByRole('button', { name: 'Sang tab Lưu trữ' })).toBeTruthy();
   });
 
-  it('đếm tab kia về chậm hơn danh sách: chưa đủ dữ liệu thì chưa chuyển, số về thì mở Lưu trữ (CR-066)', async () => {
+  it.each([['/', 'home'], ['/solutions', 'library']] as const)('%s: đếm tab kia về chậm hơn danh sách: chưa đủ dữ liệu thì chưa chuyển, số về thì mở Lưu trữ (CR-066)', async (path, variant) => {
+    window.history.replaceState(null, '', path);
     let release!: () => void;
     const gate = new Promise<void>((resolve) => { release = resolve; });
     stubTabs({ new: 0, archive: 2 }, {
@@ -55,7 +56,7 @@ describe('Số đếm tab kia: lỗi và chưa về không được báo như "�
         ? gate.then(() => json({ data: [], pagination: { total: 2 } }))
         : undefined),
     });
-    renderScreen();
+    renderScreen(variant);
     await waitFor(() => expect(screen.queryAllByTestId('card-skeleton').length).toBeGreaterThan(0));
     expect(screen.getByRole('tab', { name: /^Mới/ }).getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByText('Không còn giải pháp chưa đọc')).toBeNull();

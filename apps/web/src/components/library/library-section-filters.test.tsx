@@ -10,7 +10,7 @@ import { LibraryScreen } from './library-screen';
 
 const navigation = vi.hoisted(() => ({ search: '', push: vi.fn() }));
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/',
+  usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(navigation.search),
   useRouter: () => ({ push: navigation.push }),
 }));
@@ -37,9 +37,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const app = () => (
-  <ToastProvider><PicksProvider><AppShell><LibraryScreen /></AppShell></PicksProvider></ToastProvider>
-);
+// Như Next: `/` và `/solutions` là hai page nên đổi pathname thì màn mount lại.
+const app = () => {
+  const { pathname } = window.location;
+  const screenNode = <LibraryScreen key={pathname} variant={pathname === '/' ? 'home' : 'library'} />;
+  return <ToastProvider><PicksProvider><AppShell>{screenNode}</AppShell></PicksProvider></ToastProvider>;
+};
 const currentSearch = () => (screen.getByRole('searchbox', { name: 'Tìm giải pháp' }) as HTMLInputElement).value;
 
 function setUrl(href: string) {
@@ -83,13 +86,13 @@ it('sidebar restores each section in the target request and direct links keep th
   navigation.push.mockImplementation(go);
 
   for (const section of sections) {
-    go(`/?${section.filter}`);
+    go(`/solutions?${section.filter}`);
     expect(currentSearch()).toBe(section.term);
   }
 
   // Mount again on the bare Đã đọc URL. The explicit URL applies but the prior filters survive.
   mounted.unmount();
-  setUrl('/?read=1&sort=oldest&page=2&pageSize=15');
+  setUrl('/solutions?read=1&sort=oldest&page=2&pageSize=15');
   const reloaded = render(app());
   navigation.push.mockImplementation((href: string) => {
     setUrl(href);
@@ -121,7 +124,7 @@ it('sidebar restores each section in the target request and direct links keep th
 
 it('toolbar and empty results clear optional conditions while keeping the primary section', async () => {
   stubLibrary(0);
-  setUrl('/?read=true&shortlisted=1&domain=tourism');
+  setUrl('/solutions?read=true&shortlisted=1&domain=tourism');
   render(app());
   expect(screen.queryByRole('button', { name: 'Bỏ điều kiện Đã đọc' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: /Bỏ điều kiện Danh sách rút gọn/ }));
@@ -129,19 +132,19 @@ it('toolbar and empty results clear optional conditions while keeping the primar
 
   fireEvent.click(await screen.findByRole('button', { name: 'Xoá bộ lọc' }));
   expect(window.location.search).toBe('?read=1');
-  expect(librarySectionHref('read')).toBe('/?read=1');
+  expect(librarySectionHref('read')).toBe('/solutions?read=1');
 
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'other' } });
   fireEvent.submit(screen.getByRole('search'));
-  await waitFor(() => expect(librarySectionHref('read')).toBe('/?search=other&read=1'));
+  await waitFor(() => expect(librarySectionHref('read')).toBe('/solutions?search=other&read=1'));
   fireEvent.click(screen.getByRole('button', { name: 'Xóa lọc' }));
   expect(window.location.search).toBe('?read=1');
-  expect(librarySectionHref('read')).toBe('/?read=1');
+  expect(librarySectionHref('read')).toBe('/solutions?read=1');
 });
 
 it('ignores wrong-section saved data and falls back when storage is blocked', () => {
   window.sessionStorage.setItem('aih.libraryFilters.liked', '?read=1&liked=1&search=unexpected');
-  expect(librarySectionHref('liked')).toBe('/?liked=1');
+  expect(librarySectionHref('liked')).toBe('/solutions?liked=1');
   vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
-  expect(librarySectionHref('read')).toBe('/?read=1');
+  expect(librarySectionHref('read')).toBe('/solutions?read=1');
 });

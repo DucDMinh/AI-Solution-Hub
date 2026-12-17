@@ -34,7 +34,10 @@ describe('AppShell', () => {
 
   it('nav đánh dấu trang hiện tại, skip link tới #main', () => {
     render(<AppShell>nội dung</AppShell>);
-    expect(screen.getByRole('link', { name: 'Thư viện giải pháp' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('/');
+    expect(screen.getByRole('link', { name: 'Thư viện giải pháp' }).getAttribute('href')).toBe('/solutions');
+    expect(screen.getByRole('link', { name: 'Thư viện giải pháp' }).getAttribute('aria-current')).toBeNull();
     expect(screen.getByRole('link', { name: 'Bỏ qua điều hướng' }).getAttribute('href')).toBe('#main');
     expect(screen.getByRole('main').id).toBe('main');
   });
@@ -47,6 +50,7 @@ describe('AppShell', () => {
   });
 
   it('?shortlisted=true tô Shortlist, không tô Thư viện', () => {
+    url.path = '/solutions';
     url.search = 'shortlisted=true';
     render(<AppShell>x</AppShell>);
     expect(screen.getByRole('link', { name: 'Danh sách rút gọn' }).getAttribute('aria-current')).toBe('page');
@@ -55,10 +59,11 @@ describe('AppShell', () => {
   });
 
   it('?liked=1 tô Đã thích, hiện số đếm và có trong drawer', () => {
+    url.path = '/solutions';
     url.search = 'liked=1';
     render(<AppShell counts={{ liked: 143 }}>x</AppShell>);
     const liked = screen.getByRole('link', { name: /^Đã thích/ });
-    expect(liked.getAttribute('href')).toBe('/?liked=1');
+    expect(liked.getAttribute('href')).toBe('/solutions?liked=1');
     expect(liked.getAttribute('aria-current')).toBe('page');
     expect(liked.textContent).toContain('143');
     expect(screen.getByRole('link', { name: 'Thư viện giải pháp' }).getAttribute('aria-current')).toBeNull();
@@ -67,10 +72,11 @@ describe('AppShell', () => {
   });
 
   it('mục Đã đọc hiện số lượng và được chọn khi mở bộ lọc read', () => {
+    url.path = '/solutions';
     url.search = 'read=1';
     render(<AppShell counts={{ read: 7 }}>x</AppShell>);
     const read = screen.getByRole('link', { name: /^Đã đọc/ });
-    expect(read.getAttribute('href')).toBe('/?read=1');
+    expect(read.getAttribute('href')).toBe('/solutions?read=1');
     expect(read.getAttribute('aria-current')).toBe('page');
     expect(read.textContent).toContain('7');
     expect(screen.getByRole('link', { name: 'Thư viện giải pháp' }).getAttribute('aria-current')).toBeNull();

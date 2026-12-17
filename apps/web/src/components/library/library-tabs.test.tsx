@@ -7,7 +7,7 @@ import { LibraryScreen } from './library-screen';
 import { failed, requestPaths, stubTabs } from './library-tabs.fixture';
 
 const url = vi.hoisted(() => ({ search: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }) }));
 
 afterEach(() => {
   url.search = '';
@@ -18,21 +18,22 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-function renderScreen() {
+function renderScreen(variant: 'home' | 'library' = 'home') {
   return render(
     <PicksProvider>
-      <LibraryScreen />
+      <LibraryScreen variant={variant} />
     </PicksProvider>,
   );
 }
 
-it('cuộn tab Mới không gửi request ghi và bài vẫn ở Mới (CR-067)', async () => {
+it.each([['/', 'home'], ['/solutions', 'library']] as const)('%s: cuộn tab Mới không gửi request ghi và bài vẫn ở Mới (CR-067)', async (path, variant) => {
+  window.history.replaceState(null, '', path);
   vi.stubGlobal('scrollY', 0);
   let top = 20;
   // Mọi phần tử có cùng toạ độ: khi `top` âm, thẻ bị cuộn qua mép trên và là trường hợp CR-064 từng ghi nhận.
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, top, 100, 100));
   const fetchMock = stubTabs({ new: 1, archive: 0 });
-  renderScreen();
+  renderScreen(variant);
   await waitFor(() => expect(within(screen.getByRole('tabpanel')).getAllByRole('listitem')).toHaveLength(1));
   await waitFor(() => expect(screen.getByRole('tab', { name: /^Lưu trữ/ }).textContent).toBe('Lưu trữ0'));
   top = -101;
