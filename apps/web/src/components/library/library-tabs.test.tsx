@@ -107,11 +107,14 @@ describe('Tab Mới / Lưu trữ trên trang chủ (CR-050)', () => {
     expect(screen.getByTestId('library-total').textContent).toBe('—');
   });
 
-  it('tab Mới rỗng mà Lưu trữ còn bài: chỉ sang tab kia, không báo "Không còn giải pháp chưa đọc"', async () => {
+  it('tab Mới rỗng mà Lưu trữ còn bài: quay lại Mới thì chỉ sang tab kia, không báo "Không còn giải pháp chưa đọc"', async () => {
     stubTabs({ new: 0, archive: 2 }, { readTotal: 3 });
     renderScreen();
+    // CR-066 tự mở Lưu trữ trước; thông báo dưới đây chỉ đứng yên khi người dùng chủ động quay lại Mới.
+    await waitFor(() => expect(screen.getByRole('tab', { name: /^Lưu trữ/ }).getAttribute('aria-selected')).toBe('true'));
+    fireEvent.click(screen.getByRole('tab', { name: /^Mới/ }));
     expect(await screen.findByRole('heading', { name: 'Không có giải pháp ở tab này' })).toBeTruthy();
-    expect(screen.getByText('Tab Lưu trữ có 2 giải pháp khớp với điều kiện đang chọn.')).toBeTruthy();
+    expect(await screen.findByText('Tab Lưu trữ có 2 giải pháp khớp với điều kiện đang chọn.')).toBeTruthy();
     expect(screen.queryByText('Không còn giải pháp chưa đọc')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Sang tab Lưu trữ' }));
     expect(window.location.search).toBe('?status=archive');
