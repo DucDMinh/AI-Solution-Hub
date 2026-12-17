@@ -7,23 +7,23 @@ import { LIBRARY_PATH } from '@/lib/library-paths';
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="vi">
-      <body style={{ margin: 0, fontFamily: 'system-ui, sans-serif', background: '#f7f6f2', color: '#1f2937' }}>
+      <body style={{ margin: 0, fontFamily: 'system-ui, sans-serif', background: '#f6f6fd', color: '#111640' }}>
         <main style={{ maxWidth: 560, margin: '0 auto', padding: '64px 16px', textAlign: 'center' }}>
           <h1 style={{ fontSize: 24, marginBottom: 8 }}>Đã xảy ra lỗi</h1>
-          <p style={{ color: '#4b5563', marginBottom: 24 }}>
+          <p style={{ color: '#5a608a', marginBottom: 24 }}>
             Không tải được trang. Thử lại hoặc quay về Thư viện giải pháp.
           </p>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={reset}
-              style={{ minHeight: 44, padding: '0 16px', borderRadius: 8, border: 0, background: '#1f4d3f', color: '#fff', cursor: 'pointer' }}
+              style={{ minHeight: 44, padding: '0 16px', borderRadius: 9, border: 0, background: '#5446ee', color: '#fff', cursor: 'pointer' }}
             >
               Thử lại
             </button>
             <a
               href={LIBRARY_PATH}
-              style={{ display: 'inline-flex', minHeight: 44, alignItems: 'center', padding: '0 16px', borderRadius: 8, border: '1px solid #d1d5db', color: '#1f2937', textDecoration: 'none' }}
+              style={{ display: 'inline-flex', minHeight: 44, alignItems: 'center', padding: '0 16px', borderRadius: 9, border: '1px solid #d6d8ef', color: '#111640', textDecoration: 'none' }}
             >
               Về Thư viện
             </a>

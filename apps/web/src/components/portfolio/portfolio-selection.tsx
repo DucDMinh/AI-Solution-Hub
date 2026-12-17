@@ -17,7 +17,7 @@ import {
 import { SCALE_LABEL } from '@/lib/solution-view';
 import { labelFor, type TagOption } from '@/lib/use-tags';
 
-const ROW_CLASS = 'rounded-[var(--radius-md)] border border-line bg-surface px-3 py-2';
+const ROW_CLASS = 'rounded-[0.625rem] border border-line bg-surface-soft px-3.5 py-2.5';
 /** Web chỉ import type từ contracts, nên không đọc ScaleTierSchema.options lúc chạy. */
 const SCALE_TIERS: readonly ScaleTier[] = ['small', 'medium', 'large'];
 const SCALE_OPTIONS = SCALE_TIERS.map((tier) => ({ value: tier, label: SCALE_LABEL[tier] }));
@@ -64,7 +64,7 @@ function SelectionChecklist(props: {
       {props.eligible.map((solution) => (
         <li key={solution.id}>
           <label className={`flex h-full min-h-11 cursor-pointer items-center gap-3 ${ROW_CLASS}`}>
-            <input type="checkbox" className="size-5 shrink-0" checked={props.ids.includes(solution.id)} onChange={() => props.onToggle(solution.id)} />
+            <input type="checkbox" className="size-[1.125rem] shrink-0 accent-brand" checked={props.ids.includes(solution.id)} onChange={() => props.onToggle(solution.id)} />
             <span className="min-w-0 break-words">
               <span className="block">{solution.title}</span>
               <span className="block text-sm text-ink-muted">
@@ -124,7 +124,7 @@ function OrderList({ items, onChange }: { items: SolutionDTO[]; onChange: (ids: 
   );
   return (
     <div>
-      <h3 id={headingId} className="mb-2 text-sm font-semibold">Thứ tự in</h3>
+      <h3 id={headingId} className="mb-2 border-l-4 border-brand pl-[0.5625rem] text-[0.9375rem] leading-tight font-bold">Thứ tự in</h3>
       {items.length === 0 ? <p className="text-sm text-ink-muted">Chưa chọn giải pháp nào.</p> : null}
       <ol aria-labelledby={headingId} className="flex flex-col gap-2">
         {items.map((solution, index) => (
@@ -185,7 +185,7 @@ export function PortfolioSelection(props: {
   const chosen = ids.flatMap((id) => byId.get(id) ?? []);
   const selectAll = () => changeManually([...new Set([...ids, ...idsForPreset(eligible, 'all')])]);
   return (
-    <div className="flex flex-col gap-4 print:hidden">
+    <div className="flex flex-col gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-[1.125rem] shadow-sm print:hidden">
       <ToggleGroup legend="Mẫu có sẵn" options={PORTFOLIO_PRESETS} pressed={preset} disabled={isEmpty} onPress={choosePreset} />
       {preset === 'scale' ? (
         <ToggleGroup legend="Quy mô" options={SCALE_OPTIONS} pressed={tier} disabled={isEmpty} onPress={chooseTier} />

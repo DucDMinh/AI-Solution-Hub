@@ -52,7 +52,7 @@ export function NewsClusterDealCard({ deal, onViewDeal }: {
 }) {
   const saving = deal.saving.trim();
   return (
-    <li className="@container/deal min-w-0 rounded-[var(--radius-md)] border border-line-strong bg-surface p-2 shadow-xs">
+    <li className="@container/deal min-w-0 rounded-[0.625rem] border border-line bg-surface-soft px-3.5 py-2.5">
       <div className="grid min-w-0 items-center gap-x-2 gap-y-1 @min-[16rem]/deal:grid-cols-[minmax(0,1fr)_auto] @min-[23rem]/deal:grid-cols-[minmax(0,1fr)_fit-content(30%)_auto]">
         <div className="min-w-0 @min-[16rem]/deal:col-span-2 @min-[23rem]/deal:col-span-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -64,7 +64,7 @@ export function NewsClusterDealCard({ deal, onViewDeal }: {
         <ClusterDealPrices deal={deal} />
         <button
           type="button"
-          className="inline-flex min-h-11 min-w-11 items-center justify-self-start gap-1 rounded-[var(--radius-sm)] border border-line-strong bg-surface px-1.5 text-xs font-medium whitespace-nowrap shadow-xs transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none @min-[16rem]/deal:justify-self-end lg:pointer-fine:min-h-[1.625rem]"
+          className="inline-flex min-h-11 min-w-11 items-center justify-self-start gap-1 rounded-[var(--radius-sm)] border border-brand bg-surface-soft px-3 text-xs font-semibold whitespace-nowrap text-brand-ink transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none @min-[16rem]/deal:justify-self-end lg:pointer-fine:min-h-[1.625rem]"
           onClick={() => onViewDeal(deal)}
         >
           Xem deal <ArrowUpRight aria-hidden="true" className="size-3" />

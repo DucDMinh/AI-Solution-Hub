@@ -79,13 +79,13 @@ function ClustersBody({ resource, page, onPage, selectedCode, onSelect, onViewDe
   const selected = data.find((cluster) => cluster.code === selectedCode) ?? data[0]!;
   return (
     <>
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(12rem,21fr)_minmax(0,79fr)]">
-        <section className="min-w-0 rounded-[var(--radius-md)] border border-line-strong bg-surface shadow-xs">
-          <header className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-line-strong px-3 py-2">
-            <h2 className="min-w-0 break-words text-base font-semibold">Danh sách cụm tin</h2>
+      <div className="grid min-w-0 items-start gap-3.5 min-[1101px]:grid-cols-[270px_minmax(0,1fr)]">
+        <section className="flex min-w-0 flex-col gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-[1.125rem] shadow-sm">
+          <header className="flex min-h-10 flex-wrap items-center justify-between gap-2">
+            <h2 className="min-w-0 break-words border-l-4 border-brand pl-[0.5625rem] text-[0.9375rem] leading-tight font-bold">Danh sách cụm tin</h2>
             <Badge variant="success" className="rounded-full font-medium">{pagination.total} cụm</Badge>
           </header>
-          <div className="grid min-w-0 gap-2.5 p-3">
+          <div className="grid min-w-0 gap-2.5">
             {data.map((cluster, index) => (
               <NewsClusterCard
                 key={cluster.code}
@@ -133,12 +133,12 @@ function ClustersLoading() {
 }
 
 function EmptyNote({ message }: { message: string }) {
-  return <p className="rounded-[var(--radius-xl)] border border-dashed border-line-strong p-6 text-center text-ink-muted">{message}</p>;
+  return <p className="rounded-[var(--radius-lg)] border-[1.5px] border-dashed border-line-strong bg-surface px-[1.125rem] py-8 text-center text-ink-muted">{message}</p>;
 }
 
 function BeyondPage({ page, onFirstPage }: { page: number; onFirstPage: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-[var(--radius-xl)] border border-dashed border-line-strong p-6 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-[var(--radius-lg)] border-[1.5px] border-dashed border-line-strong bg-surface px-[1.125rem] py-8 text-center">
       <p className="text-ink-muted">{BEYOND_MESSAGE}</p>
       {page > 1 ? (
         <Button variant="outline" onClick={onFirstPage}>

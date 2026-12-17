@@ -108,7 +108,7 @@ function DealResults({ code, group, keyword, position }: { code: string; group: 
         {filters.length > 0 ? <span className="min-w-0 [overflow-wrap:anywhere]">{filters.join(' · ')}</span> : null}
       </p>
       {data.length > 0 ? <NewsDealList deals={data} /> : (
-        <p className="rounded-[var(--radius-xl)] border border-dashed border-line-strong p-6 text-center text-ink-muted">
+        <p className="rounded-[var(--radius-lg)] border-[1.5px] border-dashed border-line-strong bg-surface px-[1.125rem] py-8 text-center text-ink-muted">
           {position !== null
             ? 'Deal đã chọn không còn trong dữ liệu đồng bộ.'
             : pagination.total > 0 ? 'Không còn deal ở trang này.' : filters.length > 0 ? 'Không có deal khớp với bộ lọc.' : 'Chưa có dữ liệu deal.'}

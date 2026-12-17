@@ -47,8 +47,8 @@ function Bar({ label, count, max }: { label: string; count: number; max: number 
         <span className="min-w-0 break-words">{label}</span>
         <span className="font-semibold tabular-nums">{count}</span>
       </span>
-      <span aria-hidden="true" className="mt-1 block h-2 rounded-[var(--radius-pill)] bg-surface-sunken">
-        <span className="block h-full rounded-[var(--radius-pill)] bg-brand" style={{ width: `${(count / max) * 100}%` }} />
+      <span aria-hidden="true" className="mt-1 block h-2 rounded-[var(--radius-pill)] bg-lav">
+        <span className="block h-full rounded-[var(--radius-pill)] bg-[image:var(--grad)]" style={{ width: `${(count / max) * 100}%` }} />
       </span>
     </>
   );
@@ -63,8 +63,8 @@ function Distribution({ dimension, solutions, domains }: { dimension: Dimension;
   const bars = [...counts].sort((a, b) => b[1] - a[1]);
   const max = bars[0]?.[1] ?? 1;
   return (
-    <section aria-label={`Phân bố theo ${dimension.title}`} className="rounded-[var(--radius-xl)] border border-line bg-surface p-4">
-      <h2 className="mb-2 text-lg font-bold">{dimension.title}</h2>
+    <section aria-label={`Phân bố theo ${dimension.title}`} className="flex min-w-0 flex-col gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-[1.125rem] shadow-sm">
+      <h2 className="border-l-4 border-brand pl-[0.5625rem] text-[0.9375rem] leading-tight font-bold">{dimension.title}</h2>
       <ul className="flex flex-col gap-1">
         {bars.map(([value, count]) => (
           <li key={value}>
@@ -98,7 +98,7 @@ function AnalyticsContent() {
       <div className="mb-4 sm:max-w-60">
         <StatCard label="Tổng số giải pháp" value={solutions.length} />
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-3.5 min-[1101px]:grid-cols-2">
         {DIMENSIONS.map((dimension) => (
           <Distribution key={dimension.filter} dimension={dimension} solutions={solutions} domains={domains} />
         ))}

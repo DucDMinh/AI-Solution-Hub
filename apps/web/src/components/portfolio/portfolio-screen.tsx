@@ -73,40 +73,51 @@ function printableSettings(settings: PortfolioSettings): PortfolioSettings {
   };
 }
 
-function PortfolioBuilder({ eligible }: { eligible: SolutionDTO[] }) {
+/** Giải pháp đã chọn theo đúng thứ tự in; id không còn trong eligible thì bỏ qua. */
+function chosenSolutions(portfolio: readonly string[], eligible: SolutionDTO[]): SolutionDTO[] {
+  const byId = new Map(eligible.map((solution) => [solution.id, solution]));
+  return visibleSelection(portfolio, eligible).flatMap((id) => byId.get(id) ?? []);
+}
+
+interface PortfolioBuilderProps {
+  eligible: SolutionDTO[];
+  chosen: SolutionDTO[];
+  documentRef: ReturnType<typeof usePrint>['documentRef'];
+  exportedAt: Date;
+}
+
+function PortfolioBuilder({ eligible, chosen, documentRef, exportedAt }: PortfolioBuilderProps) {
   const domains = tagOptions(useTagGroups(), 'domain');
   const { portfolio, setPortfolio } = usePicks();
   // Chỉ giữ trong state: mỗi lần mở màn ghi chú nội bộ lại tắt.
   const [settings, setSettings] = React.useState(DEFAULT_PORTFOLIO_SETTINGS);
-  const { documentRef, exportedAt, preparing, print } = usePrint();
-  const byId = new Map(eligible.map((solution) => [solution.id, solution]));
-  const chosen = visibleSelection(portfolio, eligible).flatMap((id) => byId.get(id) ?? []);
+  // Hai cột từ 1101px: cấu hình bên trái, xem trước A4 bên phải. In thì một cột (print:block) để tờ A4 không bị hẹp.
   return (
-    <>
-      <PortfolioSettingsForm settings={settings} onChange={setSettings} />
-      <div className="mb-6 print:hidden">
+    <div className="grid items-start gap-3.5 print:block min-[1101px]:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-3.5 print:hidden">
+        <PortfolioSettingsForm settings={settings} onChange={setSettings} />
         <PortfolioSelection eligible={eligible} domains={domains} selectedIds={portfolio} onChange={setPortfolio} />
       </div>
-      <div className="mb-6 print:hidden">
-        <Button onClick={() => void print()} disabled={chosen.length === 0 || preparing}>
-          <Printer aria-hidden="true" className="size-4" /> {preparing ? 'Đang chuẩn bị ảnh…' : 'In / Lưu PDF'}
-        </Button>
-      </div>
-      {/* Canvas preview tờ A4 (CR-031): mỗi tờ .portfolio-sheet trong .portfolio-preview. */}
-      <section ref={documentRef} aria-label="Xem trước bản in" className="portfolio-preview">
+      {/* Canvas preview tờ A4 (CR-031): mỗi tờ .portfolio-sheet trong .portfolio-preview. Khung panel nằm ngay trên section để giữ thứ tự khối; khi in thì bỏ khung. */}
+      <section
+        ref={documentRef}
+        aria-label="Xem trước bản in"
+        className="portfolio-preview min-w-0 rounded-[var(--radius-lg)] border border-line bg-surface p-[1.125rem] shadow-sm print:border-0 print:p-0 print:shadow-none"
+      >
         {chosen.length === 0 ? (
           <p className="text-ink-muted print:hidden">Chọn giải pháp để xem trước.</p>
         ) : (
           <PortfolioDocument solutions={chosen} domains={domains} settings={printableSettings(settings)} exportedAt={exportedAt} />
         )}
       </section>
-    </>
+    </div>
   );
 }
 
-function PortfolioContent() {
+export function PortfolioScreen() {
   const list = useResource('portfolio', () => fetchAllSolutions('feasibility=feasible'));
   const { portfolio, portfolioReady, setPortfolio } = usePicks();
+  const { documentRef, exportedAt, preparing, print } = usePrint();
   const data = list.status === 'ready' ? list.data : undefined;
   const eligible = React.useMemo(() => data?.filter(isPortfolioEligible), [data]);
 
@@ -117,21 +128,34 @@ function PortfolioContent() {
     if (kept.length !== portfolio.length) setPortfolio(kept);
   }, [eligible, portfolio, portfolioReady, setPortfolio]);
 
-  if (list.status === 'error') return <ErrorCallout message="Không tải được giải pháp khả thi." onRetry={list.reload} />;
-  if (!eligible || !portfolioReady) return <Skeleton data-testid="portfolio-skeleton" className="h-64 w-full" />;
-  if (eligible.length === 0) {
-    return <EmptyState icon={Folder} title="Chưa có giải pháp khả thi" description="Đánh giá giải pháp là Khả thi để đưa vào hồ sơ giải pháp." />;
-  }
-  return <PortfolioBuilder eligible={eligible} />;
-}
+  const builderReady = eligible !== undefined && portfolioReady && eligible.length > 0;
+  const chosen = eligible && portfolioReady ? chosenSolutions(portfolio, eligible) : [];
 
-export function PortfolioScreen() {
+  let body: React.ReactNode;
+  if (list.status === 'error') {
+    body = <ErrorCallout message="Không tải được giải pháp khả thi." onRetry={list.reload} />;
+  } else if (!eligible || !portfolioReady) {
+    body = <Skeleton data-testid="portfolio-skeleton" className="h-64 w-full" />;
+  } else if (eligible.length === 0) {
+    body = <EmptyState icon={Folder} title="Chưa có giải pháp khả thi" description="Đánh giá giải pháp là Khả thi để đưa vào hồ sơ giải pháp." />;
+  } else {
+    body = <PortfolioBuilder eligible={eligible} chosen={chosen} documentRef={documentRef} exportedAt={exportedAt} />;
+  }
+
   return (
     <>
       <div className="print:hidden">
-        <PageHead title="Hồ sơ giải pháp" description="Chọn giải pháp khả thi, xem trước rồi in hoặc lưu PDF." />
+        <PageHead
+          title="Hồ sơ giải pháp"
+          description="Chọn giải pháp khả thi, xem trước rồi in hoặc lưu PDF."
+          action={builderReady ? (
+            <Button onClick={() => void print()} disabled={chosen.length === 0 || preparing}>
+              <Printer aria-hidden="true" className="size-4" /> {preparing ? 'Đang chuẩn bị ảnh…' : 'In / Lưu PDF'}
+            </Button>
+          ) : null}
+        />
       </div>
-      <PortfolioContent />
+      {body}
     </>
   );
 }

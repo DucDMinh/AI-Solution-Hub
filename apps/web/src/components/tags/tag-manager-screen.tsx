@@ -54,7 +54,7 @@ function TagRow({ tag, group, groups, notify }: {
     ? group.tags.filter((item) => item.id !== null && item.id !== tag.id)
     : [];
   return (
-    <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 sm:flex-nowrap">
+    <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] border border-line bg-surface-soft px-3.5 py-1.5 sm:flex-nowrap">
       <p className="flex min-w-0 flex-1 items-center gap-2">
         <TagDot color={tag.colorHex} swatch />
         <span className="min-w-0 truncate font-semibold">{tag.displayLabel}</span>
@@ -83,15 +83,15 @@ function TagLists({ groups, groupFilter, query, inUse, notify }: {
       [tag.displayLabel, tag.slug, ...tag.aliases].some((value) => value.toLowerCase().includes(query)));
     if (visible.length === 0) continue;
     lists.push(
-      <section key={group.groupKey} className="min-w-0 rounded-[var(--radius-lg)] border border-line bg-surface">
-        <h2 className="border-b border-line px-4 py-3 font-semibold [overflow-wrap:anywhere]">{groupLabel(group.groupKey)}</h2>
-        <ul className="divide-y divide-line">
+      <section key={group.groupKey} className="flex min-w-0 flex-col gap-2.5 rounded-[var(--radius-lg)] border border-line bg-surface p-[1.125rem] shadow-sm">
+        <h2 className="border-l-4 border-brand pl-[0.5625rem] text-[0.9375rem] leading-tight font-bold [overflow-wrap:anywhere]">{groupLabel(group.groupKey)}</h2>
+        <ul className="flex flex-col gap-2">
           {visible.map((tag) => <TagRow key={tag.id ?? tag.slug} group={group} groups={groups} tag={tag} notify={notify} />)}
         </ul>
       </section>,
     );
   }
-  return lists.length ? <div className="grid gap-4">{lists}</div> : (
+  return lists.length ? <div className="grid gap-3.5">{lists}</div> : (
     <EmptyState icon={Tag} title={groups.length ? 'Không có thẻ phù hợp' : 'Chưa có thẻ'}
       description={groups.length ? 'Thử đổi từ khóa hoặc bộ lọc.' : 'Dùng nút Tạo thẻ để thêm mục đầu tiên.'} />
   );

@@ -29,7 +29,7 @@ function DealPrices({ deal }: { deal: NewsDealDTO }) {
 
 function NewsDealCard({ deal }: { deal: NewsDealDetailDTO }) {
   return (
-    <li className="min-w-0 rounded-[var(--radius-lg)] border border-line bg-surface p-4">
+    <li className="min-w-0 rounded-[0.625rem] border border-line bg-surface-soft px-3.5 py-2.5">
       <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)] sm:items-start">
         <div className="min-w-0">
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-ink-muted">

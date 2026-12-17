@@ -42,7 +42,7 @@ function LatestError({ data }: { data: SyncStatusData }) {
 function LastRun({ data }: { data: SyncStatusData }) {
   const view = STATUS_VIEW[data.status];
   return (
-    <section aria-label="Lần đồng bộ gần nhất" className="mb-6 flex flex-wrap items-center gap-3 rounded-[var(--radius-xl)] border border-line bg-surface p-4">
+    <section aria-label="Lần đồng bộ gần nhất" className="mb-6 flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-[1.125rem] shadow-sm">
       <Badge variant={view.variant}>{view.label}</Badge>
       <p>{data.lastSyncAt ? `Lần gần nhất: ${formatVnDateTime(data.lastSyncAt)}` : 'Chưa đồng bộ lần nào'}</p>
       <p className="tabular-nums">Số mới: {data.newAdded}</p>
