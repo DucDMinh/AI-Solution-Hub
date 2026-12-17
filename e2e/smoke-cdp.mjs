@@ -71,7 +71,11 @@ try {
     await until(`${cards}===8`);
 
     const href = await js(`document.querySelectorAll('a[aria-label^="Xem chi tiết:"]')[1].getAttribute('href')`);
+    // Bấm thường mở xem nhanh (R-55); sang trang đầy đủ bằng "Xem đầy đủ" trong bảng.
     await click(`document.querySelectorAll('a[aria-label^="Xem chi tiết:"]')[1]`);
+    const panelLabel = await js(`document.querySelectorAll('a[aria-label^="Xem chi tiết:"]')[1].getAttribute('aria-label').replace('Xem chi tiết:', 'Xem nhanh:')`);
+    check('bấm Xem chi tiết mở đúng xem nhanh', await until(`!!document.querySelector('aside[aria-label=${JSON.stringify(panelLabel)}]')`, 15000));
+    await click(byText('a', 'Xem đầy đủ'));
     check('mở detail', await until(`location.pathname==='${href}' && !!document.querySelector('article h1')`, 45000));
     await send('Page.reload'); await sleep(1000);
     check('deep-link reload detail', await until(`!!document.querySelector('article h1') && location.pathname==='${href}'`, 45000));

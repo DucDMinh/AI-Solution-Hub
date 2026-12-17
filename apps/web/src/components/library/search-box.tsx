@@ -12,7 +12,9 @@ function useSearchShortcut(ref: React.RefObject<HTMLInputElement | null>) {
       const command = event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey);
       const slash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey;
       const editing = target?.closest('input, textarea, select, [role="combobox"], [contenteditable]');
-      if (event.defaultPrevented || event.isComposing || (!command && (!slash || editing))) return;
+      // Hộp thoại modal đang mở (bảng xem nhanh dưới xl, hộp thoại khác) phủ lên trang: không đưa focus ra sau nền mờ.
+      const modalOpen = document.querySelector('dialog[open], [aria-modal="true"]:not(dialog)') !== null;
+      if (event.defaultPrevented || event.isComposing || modalOpen || (!command && (!slash || editing))) return;
       event.preventDefault();
       ref.current?.focus();
     };

@@ -14,3 +14,15 @@ export function keepsInLibraryView(solution: SolutionDTO, query: LibraryQuery): 
   const feasibility = selectedFilterValues(query, 'feasibility');
   return feasibility.length === 0 || feasibility.includes(solution.feasibility);
 }
+
+/** Bài của trang đang xem đã áp thay đổi chưa lưu và còn thuộc danh sách; dùng chung cho lưới, danh sách và xem nhanh. */
+export function visibleSolutions(
+  page: { data: SolutionDTO[]; fetchedBefore: number } | undefined,
+  withEdits: (solution: SolutionDTO, fetchedBefore: number) => SolutionDTO,
+  query: LibraryQuery,
+): SolutionDTO[] {
+  if (!page) return [];
+  return page.data
+    .map((solution) => withEdits(solution, page.fetchedBefore))
+    .filter((solution) => keepsInLibraryView(solution, query));
+}

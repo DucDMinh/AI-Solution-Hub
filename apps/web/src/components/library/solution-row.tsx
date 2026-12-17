@@ -5,13 +5,13 @@ import Link from 'next/link';
 import { Card } from '@/components/ui/card';
 import { imageUrls, STATUS } from '@/lib/solution-view';
 import { CoverImage } from './cover-image';
-import { SolutionFooter, SolutionMeta, SolutionTags, detailHref, type SolutionCardContentProps } from './solution-card';
+import { SolutionFooter, SolutionMeta, SolutionTags, detailHref, quickViewClick, type SolutionCardContentProps } from './solution-card';
 
 /**
  * Hàng dạng danh sách: bìa nằm trong hàng đầu (cạnh tiêu đề), địa điểm và liên kết Chi tiết
  * ở ngoài hàng đó; nút pick thứ tự [Thích, Danh sách rút gọn, Đã đọc] như dạng lưới.
  */
-export function SolutionRow({ solution, query, domains, tagLabels, onToggleTag }: SolutionCardContentProps) {
+export function SolutionRow({ solution, query, domains, tagLabels, onToggleTag, onOpen }: SolutionCardContentProps) {
   const src = imageUrls(solution)[0];
   const status = STATUS[solution.status];
   const href = detailHref(solution, query);
@@ -28,6 +28,7 @@ export function SolutionRow({ solution, query, domains, tagLabels, onToggleTag }
           <h3 className="text-[0.9375rem] font-bold">
             <Link
               href={href}
+              onClick={quickViewClick(solution, onOpen)}
               className="line-clamp-2 min-h-11 rounded-[var(--radius-md)] hover:underline focus-visible:outline-2 focus-visible:outline-brand"
             >
               {solution.title}
@@ -41,7 +42,7 @@ export function SolutionRow({ solution, query, domains, tagLabels, onToggleTag }
         <SolutionMeta solution={solution} />
       </div>
       <div className="mt-auto px-3 pb-3 sm:px-4">
-        <SolutionFooter solution={solution} href={href} buttons={['like', 'shortlist', 'read']} />
+        <SolutionFooter solution={solution} href={href} buttons={['like', 'shortlist', 'read']} onOpen={onOpen} />
       </div>
     </Card>
   );

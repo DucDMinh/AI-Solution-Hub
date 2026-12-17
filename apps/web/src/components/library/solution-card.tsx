@@ -14,12 +14,27 @@ import { cn } from '@/lib/utils';
 import { CoverImage } from './cover-image';
 import { PickButtons, type PickKind } from './pick-buttons';
 
-export interface SolutionCardContentProps {
+export type OpenQuickViewHandler = (solution: SolutionDTO, trigger: HTMLElement) => void;
+
+export interface SolutionTagsProps {
   solution: SolutionDTO;
   query: LibraryQuery;
   domains: TagOption[];
   tagLabels: TagOption[];
   onToggleTag: (slug: string) => void;
+}
+
+export interface SolutionCardContentProps extends SolutionTagsProps {
+  onOpen: OpenQuickViewHandler;
+}
+
+/** Bấm thường mở xem nhanh; Ctrl/Cmd/Shift/Alt giữ hành vi trình duyệt để mở trang đầy đủ (Q4). */
+export function quickViewClick(solution: SolutionDTO, onOpen: OpenQuickViewHandler) {
+  return (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onOpen(solution, event.currentTarget);
+  };
 }
 
 /** Ngày cập nhật DD/MM/YYYY; giá trị không parse được thì giữ nguyên (mẫu detail-header). */
@@ -61,7 +76,7 @@ function TagButton({ pressed, onClick, children, color }: TagButtonProps) {
 }
 
 /** Lĩnh vực + Khả thi + thẻ thiết bị/tùy chỉnh bấm được để lọc (CR-022, Q6) — dùng chung cho lưới và danh sách. */
-export function SolutionTags({ solution, query, domains, tagLabels, onToggleTag }: SolutionCardContentProps) {
+export function SolutionTags({ solution, query, domains, tagLabels, onToggleTag }: SolutionTagsProps) {
   const tags = solutionTagSlugs(solution);
   const selectedTags = selectedFilterValues(query, 'tags');
   const feasibility = FEASIBILITY[solution.feasibility];
@@ -108,16 +123,18 @@ export function SolutionMeta({ solution }: { solution: SolutionDTO }) {
 }
 
 /** Chân thẻ: nút pick + liên kết "Xem chi tiết" (vẫn là link thật tới `/solutions/[id]`). */
-export function SolutionFooter({ solution, href, buttons }: {
+export function SolutionFooter({ solution, href, buttons, onOpen }: {
   solution: SolutionDTO;
   href: string;
   buttons: readonly PickKind[];
+  onOpen: OpenQuickViewHandler;
 }) {
   return (
     <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
       <PickButtons solution={solution} variant="mini" buttons={buttons} />
       <Link
         href={href}
+        onClick={quickViewClick(solution, onOpen)}
         aria-label={`Xem chi tiết: ${solution.title}`}
         className="flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-3 text-sm font-semibold text-brand hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-brand"
       >
@@ -145,7 +162,7 @@ function SolutionCover({ solution }: { solution: SolutionDTO }) {
 }
 
 /** Thẻ dạng lưới: bìa + nội dung; `flex-1` để Card kéo hết chiều cao hàng của `<li>` (CR-015). */
-export function SolutionCard({ solution, query, domains, tagLabels, onToggleTag }: SolutionCardContentProps) {
+export function SolutionCard({ solution, query, domains, tagLabels, onToggleTag, onOpen }: SolutionCardContentProps) {
   const href = detailHref(solution, query);
   return (
     <Card className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -153,9 +170,10 @@ export function SolutionCard({ solution, query, domains, tagLabels, onToggleTag 
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <h3 className="text-[1.0625rem] font-bold">
-            {/* Tiêu đề mở Chi tiết (CR-061), cùng đích với liên kết Chi tiết ở chân thẻ; thân thẻ vẫn không bấm được. */}
+            {/* Tiêu đề mở xem nhanh (CR-061, Q4), cùng href với "Xem chi tiết" ở chân thẻ; thân thẻ vẫn không bấm được. */}
             <Link
               href={href}
+              onClick={quickViewClick(solution, onOpen)}
               className="line-clamp-2 min-h-11 rounded-[var(--radius-md)] hover:underline focus-visible:outline-2 focus-visible:outline-brand"
             >
               {solution.title}
@@ -165,7 +183,7 @@ export function SolutionCard({ solution, query, domains, tagLabels, onToggleTag 
         </div>
         <SolutionTags solution={solution} query={query} domains={domains} tagLabels={tagLabels} onToggleTag={onToggleTag} />
         <SolutionMeta solution={solution} />
-        <SolutionFooter solution={solution} href={href} buttons={['shortlist', 'read']} />
+        <SolutionFooter solution={solution} href={href} buttons={['shortlist', 'read']} onOpen={onOpen} />
       </div>
     </Card>
   );

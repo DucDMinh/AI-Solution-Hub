@@ -72,9 +72,11 @@ interface PickButtonsProps {
   buttons?: readonly PickKind[];
   /** Bộ nhãn chữ của biến thể `text`; chỉ ảnh hưởng nút Shortlist. */
   textLabels?: TextLabels;
+  /** Khi đang lưu, nút dùng `aria-disabled` thay vì `disabled` để không làm mất focus (bảng xem nhanh giữ focus trong bảng). */
+  holdFocus?: boolean;
 }
 
-export function PickButtons({ solution, showLabel = false, responsive = false, variant = 'toggle', buttons, textLabels = 'list' }: PickButtonsProps) {
+export function PickButtons({ solution, showLabel = false, responsive = false, variant = 'toggle', buttons, textLabels = 'list', holdFocus = false }: PickButtonsProps) {
   const picks = usePicks();
   const pending = picks.pendingPicks.get(solution.id);
   const defs: Record<PickKind, {
@@ -102,7 +104,8 @@ export function PickButtons({ solution, showLabel = false, responsive = false, v
   return (
     <div className={cn('flex flex-wrap gap-2', responsive && RESPONSIVE_CONTAINER)}>
       {kinds.map((kind) => {
-        const { icon: Icon, name, pressed, toggle, title, disabled, keepFocus } = defs[kind];
+        const { icon: Icon, name, pressed, toggle, title, disabled, keepFocus: keepsFocusWhenPending } = defs[kind];
+        const keepFocus = holdFocus || keepsFocusWhenPending;
         return (
           <button
             key={kind}

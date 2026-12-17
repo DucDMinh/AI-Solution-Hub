@@ -2,69 +2,32 @@
 
 import * as React from 'react';
 import { ChevronRight } from 'lucide-react';
-import type { SolutionDTO } from '@aih/contracts';
-import { ErrorCallout } from '@/components/common/error-callout';
 import { usePicks } from '@/components/layout/picks-provider';
 import { apiEnvelope } from '@/lib/api-client';
 import { useFilterCounts, useHomeToolbarTotal, useOtherTabTotal } from '@/lib/filter-counts';
 import type { LibraryVariant } from '@/lib/library-paths';
 import {
-  clearedQuery, homeTab, libraryReadScope, librarySection, solutionsApiQueryString, toggleLibraryTag,
-  type LibraryQuery, type LibraryTab, type LibraryView,
+  clearedQuery, homeTab, libraryReadScope, librarySection, solutionsApiQueryString, toggleLibraryTag, type LibraryTab,
 } from '@/lib/library-query';
 import { libraryFiltersQueryString } from '@/lib/library-section-filters';
 import { useResource } from '@/lib/use-resource';
-import { tagOptions, useScopedTagCounts, useTagGroups, type TagOption } from '@/lib/use-tags';
-import { EmptyResults, type OtherTab } from './library-empty-results';
+import { tagOptions, useScopedTagCounts, useTagGroups } from '@/lib/use-tags';
+import { type OtherTab } from './library-empty-results';
 import { HomeHero } from './home-hero';
 import { HomeStats } from './home-stats';
 import { LibraryFilters } from './library-filters';
 import { LibraryPagination } from './library-pagination';
+import { LibraryResults, type LoadedPage, type Page } from './library-results';
 import { LibraryTabs, TAB_PANEL_ID, tabId } from './library-tabs';
 import { LibraryToolbar } from './library-toolbar';
-import { SolutionGrid, SolutionGridSkeleton } from './solution-grid';
+import { QuickView } from './quick-view';
 import { useLibraryState } from './use-library-state';
-import { keepsInLibraryView } from './visible-solutions';
-
-type Page = { data: SolutionDTO[]; pagination: { total: number; totalPages: number } };
-type LoadedPage = Page & { fetchedBefore: number };
-
-interface ResultsProps {
-  query: LibraryQuery;
-  view: LibraryView;
-  domains: TagOption[];
-  tagLabels: TagOption[];
-  resource: ReturnType<typeof useResource<LoadedPage>>;
-  data: LoadedPage | undefined;
-  onClear: () => void;
-  onToggleTag: (slug: string) => void;
-  otherTab?: OtherTab;
-}
-
-/** Hiển thị một trang của danh sách trong phạm vi đang mở. */
-function Results({ onClear, resource, data, otherTab, ...gridProps }: ResultsProps) {
-  const { query } = gridProps;
-  const { withEdits } = usePicks();
-  const total = data?.pagination.total ?? 0;
-
-  if (resource.status === 'loading') return <SolutionGridSkeleton />;
-  if (resource.status === 'error') return <ErrorCallout message="Không tải được danh sách giải pháp." onRetry={resource.reload} />;
-  if (!data) return <SolutionGridSkeleton />;
-  if (total === 0) return <EmptyResults query={query} onClear={onClear} otherTab={otherTab} />;
-  // Bài vừa đổi Đã đọc, Thích, Shortlist hoặc Khả thi rời danh sách ngay, trước khi API trả về (CR-051, CR-057).
-  const shown = data.data.filter((solution) => keepsInLibraryView(withEdits(solution, data.fetchedBefore), query));
-  // Trang vượt tổng hoặc cả trang vừa bị ẩn: giữ skeleton tới khi tải lại xong, không báo "không có kết quả" sai.
-  if (shown.length === 0) {
-    // Cả trang bị ẩn và lượt tải nền lỗi: cho thử lại thay vì skeleton mãi; đang tải nền thì vẫn skeleton.
-    if (resource.refreshFailed) return <ErrorCallout message="Không tải được danh sách giải pháp." onRetry={resource.reload} />;
-    return <SolutionGridSkeleton />;
-  }
-  return <SolutionGrid solutions={shown} fetchedBefore={data.fetchedBefore} {...gridProps} />;
-}
+import { useQuickView } from './use-quick-view';
+import { visibleSolutions } from './visible-solutions';
 
 export function LibraryScreen({ variant = 'home' }: { variant?: LibraryVariant }) {
   const { query, setQuery, switchSection, setPage, changePageSize, view, changeView } = useLibraryState(variant);
-  const { order, readRevision, pickRevisions, pendingPicks, shortlistListRevision } = usePicks();
+  const { order, readRevision, pickRevisions, pendingPicks, shortlistListRevision, withEdits } = usePicks();
   const groups = useTagGroups({ swr: true });
   const readScope = libraryReadScope(query);
   const section = librarySection(query);
@@ -92,6 +55,9 @@ export function LibraryScreen({ variant = 'home' }: { variant?: LibraryVariant }
   const data = resource.status === 'ready' ? resource.data : undefined;
   const toolbarRef = React.useRef<HTMLElement>(null);
   const resultsRef = React.useRef<HTMLDivElement>(null);
+  const shown = visibleSolutions(data, withEdits, query);
+  const loadedIds = data ? data.data.map((solution) => solution.id) : [];
+  const quick = useQuickView({ shown, loadedIds, apiQuery, autoOpen: variant === 'home', fallbackRef: toolbarRef });
   const focusedResult = React.useRef<{ element: Element; query: string; order: number } | null>(null);
   // Bài rời danh sách ngay khi bấm (CR-051, CR-057), nên lúc effect chạy focus đã mất: nhớ phần tử focus gần nhất.
   const lastResultFocus = React.useRef<Element | null>(null);
@@ -227,6 +193,9 @@ export function LibraryScreen({ variant = 'home' }: { variant?: LibraryVariant }
   const otherTabHint: OtherTab | undefined = tab === undefined
     ? undefined
     : { tab: otherTab, status: otherStatus, total: otherTotal, onSwitch: changeTab };
+  const domains = tagOptions(groups, 'domain');
+  const tagLabels = tagOptions(groups, 'device_tag', 'custom_tag');
+  const toggleTag = (slug: string) => setQuery((current) => toggleLibraryTag(current, slug));
 
   return (
     <>
@@ -274,17 +243,34 @@ export function LibraryScreen({ variant = 'home' }: { variant?: LibraryVariant }
         role={tab ? 'tabpanel' : undefined}
         aria-labelledby={tab ? tabId(tab) : undefined}
       >
-        <Results
-          query={query}
-          view={view}
-          resource={resource}
-          data={data}
-          domains={tagOptions(groups, 'domain')}
-          tagLabels={tagOptions(groups, 'device_tag', 'custom_tag')}
-          onClear={() => setQuery(clearedQuery)}
-          onToggleTag={(slug) => setQuery((current) => toggleLibraryTag(current, slug))}
-          otherTab={otherTabHint}
-        />
+        <div className="xl:flex xl:items-start xl:gap-5">
+          <div className="min-w-0 flex-1">
+            <LibraryResults
+              query={query}
+              view={view}
+              resource={resource}
+              data={data}
+              shown={shown}
+              domains={domains}
+              tagLabels={tagLabels}
+              onClear={() => setQuery(clearedQuery)}
+              onToggleTag={toggleTag}
+              onOpen={quick.openSolution}
+              beside={quick.wide && quick.current !== null}
+              otherTab={otherTabHint}
+            />
+          </div>
+          <QuickView
+            open={quick.current}
+            wide={quick.wide}
+            view={view}
+            query={query}
+            domains={domains}
+            tagLabels={tagLabels}
+            onToggleTag={toggleTag}
+            onClose={quick.close}
+          />
+        </div>
       </div>
       {pagination ? <LibraryPagination
         page={query.page}
