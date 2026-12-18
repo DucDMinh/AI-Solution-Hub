@@ -18,6 +18,7 @@ import { tagOptions, useTagGroups } from '@/lib/use-tags';
 import { DEFAULT_PORTFOLIO_SETTINGS, PortfolioDocument, type PortfolioSettings } from './portfolio-document';
 import { PortfolioSelection } from './portfolio-selection';
 import { PortfolioSettingsForm } from './portfolio-settings';
+import { useFitScale } from './use-fit-scale';
 
 const IMAGE_WAIT_MS = 8_000;
 
@@ -91,6 +92,7 @@ function PortfolioBuilder({ eligible, chosen, documentRef, exportedAt }: Portfol
   const { portfolio, setPortfolio } = usePicks();
   // Chỉ giữ trong state: mỗi lần mở màn ghi chú nội bộ lại tắt.
   const [settings, setSettings] = React.useState(DEFAULT_PORTFOLIO_SETTINGS);
+  useFitScale(documentRef);
   // Hai cột từ 1101px: cấu hình bên trái, xem trước A4 bên phải. In thì một cột (print:block) để tờ A4 không bị hẹp.
   return (
     <div className="grid items-start gap-3.5 print:block min-[1101px]:grid-cols-2">

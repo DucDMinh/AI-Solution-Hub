@@ -309,6 +309,8 @@ dialog::backdrop {
   color: var(--pf-ink);
   font-size: 10pt;
   line-height: 1.47;
+  /* Xem trước: thu nhỏ tờ A4 vừa khung (use-fit-scale.ts); bản in đặt lại 1. */
+  zoom: var(--pf-scale, 1);
 }
 
 .portfolio-doc h2,
@@ -722,6 +724,7 @@ dialog::backdrop {
   }
 
   .portfolio-doc {
+    zoom: 1;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }

@@ -265,3 +265,33 @@ describe('PortfolioScreen: in', () => {
     expect(print).toHaveBeenCalledOnce();
   });
 });
+
+describe('PortfolioScreen: khung xem trước thu nhỏ tờ A4', () => {
+  it('đặt --pf-scale theo bề rộng khung, không phóng to quá 1 và theo dõi khi khung đổi kích thước', async () => {
+    let resize: () => void = () => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    window.localStorage.setItem(KEY, JSON.stringify(['alpha']));
+    stubList([alpha]);
+    renderScreen();
+    await ready();
+    const frame = preview();
+    const fit = (width: number) => {
+      Object.defineProperty(frame, 'clientWidth', { configurable: true, value: width });
+      act(() => resize());
+      return Number(frame.style.getPropertyValue('--pf-scale'));
+    };
+    // Tờ A4 210mm ≈ 793.7px: khung 500px phải thu về ≈ 0.63, khung 1000px giữ nguyên 1.
+    expect(fit(500)).toBeCloseTo(500 / ((210 * 96) / 25.4), 3);
+    expect(fit(1000)).toBe(1);
+    expect(fit(0)).toBe(1);
+  });
+});
