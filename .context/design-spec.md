@@ -61,9 +61,9 @@
 
 | Vùng | Nội dung |
 |---|---|
-| Brand | logo NTA chữ trắng không khẩu hiệu (`apps/web/public/brand/nta-logo-white.png`, rộng 128px) trên nền `--nav`; dòng "AI Solutions Hub" (bỏ "Không gian nội bộ", R-53); hàng logo `gap-1 px-2 pt-2`, cao 52px, không xuống dòng ở sidebar 232/244px. Khi sidebar desktop mở: nút đóng ở **cuối hàng logo** (`ml-auto shrink-0`, Button `size="icon" variant="ghost"`, icon `PanelLeftClose`, `aria-label="Thanh điều hướng"`, `aria-expanded="true"`, `aria-controls` trỏ sidebar desktop, `title="Ẩn thanh điều hướng"`) - CR-030 |
-| Nav nhóm 1 "Khám phá" | Home (`House`, `/`), Thư viện giải pháp (`LayoutGrid`, `/solutions`), Shortlist (`Bookmark`), So sánh (`Columns2`), Portfolio (`Folder`), Tin tức (`Newspaper`, CR-023) |
-| Nav nhóm 2 "Vận hành" | Phân tích (`ChartColumn`), Nhật ký đồng bộ (`RefreshCw`), Quản lý thẻ (`Tag`), Thông báo (`Bell`), Kiểm tra nguồn (`Link2`), Sao lưu & khôi phục (`Database`) |
+| Brand | logo NTA chữ trắng không khẩu hiệu (`apps/web/public/brand/nta-logo-white.png`, rộng 128px) trên nền `--nav`; dòng "AI Solutions Hub" (bỏ "Không gian nội bộ", R-53); hàng logo `gap-1 px-2 pt-2`, cao 52px, không xuống dòng ở sidebar 208px. Khi sidebar desktop mở: nút đóng ở **cuối hàng logo** (`ml-auto shrink-0`, Button `size="icon" variant="ghost"`, icon `PanelLeftClose`, `aria-label="Thanh điều hướng"`, `aria-expanded="true"`, `aria-controls` trỏ sidebar desktop, `title="Ẩn thanh điều hướng"`) - CR-030 |
+| Nav nhóm 1 "Khám phá" | Home (`House`, `/`), Thư viện giải pháp (`LayoutGrid`, `/solutions`), Danh sách rút gọn (`Bookmark`, `?shortlisted=1`), Đã thích (`Heart`), Đã đọc (`BookOpenCheck`), Hồ sơ giải pháp (`Folder`, `/portfolio`), Tin tức (`Newspaper`, CR-023) |
+| Nav nhóm 2 "Vận hành" | Phân tích (`ChartColumn`), Nhật ký đồng bộ (`RefreshCw`), Quản lý thẻ (`Tag`), Thông báo (`Bell`, sắp có, chưa có link). Chưa có trong nav NTA v2: So sánh, Kiểm tra nguồn, Sao lưu & khôi phục (còn trong spec gốc, chờ quyết định) |
 | Nav item | cao 44px, radius 9px, icon 20px + label 14px; active: bg `--nav-active` (`#313763`), ink `--nav-ink`, weight 600, `aria-current="page"`; hover: bg `rgba(255,255,255,.06)` |
 | Nav count | pill nhỏ bên phải cho Shortlist / So sánh / Portfolio khi > 0; `aria-label` đầy đủ ở link |
 | Đã thích (CR-044) | Mục nhóm "Khám phá" mở `/solutions?liked=1`, có pill số lượng khi > 0. Khi mục này được chọn, trạng thái active thuộc link Đã thích. |
@@ -93,8 +93,8 @@
 | 1 | ~~Đăng nhập~~ (đã bỏ, CR-004) | `/login` → 307 `/` | R-02 | - |
 | 2 | Home | `/` | R-53, R-54, R-20, R-21, R-22, R-23 | 1 |
 | 2b | Thư viện giải pháp | `/solutions` (không còn redirect về `/`) | R-54, R-20, R-21, R-22, R-23 | 1 |
-| 3 | Shortlist | `/shortlist` | R-27, R-29 | 1 |
-| 4 | Chi tiết giải pháp | `/solutions/[id]` | R-24, R-25, R-26, R-27, R-28, R-29 | 1 |
+| 3 | Shortlist (ĐÃ THAY) | `/solutions?shortlisted=1` (filter Thư viện) | R-27, R-29 | 1 |
+| 4 | Chi tiết giải pháp (bảng xem đầy đủ) | `/solutions/[id]` | R-24, R-25, R-26, R-27, R-28, R-29, R-55 | 1 |
 | 5 | So sánh | `/compare` | R-30, R-31 | 2 |
 | 6 | Portfolio builder | `/portfolio` | R-32, R-33, R-34 | 2 |
 | 7 | Portfolio lịch sử | `/portfolio?tab=history` | R-34 | 2 |
@@ -117,7 +117,7 @@
 
 ## 3. Screen specs
 
-> CR-068: spec Home và Thư viện (R-54) và các thẻ, xem nhanh, xem đầy đủ theo NTA v2 sẽ cập nhật ở phase 3 và phase 4-5. Mục "Screen: Thư viện giải pháp" dưới đây còn là bản cũ đến khi các phase đó xong.
+> CR-068 Phase 6 (2026-12-18): Home, Thư viện, thẻ, xem nhanh và xem đầy đủ đã đối chiếu với code NTA v2 (xem `docs/DESIGN.md`). Các màn Shortlist, Chi tiết (thay bằng xem đầy đủ), So sánh, Portfolio và các màn khác giữ spec gốc để truy vết.
 
 ### Screen: Đăng nhập
 
@@ -151,20 +151,20 @@
 ### Screen: Thư viện giải pháp
 
 #### Layout
-- Không có page head riêng: vào thẳng vùng điều khiển; `<h1>` "Thư viện giải pháp" là sr-only để giữ cấu trúc heading.
+- Thư viện có breadcrumb "Home > Thư viện giải pháp", `<h1>` "Thư viện giải pháp" và phụ đề, không có banner hay số liệu (R-54). Home có banner "Khám phá thư viện" và bốn số liệu trước cùng vùng điều khiển.
 - Panel điều khiển (card surface, radius 16px, padding 12–14px, border + `shadow-xs`) gồm 2 hàng:
-  - Hàng 1: search (flex 1, icon trái, phím `/`), pill tổng số "N giải pháp" (lấy `pagination.total` theo bộ lọc, `aria-live="polite"`), nút sắp xếp dạng pill, view toggle grid/list.
-  - Hàng 2: nhãn "Lọc" + pill filter (Lĩnh vực, Công nghệ, Quy mô, Khả thi, Thẻ; CR-050 bỏ pill Trạng thái) có badge số mục đã chọn; toggle shortlist "Đã chọn N"; pill "Khoảng ngày" mở popover 2 input date + "Xóa"/"Áp dụng".
+  - Ô tìm nằm trên topbar (portal, phím `/`, Ctrl+K); số kết quả chỉ còn vùng `aria-live` ẩn (`data-testid=library-total`).
+  - Hàng lọc một hàng (R-21, `library-filters.tsx`): Sắp xếp (pill), chip Lĩnh vực (chọn nhiều, "Tất cả" bỏ chọn, có số đếm), nút phễu `aria-expanded` mở các nhóm còn lại (Công nghệ, Quy mô, Khả thi, Thẻ, "Chỉ mục đã chọn" khi có, khoảng ngày), và chọn kiểu hiển thị lưới/danh sách ở cuối hàng. Pill tổng số đã bỏ (CR-068).
 - Chip điều kiện đang lọc (search, khoảng ngày, từng giá trị filter) + "Xóa lọc" hiện dưới panel khi có điều kiện; chip khoảng ngày hiển thị `DD/MM/YYYY` khớp định dạng ô chọn ngày (URL/API vẫn `YYYY-MM-DD`).
 - **Tab Mới / Lưu trữ (CR-050, chỉ trang chủ):** hàng tab nằm giữa panel điều khiển/chip điều kiện và danh sách; mỗi tab có nhãn và badge số bài khớp điều kiện hiện tại ("—" khi đang tải hoặc lỗi đếm). Tab đang chọn phân biệt bằng nền/viền token `--brand-soft`/`--brand` và chữ đậm, không chỉ bằng màu. `role="tablist"/"tab"/"tabpanel"`, `aria-selected`, phím trái/phải đổi tab và giữ focus trên tab được chọn, vùng chạm ≥44px. Đã đọc, Đã thích, Danh sách rút gọn không có tab và không có heading nhóm. Dải tiêu đề nhóm Mới/Lưu trữ (CR-046) bị bỏ.
-- Nhãn **Mới** trên thẻ ở cả lưới và danh sách, cũng như đầu trang Chi tiết, dùng nền xanh đậm với chữ trắng đậm. Thông tin phân trang nằm dưới danh sách.
-- Mobile: panel wrap, popover filter/ngày thành bottom-sheet; grid 1 cột, list ảnh thu nhỏ.
+- Nhãn **Mới** trên thẻ ở cả lưới và danh sách, cũng như đầu bài trong xem đầy đủ, dùng nền xanh đậm với chữ trắng đậm. Thông tin phân trang nằm dưới danh sách.
+- Mobile (dưới 701px): chip và hàng lọc cuộn ngang; panel lựa chọn (kể cả Sắp xếp) và popover khoảng ngày thành bảng dính đáy màn hình; grid 1 cột, list ảnh thu nhỏ.
 
 #### Components
-- **Solution card:** cover 16:9 `loading="lazy"` + `width/height`; body gồm badge domain/tech/status/feasibility, title 17px (2 dòng clamp), summary 2 dòng clamp, tối đa 3 chỉ số nổi bật (`metrics`, ẩn khối khi không có; R-20), meta hàng cuối (địa điểm, năm, hiệu quả). Thẻ có ba nút **Thích**, **Danh sách rút gọn** và **Đã đọc**, cùng liên kết **Chi tiết**. Các nút có vùng chạm tối thiểu 44 px và `aria-pressed`.
+- **Solution card:** cover 16:9 `loading="lazy"` + `width/height`; nhãn trạng thái Mới/Lưu trữ (theo `status`) và tim trên ảnh; body gồm Lĩnh vực, Khả thi và thẻ bấm để lọc (`SolutionTags`), title 17px (2 dòng clamp, bấm mở xem nhanh), summary 2 dòng clamp, meta hàng cuối (địa điểm, ngày cập nhật). Không còn badge Công nghệ, chỉ số hay phần cứng trên thẻ (R-20). Chân thẻ có **Danh sách rút gọn**, **Đã đọc** và liên kết **Xem chi tiết** (mở xem nhanh; vẫn là link thật tới `/solutions/[id]`). **Thích** nằm trên ảnh. Các nút có vùng chạm tối thiểu 44 px và `aria-pressed`.
 - **Filter pill:** button `role="combobox"` với `aria-expanded`/`aria-controls`, mở listbox chọn nhiều; mỗi lựa chọn có số đếm và checkbox, "Tất cả" reset nhóm; badge trên pill = số mục đã chọn; Escape/click ngoài đóng và trả focus.
 - **Date popover:** pill "Khoảng ngày"; nháp 2 input date, "Áp dụng" mới ghi URL, "Xóa" bỏ cả khoảng; Escape/click ngoài đóng và trả focus (kể cả khi focus còn ở nút mở); tự canh phải khi sát mép viewport. (CR-033) Ô Từ có `max` = hôm nay (giờ VN); ô Đến có `max` = hôm nay và `min` = Từ khi đã nhập; đổi Từ cập nhật `min` ngay. "Áp dụng" với khoảng sai (`Đến < Từ` hoặc ngày > hôm nay) không ghi URL, giữ popover mở và focus ô sai — không message riêng, không disable nút (trình duyệt chặn chọn bằng `min`/`max`). Deep link/URL có ngày tương lai hoặc khoảng ngược bị chuẩn hoá (bỏ đầu tương lai; bỏ `updatedTo` khi `updatedFrom` sau `updatedTo`); URL/API vẫn `YYYY-MM-DD`, chip vẫn `DD/MM/YYYY`.
-- **Topbar:** chỉ hiển thị tên màn hiện tại (không còn tiền tố "Không gian làm việc").
+- **Topbar:** không còn tiêu đề màn (R-53). Ô tìm kiếm ở topbar: Home và Thư viện đưa ô tìm của danh sách lên topbar (portal, `topbar-search.tsx`); màn khác Enter mở `/solutions?search=…`. Trạng thái đồng bộ bên phải.
 
 #### States
 - **Loading:** skeleton 6 card; pill tổng số hiện "—" thay vì số. Quay lại tab/bộ lọc/trang đã xem thì hiện ngay dữ liệu cũ, không skeleton, và tải nền (CR-051).
@@ -185,7 +185,34 @@
 
 ---
 
-### Screen: Shortlist
+### Screen: Xem nhanh và xem đầy đủ (CR-068 R-55, as-built)
+
+#### Xem nhanh (`quick-view.tsx`, `use-quick-view.ts`)
+- Bấm tiêu đề hoặc "Xem chi tiết" mở bảng; Ctrl/Cmd/Shift/Alt/giữa chuột giữ hành vi link tới `/solutions/[id]`.
+- Từ 1280px bảng nằm cạnh danh sách dưới topbar, rộng 345px (dạng danh sách 360px, từ 1440px 415px), lưới chuyển auto-fill tối thiểu 262px. Dưới 1280px bảng phủ lên, có nền mờ, bẫy Tab; Esc và Ctrl+K đóng.
+- Ảnh sát mép trên và hai bên; nút đóng tròn nền tối trên ảnh (không có ảnh thì nằm riêng một hàng). Lưới: tiêu đề kèm Thích, thẻ bấm để lọc, tóm tắt, "Kết quả & hiệu quả", năm triển khai, cập nhật, khối "Thông tin khác" (dòng rỗng ẩn). Danh sách: lĩnh vực làm nhãn, tóm tắt, kết quả, bảng thông tin. Chân: "Xem đầy đủ" (link thật) và Danh sách rút gọn dạng chữ.
+- Home từ 1280px mở sẵn bài đầu danh sách; Thư viện chỉ mở khi người dùng chọn. Dữ liệu lấy từ trang đang xem, không gọi thêm request.
+- Đóng bằng X, Esc, nền mờ (dưới 1280px). Bài rời danh sách do thao tác người dùng (Thích, Rút gọn, Đã đọc, Khả thi) hoặc tải nền làm mất bài thì bảng đóng và không tự mở bài khác cho tới khi người dùng đổi trang hoặc bộ lọc.
+
+#### Xem đầy đủ (`/solutions/[id]`, `full-view-panel.tsx`)
+- Dialog neo phải, rộng 860px (max 100%), mép trên 14px; bo góc trái 14px; dưới 700px sát mép trên và không bo.
+- Hai chế độ: **A** mở từ trong app (slot `@full`): nền giữ màn đang mở, đóng bằng Back. **B** mở thẳng hoặc tải lại: nền là Thư viện `/solutions${query}`, đóng bằng replace tới đúng `/solutions${query}` (D1).
+- Nền inert và khoá cuộn có bộ đếm. Nền mờ đóng cả xem nhanh phía sau; X và Esc thì không. Esc đóng lightbox hoặc hộp sửa thẻ trước.
+- Bốn tab: Tổng quan, Tính năng, Nguồn & video, Đánh giá. Panel không unmount khi đổi tab.
+- Thanh gọn dính chỉ ba nút nổi (Thích, Danh sách rút gọn, Đã đọc), không nền, hiện khi tiêu đề cuộn khỏi vùng bảng.
+- Đánh giá chưa lưu: hỏi xác nhận trước khi đóng bằng X, Esc, nền mờ hoặc đổi bài.
+- Bài trước/sau dùng replace, không thêm mục lịch sử.
+
+#### States
+- Tải: skeleton và nút đóng luôn có nhãn "Đóng".
+- 404: "Không tìm thấy giải pháp" kèm "Về Thư viện" (đóng theo chế độ).
+- Lỗi: thông báo trong bảng kèm "Thử lại".
+
+---
+
+### Screen: Shortlist (ĐÃ THAY — CR-054, CR-068)
+
+> **[ĐÃ THAY]** Không có route `/shortlist`. Danh sách rút gọn là filter `?shortlisted=1` của Thư viện (xem `docs/DESIGN.md`). Spec dưới đây chỉ giữ để truy vết.
 
 #### Layout
 - Page head "Shortlist" + mô tả "Những giải pháp bạn đã đánh dấu để xem lại".
@@ -208,7 +235,9 @@
 
 ---
 
-### Screen: Chi tiết giải pháp
+### Screen: Chi tiết giải pháp (ĐÃ THAY — CR-068 R-55)
+
+> **[ĐÃ THAY]** Trang này thành bảng xem đầy đủ trên nền Home hoặc Thư viện (mục trên). Spec dưới đây chỉ giữ để truy vết.
 
 #### Layout
 - Từ `lg`: grid `1.68fr 1fr`; cột trái nội dung, cột phải rail hành động sticky (`top: 88px`).
@@ -580,9 +609,10 @@
 
 | Screen | 375px | 768px | 1280px |
 |---|---|---|---|
-| Shell | Drawer + topbar 2 hàng | Drawer | Sidebar pin 232/244px + nút đóng trong sidebar hàng logo khi mở / nút mở ở topbar khi đóng (CR-026, CR-030) |
-| Library | 1 cột card, panel điều khiển wrap, popover filter/ngày thành bottom-sheet; 2 tab Mới/Lưu trữ cùng một hàng (CR-050) | 2 cột card, filter wrap, toolbar 1 hàng | 3 cột card, toolbar 1 hàng |
-| Detail | 1 cột, rail cuối trang | 1 cột rộng | 2 cột 1.68/1, rail sticky |
+| Shell | Drawer + topbar 2 hàng | Drawer | Sidebar pin 208px + nút đóng trong sidebar hàng logo khi mở / nút mở ở topbar khi đóng (CR-026, CR-030) |
+| Library | 1 cột card, hàng lọc cuộn ngang, popover thành bottom-sheet; 2 tab Mới/Lưu trữ cùng một hàng (CR-050) | 2 cột card, filter wrap, toolbar 1 hàng | 3 cột card, toolbar 1 hàng |
+| Xem đầy đủ (R-55) | Bảng toàn màn, max 100% | Bảng neo phải, max 100%, mép trên 14px | Bảng 860px neo phải, Thư viện ở nền |
+| Xem nhanh (R-55) | Phủ lên, nền mờ, bẫy Tab | Phủ lên, nền mờ | Cạnh danh sách, không nền mờ |
 | Compare | Matrix cuộn ngang, label sticky 120px | 2 cột + label | 3 cột + label |
 | Portfolio | Form → preview, preview mở dialog | 1 cột | 2 cột form/preview |
 | Analytics | 1 cột panel, bar full width | 2 cột | 2 cột, panel rộng hơn |

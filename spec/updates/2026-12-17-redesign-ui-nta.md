@@ -6,7 +6,9 @@
 
 **Trigger:** feature-update (MODIFY, kèm phần thêm mới)
 
-Nguồn: `spec/changes/2026-12-17-redesign-ui-nta.md`; mẫu `docs/design-preview/2026-12-17-redesign-nta-v2.html` ở chế độ "Xem bản chỉ dùng dữ liệu thật". Mã Q1–Q7 giữ để tham chiếu; quyết định đã chốt: Q1 Thư viện là `/solutions`; Q2 trích logo, banner, sóng từ bản xem trước; Q3 MAJOR 23.0.0; Q4 tiêu đề thẻ và "Xem chi tiết" mở xem nhanh; Q5 giữ thanh gọn dính; Q6 giữ tag bấm lọc; Q7 xem đầy đủ giữ màn nền.
+Nguồn: `spec/changes/2026-12-17-redesign-ui-nta.md`; mẫu `docs/design-preview/2026-12-17-redesign-nta-v2.html` (lịch sử: file đã xoá khỏi repo ở e1f8d17) ở chế độ "Xem bản chỉ dùng dữ liệu thật". Mã Q1–Q7 giữ để tham chiếu; quyết định đã chốt: Q1 Thư viện là `/solutions`; Q2 trích logo, banner, sóng từ bản xem trước; Q3 MAJOR 23.0.0; Q4 tiêu đề thẻ và "Xem chi tiết" mở xem nhanh; Q5 giữ thanh gọn dính; Q6 giữ tag bấm lọc; Q7 xem đầy đủ giữ màn nền.
+
+**Điều chỉnh sau khi phát hành:** user chốt thêm các điểm thị giác và hành vi trong chat ngày 2026-12-18 (thanh lọc một hàng, bỏ pill tổng, thẻ tag, bảng xem đầy đủ 860px, thanh gọn không nền, nền mờ đóng cả xem nhanh) và xoá các file html khỏi repo. Xem `spec/updates/2026-12-18-redesign-ui-nta-adjustments.md` (spec 23.2.0, scope 85). Các mục bị đảo được ghi trực tiếp trong bảng SỬA bên dưới.
 
 ## THÊM
 
@@ -40,7 +42,7 @@ Nguồn: `spec/changes/2026-12-17-redesign-ui-nta.md`; mẫu `docs/design-previe
 |---|---|
 | R-20 | "Trang chủ" tách thành Home và Thư viện (R-54). Thẻ: ảnh bìa, nhãn Mới/Lưu trữ theo `status` của bài, tim trên ảnh, Lĩnh vực, Khả thi, địa điểm, ngày cập nhật, Danh sách rút gọn và Đã đọc ở chân thẻ; bỏ badge Công nghệ, tối đa 3 chỉ số và dòng phần cứng khỏi thẻ (chuyển sang xem nhanh) (đã chốt Q6 cho phần tag). |
 | CR-022 (R-20) | Giữ thẻ thiết bị và thẻ tùy chỉnh bấm được để lọc trên thẻ, dù bản xem trước chế độ dữ liệu thật không vẽ (đã chốt Q6). |
-| CR-032 (R-20) | Đảo: Home có lại bốn số liệu (số liệu khác bốn thẻ cũ). Pill tổng giữ. |
+| CR-032 (R-20) | Đảo: Home có lại bốn số liệu (số liệu khác bốn thẻ cũ). Pill tổng giữ đến 23.1.1; từ 23.2.0 pill bị bỏ, số tổng chỉ còn trong vùng aria-live ẩn (xem `spec/updates/2026-12-18-redesign-ui-nta-adjustments.md`). |
 | CR-037, CR-045, CR-061 tiêu đề (R-20) | Đích của tiêu đề và "Chi tiết" khi bấm thường là xem nhanh; thân thẻ vẫn không bấm được (đã chốt Q4). |
 | CR-061 thanh dính (R-24) | Khi ở đầu bảng: tim và Đã đọc cạnh tiêu đề, Danh sách rút gọn ở cụm nút bên phải. Khi cuộn qua tiêu đề: thanh gọn dính ở đỉnh bảng với đủ Thích, Danh sách rút gọn, Đã đọc (đã chốt Q5). |
 | R-21 | Lĩnh vực chọn bằng chip (vẫn chọn nhiều, "Tất cả" bỏ chọn, giữ số đếm CR-055); các bộ lọc còn lại nằm sau nút phễu. Logic AND/OR không đổi. |
