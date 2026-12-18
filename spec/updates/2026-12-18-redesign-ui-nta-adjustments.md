@@ -45,7 +45,7 @@ R-22, R-54 (URL Home và Thư viện), R-53 (token và khung), R-20 (CR-050 tab 
 
 ## Nguồn yêu cầu (user, chat 2026-12-18)
 
-- Chip "N giải pháp": user tự yêu cầu bỏ: "phần filter này sửa lại cho đúng mẫu: bỏ cái "---Giải pháp đi" cho tất cả thành 1 hàng, phần chọn cách hiển thị theo bảng hay theo dòng cho xuống cuối" (kèm ảnh thanh lọc).
+- Chip "N giải pháp": user tự yêu cầu bỏ: "phần filter này sửa lại cho đúng mẫu: bỏ cái "---Giải pháp đi" cho tất cả thành 1 hàng, phần chọn cách hiển thị theo bảng hay theo dòng cho xuống cuối" (kèm ảnh thanh lọc). User xác nhận lại đây là quyết định chính thức (2026-12-18, qua session điều phối).
 - Tag: "bỏ phần viền thừa bên ngoài khi hover vào đi, cho các thẻ sát nhau lại 1 chút".
 - Bảng xem đầy đủ: "sai mẫu rồi, sao lại để ở giữa" (neo mép phải), sau đó "dài ngang thêm 1 chút nữa" (860px).
 - Thanh nút gọn: "bỏ cái thanh trắng thừa kia đi, để 3 nút thôi".
