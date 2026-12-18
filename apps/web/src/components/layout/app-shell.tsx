@@ -161,7 +161,7 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
             <SyncStatus pathname={shellPath} />
           </Topbar>
         </div>
-        <main id="main" tabIndex={-1} className="mx-auto max-w-[1728px] px-4 pt-6 pb-14 lg:px-8 xl:px-12">
+        <main id="main" tabIndex={-1} className="mx-auto max-w-[1728px] px-4 pt-6 pb-14 lg:px-5">
           <TopbarSearchSlot.Provider value={searchSlot}>{children}</TopbarSearchSlot.Provider>
         </main>
       </div>
