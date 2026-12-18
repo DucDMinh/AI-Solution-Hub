@@ -216,8 +216,15 @@ function ShortlistToggle({ query, onChange, onSectionChange }: LibraryFiltersPro
   );
 }
 
-export function LibraryFilters(props: LibraryFiltersProps & FilterCountsProps & SectionChangeProps) {
-  const { query, onChange } = props;
+interface RowSlots {
+  /** Đứng đầu hàng chip (Sắp xếp). */
+  leading?: React.ReactNode;
+  /** Đứng cuối hàng chip (chọn dạng lưới/danh sách). */
+  trailing?: React.ReactNode;
+}
+
+export function LibraryFilters(props: LibraryFiltersProps & FilterCountsProps & SectionChangeProps & RowSlots) {
+  const { query, onChange, leading, trailing } = props;
   const hiddenActive = SELECT_KEYS.some((key) => selectedFilterValues(query, key).length > 0)
     || Boolean(query.shortlisted)
     || Boolean(query.updatedFrom || query.updatedTo);
@@ -232,7 +239,8 @@ export function LibraryFilters(props: LibraryFiltersProps & FilterCountsProps & 
   const selectedDomains = selectedFilterValues(query, 'domain');
   return (
     <div className="flex flex-col gap-3">
-      <div className="mt-3 flex items-center gap-2 border-t border-dashed border-line-soft pt-3">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        {leading}
         <DomainChips
           options={domainOptions}
           selected={selectedDomains}
@@ -252,6 +260,7 @@ export function LibraryFilters(props: LibraryFiltersProps & FilterCountsProps & 
         >
           <ListFilter aria-hidden="true" className="size-4" />
         </button>
+        {trailing}
       </div>
       {open ? (
         <div

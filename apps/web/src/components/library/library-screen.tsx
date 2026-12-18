@@ -19,7 +19,7 @@ import { LibraryFilters } from './library-filters';
 import { LibraryPagination } from './library-pagination';
 import { LibraryResults, type LoadedPage, type Page } from './library-results';
 import { LibraryTabs, TAB_PANEL_ID, tabId } from './library-tabs';
-import { LibraryToolbar } from './library-toolbar';
+import { LibraryToolbar, SortSelect, ViewToggle } from './library-toolbar';
 import { QuickView } from './quick-view';
 import { useLibraryState } from './use-library-state';
 import { useQuickView } from './use-quick-view';
@@ -225,18 +225,15 @@ export function LibraryScreen({ variant = 'home' }: { variant?: LibraryVariant }
       <section ref={toolbarRef} tabIndex={-1} aria-label="Tìm kiếm và lọc giải pháp" className="mb-5 rounded-[var(--radius-2xl)] border border-line bg-surface p-3 shadow-xs sm:p-3.5">
         <LibraryToolbar
           search={query.search}
-          sort={query.sort}
-          view={view}
-          readScope={readScope}
           total={tab === undefined ? data?.pagination.total : homeTotal}
           onSearch={(search) => setQuery((current) => ({ ...current, search }))}
-          onSort={(sort) => setQuery((current) => ({ ...current, sort }))}
-          onView={changeView}
         />
         <LibraryFilters
           query={query} groups={groups} countedGroups={scopedGroups} tagCountsReady={scopedTagsReady}
           counts={counts} onChange={setQuery}
           onSectionChange={switchSection}
+          leading={<SortSelect sort={query.sort} readScope={readScope} onSort={(sort) => setQuery((current) => ({ ...current, sort }))} />}
+          trailing={<ViewToggle view={view} onView={changeView} />}
         />
       </section>
       <h2 className="sr-only">Danh sách giải pháp</h2>

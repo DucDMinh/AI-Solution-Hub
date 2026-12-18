@@ -62,11 +62,12 @@ function TagButton({ pressed, onClick, children, color }: TagButtonProps) {
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className="flex min-h-11 min-w-11 max-w-full items-center justify-center rounded-[var(--radius-md)] px-0.5 hover:bg-surface-sage focus-visible:outline-2 focus-visible:outline-brand"
+      // Chỉ pill đổi nền khi hover; vùng bấm 44px là lớp ::after trong suốt nên không chiếm chỗ, thẻ sát nhau hơn.
+      className="group relative flex max-w-full items-center rounded-full after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] focus-visible:outline-2 focus-visible:outline-brand"
     >
       <Badge
         variant="outline"
-        className={cn('max-w-full gap-1.5 text-left [overflow-wrap:anywhere]', pressed && 'ring-2 ring-brand')}
+        className={cn('max-w-full gap-1.5 text-left [overflow-wrap:anywhere] group-hover:bg-lav-2', pressed && 'ring-2 ring-brand')}
       >
         <TagDot color={color} />
         {children}
@@ -88,7 +89,7 @@ export function SolutionTags({ solution, query, domains, tagLabels, onToggleTag 
       </Badge>
       <Badge variant={feasibility.variant}>{feasibility.label}</Badge>
       {tags.length > 0 ? (
-        <ul aria-label="Thẻ" className="flex flex-wrap gap-x-1">
+        <ul aria-label="Thẻ" className="flex flex-wrap gap-1">
           {tags.map((slug) => (
             <li key={slug} className="max-w-full">
               <TagButton

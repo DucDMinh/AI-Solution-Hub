@@ -121,7 +121,7 @@ describe('AppShell', () => {
     const onSearch = vi.fn();
     render(
       <AppShell>
-        <LibraryToolbar search="Huế" sort="newest" view="grid" onSearch={onSearch} onSort={vi.fn()} onView={vi.fn()} />
+        <LibraryToolbar search="Huế" onSearch={onSearch} />
       </AppShell>,
     );
     const input = within(screen.getByRole('banner')).getByRole('searchbox');

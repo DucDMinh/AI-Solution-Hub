@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { LibraryToolbar } from './library-toolbar';
+import { LibraryToolbar, SortSelect } from './library-toolbar';
 
 afterEach(() => {
   cleanup();
@@ -10,7 +10,7 @@ afterEach(() => {
 
 describe('LibraryToolbar tìm kiếm (CR-068)', () => {
   function toolbar(search: string, onSearch: (value: string) => void) {
-    return <LibraryToolbar search={search} sort="newest" view="grid" onSearch={onSearch} onSort={vi.fn()} onView={vi.fn()} />;
+    return <LibraryToolbar search={search} onSearch={onSearch} />;
   }
 
   it('không có topbar thì tìm tại chỗ, debounce 300 ms và xoá từ khóa', () => {
@@ -44,17 +44,7 @@ describe('LibraryToolbar tìm kiếm (CR-068)', () => {
 });
 
 function renderToolbar(readScope: 'true' | 'false' | undefined, onSort = vi.fn()) {
-  render(
-    <LibraryToolbar
-      search=""
-      sort="newest"
-      view="grid"
-      readScope={readScope}
-      onSearch={vi.fn()}
-      onSort={onSort}
-      onView={vi.fn()}
-    />,
-  );
+  render(<SortSelect sort="newest" readScope={readScope} onSort={onSort} />);
   return onSort;
 }
 
