@@ -1,126 +1,56 @@
 {
-  "specVersion": "23.2.0",
-  "scopeVersion": 85,
-  "generatedAt": "2026-12-18T10:26:18+07:00",
+  "specVersion": "23.3.0",
+  "scopeVersion": 87,
+  "generatedAt": "2026-12-18T11:53:37+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/redesign-ui-nta",
+  "workItem": "feature/solution-image-fallback",
   "implementationStatus": "partial",
-  "specRefs": [
-    "R-20",
-    "R-21",
-    "R-24",
-    "R-53",
-    "R-55"
-  ],
-  "changeRequests": [
-    "CR-068"
-  ],
-  "phase": "phase-6",
-  "commits": [
-    "b5c6746",
-    "c87fc79",
-    "e2c99a3",
-    "9f48555",
-    "e9dcda9",
-    "3799cde",
-    "508b615",
-    "9275d6d",
-    "76382f9",
-    "e1f8d17"
-  ],
+  "phase": "phase-1",
+  "specRefs": ["R-20", "R-24", "R-33", "R-55"],
+  "changeRequests": ["CR-069"],
   "changed": {
     "files": [
-      "apps/web/src/app/(app)/layout.tsx",
-      "apps/web/src/app/(app)/@full/default.tsx",
-      "apps/web/src/app/(app)/@full/page.tsx",
-      "apps/web/src/app/(app)/@full/[...rest]/page.tsx",
-      "apps/web/src/app/(app)/@full/(.)solutions/[id]/page.tsx",
-      "apps/web/src/app/(app)/solutions/[id]/page.tsx",
-      "apps/web/src/components/detail/full-view-panel.tsx",
-      "apps/web/src/components/detail/full-view-context.tsx",
-      "apps/web/src/components/detail/detail-tabs.tsx",
-      "apps/web/src/components/detail/detail-screen.tsx",
-      "apps/web/src/components/detail/detail-header.tsx",
-      "apps/web/src/components/detail/detail-action-bar.tsx",
       "apps/web/src/components/detail/content-sections.tsx",
-      "apps/web/src/components/detail/evaluation-panel.tsx",
-      "apps/web/src/components/detail/use-unsaved-warning.ts",
-      "apps/web/src/components/layout/app-shell.tsx",
-      "apps/web/src/components/library/use-quick-view.ts",
-      "apps/web/src/components/library/library-toolbar.tsx",
-      "apps/web/src/components/library/library-filters.tsx",
-      "apps/web/src/components/library/library-screen.tsx",
-      "apps/web/src/components/library/solution-card.tsx"
+      "apps/web/src/components/detail/detail-header.tsx",
+      "apps/web/src/components/detail/detail-screen.test.tsx",
+      "apps/web/src/components/detail/media-gallery.tsx",
+      "apps/web/src/components/library/cover-image.test.tsx",
+      "apps/web/src/components/library/cover-image.tsx",
+      "apps/web/src/components/library/quick-view-content.test.tsx",
+      "apps/web/src/components/library/quick-view.test.tsx",
+      "apps/web/src/components/library/quick-view.tsx",
+      "apps/web/src/components/library/solution-card.tsx",
+      "apps/web/src/components/library/solution-row.tsx",
+      "apps/web/src/components/portfolio/portfolio-document.test.tsx",
+      "apps/web/src/components/portfolio/portfolio-document.tsx"
     ],
     "modules": [
-      "Xem đầy đủ (bảng rộng 860px tối đa 100%, neo mép phải, bo góc trên trái, nền surface-soft; bốn tab Tổng quan/Tính năng/Nguồn & video/Đánh giá; thanh gọn dính chỉ còn ba nút, không nền) giữ URL /solutions/[id]",
-      "Route chặn @full (mở từ trong app) và trang /solutions/[id] vẽ Thư viện làm nền (mở thẳng/tải lại)",
-      "Thanh lọc Thư viện: một hàng (Sắp xếp, chip Lĩnh vực, nút lọc, nút lưới/danh sách ở cuối), bỏ chip số giải pháp; số tổng chỉ còn trong vùng aria-live ẩn (library-total)",
-      "Thẻ tag trên thẻ giải pháp và xem nhanh: bỏ khung hover thừa, sát nhau hơn, vùng bấm 44px là lớp trong suốt",
-      "Đóng xem đầy đủ: X và Esc chỉ đóng bảng đầy đủ; bấm nền mờ đóng cả xem nhanh phía sau (commit 76382f9)"
+      "Ảnh bìa và placeholder tại Home/Thư viện, Xem nhanh, Chi tiết và gallery",
+      "Dải ảnh Hồ sơ trong bản xem trước và bản in A4"
     ]
   },
   "impact": {
     "direct": [
-      "Xem nhanh (R-55): từ 1280px Home mở sẵn bài đầu danh sách; thu hẹp dưới 1280px thì bảng tự đóng. Thư viện chỉ mở khi người dùng chọn bài.",
-      "Bấm tiêu đề thẻ hoặc Xem chi tiết mở xem nhanh; Ctrl/giữa chuột vẫn mở trang đầy đủ /solutions/[id].",
-      "Esc đóng xem nhanh khi không có bảng xem đầy đủ mở, trừ khi popover khác (ví dụ Khoảng ngày) đang xử lý Esc.",
-      "Dưới 1280px, Ctrl+K đóng bảng xem nhanh rồi vào ô tìm. Ctrl+K và / phải chạy trên màn Chi tiết.",
-      "Bài đang mở rời danh sách do thao tác của người dùng (bỏ Thích, bỏ Danh sách rút gọn, Đã đọc): bảng đóng, không tự mở bài khác. Lưu lỗi thì thẻ hiện lại nhưng bảng vẫn đóng.",
-      "Tải nền (đồng bộ Sheet, người khác sửa) làm mất bài đang mở trong xem nhanh: bảng đóng, Home không tự mở bài khác. Việc mất bài còn có thể làm màn tự lùi trang (trang cuối rỗng) hoặc tự sang tab Lưu trữ; trong cả hai trường hợp Home vẫn không mở bài khác.",
-      "Tải nền đổi sang bộ lọc đã xem (cache) mà làm mất bài đang mở thì bảng cũng đóng.",
-      "Người dùng tự đổi trang, bộ lọc hoặc tab thì Home mở bài đầu của danh sách mới.",
-      "Cụm tin (Tin tức): hai cột từ 1101px (spec 23.1.0).",
-      "Nút in không kẹt; khung xem trước Hồ sơ là panel trắng.",
-      "Giao diện NTA v2 cho Hồ sơ, Tin tức, Phân tích, Đồng bộ, Quản lý thẻ và global error.",
-      "Xem đầy đủ (R-55): mở từ trong app thì nền giữ màn đang mở; X, Esc, Back đóng bảng đầy đủ về màn đó (router.back). Bấm nền mờ đóng cả bảng đầy đủ và xem nhanh phía sau, về màn đó (23.2.0). Mở thẳng hoặc tải lại: nền là Thư viện /solutions + query, X/Esc/nền mờ/Về Thư viện dùng router.replace, Back của trình duyệt rời app (D1).",
-      "Xem đầy đủ 23.2.0: rộng 860px tối đa 100%, top 14px (dưới 700px top 0 và phủ kín), neo mép phải, bo góc trên trái, nền surface-soft.",
-      "Bài trước/sau dùng replace; luôn chỉ có một dialog xem đầy đủ; một lần đóng về màn gốc.",
-      "Khi bảng mở: nền inert và khoá cuộn, xem nhanh không tự mở và không nhận Esc, / và Ctrl+K không đưa focus ra ô tìm.",
-      "Đánh giá chưa lưu: X, Esc, nền mờ, bài trước/sau, link đều hỏi xác nhận; đổi tab không mất nội dung. Esc đóng lightbox/hộp sửa thẻ trước.",
-      "Thanh lọc Thư viện một hàng, nút kiểu hiển thị đứng cuối; số giải pháp chỉ còn trong vùng aria-live ẩn (data-testid library-total).",
-      "Thẻ tag (R-20, 23.2.0): hover chỉ đổi nền pill, không khung thừa; sát nhau hơn; vùng bấm 44px trong suốt; áp dụng trên thẻ giải pháp và trong xem nhanh.",
-      "Thanh gọn dính của xem đầy đủ (R-24, 23.2.0): ba nút nổi, không có nền hoặc dải trắng."
+      "Hiển thị ảnh Sheet hoặc placeholder với ảnh thiếu, lỗi, tải được và gallery chứa nhiều trạng thái ảnh.",
+      "Dùng placeholder 16:9 với chữ viết tắt, màu theo công nghệ và tên truy cập theo giải pháp cho khối ảnh thiếu hoặc lỗi.",
+      "Đợi ảnh chính tải thành công trước khi mở lightbox. Đóng dialog và trả focus về nút phóng to nếu ảnh trong dialog tải lỗi."
     ],
     "dependents": [
-      "Thư viện và Home dùng solution-card, solution-grid, solution-row và visible-solutions.ts; ảnh hưởng đến thẻ, hàng và danh sách.",
-      "Tin tức dùng news-cluster-panel và news-deals; Hồ sơ dùng portfolio-screen và portfolio-selection."
+      "Xem nhanh giữ nút đóng trong vùng riêng trên khung ảnh hoặc placeholder.",
+      "Bản xem trước và in A4 cùng dùng ảnh Sheet hoặc placeholder khi bật Ảnh. Giới hạn chờ ảnh khi in là 8 giây."
     ],
     "regression": [
-      "CR-057: bỏ Thích, Danh sách rút gọn, Đã đọc làm thẻ rời danh sách ngay và khôi phục khi lỗi.",
-      "CR-051: Đã đọc đưa bài ra khỏi danh sách trước khi API trả về; số sidebar đổi ±1.",
-      "CR-022: bấm thẻ trên bài để lọc; thẻ thiết bị và thẻ tùy chỉnh vẫn lọc được.",
-      "CR-032/CR-053: số tổng không còn pill hiển thị; số vẫn đúng trong vùng aria-live ẩn (library-tabs.test.tsx).",
-      "CR-061: thanh nút dính của xem đầy đủ (đầu bảng và thanh gọn khi cuộn).",
-      "Thẻ giải pháp và hàng danh sách: nút, Đã đọc, Danh sách rút gọn vẫn gọi đúng API.",
-      "CR-038: các bước vận hành giữ căn lề; R-49: link ngoài an toàn; R-24: ảnh nhiều + lightbox và YouTube giữ.",
-      "CR-044/CR-050/R-25: bài trước/sau theo đúng ngữ cảnh; CR-056 đồng bộ shortlist; CR-061 Đã đọc."
+      "Điều hướng, kích thước khung ảnh và bố cục lưới/danh sách ở 375, 1024, 1280 và 1536 px.",
+      "Đổi giữa các giải pháp và ảnh trong gallery đặt lại trạng thái tải. Các ảnh khác còn dùng được vẫn chọn được.",
+      "Tắt Ảnh ẩn dải ảnh trong bản xem trước và bản in. Bản in giữ khổ A4 và nội dung đọc được."
     ]
   },
   "acceptance": [
-    "Home ở từ 1280px trở lên: mở sẵn bài đầu danh sách; thu hẹp xuống dưới 1280px thì bảng tự đóng; chọn lại bài thì mở bảng.",
-    "Thư viện (/solutions): không mở sẵn bảng; chỉ mở khi chọn bài.",
-    "Click thường vào tiêu đề thẻ hoặc Xem chi tiết mở xem nhanh; Ctrl/giữa chuột mở /solutions/[id] trang đầy đủ.",
-    "Esc đóng xem nhanh khi không có bảng xem đầy đủ mở; khi popover Khoảng ngày đang mở, Esc đóng popover trước.",
-    "Dưới 1280px: Ctrl+K đóng bảng xem nhanh rồi đưa focus vào ô tìm. Trên 1280px bảng không đóng theo Ctrl+K.",
-    "Trên màn Chi tiết: Ctrl+K và / hoạt động.",
-    "Bài đang mở rời danh sách do bỏ Thích, bỏ Danh sách rút gọn hoặc bỏ Đã đọc: bảng đóng và không tự mở bài khác; lưu lỗi thì thẻ hiện lại, bảng vẫn đóng.",
-    "Tải nền (đồng bộ Sheet, người khác sửa) làm mất bài đang mở: bảng đóng và Home không tự mở bài khác. Kể cả khi việc mất bài làm màn tự lùi trang (trang cuối rỗng) hoặc tự sang tab Lưu trữ, Home vẫn không mở bài khác.",
-    "Đổi sang bộ lọc đã xem (dữ liệu cache) mà lượt tải lại nền làm mất bài đang mở: bảng cũng đóng.",
-    "Người dùng tự đổi trang, bộ lọc hoặc tab: Home mở bài đầu của danh sách mới.",
-    "Cụm tin: hai cột từ 1101px; từ 1280px hai nhóm deal nằm cạnh nhau.",
-    "Nút in không kẹt trên các màn đã sửa; Tin tức, Phân tích, Đồng bộ, Quản lý thẻ, global error hiển thị theo giao diện NTA v2.",
-    "Mở thẳng /solutions/[id] (hoặc link Telegram): nền là Thư viện, bảng sát mép phải; X/Esc/nền mờ chuyển về /solutions kèm query, không rời app.",
-    "Mở từ Home hoặc Thư viện: nền giữ màn đó; Esc/X/Back về đúng màn, giữ tab, bộ lọc, trang; Forward dựng lại đúng một bảng.",
-    "Xem đầy đủ 23.2.0: bảng rộng 860px tối đa 100%, neo mép phải, top 14px, bo góc trên trái, nền surface-soft; dưới 700px top 0 và phủ kín.",
-    "Khi mở bảng xem đầy đủ từ Home hoặc Thư viện có xem nhanh phía sau: X và Esc chỉ đóng bảng đầy đủ, xem nhanh vẫn mở; bấm nền mờ đóng cả bảng đầy đủ và xem nhanh, về đúng màn.",
-    "Mở thẳng rồi bài sau, bài sau, bài trước rồi đóng: chỉ một dialog, lịch sử không tăng, đóng về /solutions kèm query, cuộn nền được trả lại.",
-    "Có đánh giá chưa lưu thì X, Esc, nền mờ, bài trước/sau và link đều hỏi xác nhận; chọn không bỏ thì không đóng gì, kể cả xem nhanh.",
-    "Thanh lọc Thư viện nằm một hàng: Sắp xếp, chip Lĩnh vực, nút lọc, rồi nút lưới/danh sách ở cuối; không còn chip số giải pháp; số tổng chỉ còn trong vùng aria-live ẩn (library-total).",
-    "Thẻ tag trên thẻ giải pháp và trong xem nhanh: hover chỉ đổi nền pill, không có khung thừa; các thẻ sát nhau hơn; vùng bấm 44px là lớp trong suốt; thẻ vẫn bấm được để lọc.",
-    "Thanh gọn dính của xem đầy đủ (Q5) chỉ có ba nút nổi Thích, Danh sách rút gọn, Đã đọc, không có nền hoặc dải trắng.",
-    "Số test 1519 pass, 29 skip, 1 test đỏ sẵn (packages/core sheet.test do docs/sheet-template.csv đã bị xóa, không thuộc thay đổi này), do session chính báo cáo; spec-publisher không chạy lại test. typecheck, lint, build chưa được xác nhận lại cho 9275d6d và 76382f9, cần kiểm ở Phase 6.",
-    "CHƯA KIỂM ĐƯỢC, tester cần kiểm: in A4 Hồ sơ (CR-031); màn 1536px; global error; e2e/smoke-cdp.mjs chưa chạy; bảng xem đầy đủ dưới 700px (top 0, phủ kín) và cảm ứng; xem nhanh ở xl khi bảng đầy đủ mở trên Home; z-index bảng so với toast; nền mờ đóng cả xem nhanh và Back/Forward thật trên trình duyệt."
+    "Home/Thư viện ở lưới và danh sách, Xem nhanh, đầu Chi tiết, gallery và Hồ sơ đều hiện placeholder khi ảnh thiếu hoặc tải lỗi.",
+    "Placeholder có tỷ lệ 16:9, khác nhau theo giải pháp, tương phản ít nhất 4,5:1 và role img với tên truy cập bắt đầu bằng Chưa có ảnh.",
+    "Ảnh tải chậm chỉ mở được lightbox sau khi tải thành công. Ảnh chính trả 404 hiện placeholder. Lỗi ảnh trong dialog đóng dialog và trả focus về nút phóng to.",
+    "Bốn bố cục ở 375, 1024, 1280 và 1536 px giữ nút đóng Xem nhanh dễ dùng và không tràn ngang.",
+    "Bản xem trước và in A4 khớp cách hiển thị ảnh. Bật Ảnh có ảnh Sheet hoặc placeholder. Tắt Ảnh ẩn dải ảnh."
   ],
   "risk": "medium"
 }

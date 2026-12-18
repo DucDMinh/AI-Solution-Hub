@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import type { SolutionDTO } from '@aih/contracts';
+import { CoverPlaceholder } from '@/components/library/cover-image';
 import { imageUrls, parseSources, safeHttpUrl, SCALE_LABEL, splitPipe, TECH_LABEL } from '@/lib/solution-view';
 import { labelFor, type TagOption } from '@/lib/use-tags';
 
@@ -199,10 +200,12 @@ function TextField({ label, value }: { label: string; value: string | undefined 
   );
 }
 
-/** Không `loading="lazy"`: ảnh phải tải xong trước khi in. Ảnh lỗi thì ẩn hẳn. */
-function PrintImage({ src, alt }: { src: string; alt: string }) {
+const printPlaceholderClass = 'break-inside-avoid border border-line';
+
+/** Không `loading="lazy"`: ảnh phải tải xong trước khi in. */
+function PrintImage({ src, alt, solution }: { src: string; alt: string; solution: SolutionDTO }) {
   const [failed, setFailed] = React.useState(false);
-  if (failed) return null;
+  if (failed) return <CoverPlaceholder solution={solution} className={printPlaceholderClass} />;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- URL ảnh tuỳ ý từ Sheet, không khai remotePatterns được.
     <img src={src} alt={alt} onError={() => setFailed(true)} className="pf-image" />
@@ -244,7 +247,7 @@ interface SolutionArticleProps {
 function SolutionArticle({ solution, domains, settings, position, exportedAt }: SolutionArticleProps) {
   const date = EXPORT_DATE.format(exportedAt);
   const metrics = splitPipe(solution.metrics);
-  const images = settings.includeImages ? imageUrls(solution) : [];
+  const images = imageUrls(solution);
   const facts = [
     ['Lĩnh vực', labelFor(domains, solution.domain)],
     ['Công nghệ', TECH_LABEL[solution.techType]],
@@ -294,11 +297,11 @@ function SolutionArticle({ solution, domains, settings, position, exportedAt }: 
           ) : null}
         </section>
       ) : null}
-      {images.length > 0 ? (
+      {settings.includeImages ? (
         <div className="pf-images">
-          {images.map((src, index) => (
-            <PrintImage key={`${index}-${src}`} src={src} alt={`Ảnh ${index + 1}: ${solution.title}`} />
-          ))}
+          {images.length > 0 ? images.map((src, index) => (
+            <PrintImage key={`${index}-${src}`} solution={solution} src={src} alt={`Ảnh ${index + 1}: ${solution.title}`} />
+          )) : <CoverPlaceholder solution={solution} className={printPlaceholderClass} />}
         </div>
       ) : null}
       <div className="pf-pair">

@@ -161,15 +161,17 @@ describe('PortfolioDocument', () => {
     expect(body.className).toContain('whitespace-pre-wrap');
   });
 
-  it('ảnh: chỉ http/https, không lazy, ảnh lỗi thì ẩn, tắt thì không có ảnh', () => {
+  it('ảnh: chỉ http/https, không lazy, ảnh thiếu hoặc lỗi dùng placeholder, tắt thì ẩn dải ảnh', () => {
     const { container } = renderDocument();
     const images = Array.from(container.querySelectorAll('img'));
     expect(images.map((image) => image.getAttribute('src'))).toEqual(['https://example.com/a.jpg', 'http://example.com/b.jpg']);
     expect(images.every((image) => image.getAttribute('loading') === null)).toBe(true);
+    expect(screen.getByRole('img', { name: `Chưa có ảnh: ${bare.title}` })).toBeTruthy();
     fireEvent.error(images[0]);
     expect(Array.from(container.querySelectorAll('img'), (image) => image.getAttribute('src'))).toEqual(['http://example.com/b.jpg']);
+    expect(screen.getByRole('img', { name: `Chưa có ảnh: ${full.title}` })).toBeTruthy();
     cleanup();
-    expect(renderDocument({ includeImages: false }).container.querySelector('img')).toBeNull();
+    expect(renderDocument({ includeImages: false }).container.querySelector('.pf-images')).toBeNull();
   });
 
   it('nguồn: in cả tên và URL, URL không an toàn không thành link', () => {

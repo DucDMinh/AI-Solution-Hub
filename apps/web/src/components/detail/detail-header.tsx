@@ -53,7 +53,9 @@ export function DetailHeader({ solution, titleId, titleRef, onClose }: DetailHea
           </button>
         ) : null}
       </div>
-      {banner ? <CoverImage key={banner} src={banner} alt={solution.title} className="max-h-64 rounded-[var(--radius-xl)]" /> : null}
+      <div className="overflow-hidden rounded-[var(--radius-xl)]">
+        <CoverImage solution={solution} src={banner} className="max-h-64" />
+      </div>
       <div className="flex items-start gap-3">
         <h2 id={titleId} ref={titleRef} tabIndex={-1} className="min-w-0 flex-1 text-2xl leading-tight font-bold text-ink outline-none">{solution.title}</h2>
         <PickButtons solution={solution} variant="square" buttons={['like', 'read']} />

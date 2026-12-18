@@ -190,7 +190,7 @@
 #### Xem nhanh (`quick-view.tsx`, `use-quick-view.ts`)
 - Bấm tiêu đề hoặc "Xem chi tiết" mở bảng; Ctrl/Cmd/Shift/Alt/giữa chuột giữ hành vi link tới `/solutions/[id]`.
 - Từ 1280px bảng nằm cạnh danh sách dưới topbar, rộng 345px (dạng danh sách 360px, từ 1440px 415px), lưới chuyển auto-fill tối thiểu 262px. Dưới 1280px bảng phủ lên, có nền mờ, bẫy Tab; Esc và Ctrl+K đóng.
-- Ảnh sát mép trên và hai bên; nút đóng tròn nền tối trên ảnh (không có ảnh thì nằm riêng một hàng). Lưới: tiêu đề kèm Thích, thẻ bấm để lọc, tóm tắt, "Kết quả & hiệu quả", năm triển khai, cập nhật, khối "Thông tin khác" (dòng rỗng ẩn). Danh sách: lĩnh vực làm nhãn, tóm tắt, kết quả, bảng thông tin. Chân: "Xem đầy đủ" (link thật) và Danh sách rút gọn dạng chữ.
+- Ảnh hoặc placeholder sát mép trên và hai bên. Nút đóng tròn nền tối nằm trên khung, ngoài vùng chữ của placeholder. Lưới gồm tiêu đề kèm Thích, thẻ bấm để lọc, tóm tắt, "Kết quả & hiệu quả", năm triển khai, cập nhật và khối "Thông tin khác" (dòng rỗng ẩn). Danh sách gồm nhãn lĩnh vực, tóm tắt, kết quả và bảng thông tin. Cuối bảng có liên kết "Xem đầy đủ" và nút Danh sách rút gọn dạng chữ.
 - Home từ 1280px mở sẵn bài đầu danh sách; Thư viện chỉ mở khi người dùng chọn. Dữ liệu lấy từ trang đang xem, không gọi thêm request.
 - Đóng bằng X, Esc, nền mờ (dưới 1280px). Bài rời danh sách do thao tác người dùng (Thích, Rút gọn, Đã đọc, Khả thi) hoặc tải nền làm mất bài thì bảng đóng và không tự mở bài khác cho tới khi người dùng đổi trang hoặc bộ lọc.
 
@@ -625,6 +625,7 @@
 ## 6. Accessibility (bắt buộc)
 
 - **Contrast:** mọi cặp text/nền theo token §1 đạt ≥4.5:1; focus ring ≥3:1. Không dùng `--ink-faint` cho label.
+- **Placeholder ảnh giải pháp (CR-069 Phase 1):** Tỷ lệ 16:9, chữ viết tắt từ tên, dấu hiệu “Chưa có ảnh” và tên truy cập bắt đầu bằng “Chưa có ảnh”. Phần mềm dùng nền `--lav-2` với chữ `--brand-ink` (6,71:1). Kết hợp dùng nền `--nav-active` với chữ `--nav-ink` (10,06:1). Khung áp dụng khi thiếu ảnh hoặc tải lỗi trên Home, Thư viện, Xem nhanh, Chi tiết và Hồ sơ. Khi bật Ảnh ở Hồ sơ, bản xem trước và bản in dùng chung khung.
 - **Keyboard:** mọi action tới được bằng Tab; thứ tự focus theo DOM; dialog trap focus + trả focus về trigger; `Esc` đóng dialog/drawer.
 - **Touch target:** ≥44×44px cho mọi control, kể cả icon button trong bảng.
 - **Form:** label luôn hiển thị (không placeholder-as-label), `aria-describedby` cho helper/error, error `role="alert"`.

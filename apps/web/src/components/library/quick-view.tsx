@@ -144,25 +144,21 @@ function ListBody({ solution, domains }: BodyProps) {
 
 function QuickCover({ solution, tall }: { solution: SolutionDTO; tall: boolean }) {
   const src = imageUrls(solution)[0];
-  if (!src) return null;
   return (
-    <div className={cn('overflow-hidden bg-surface-sage', tall ? 'h-[13.625rem]' : 'h-[12.25rem]')}>
-      <CoverImage key={src} src={src} alt={solution.title} className="h-full" />
+    <div className="overflow-hidden bg-surface-sage">
+      <CoverImage solution={solution} src={src} className={tall ? 'h-[13.625rem]' : 'h-[12.25rem]'} />
     </div>
   );
 }
 
-/** Nút đóng: đè lên ảnh khi có ảnh; không có ảnh thì nằm riêng một hàng để không chồng nút Thích. */
-function CloseButton({ overImage, onClose }: { overImage: boolean; onClose: () => void }) {
+/** Nút đóng nằm trên bìa, ngoài vùng chữ của placeholder. */
+function CloseButton({ onClose }: { onClose: () => void }) {
   return (
     <button
       type="button"
       onClick={onClose}
       aria-label="Đóng xem nhanh"
-      className={cn(
-        'grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-brand',
-        overImage ? 'absolute top-3 right-3 z-10 bg-black/55 text-white hover:bg-black/70 focus-visible:outline-white' : 'text-ink-muted hover:bg-lav',
-      )}
+      className="absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-full bg-black/55 text-white hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-white"
     >
       <X aria-hidden="true" className="size-5" />
     </button>
@@ -211,7 +207,6 @@ export function QuickView({ open, wide, view, query, domains, tagLabels, onToggl
 
   const { solution } = open;
   const list = view === 'list';
-  const hasImage = imageUrls(solution).length > 0;
   const textLabels: TextLabels = list ? 'save' : 'list';
   return (
     <>
@@ -230,9 +225,7 @@ export function QuickView({ open, wide, view, query, domains, tagLabels, onToggl
           list && 'xl:w-[22.5rem] min-[1440px]:w-[25.9375rem]',
         )}
       >
-        <div className={hasImage ? undefined : 'flex justify-end px-2 pt-2'}>
-          <CloseButton overImage={hasImage} onClose={onClose} />
-        </div>
+        <CloseButton onClose={onClose} />
         <div key={solution.id} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <QuickCover solution={solution} tall={!list} />
           {list

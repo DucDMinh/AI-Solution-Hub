@@ -145,13 +145,13 @@ export function SolutionFooter({ solution, href, buttons, onOpen }: {
   );
 }
 
-/** Bìa lưới: cao cố định, nhãn trạng thái theo `status` của bài + tim trên ảnh (R-20). */
+/** Ảnh thật được crop; placeholder giữ tỉ lệ 16:9. Nhãn trạng thái và tim nằm trên bìa (R-20). */
 function SolutionCover({ solution }: { solution: SolutionDTO }) {
   const src = imageUrls(solution)[0];
   const status = STATUS[solution.status];
   return (
-    <div className="relative h-[9.375rem] shrink-0 overflow-hidden bg-surface-sage min-[701px]:h-[7.125rem]">
-      <CoverImage key={src} src={src} alt={solution.title} className="h-full" />
+    <div className="relative shrink-0 overflow-hidden bg-surface-sage">
+      <CoverImage solution={solution} src={src} className="h-[9.375rem] min-[701px]:h-[7.125rem]" />
       <span className="absolute top-2.5 left-3 inline-flex min-h-6 items-center rounded-full bg-white/95 px-2.5 text-xs font-semibold text-ink shadow-xs">
         {status.label}
       </span>

@@ -141,16 +141,19 @@ describe('Xem nhanh · mở và đóng', () => {
 });
 
 describe('Xem nhanh · nút trong bảng', () => {
-  it('bài không có ảnh: nút X nằm riêng một hàng, không đè lên nút Thích', async () => {
+  it('nút đóng nằm trên khung ảnh hoặc placeholder, kể cả sau khi ảnh lỗi', async () => {
     stubWide(false);
     stubApi([row(1), row(2, { imageUrl: 'https://example.com/a.jpg' })]);
     open('library');
     fireEvent.click(await titleLink('Bài 1'));
-    await findPanel('Bài 1');
-    expect(screen.getByRole('button', { name: 'Đóng xem nhanh' }).className).not.toContain('absolute');
+    const firstPanel = within(await findPanel('Bài 1'));
+    expect(firstPanel.getByRole('img', { name: 'Chưa có ảnh: Bài 1' })).toBeTruthy();
+    expect(firstPanel.getByRole('button', { name: 'Đóng xem nhanh' }).className).toContain('absolute');
     fireEvent.click(await titleLink('Bài 2'));
-    await findPanel('Bài 2');
-    expect(screen.getByRole('button', { name: 'Đóng xem nhanh' }).className).toContain('absolute');
+    const secondPanel = within(await findPanel('Bài 2'));
+    expect(secondPanel.getByRole('button', { name: 'Đóng xem nhanh' }).className).toContain('absolute');
+    fireEvent.error(secondPanel.getByRole('img', { name: 'Bài 2' }));
+    expect(secondPanel.getByRole('img', { name: 'Chưa có ảnh: Bài 2' })).toBeTruthy();
   });
 
   it('Thích trong bảng khi đang lưu: nút không disabled và giữ focus trong bảng', async () => {

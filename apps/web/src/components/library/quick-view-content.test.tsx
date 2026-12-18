@@ -32,13 +32,14 @@ it('hardware có thì hiện "Phần cứng" ở cả lưới và danh sách; kh
   expect(within(await findPanel('Bài 1')).getByText('Phần cứng')).toBeTruthy();
 });
 
-it('ảnh, nguồn và năm triển khai rỗng thì ẩn; metrics rỗng thì hiện impact', async () => {
+it('ảnh thiếu dùng placeholder; nguồn và năm triển khai rỗng thì ẩn; metrics rỗng thì hiện impact', async () => {
   stubWide(false);
   stubApi([row(1, { impact: 'Tiết kiệm 2 giờ' })]);
   open('library');
   fireEvent.click(await titleLink('Bài 1'));
   const panel = await findPanel('Bài 1');
   expect(within(panel).queryByRole('img', { name: 'Bài 1' })).toBeNull();
+  expect(within(panel).getByRole('img', { name: 'Chưa có ảnh: Bài 1' })).toBeTruthy();
   expect(within(panel).queryByText('Năm triển khai')).toBeNull();
   expect(within(panel).queryByText('Nguồn')).toBeNull();
   expect(within(panel).getByText('Tiết kiệm 2 giờ')).toBeTruthy();

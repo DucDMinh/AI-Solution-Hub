@@ -19,7 +19,7 @@ export function SolutionRow({ solution, query, domains, tagLabels, onToggleTag, 
     <Card className="flex min-w-0 flex-1 flex-col overflow-hidden">
       <div className="flex items-start gap-3 p-3 sm:gap-4 min-[701px]:items-center min-[701px]:gap-7">
         <div className="relative w-24 shrink-0 self-center overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface-sage sm:w-36 xl:w-48">
-          <CoverImage key={src} src={src} alt={solution.title} />
+          <CoverImage solution={solution} src={src} placeholderSize="row" />
           <span className="absolute top-1.5 left-1.5 inline-flex min-h-5 items-center rounded-full bg-white/95 px-2 text-xs font-semibold text-ink shadow-xs">
             {status.label}
           </span>

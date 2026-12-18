@@ -41,7 +41,7 @@ export function OverviewBody({ solution }: { solution: SolutionDTO }) {
   const images = imageUrls(solution);
   return (
     <div className="flex flex-col gap-6">
-      {images.length > 0 ? <MediaGallery key={solution.id} images={images} title={solution.title} /> : null}
+      <MediaGallery key={solution.id} images={images} solution={solution} />
       {solution.summary ? <Section title="Giới thiệu"><p>{solution.summary}</p></Section> : null}
       {solution.reason ? <Section title="Vấn đề"><p>{solution.reason}</p></Section> : null}
       {solution.impact || metrics.length > 0 ? (
