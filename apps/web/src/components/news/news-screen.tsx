@@ -51,7 +51,7 @@ function NewsTabs({ active, onChange, idPrefix, tabRefs }: NewsTabsProps) {
   }
 
   return (
-    <div role="tablist" aria-label="Mục Tin tức" className="mb-4 flex flex-wrap gap-2">
+    <div role="tablist" aria-label="Mục Tin tức" className="mb-4 flex flex-wrap items-end gap-3 border-b border-line">
       {NEWS_TAB_ORDER.map((tab, index) => {
         const selected = tab === active;
         return (
@@ -67,8 +67,8 @@ function NewsTabs({ active, onChange, idPrefix, tabRefs }: NewsTabsProps) {
             onClick={() => onChange(tab)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              'min-h-11 rounded-[var(--radius-pill)] border px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-              selected ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface hover:bg-surface-sage',
+              '-mb-px min-h-11 border-b-[2.5px] border-transparent px-4 text-sm font-medium text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+              selected ? 'border-brand font-semibold text-brand-ink' : 'hover:text-ink',
             )}
           >
             {NEWS_TAB_LABELS[tab]}

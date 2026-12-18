@@ -1,69 +1,113 @@
 {
-  "specVersion": "22.0.0",
-  "scopeVersion": 76,
-  "generatedAt": "2026-12-17T04:57:13.000Z",
+  "specVersion": "23.1.1",
+  "scopeVersion": 84,
+  "generatedAt": "2026-12-18T10:06:59+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/remove-auto-archive-on-scroll",
-  "implementationStatus": "implemented",
+  "workItem": "feature/redesign-ui-nta",
+  "implementationStatus": "partial",
   "specRefs": [
     "R-20",
-    "R-52"
+    "R-53",
+    "R-55"
   ],
   "changeRequests": [
-    "CR-067"
+    "CR-068"
+  ],
+  "phase": "phase-5",
+  "commits": [
+    "b5c6746",
+    "c87fc79",
+    "e2c99a3",
+    "9f48555",
+    "e9dcda9",
+    "3799cde",
+    "508b615"
   ],
   "changed": {
     "files": [
-      "SPECIFICATIONS.md",
-      "spec/updates/2026-12-17-remove-auto-archive-on-scroll.md",
-      "apps/api/src/modules/solutions/home-status.ts",
-      "apps/api/src/modules/solutions/list-query.ts",
-      "apps/api/src/modules/solutions/routes.ts",
-      "apps/api/src/modules/solutions/solution-columns.ts",
-      "apps/api/src/modules/tags/read.ts",
-      "apps/api/src/modules/tags/routes.ts",
-      "apps/web/src/components/library/library-screen.tsx",
-      "apps/web/src/components/library/solution-grid.tsx",
-      "apps/web/src/components/library/use-scrolled-solutions.ts",
+      "apps/web/src/app/(app)/layout.tsx",
+      "apps/web/src/app/(app)/@full/default.tsx",
+      "apps/web/src/app/(app)/@full/page.tsx",
+      "apps/web/src/app/(app)/@full/[...rest]/page.tsx",
+      "apps/web/src/app/(app)/@full/(.)solutions/[id]/page.tsx",
+      "apps/web/src/app/(app)/solutions/[id]/page.tsx",
+      "apps/web/src/components/detail/full-view-panel.tsx",
+      "apps/web/src/components/detail/full-view-context.tsx",
+      "apps/web/src/components/detail/detail-tabs.tsx",
       "apps/web/src/components/detail/detail-screen.tsx",
-      "apps/web/src/lib/filter-counts.ts",
-      "apps/web/src/lib/scrolled-solutions.ts"
+      "apps/web/src/components/detail/detail-header.tsx",
+      "apps/web/src/components/detail/detail-action-bar.tsx",
+      "apps/web/src/components/detail/content-sections.tsx",
+      "apps/web/src/components/detail/evaluation-panel.tsx",
+      "apps/web/src/components/detail/use-unsaved-warning.ts",
+      "apps/web/src/components/layout/app-shell.tsx",
+      "apps/web/src/components/library/use-quick-view.ts",
+      "apps/web/src/components/library/library-toolbar.tsx",
+      "apps/web/src/components/library/library-filters.tsx",
+      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/components/library/solution-card.tsx"
     ],
     "modules": [
-      "Library (tab Mới/Lưu trữ, danh sách, đếm)",
-      "Chi tiết (previousId/nextId, nhãn Mới/Lưu trữ)",
-      "Solutions API và Tags API"
+      "Xem đầy đủ (bảng rộng 775px sát mép phải, bốn tab Tổng quan/Tính năng/Nguồn & video/Đánh giá, thanh gọn dính) giữ URL /solutions/[id]",
+      "Route chặn @full (mở từ trong app) và trang /solutions/[id] vẽ Thư viện làm nền (mở thẳng/tải lại)",
+      "Thanh lọc Thư viện: một hàng (Sắp xếp, chip Lĩnh vực, nút lọc, nút lưới/danh sách ở cuối), bỏ chip số giải pháp",
+      "Thẻ tag trên thẻ giải pháp và xem nhanh: bỏ khung hover thừa, sát nhau hơn"
     ]
   },
   "impact": {
     "direct": [
-      "Cuộn tab Mới (Grid và List, kể cả tới đáy) không gửi request ghi nào và không đổi tab của bài",
-      "Tab Mới/Lưu trữ, số bài trên tab, pill tổng và số đếm thẻ chỉ theo status của Sheet",
-      "Bài có scrolled_at và status=new hiện ở tab Mới",
-      "POST /api/solutions/scrolled không còn (404)"
+      "Xem nhanh (R-55): từ 1280px Home mở sẵn bài đầu danh sách; thu hẹp dưới 1280px thì bảng tự đóng. Thư viện chỉ mở khi người dùng chọn bài.",
+      "Bấm tiêu đề thẻ hoặc Xem chi tiết mở xem nhanh; Ctrl/giữa chuột vẫn mở trang đầy đủ /solutions/[id].",
+      "Esc đóng xem nhanh, trừ khi popover khác (ví dụ Khoảng ngày) đang xử lý Esc.",
+      "Dưới 1280px, Ctrl+K đóng bảng xem nhanh rồi vào ô tìm. Ctrl+K và / phải chạy trên màn Chi tiết.",
+      "Bài đang mở rời danh sách do thao tác của người dùng (bỏ Thích, bỏ Danh sách rút gọn, Đã đọc): bảng đóng, không tự mở bài khác. Lưu lỗi thì thẻ hiện lại nhưng bảng vẫn đóng.",
+      "Tải nền (đồng bộ Sheet, người khác sửa) làm mất bài đang mở trong xem nhanh: bảng đóng, Home không tự mở bài khác. Việc mất bài còn có thể làm màn tự lùi trang (trang cuối rỗng) hoặc tự sang tab Lưu trữ; trong cả hai trường hợp Home vẫn không mở bài khác.",
+      "Tải nền đổi sang bộ lọc đã xem (cache) mà làm mất bài đang mở thì bảng cũng đóng.",
+      "Người dùng tự đổi trang, bộ lọc hoặc tab thì Home mở bài đầu của danh sách mới.",
+      "Cụm tin (Tin tức): hai cột từ 1101px (spec 23.1.0).",
+      "Nút in không kẹt; khung xem trước Hồ sơ là panel trắng.",
+      "Giao diện NTA v2 cho Hồ sơ, Tin tức, Phân tích, Đồng bộ, Quản lý thẻ và global error.",
+      "Xem đầy đủ (R-55): mở từ trong app thì nền giữ màn đang mở; X, Esc, nền mờ, Back đóng về màn đó (router.back). Mở thẳng hoặc tải lại: nền là Thư viện /solutions + query, X/Esc/nền mờ/Về Thư viện dùng router.replace, Back của trình duyệt rời app (D1).",
+      "Bài trước/sau dùng replace; luôn chỉ có một dialog xem đầy đủ; một lần đóng về màn gốc.",
+      "Khi bảng mở: nền inert và khoá cuộn, xem nhanh không tự mở và không nhận Esc, / và Ctrl+K không đưa focus ra ô tìm.",
+      "Đánh giá chưa lưu: X, Esc, nền mờ, bài trước/sau, link đều hỏi xác nhận; đổi tab không mất nội dung. Esc đóng lightbox/hộp sửa thẻ trước.",
+      "Thanh lọc Thư viện một hàng, nút kiểu hiển thị đứng cuối; số giải pháp chỉ còn trong vùng aria-live ẩn (data-testid library-total)."
     ],
     "dependents": [
-      "GET /api/solutions/:id: nhãn status và previousId/nextId trong tab theo status của Sheet",
-      "GET /api/tags với home=1 và status đếm theo status của Sheet",
-      "Tải danh sách, số đếm và Chi tiết không còn chờ lượt ghi dấu đã lướt qua",
-      "Chỉ mục nhẹ R-52 không còn đọc cột scrolled_at"
+      "Thư viện và Home dùng solution-card, solution-grid, solution-row và visible-solutions.ts; ảnh hưởng đến thẻ, hàng và danh sách.",
+      "Tin tức dùng news-cluster-panel và news-deals; Hồ sơ dùng portfolio-screen và portfolio-selection."
     ],
     "regression": [
-      "CR-066 vẫn tự mở Lưu trữ khi Mới rỗng theo Sheet và Lưu trữ có kết quả cùng bộ lọc; quay lại Mới thủ công thì được giữ",
-      "Bài đã đọc vẫn ẩn khỏi Trang chủ; mục Đã đọc vẫn xếp theo read_at (CR-061)",
-      "Bài mất khỏi Sheet (is_archived) vẫn bị ẩn khỏi danh sách, đếm và điều hướng",
-      "Lọc, tìm kiếm, khoảng ngày, sắp xếp, phân trang và URL của hai tab",
-      "Đã thích, Danh sách rút gọn, Đã đọc: danh sách gộp cả hai trạng thái, số đếm không đổi",
-      "Liên kết Trạng thái ở màn Phân tích (/?status=new|archive) mở đúng tab",
-      "Thao tác Thích, Danh sách rút gọn, Đã đọc trên thẻ và Chi tiết vẫn cập nhật danh sách và số đếm"
+      "CR-057: bỏ Thích, Danh sách rút gọn, Đã đọc làm thẻ rời danh sách ngay và khôi phục khi lỗi.",
+      "CR-051: Đã đọc đưa bài ra khỏi danh sách trước khi API trả về; số sidebar đổi ±1.",
+      "CR-022: bấm thẻ trên bài để lọc; thẻ thiết bị và thẻ tùy chỉnh vẫn lọc được.",
+      "CR-061: thanh nút dính của xem đầy đủ (đầu bảng và thanh gọn khi cuộn).",
+      "Thẻ giải pháp và hàng danh sách: nút, Đã đọc, Danh sách rút gọn vẫn gọi đúng API.",
+      "CR-038: các bước vận hành giữ căn lề; R-49: link ngoài an toàn; R-24: ảnh nhiều + lightbox và YouTube giữ.",
+      "CR-044/CR-050/R-25: bài trước/sau theo đúng ngữ cảnh; CR-056 đồng bộ shortlist; CR-061 Đã đọc."
     ]
   },
   "acceptance": [
-    "Cuộn tab Mới (Grid và List, kể cả tới đáy trang) không ghi nhận gì và không đổi tab của bài nào",
-    "Tab Mới / Lưu trữ trên Trang chủ chỉ quyết định theo status của Sheet",
-    "Bài trước đây đã bị chuyển sang Lưu trữ do cuộn quay lại tab Mới nếu Sheet ghi new",
-    "Số đếm trên tab và số đếm thẻ (tags) theo cùng quy tắc đó",
-    "Kiểm trên môi trường đã áp migration 0010 (read_at); không xoá cột scrolled_at và không sửa dữ liệu"
+    "Home ở từ 1280px trở lên: mở sẵn bài đầu danh sách; thu hẹp xuống dưới 1280px thì bảng tự đóng; chọn lại bài thì mở bảng.",
+    "Thư viện (/solutions): không mở sẵn bảng; chỉ mở khi chọn bài.",
+    "Click thường vào tiêu đề thẻ hoặc Xem chi tiết mở xem nhanh; Ctrl/giữa chuột mở /solutions/[id] trang đầy đủ.",
+    "Esc đóng xem nhanh; khi popover Khoảng ngày đang mở, Esc đóng popover trước.",
+    "Dưới 1280px: Ctrl+K đóng bảng xem nhanh rồi đưa focus vào ô tìm. Trên 1280px bảng không đóng theo Ctrl+K.",
+    "Trên màn Chi tiết: Ctrl+K và / hoạt động.",
+    "Bài đang mở rời danh sách do bỏ Thích, bỏ Danh sách rút gọn hoặc bỏ Đã đọc: bảng đóng và không tự mở bài khác; lưu lỗi thì thẻ hiện lại, bảng vẫn đóng.",
+    "Tải nền (đồng bộ Sheet, người khác sửa) làm mất bài đang mở: bảng đóng và Home không tự mở bài khác. Kể cả khi việc mất bài làm màn tự lùi trang (trang cuối rỗng) hoặc tự sang tab Lưu trữ, Home vẫn không mở bài khác.",
+    "Đổi sang bộ lọc đã xem (dữ liệu cache) mà lượt tải lại nền làm mất bài đang mở: bảng cũng đóng.",
+    "Người dùng tự đổi trang, bộ lọc hoặc tab: Home mở bài đầu của danh sách mới.",
+    "Cụm tin: hai cột từ 1101px; từ 1280px hai nhóm deal nằm cạnh nhau.",
+    "Nút in không kẹt trên các màn đã sửa; Tin tức, Phân tích, Đồng bộ, Quản lý thẻ, global error hiển thị theo giao diện NTA v2.",
+    "Mở thẳng /solutions/[id] (hoặc link Telegram): nền là Thư viện, bảng sát mép phải; X/Esc/nền mờ chuyển về /solutions kèm query, không rời app.",
+    "Mở từ Home hoặc Thư viện: nền giữ màn đó; Esc/X/nền mờ/Back về đúng màn, giữ tab, bộ lọc, trang; Forward dựng lại đúng một bảng.",
+    "Mở thẳng rồi bài sau, bài sau, bài trước rồi đóng: chỉ một dialog, lịch sử không tăng, đóng về /solutions kèm query, cuộn nền được trả lại.",
+    "Có đánh giá chưa lưu thì X, Esc, nền mờ, bài trước/sau và link đều hỏi xác nhận.",
+    "Thanh lọc Thư viện nằm một hàng: Sắp xếp, chip Lĩnh vực, nút lọc, rồi nút lưới/danh sách ở cuối; không còn chip số giải pháp.",
+    "Thẻ tag trên thẻ giải pháp: hover chỉ đổi nền pill, không có khung thừa; các thẻ sát nhau.",
+    "typecheck, lint, build PASS; 1517 test PASS, 29 skip; 1 test đỏ sẵn (packages/core sheet.test do docs/sheet-template.csv đã bị xóa, không thuộc thay đổi này).",
+    "CHƯA KIỂM ĐƯỢC, tester cần kiểm: in A4 Hồ sơ (CR-031); màn 1536px; global error; e2e/smoke-cdp.mjs chưa chạy; bảng xem đầy đủ dưới 700px (top 0, phủ kín) và cảm ứng; xem nhanh ở xl khi bảng đầy đủ mở trên Home; z-index bảng so với toast."
   ],
   "risk": "medium"
 }

@@ -4,19 +4,21 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import type { EvaluationPatch, SolutionDTO } from '@aih/contracts';
 import { DetailScreen } from '@/components/detail/detail-screen';
 import { EvaluationPanel } from '@/components/detail/evaluation-panel';
+import { openFilterRow } from '@/components/library/library-filter-row.fixture';
 import { LibraryScreen } from '@/components/library/library-screen';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { refreshResources } from '@/lib/use-resource';
 import { PicksProvider, ShortlistErrorNotice, usePicks } from './picks-provider';
 
 const url = vi.hoisted(() => ({ search: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }) }));
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   window.localStorage.clear();
   url.search = '';
+  window.history.replaceState(null, '', '/');
 });
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -267,6 +269,7 @@ function stubLibrary() {
 
 /** Mở menu Khả thi rồi chờ số trên tuỳ chọn Khả thi khớp `expected`; menu được đóng lại sau đó. */
 async function expectFeasibleCount(expected: string) {
+  openFilterRow();
   const trigger = screen.getByRole('combobox', { name: /^Lọc theo Khả thi/ });
   fireEvent.click(trigger);
   await waitFor(() => expect(feasibleCount()).toBe(expected));
@@ -290,7 +293,7 @@ function Shell() {
       {view === 'library' ? (
         <>
           <ShortlistErrorNotice />
-          <LibraryScreen />
+          <LibraryScreen variant={window.location.pathname === '/' ? 'home' : 'library'} />
         </>
       ) : (
         <DetailScreen id="A" query="" />
@@ -306,6 +309,7 @@ describe('PicksProvider: quay lại Thư viện sau lưu ở Chi tiết (CR-056)
     await expectFeasibleCount('2');
 
     fireEvent.click(screen.getByRole('button', { name: 'Mở bài A' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Đánh giá' }));
     fireEvent.click(await screen.findByRole('radio', { name: 'Khả thi' }));
     fireEvent.click(screen.getByRole('button', { name: 'Lưu đánh giá' }));
     await screen.findByText('Đã lưu đánh giá.');
@@ -313,6 +317,7 @@ describe('PicksProvider: quay lại Thư viện sau lưu ở Chi tiết (CR-056)
 
     hold.match = (path) => path.startsWith('/api/solutions?feasibility=feasible&page=1&pageSize=1');
     fireEvent.click(screen.getByRole('button', { name: 'Mở Thư viện' }));
+    openFilterRow();
     const trigger = screen.getByRole('combobox', { name: /^Lọc theo Khả thi/ });
     fireEvent.click(trigger);
     screen.getByRole('option', { name: 'Khả thi' });
@@ -326,11 +331,13 @@ describe('PicksProvider: quay lại Thư viện sau lưu ở Chi tiết (CR-056)
   it('Danh sách rút gọn sau lưu Khả thi ở Chi tiết hiện bài mới từ request mới, không lấy danh sách cache cũ', async () => {
     const { hold } = stubLibrary();
     url.search = 'shortlisted=1';
+    window.history.replaceState(null, '', '/solutions?shortlisted=1');
     render(<PicksProvider><Shell /></PicksProvider>);
     await screen.findByText(rowB.title);
     expect(screen.queryByText(rowA.title)).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Mở bài A' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Đánh giá' }));
     fireEvent.click(await screen.findByRole('radio', { name: 'Khả thi' }));
     fireEvent.click(screen.getByRole('button', { name: 'Lưu đánh giá' }));
     await screen.findByText('Đã lưu đánh giá.');

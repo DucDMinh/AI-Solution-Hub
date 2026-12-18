@@ -1,0 +1,62 @@
+{
+  "specVersion": "23.0.0",
+  "scopeVersion": 81,
+  "generatedAt": "2026-12-17T15:38:07.947Z",
+  "trigger": "bug-fix",
+  "workItem": "feature/redesign-ui-nta",
+  "implementationStatus": "partial",
+  "specRefs": [
+    "R-20",
+    "R-21",
+    "R-53",
+    "R-54",
+    "R-55"
+  ],
+  "changeRequests": [
+    "CR-068"
+  ],
+  "changed": {
+    "files": [
+      "apps/web/src/components/library/library-filters.tsx",
+      "apps/web/src/components/library/library-select.tsx",
+      "apps/web/src/components/library/date-range-filter.tsx",
+      "apps/web/src/components/library/domain-chips.tsx",
+      "apps/web/src/components/library/pick-buttons.tsx",
+      "apps/web/src/components/library/solution-card.tsx",
+      "apps/web/src/components/library/home-hero.tsx",
+      "apps/web/src/components/library/solution-grid.tsx",
+      "e2e/smoke-cdp.mjs",
+      "docs/DESIGN.md"
+    ],
+    "modules": [
+      "Home và Thư viện: hàng bộ lọc, chip Lĩnh vực",
+      "Dropdown bộ lọc, Sắp xếp và Khoảng ngày ở màn hẹp",
+      "Nút chữ của PickButtons cho Phase 4"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Hàng bộ lọc sau nút phễu đóng mặc định; mở sẵn khi URL có bộ lọc nằm trong hàng và tự mở khi bật thẻ từ bài (R-21).",
+      "Từ 700px xuống, panel lựa chọn, Sắp xếp và popover Khoảng ngày là bảng dính đáy, không bị hàng cuộn cắt; từ 701px vẫn là popover cạnh nút.",
+      "Link thẻ có tên đọc \"Xem chi tiết: <tiêu đề>\".",
+      "Chip Lĩnh vực đang focus bị gỡ (hết bài) thì focus sang \"Tất cả\"; đã rời chip thì không kéo focus.",
+      "PickButtons dạng text: rút gọn nhận textLabels list|save, không có aria-pressed; thích và đã đọc hiện tên của chính nó."
+    ],
+    "dependents": [
+      "Phase 4 dùng textLabels=\"save\" cho \"Lưu lại\"/\"Đã lưu\" ở xem nhanh dạng danh sách.",
+      "Màn Tin tức dùng LibrarySelect không phải dạng pill nên không đổi."
+    ],
+    "regression": [
+      "Mọi bộ lọc, chip điều kiện, Xóa lọc và khoảng ngày vẫn ghi URL và gọi API như trước.",
+      "CR-057: thẻ rời danh sách và khôi phục focus như trước.",
+      "CR-022: bấm thẻ trên bài để lọc."
+    ]
+  },
+  "acceptance": [
+    "Mở Home/Thư viện không có bộ lọc: hàng lọc đóng, nút phễu aria-expanded=false; URL có bộ lọc trong hàng thì mở sẵn.",
+    "Ở 375, 667, 700px mở từng dropdown và Khoảng ngày: thấy đủ lựa chọn; ở 701px trở lên popover không bị cắt; không tràn ngang.",
+    "Vòng focus trên chip và nút lọc không bị cắt.",
+    "typecheck, lint, build PASS; test apps/web 733 PASS; toàn repo loại .tmp chỉ đỏ sheet.test.ts do docs/sheet-template.csv bị xóa sẵn; e2e smoke-cdp chưa chạy."
+  ],
+  "risk": "medium"
+}

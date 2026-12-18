@@ -79,7 +79,7 @@ export function NewsDealFilters({
   keyword, code, group, canClear, searchInput, onKeywordChange, onClusterChange, onGroupChange, onClear,
 }: NewsDealFiltersProps) {
   return (
-    <div role="group" aria-label="Tìm và lọc deal" className="grid min-w-0 items-start gap-3 rounded-[var(--radius-xl)] border border-line bg-surface p-3 min-[501px]:grid-cols-2 sm:p-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.15fr)_minmax(0,.83fr)_auto]">
+    <div role="group" aria-label="Tìm và lọc deal" className="grid min-w-0 items-start gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-3 shadow-sm min-[501px]:grid-cols-2 sm:p-[1.125rem] lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.15fr)_minmax(0,.83fr)_auto]">
       <label className="grid min-w-0 gap-1.5 text-sm font-semibold min-[501px]:col-span-2 lg:col-span-1">
         Tìm kiếm deal
         <span className="relative block min-w-0">

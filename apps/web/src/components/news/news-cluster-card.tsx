@@ -40,10 +40,10 @@ export function NewsClusterCard({ cluster, selected, isNew, onSelect }: NewsClus
         {cluster.title}
       </span>
       <span className="mt-1.5 flex min-w-0 flex-wrap gap-1.5">
-        <Badge variant="secondary" className={cn('rounded-full font-medium', !selected && 'bg-line-soft text-ink')}>
+        <Badge variant="secondary" className={cn('rounded-full font-medium', !selected && 'bg-lav-2 text-brand-ink')}>
           {imageCount} {DEAL_FILTER_LABELS.image}
         </Badge>
-        <Badge variant="secondary" className={cn('rounded-full font-medium', !selected && 'bg-line-soft text-ink')}>
+        <Badge variant="secondary" className={cn('rounded-full font-medium', !selected && 'bg-lav-2 text-brand-ink')}>
           {chatCount} {DEAL_FILTER_LABELS.chat}
         </Badge>
       </span>

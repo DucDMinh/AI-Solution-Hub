@@ -57,6 +57,17 @@ export function useScopedShortlistCount(section: LibrarySection, membershipRevis
   return resource.status === 'ready' ? resource.data : undefined;
 }
 
+/**
+ * Tổng bài mọi bài cho số liệu Home (R-54): một request `pageSize=1`, không đổi theo bộ lọc,
+ * không tải cả danh sách (CR-021). Đang tải/lỗi trả `undefined` để màn hiện "—".
+ */
+export function useSolutionsTotal(): number | undefined {
+  const resource = useResource('solutions-total', async () => (
+    (await apiEnvelope<CountEnvelope>('/api/solutions?pageSize=1')).pagination.total
+  ), { swr: true });
+  return resource.status === 'ready' ? resource.data : undefined;
+}
+
 /** Tổng theo tìm kiếm và bộ lọc trên cả hai tab, cùng khóa khi đổi tab hoặc trang. */
 export function useHomeToolbarTotal(query: LibraryQuery, enabled: boolean) {
   const params = new URLSearchParams(solutionsApiQueryString({ ...query, page: 1, pageSize: 1 }));

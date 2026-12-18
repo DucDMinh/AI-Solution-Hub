@@ -49,7 +49,7 @@ try {
   const shot = async (name) => writeFileSync(`${out}/${name}.png`, Buffer.from((await send('Page.captureScreenshot')).result.data, 'base64'));
   const noOverflow = async (label) => check(`${label} không cuộn ngang`, await js(`document.documentElement.scrollWidth<=document.documentElement.clientWidth`));
   const byText = (tag, text) => `[...document.querySelectorAll('${tag}')].find(e=>e.textContent.trim()==='${text}')`;
-  const cards = `document.querySelectorAll('a[aria-label^="Chi tiết:"]').length`;
+  const cards = `document.querySelectorAll('a[aria-label^="Xem chi tiết:"]').length`;
 
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
 
@@ -70,8 +70,12 @@ try {
     await go('/');
     await until(`${cards}===8`);
 
-    const href = await js(`document.querySelectorAll('a[aria-label^="Chi tiết:"]')[1].getAttribute('href')`);
-    await click(`document.querySelectorAll('a[aria-label^="Chi tiết:"]')[1]`);
+    const href = await js(`document.querySelectorAll('a[aria-label^="Xem chi tiết:"]')[1].getAttribute('href')`);
+    // Bấm thường mở xem nhanh (R-55); sang trang đầy đủ bằng "Xem đầy đủ" trong bảng.
+    await click(`document.querySelectorAll('a[aria-label^="Xem chi tiết:"]')[1]`);
+    const panelLabel = await js(`document.querySelectorAll('a[aria-label^="Xem chi tiết:"]')[1].getAttribute('aria-label').replace('Xem chi tiết:', 'Xem nhanh:')`);
+    check('bấm Xem chi tiết mở đúng xem nhanh', await until(`!!document.querySelector('aside[aria-label=${JSON.stringify(panelLabel)}]')`, 15000));
+    await click(byText('a', 'Xem đầy đủ'));
     check('mở detail', await until(`location.pathname==='${href}' && !!document.querySelector('article h1')`, 45000));
     await send('Page.reload'); await sleep(1000);
     check('deep-link reload detail', await until(`!!document.querySelector('article h1') && location.pathname==='${href}'`, 45000));

@@ -238,7 +238,6 @@ describe('AppShell: nút đóng/mở sidebar (CR-030 — nút trong sidebar)', (
     expect(aside().classList.contains('delay-200')).toBe(true);
     // Wrapper cuộn có chiều rộng cố định: cột co về 0 thì nav không xuống dòng.
     const scroller = aside().querySelector('div') as HTMLElement;
-    expect(scroller.classList.contains('w-[232px]')).toBe(true);
-    expect(scroller.classList.contains('min-[1440px]:w-[244px]')).toBe(true);
+    expect(scroller.classList.contains('w-52')).toBe(true);
   });
 });

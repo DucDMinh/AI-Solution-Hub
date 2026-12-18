@@ -69,9 +69,9 @@ export function SyncSchedule() {
   }
 
   return (
-    <section aria-label="Lịch tự động" className="rounded-[var(--radius-xl)] border border-line bg-surface p-4">
+    <section aria-label="Lịch tự động" className="rounded-[var(--radius-lg)] border border-line bg-surface p-[1.125rem] shadow-sm">
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <h2 className="text-sm font-semibold">Lịch tự động</h2>
+        <h2 className="border-l-4 border-brand pl-[0.5625rem] text-[0.9375rem] leading-tight font-bold">Lịch tự động</h2>
         {data ? (
           <span className="text-sm text-ink-muted">
             {data.jobExists ? 'Đồng bộ chạy theo lịch pg_cron' : 'Chưa có job cron'}

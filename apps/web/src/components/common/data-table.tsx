@@ -24,7 +24,7 @@ export function DataTable({ label, state, emptyMessage = 'Chưa có dữ liệu.
   }
   if (state === 'error') return <ErrorCallout message={`Không tải được ${label}.`} onRetry={onRetry} />;
   if (state === 'empty') {
-    return <p className="rounded-[var(--radius-xl)] border border-dashed border-line-strong p-6 text-center text-ink-muted">{emptyMessage}</p>;
+    return <p className="rounded-[var(--radius-lg)] border-[1.5px] border-dashed border-line-strong bg-surface px-[1.125rem] py-8 text-center text-ink-muted">{emptyMessage}</p>;
   }
   return <Table aria-label={label}>{children}</Table>;
 }

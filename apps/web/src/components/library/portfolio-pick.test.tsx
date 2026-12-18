@@ -131,7 +131,7 @@ describe('CR-015 · thẻ trong hàng giữ chiều cao bằng nhau', () => {
     return render(
       <ToastProvider>
         <PicksProvider>
-          <SolutionGrid solutions={solutions} fetchedBefore={0} view={view} query={{ search: '', sort: 'newest', page: 1, pageSize: 10 }} domains={[]} tagLabels={[]} onToggleTag={() => undefined} />
+          <SolutionGrid solutions={solutions} view={view} query={{ search: '', sort: 'newest', page: 1, pageSize: 10 }} domains={[]} tagLabels={[]} onToggleTag={() => undefined} onOpen={() => undefined} />
         </PicksProvider>
       </ToastProvider>,
     );

@@ -4,7 +4,7 @@
 - **Token:** `skills/react-nodejs/design-tokens.md` (đã trích từ prototype, có bảng điều chỉnh a11y)
 - **Stack đích:** Next.js App Router + Tailwind CSS v4 + shadcn/ui + `lucide-react` + `next/font` (Be Vietnam Pro)
 - **Canonical requirements:** `SPECIFICATIONS.md` R-01..R-42
-- **Trạng thái:** CONFIRMED. Checkpoint `⏸ confirm design tokens` `ok`; source + token + screen/responsive/component specs đã reconcile. `PENDING-UI-01` formal close trong `SPECIFICATIONS.md` chỉ qua `/change` / `change-request`, không tự sửa trong `/design`.
+- **Trạng thái:** CR-068 (2026-12-17) đổi token và shell sang NTA v2 theo `docs/design-preview/2026-12-17-redesign-nta-v2.html`; chờ user xác nhận token mới. Trước đó: CONFIRMED. Checkpoint `⏸ confirm design tokens` `ok`; source + token + screen/responsive/component specs đã reconcile. `PENDING-UI-01` formal close trong `SPECIFICATIONS.md` chỉ qua `/change` / `change-request`, không tự sửa trong `/design`.
 - **Phạm vi:** chỉ design. Không sửa `docs/API_SPEC.md`, `docs/ERD.md`, `docs/BRD.md`.
 - **CR-004 (2026-12-08):** không còn đăng nhập. Màn `/login`, `/account` và nút tài khoản đã bỏ; mọi screen mở thẳng.
 - **CR-026 (2026-12-09):** desktop ≥1024px có nút ẩn/hiện hoàn toàn sidebar (mặc định mở, không nhớ trạng thái). Mobile `<lg` giữ nguyên drawer. Chi tiết ở §1 và §5.
@@ -21,7 +21,7 @@
 1. **Shell cố định, nội dung đổi.** Sidebar + topbar là khung duy nhất; mọi screen render vào `<main>`.
 2. **Panel là khối section, card là entity.** Không lồng panel trong panel; không dùng card để bọc đoạn văn.
 3. **Bảng là công dân hạng nhất.** Mọi bảng nằm trong wrapper cuộn ngang có `tabindex=0`, `role=region`, `aria-label`.
-4. **Một accent hành động.** Chỉ `--brand` (primary, link, nav active) và `--lime` (CTA trong hero, item đang chọn) được làm nổi. Các màu khác chỉ tồn tại trong badge ngữ nghĩa.
+4. **Một accent hành động.** Chỉ `--brand` (link, nav active) và gradient `--grad` (CTA chính) được làm nổi. Sidebar navy `--nav` là khối tối có chủ đích; nền app là lavender nhạt. Các màu khác chỉ tồn tại trong badge ngữ nghĩa.
 5. **Số liệu thật.** Stat, metrics, timestamp dùng `tabular-nums`; không hiển thị số tròn giả.
 6. **Không em-dash.** Dùng `-`, dấu phẩy, ngoặc hoặc xuống dòng.
 7. **Light only.** `color-scheme: light` toàn app; dialog, print preview cũng light.
@@ -36,7 +36,7 @@
 ```
 ┌──────────────┬─────────────────────────────────────────────┐
 │ sidebar      │ topbar (sticky, blur)                       │
-│ 232/244px    │  crumb · sync summary · (nút mở khi đóng)   │
+│ 208px        │  ô tìm · sync summary · (nút mở khi đóng)  │
 │              ├─────────────────────────────────────────────┤
 │  brand + nút │ main (max 1728px, gutter 16→50px)           │
 │  nav group 1 │  page head                                  │
@@ -45,15 +45,15 @@
 └──────────────┴─────────────────────────────────────────────┘
 ```
 
-- Desktop `lg` (≥1024px): sidebar pin dạng grid `232px 1fr`; `2xl` (≥1440px) nâng 244px. Sidebar `position: sticky; top: 0; height: 100dvh; overflow-y: auto`.
-- Desktop đóng/mở sidebar (CR-026, vị trí nút theo CR-030): ẩn/hiện **hoàn toàn** cột sidebar (không thu thành thanh icon). Ẩn: cột về 0, `<main>` chiếm toàn bộ chiều ngang (không còn khoảng trống 232/244px). Mỗi lần tải trang sidebar **luôn mở** - trạng thái không được lưu (không storage/cookie/URL); đổi route giữ nguyên trạng thái đang mở/đóng. Sidebar ẩn vẫn nằm trong DOM (giữ `aria-controls` hợp lệ) nhưng không nhận focus bàn phím: Tab từ nút mở ở topbar nhảy thẳng vào nội dung; focus đang nằm trong sidebar lúc đóng được trả về nút mở ở topbar.
+- Desktop `lg` (≥1024px): sidebar pin dạng grid `208px 1fr` (mẫu v2 `.shell`); không còn mốc `2xl` nâng cột. Sidebar `position: sticky; top: 0; height: 100dvh; overflow-y: auto`.
+- Desktop đóng/mở sidebar (CR-026, vị trí nút theo CR-030): ẩn/hiện **hoàn toàn** cột sidebar (không thu thành thanh icon). Ẩn: cột về 0, `<main>` chiếm toàn bộ chiều ngang (không còn khoảng trống 208px). Mỗi lần tải trang sidebar **luôn mở** - trạng thái không được lưu (không storage/cookie/URL); đổi route giữ nguyên trạng thái đang mở/đóng. Sidebar ẩn vẫn nằm trong DOM (giữ `aria-controls` hợp lệ) nhưng không nhận focus bàn phím: Tab từ nút mở ở topbar nhảy thẳng vào nội dung; focus đang nằm trong sidebar lúc đóng được trả về nút mở ở topbar.
 - Vị trí nút (CR-030, chỉ desktop `≥lg`, mỗi thời điểm đúng **một** nút):
   - Sidebar **mở**: nút đóng nằm **trong sidebar, cùng hàng logo đầu sidebar** (cuối hàng, lề phải, icon `PanelLeftClose`, `title="Ẩn thanh điều hướng"`). **Topbar không có nút** đóng/mở sidebar (gỡ khỏi cây DOM, không chỉ ẩn CSS).
   - Sidebar **đóng**: nút mở nằm ở **topbar** (icon `PanelLeftOpen`, `title="Hiện thanh điều hướng"`); nút đóng trong sidebar không render (aside vẫn trong DOM nhưng `inert`/`invisible`).
   - Focus hoán đổi hai chiều: đóng khi focus trong sidebar (hoặc trên nút đóng) → focus về nút mở ở topbar; mở từ topbar → focus về nút đóng trong sidebar. Không rơi về `body`, không cướp focus khi đóng/mở không phát từ nút (vd đổi route).
 - Mobile `<lg`: sidebar off-canvas drawer, mở bằng nút menu trong topbar; kèm scrim `rgba(19,39,29,.42)` click để đóng; đóng bằng `Esc`; focus trap; `aria-expanded` + `aria-controls="sidebar"` trên nút mở. Drawer mobile độc lập với trạng thái desktop: mỗi breakpoint chỉ hiện một nút điều hướng (`<lg` nút menu, `≥lg` nút đóng trong sidebar khi mở / nút mở ở topbar khi đóng), không có breakpoint nào hai nút cùng chức năng. **Drawer mobile không có nút đóng/mở sidebar mới** - chỉ nút X sẵn có của drawer và nút menu.
-- Chuyển động đóng/mở cột sidebar ≤200ms; `prefers-reduced-motion` → đổi tức thì, không trễ; nội dung sidebar không xuống dòng/nhảy bố cục khi cột co lại (nút trong hàng logo dùng `shrink-0`, chiều rộng sidebar cố định 232/244px). In (`@media print`) giữ nguyên quy ước in hiện có, trạng thái đóng/mở không làm đổi bản in và sidebar vẫn ẩn khi in.
-- Topbar: cao 68px, `background: rgba(252,253,249,.92)`, `backdrop-filter: blur(14px)`, border-bottom `--line`, z `--z-topbar`.
+- Chuyển động đóng/mở cột sidebar ≤200ms; `prefers-reduced-motion` → đổi tức thì, không trễ; nội dung sidebar không xuống dòng/nhảy bố cục khi cột co lại (nút trong hàng logo dùng `shrink-0`, chiều rộng sidebar cố định 208px). In (`@media print`) giữ nguyên quy ước in hiện có, trạng thái đóng/mở không làm đổi bản in và sidebar vẫn ẩn khi in.
+- Topbar: cao 70px, `background: rgba(246,246,253,.94)`, `backdrop-filter: blur(10px)`, border-bottom `--line`, z `--z-topbar`. Không còn tiêu đề màn (R-53).
 - Main: `padding: 24px var(--gutter) 56px`; `padding-top` tăng ở `md`.
 - Skip link "Bỏ qua điều hướng" hiện khi focus, nhảy tới `#main`.
 
@@ -61,15 +61,15 @@
 
 | Vùng | Nội dung |
 |---|---|
-| Brand | brandmark 32px `Sparkles` trên nền `--brand-deep`, chữ "AI Solutions Hub" 13px (`text-[0.8125rem]`) + dòng phụ "Không gian nội bộ" 11px (`text-[0.6875rem]`) muted; hàng logo `gap-1 px-2 pt-2`, cao 52px, không xuống dòng ở sidebar 232/244px. Khi sidebar desktop mở: nút đóng ở **cuối hàng logo** (`ml-auto shrink-0`, Button `size="icon" variant="ghost"`, icon `PanelLeftClose`, `aria-label="Thanh điều hướng"`, `aria-expanded="true"`, `aria-controls` trỏ sidebar desktop, `title="Ẩn thanh điều hướng"`) - CR-030 |
-| Nav nhóm 1 "Khám phá" | Thư viện giải pháp (`LayoutGrid`), Shortlist (`Bookmark`), So sánh (`Columns2`), Portfolio (`Folder`), Tin tức (`Newspaper`, CR-023) |
+| Brand | logo NTA chữ trắng không khẩu hiệu (`apps/web/public/brand/nta-logo-white.png`, rộng 128px) trên nền `--nav`; dòng "AI Solutions Hub" (bỏ "Không gian nội bộ", R-53); hàng logo `gap-1 px-2 pt-2`, cao 52px, không xuống dòng ở sidebar 232/244px. Khi sidebar desktop mở: nút đóng ở **cuối hàng logo** (`ml-auto shrink-0`, Button `size="icon" variant="ghost"`, icon `PanelLeftClose`, `aria-label="Thanh điều hướng"`, `aria-expanded="true"`, `aria-controls` trỏ sidebar desktop, `title="Ẩn thanh điều hướng"`) - CR-030 |
+| Nav nhóm 1 "Khám phá" | Home (`House`, `/`), Thư viện giải pháp (`LayoutGrid`, `/solutions`), Shortlist (`Bookmark`), So sánh (`Columns2`), Portfolio (`Folder`), Tin tức (`Newspaper`, CR-023) |
 | Nav nhóm 2 "Vận hành" | Phân tích (`ChartColumn`), Nhật ký đồng bộ (`RefreshCw`), Quản lý thẻ (`Tag`), Thông báo (`Bell`), Kiểm tra nguồn (`Link2`), Sao lưu & khôi phục (`Database`) |
-| Nav item | cao 44px, radius 9px, icon 20px + label 14px; active: bg `--brand-soft`, ink `--brand`, weight 600, `aria-current="page"`; hover: bg `--surface-sage` |
+| Nav item | cao 44px, radius 9px, icon 20px + label 14px; active: bg `--nav-active` (`#313763`), ink `--nav-ink`, weight 600, `aria-current="page"`; hover: bg `rgba(255,255,255,.06)` |
 | Nav count | pill nhỏ bên phải cho Shortlist / So sánh / Portfolio khi > 0; `aria-label` đầy đủ ở link |
-| Đã thích (CR-044) | Mục nhóm "Khám phá" mở `/?liked=1`, có pill số lượng khi > 0. Khi mục này được chọn, trạng thái active thuộc link Đã thích. |
-| Đã đọc (CR-044) | Mục nhóm "Khám phá" mở `/?read=1`, có pill số lượng khi > 0. Khi mục này được chọn, trạng thái active thuộc link Đã đọc. |
+| Đã thích (CR-044) | Mục nhóm "Khám phá" mở `/solutions?liked=1`, có pill số lượng khi > 0. Khi mục này được chọn, trạng thái active thuộc link Đã thích. |
+| Đã đọc (CR-044) | Mục nhóm "Khám phá" mở `/solutions?read=1`, có pill số lượng khi > 0. Khi mục này được chọn, trạng thái active thuộc link Đã đọc. |
 | Sidefoot | Đã bỏ (CR-006): sidebar kết thúc sau nav, không có khối chân |
-| Topbar crumb | Chỉ tên screen hiện tại (600); bỏ tiền tố "Không gian làm việc" (CR-032) |
+| Topbar crumb | Bỏ hẳn tiêu đề màn (R-53); topbar có ô tìm kiếm (phím `/`, Ctrl+K) và trạng thái đồng bộ bên phải |
 | Topbar actions | sync summary (dot trạng thái + text + "mới" + giờ); nút mở sidebar chỉ hiện `≥lg` **khi sidebar đóng** (CR-030): icon `PanelLeftOpen`, `aria-label="Thanh điều hướng"`, `aria-expanded="false"`, `aria-controls` trỏ sidebar desktop, `title="Hiện thanh điều hướng"`; khi sidebar mở topbar **không render** nút này (nút đóng nằm trong sidebar, xem hàng Brand). Mobile: nút menu "Mở điều hướng" (`<lg`) giữ nguyên, đặt cùng vị trí thị giác |
 
 ### States
@@ -91,7 +91,8 @@
 | # | Screen | Route đề xuất | Requirements | Phase |
 |---|---|---|---|---|
 | 1 | ~~Đăng nhập~~ (đã bỏ, CR-004) | `/login` → 307 `/` | R-02 | - |
-| 2 | Thư viện giải pháp | `/` hoặc `/library` | R-01, R-20, R-21, R-22, R-23 | 1 |
+| 2 | Home | `/` | R-53, R-54, R-20, R-21, R-22, R-23 | 1 |
+| 2b | Thư viện giải pháp | `/solutions` (không còn redirect về `/`) | R-54, R-20, R-21, R-22, R-23 | 1 |
 | 3 | Shortlist | `/shortlist` | R-27, R-29 | 1 |
 | 4 | Chi tiết giải pháp | `/solutions/[id]` | R-24, R-25, R-26, R-27, R-28, R-29 | 1 |
 | 5 | So sánh | `/compare` | R-30, R-31 | 2 |
@@ -115,6 +116,8 @@
 ---
 
 ## 3. Screen specs
+
+> CR-068: spec Home và Thư viện (R-54) và các thẻ, xem nhanh, xem đầy đủ theo NTA v2 sẽ cập nhật ở phase 3 và phase 4-5. Mục "Screen: Thư viện giải pháp" dưới đây còn là bản cũ đến khi các phase đó xong.
 
 ### Screen: Đăng nhập
 

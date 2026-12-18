@@ -1,5 +1,5 @@
 ---
-spec_version: 22.0.0
+spec_version: 23.1.1
 updated_at: 2026-12-17
 ---
 
@@ -10,7 +10,7 @@ updated_at: 2026-12-17
 - **Nguồn canonical:** `docs/BRD.md` v1.1 (07/12/2026), baseline nghiệp vụ đã được Product Owner xác nhận.
 - Repo chưa có application code (`has_app=false`; source roots mục tiêu `apps`/`packages` chưa có file), vì vậy bản spec này trích yêu cầu từ BRD thay vì reverse-engineer hành vi code.
 - `BRIEF.md` đang trống. `docs/DESIGN.md`, `docs/API_SPEC.md`, `docs/ERD.md`, `docs/PERMISSION.md` đã được reconcile thành **design baseline** từ BRD + quyết định Brainstorm/Design; các file này bổ sung chi tiết kỹ thuật đã chốt, không thay đổi business intent và chưa phải as-built.
-- Chỉ các mục còn mở được ghi rõ là `OPEN-01` (Email provider trước Phase 3) và `PENDING-UI-01` (visual reference); không tự biến đề xuất triển khai thành KPI, SLA hoặc điều kiện nghiệm thu.
+- Chỉ các mục còn mở được ghi rõ là `OPEN-01` (Email provider trước Phase 3); `PENDING-UI-01` (visual reference) đã đóng bởi CR-068; không tự biến đề xuất triển khai thành KPI, SLA hoặc điều kiện nghiệm thu.
 - Mỗi requirement dưới đây được trích từ BRD; citation là vị trí nguồn tại thời điểm tạo spec v1.0.0.
 - **CR-004 (2026-12-08, user chốt):** bỏ hoàn toàn đăng nhập. Spec này thay thế các yêu cầu xác thực của BRD (FR-AUTH-001..006, BR-022 phần "đăng nhập"); `docs/BRD.md` chưa được sửa. Xem §13 mục 14.
 
@@ -168,6 +168,8 @@ Từ 1024px trở lên, người dùng **ẩn hoàn toàn** hoặc hiện lại 
 
 **Nguồn:** `spec/changes/2026-12-09-sidebar-toggle.md` (CR-026); sửa vị trí nút bởi `spec/changes/2026-12-09-sidebar-toggle-inside.md` (CR-030).
 
+**CR-068:** topbar không còn tiêu đề màn; ô tìm kiếm và trạng thái đồng bộ nằm ở topbar (R-22, R-53). Quy tắc đóng/mở thanh điều hướng giữ nguyên.
+
 ### R-47 — Đồng bộ cụm tin và deal (CR-035)
 - Một dòng tab cụm là một cụm (mã, ngày, tiêu đề, tóm tắt Ảnh, tóm tắt Chat & Sub, bài tổng hợp). Một dòng tab deal là một deal, nối theo `Ma Cum Tin` (không phân biệt hoa thường, dấu, khoảng trắng thừa).
 - Bắt buộc — cụm: mã, ngày, tiêu đề. Deal: mã cụm, ngày, nhóm (`Anh (API)` hoặc `Chat & Sub`), nhà cung cấp, tên deal.
@@ -182,7 +184,7 @@ Từ 1024px trở lên, người dùng **ẩn hoàn toàn** hoặc hiện lại 
 ### R-48 — Giao diện Cụm tin và Deal Giam Gia Chi Tiet (CR-035, CR-036, CR-047, CR-048, CR-049)
 - Cụm mới nhất ở đầu: ngày giảm dần; cùng ngày thì cụm ở dòng dưới trên Sheet là mới hơn. Xem được cụm cũ qua phân trang.
 - Trạng thái rỗng chỉ khi chưa từng đồng bộ được dữ liệu cụm (hoặc chưa cấu hình); lượt đồng bộ lỗi giữ nguyên dữ liệu cũ.
-- **CR-047 — Bố cục hai cột:** Tab Cụm tin có hai cột từ `lg`: cột trái "Danh sách cụm tin" kèm tổng số cụm (từ `pagination.total` của `GET /api/news/clusters`); cột phải là panel của cụm đang chọn. Dưới `lg` xếp dọc (danh sách rồi panel chi tiết), không cuộn ngang ở 375px. Phân trang giữ nguyên 5 cụm/trang với Mới hơn/Cũ hơn. Cụm đầu tiên của trang hiện tại được chọn sẵn khi tải trang và khi đổi trang; tải lại dữ liệu cùng trang giữ cụm đang chọn theo mã nếu cụm đó còn trong trang, không còn thì về cụm đầu trang.
+- **CR-047 — Bố cục hai cột:** Tab Cụm tin có hai cột từ 1101px (CR-068): cột trái "Danh sách cụm tin" kèm tổng số cụm (từ `pagination.total` của `GET /api/news/clusters`); cột phải là panel của cụm đang chọn. Từ 1100px trở xuống xếp dọc (danh sách rồi panel chi tiết), không cuộn ngang ở 375px. Phân trang giữ nguyên 5 cụm/trang với Mới hơn/Cũ hơn. Cụm đầu tiên của trang hiện tại được chọn sẵn khi tải trang và khi đổi trang; tải lại dữ liệu cùng trang giữ cụm đang chọn theo mã nếu cụm đó còn trong trang, không còn thì về cụm đầu trang.
 - **Card cụm (cột trái):** mỗi cụm một card dạng nút bấm (vùng chạm tối thiểu 44px) hiển thị mã cụm · ngày `DD/MM/YYYY`, tiêu đề, badge số deal từng nhóm (**Ảnh (API)** / **Chat & Sub**, đếm từ các deal của cụm) và badge **Mới** cho cụm mới nhất toàn cục — cụm đầu tiên theo thứ tự mới nhất trước, chỉ xuất hiện ở trang đầu. Card đang chọn nổi bật (viền/nền khác biệt) và đọc được trạng thái chọn cho công nghệ hỗ trợ (`aria-pressed` hoặc tương đương); chọn card nào thì panel đổi đúng cụm đó, không tải lại trang, không cướp focus.
 - **Panel cụm đang chọn (CR-048):** header gồm mã cụm · ngày · tiêu đề và badge tổng deal. Hai ô tóm tắt **Ảnh (API)** và **Chat & Sub** hiển thị nội dung dạng chữ kèm số deal. Danh sách deal nằm ngay dưới hai ô. Tab Cụm tin bỏ phần Bài tổng hợp chi tiết.
 - Deal của cụm chia thành hai nhóm có tiêu đề và số deal: **Mô hình ảnh (API)** và **Mô hình Chat & gói thuê bao**. Hai nhóm đặt cạnh nhau khi panel đủ rộng, xếp dọc khi hẹp. Card dạng hàng gọn với tên, nhà cung cấp, mức giảm, giá gốc → giá sau giảm, mức tiết kiệm, cách nhận, điều kiện và hạn dùng nếu có dữ liệu. Card cụm chỉ có nút **Xem deal** và bỏ link ngoài. Tab Deal Giam Gia Chi Tiet vẫn hiển thị link an toàn theo R-49.
@@ -237,7 +239,7 @@ Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`; tran
 
 **CR-061 — Tiêu đề thẻ là liên kết:** Trong lưới và danh sách Library, **tiêu đề** của thẻ là liên kết mở trang Chi tiết, cùng đích và cùng ngữ cảnh bộ lọc với liên kết **Chi tiết** (CR-037); dùng được bằng bàn phím. Liên kết **Chi tiết** giữ nguyên. Phần còn lại của thân thẻ (ảnh, mô tả, khoảng trống, badge, chỉ số, địa điểm) vẫn không bấm được. Đoạn này đảo CR-045 chỉ cho riêng tiêu đề.
 
-**CR-022 — Thẻ được gắn cho giải pháp:** Trong lưới và danh sách Library, thẻ giải pháp hiển thị đầy đủ thẻ thiết bị và thẻ tùy chỉnh (`tags` và `customTags`). Gộp theo mã để mỗi thẻ chỉ xuất hiện một lần. Dùng tên như ở Chi tiết và dùng mã gốc khi thiếu tên hiển thị. Từng thẻ này có thể bấm để lọc theo R-21, kể cả trên thiết bị di động. Bốn badge Lĩnh vực, Công nghệ, Trạng thái và Khả thi hiển thị thông tin giải pháp. CR-022 thay yêu cầu tương tác trên thẻ của CR-018.
+**CR-022 — Thẻ được gắn cho giải pháp:** Trong lưới và danh sách Library, thẻ giải pháp hiển thị đầy đủ thẻ thiết bị và thẻ tùy chỉnh (`tags` và `customTags`). Gộp theo mã để mỗi thẻ chỉ xuất hiện một lần. Dùng tên như ở Chi tiết và dùng mã gốc khi thiếu tên hiển thị. Từng thẻ này có thể bấm để lọc theo R-21, kể cả trên thiết bị di động. Bốn badge Lĩnh vực, Công nghệ, Trạng thái và Khả thi hiển thị thông tin giải pháp. CR-022 thay yêu cầu tương tác trên thẻ của CR-018. (Sửa bởi CR-068, xem R-20: thẻ không còn badge Công nghệ; yêu cầu về `tags` và `customTags` giữ nguyên.)
 
 **CR-021 — Phân trang Library:** Library tải theo trang bằng `page` và `pageSize` của `GET /api/solutions`; mặc định **10 bài/trang**, người dùng chọn một trong **5, 10, 15, 20, 25, 30** (CR-042). `pageSize` giữ trên URL và trong `localStorage` của trình duyệt; giá trị trên URL thắng giá trị đã nhớ. API mặc định 20 giữ nguyên. Chỉ tải trang đang xem, không gọi lặp để tải toàn bộ danh sách — kể cả bộ đếm cạnh bộ lọc: đếm bằng các truy vấn `pageSize=1` đọc `pagination.total`, không tải toàn bộ dữ liệu. Nghĩa này áp cho phía trình duyệt và API (không kéo toàn bộ cột của mọi bài về); ở tầng DB, truy vấn đếm đọc chỉ mục nhẹ và tối đa một dòng đầy đủ theo R-52 (CR-062), không đọc lại cả bảng cho mỗi request. Có nút Trước/Sau, dòng "Trang X/Y" (không liệt kê từng số trang) và điều khiển chọn số bài/trang; hiển thị tổng số giải pháp; nút bị vô hiệu đúng ở trang đầu/cuối; ẩn toàn bộ điều khiển khi tổng bằng 0. `?page=N&pageSize=M` giữ trên URL khi tải lại và back/forward; chuyển trang dùng cùng cơ chế thay URL của bộ lọc, không tạo thêm history entry cho từng trang. Giá trị `page` không hợp lệ → 1; `pageSize` ngoài danh sách lựa chọn → giá trị đã nhớ hoặc mặc định 10; `page` lớn hơn tổng số trang khi có dữ liệu → đưa về trang cuối. Đổi search, sort, bất kỳ bộ lọc nào hoặc số bài/trang đều đưa về trang 1. **CR-050:** đổi tab ở trang chủ cũng đưa về trang 1; thay việc tách hai nhóm trong phạm vi một trang, trang chủ phân trang riêng cho từng tab, còn Đã đọc, Đã thích và Danh sách rút gọn phân trang một danh sách gộp. Tổng số và số trang lấy từ `pagination` của API. Thẻ thống kê đầu trang giữ số tổng toàn bộ, không phụ thuộc trang (bị thay thế bởi CR-032). `page`/`pageSize` không truyền sang liên kết Chi tiết/bài trước/bài tiếp; quay lại từ Chi tiết về trang 1 với nguyên bộ lọc.
 
@@ -272,6 +274,8 @@ Hỗ trợ List/Grid. Mặc định chỉ hiển thị `is_archived=FALSE`; tran
 - Áp dụng cả với dữ liệu đã giữ khi quay lại Thư viện (CR-051), gồm thay đổi đã lưu ở Chi tiết (CR-056).
 - Không đổi API/DB/contract.
 
+**CR-068 — Home và Thư viện tách hai màn; thẻ theo mẫu NTA (MODIFY, 2026-12-17):** "Trang chủ" tách thành **Home** (`/`, R-54) và **Thư viện giải pháp** (`/solutions`, R-54), dùng cùng bộ lọc, tab Mới/Lưu trữ và danh sách. Thẻ giải pháp: ảnh bìa (`imageUrl` của Sheet) sát mép trên và hai bên thẻ; nhãn **Mới/Lưu trữ** theo `status` của bài; nút **Thích** (biểu tượng tim) nằm trên ảnh; các dòng Lĩnh vực, Khả thi, địa điểm, ngày cập nhật; chân thẻ có **Danh sách rút gọn** và **Đã đọc**. Bỏ badge Công nghệ, bỏ tối đa 3 chỉ số và dòng phần cứng khỏi thẻ (chuyển sang xem nhanh, R-55); đoạn CR-022 "Bốn badge Lĩnh vực, Công nghệ, Trạng thái và Khả thi" nay còn ba badge Lĩnh vực, Trạng thái và Khả thi. Home có lại bốn số liệu, đảo CR-032 (R-54); pill tổng giữ. Tiêu đề thẻ và liên kết **Xem chi tiết** mở xem nhanh (R-55) thay vì mở trang Chi tiết; liên kết vẫn là URL thật `/solutions/[id]` (Ctrl/giữa chuột mở trang đầy đủ). Thân thẻ vẫn không bấm được (CR-045). Thẻ thiết bị và thẻ tùy chỉnh (CR-022) vẫn bấm được để lọc. Liên kết Phân tích (CR-050) trỏ `/solutions?status=new|archive`, thay `/?status=…` ở đoạn trên, vẫn mở đúng tab. Không đổi API/DB/contract.
+
 ### R-21 — Filter AND/OR cố định
 Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag động từ dữ liệu, status ([DEPRECATED — CR-050] không còn là bộ lọc người dùng chọn, xem cuối đoạn), feasibility, scaleTier và shortlist. AND giữa các nhóm và OR trong từng nhóm trừ Thẻ; nhóm Thẻ yêu cầu đủ tất cả giá trị đã chọn; không có toggle AND/OR toàn cục và không dùng tham số `tagMode`. Giá trị lọc domain là slug (§13 mục 10); tag chỉ có trong dữ liệu cũng thuộc "tag động từ dữ liệu" (§13 mục 11). CR-044 thêm điều kiện **Đã thích** (URL `liked=1`, R-50), AND với các nhóm khác, và điều kiện **Đã đọc** (URL `read=1`, R-51); trang chủ loại bài đã đọc. Số đếm cạnh lựa chọn lọc tính theo phạm vi của mục đang xem (CR-055). **CR-050:** bỏ bộ lọc và chip **Trạng thái** ở mọi màn; ở trang chủ `status` là tab Mới/Lưu trữ (R-20), ở Đã đọc, Đã thích và Danh sách rút gọn thì web bỏ qua `status`. Tham số `status` của API không đổi.
 
@@ -286,12 +290,16 @@ Lọc theo domain động (mặc định tourism/fnb/heritage), techType, tag đ
 **Nguồn:** `docs/BRD.md:690-729`.  
 **Điều chỉnh CR-012:** `spec/changes/2026-12-09-ui-gap-closeout.md`.
 
+**CR-068 — Chip Lĩnh vực:** Lĩnh vực chọn bằng chip (vẫn chọn nhiều; "Tất cả" bỏ chọn; giữ số đếm CR-055). Các bộ lọc còn lại nằm sau nút phễu (popover CR-032). Logic AND/OR không đổi.
+
 ### R-22 — Full-text search và selected filters
 Tìm toàn văn trên tên giải pháp, địa điểm, hardware, software, hiệu quả và ghi chú nội bộ. Hiển thị các điều kiện đã chọn, cho bỏ từng điều kiện và reset toàn bộ. Cách tag tham gia tìm kiếm (filter/tag query hay full-text) cần được làm rõ ở Brainstorm/Design mà không mở rộng scope ngoài R-18. **CR-050:** ở trang chủ, reset toàn bộ giữ tab đang mở.  
 **CR-044:** tìm kiếm ở trang chủ không trả bài đã đọc (R-51).  
 **CR-054 — Nhớ bộ lọc theo mục:** Trang chủ, Danh sách rút gọn, Đã thích và Đã đọc lưu riêng từ khóa, bộ lọc tùy chọn và khoảng ngày cập nhật trong phiên của tab trình duyệt. Chọn một mục từ sidebar khôi phục bộ lọc lần trước của mục đó, kể cả sau khi tải lại. Khi chưa có lựa chọn đã nhớ hoặc dữ liệu lưu không dùng được, mở mục với bộ lọc mặc định. Xóa lọc trên thanh lọc hoặc tại trạng thái rỗng chỉ xóa điều kiện của mục đang mở, giữ phạm vi danh sách và tab Trang chủ hiện tại. Liên kết trực tiếp, Back/Forward và Quay lại từ Chi tiết áp dụng ngữ cảnh từ URL. Liên kết cũ có cờ phạm vi dạng `1` hoặc `true`, kể cả liên kết kết hợp nhiều cờ, tiếp tục áp dụng các điều kiện hợp lệ.
 
 **Nguồn:** `docs/BRD.md:577-584,731-739`.
+
+**CR-068 — Ô tìm kiếm trên topbar:** ô tìm kiếm ở topbar; phím `/` và Ctrl+K đưa con trỏ vào ô. Ở Home và Thư viện, gõ là lọc tại chỗ như trước; ở màn khác, Enter mở Thư viện với `?search=`. **CR-054 (sửa theo CR-068):** Home và Thư viện không cờ dùng chung một bộ nhớ lọc; nút "Đã chọn" ở Home mở `/solutions?shortlisted=1`, tắt ở đó thì về `/solutions` với nhãn "Về Thư viện".
 
 ### R-23 — Chọn nhanh Portfolio
 Cho phép chọn giải pháp từ danh sách để đưa vào Portfolio. Portfolio mới chỉ chấp nhận `feasibility=feasible` và `is_archived=FALSE`.  
@@ -307,8 +315,10 @@ Cho phép chọn giải pháp từ danh sách để đưa vào Portfolio. Portfo
 ### R-24 — URL chi tiết, header và media
 Trang chi tiết có URL riêng `/solutions/:id`, không chỉ là modal, hỗ trợ deep-link từ Telegram/Email và reload. Đầu trang gồm tiêu đề, địa điểm, năm triển khai, ngày cập nhật và tag. Có gallery nhiều ảnh, lightbox và nhúng video YouTube. **CR-061:** nút Shortlist không còn nằm ở đầu trang mà nằm trong thanh nút dính cùng Thích và Đã đọc (đoạn CR-061 ngay dưới).  
 
-**CR-061 — Thanh nút dính ở Chi tiết:** Trang Chi tiết có một thanh nút **dính** (sticky) ở **góc phải** với đúng ba nút theo thứ tự **Thích** (R-50), **Danh sách rút gọn** (R-27) và **Đã đọc** (R-51). Thanh vẫn thấy khi cuộn trang, không còn nút Shortlist riêng ở đầu trang. Ba nút dùng cùng hành vi, trạng thái và thông báo lỗi như trên thẻ Library: bấm là đổi ngay, API chạy ngầm, lỗi thì hoàn lại; trạng thái và số ở sidebar đồng bộ với thẻ Library mà không cần tải lại trang. Từ `md` trở lên nút có nhãn chữ, dưới `md` chỉ hiện biểu tượng (có `aria-label`); trạng thái đọc được bằng trình đọc màn hình (`aria-pressed`), vùng chạm tối thiểu 44 px. Thanh dính ngay dưới thanh trên cùng (topbar) của ứng dụng, kể cả khi topbar xuống dòng ở màn hẹp, và nằm trong vùng nội dung của trang Chi tiết. Khi Shortlist của bài đang chờ lưu, nút Đã đọc của bài đó tạm vô hiệu để hai thao tác không ghi chéo nhau. **Không che nội dung:** từ `md` trở lên thanh nằm trong cột riêng bên phải của vùng nội dung (cột nội dung chừa chỗ cho thanh), nên khi cuộn thanh không bao giờ chồng lên tiêu đề, ảnh, nội dung hay form đánh giá; dưới `md` thanh nằm ở một dòng riêng ngay dưới topbar, nền đặc, chỉ biểu tượng, nút căn phải, và nội dung nằm bên dưới dòng đó chứ không bị nó đè khi chưa cuộn. Mở Chi tiết vẫn không tự đánh dấu đã đọc.
+**[THAY MỘT PHẦN — CR-068] CR-061 — Thanh nút dính ở Chi tiết:** Trang Chi tiết có một thanh nút **dính** (sticky) ở **góc phải** với đúng ba nút theo thứ tự **Thích** (R-50), **Danh sách rút gọn** (R-27) và **Đã đọc** (R-51). Thanh vẫn thấy khi cuộn trang, không còn nút Shortlist riêng ở đầu trang. Ba nút dùng cùng hành vi, trạng thái và thông báo lỗi như trên thẻ Library: bấm là đổi ngay, API chạy ngầm, lỗi thì hoàn lại; trạng thái và số ở sidebar đồng bộ với thẻ Library mà không cần tải lại trang. Từ `md` trở lên nút có nhãn chữ, dưới `md` chỉ hiện biểu tượng (có `aria-label`); trạng thái đọc được bằng trình đọc màn hình (`aria-pressed`), vùng chạm tối thiểu 44 px. Thanh dính ngay dưới thanh trên cùng (topbar) của ứng dụng, kể cả khi topbar xuống dòng ở màn hẹp, và nằm trong vùng nội dung của trang Chi tiết. Khi Shortlist của bài đang chờ lưu, nút Đã đọc của bài đó tạm vô hiệu để hai thao tác không ghi chéo nhau. **Không che nội dung:** từ `md` trở lên thanh nằm trong cột riêng bên phải của vùng nội dung (cột nội dung chừa chỗ cho thanh), nên khi cuộn thanh không bao giờ chồng lên tiêu đề, ảnh, nội dung hay form đánh giá; dưới `md` thanh nằm ở một dòng riêng ngay dưới topbar, nền đặc, chỉ biểu tượng, nút căn phải, và nội dung nằm bên dưới dòng đó chứ không bị nó đè khi chưa cuộn. Mở Chi tiết vẫn không tự đánh dấu đã đọc.
 **Nguồn:** `docs/BRD.md:765-780`.
+
+**CR-068 — Xem đầy đủ thay bố cục Chi tiết (R-55):** trang `/solutions/[id]` trình bày dạng bảng xem đầy đủ, giữ URL, mở trực tiếp và tải lại được. Khi mở từ danh sách, "Về Thư viện" thành đóng bảng. Thanh nút dính (CR-061) được thay: ở đầu bảng, nút tim (Thích) và Đã đọc nằm cạnh tiêu đề, Danh sách rút gọn ở cụm nút bên phải; khi cuộn qua tiêu đề, một thanh gọn dính ở đỉnh bảng có đủ Thích, Danh sách rút gọn và Đã đọc (đã chốt Q5). Trạng thái, số đếm, thông báo lỗi và quy tắc hoàn lại của ba nút giữ như CR-051, CR-057 và CR-061. Mở Chi tiết vẫn không tự đánh dấu đã đọc.
 
 ### R-25 — Nội dung, nguồn và previous/next
 Hiển thị summary, hardware, software/AI, lý do áp dụng, hiệu quả/metrics, `operationDetails` và nguồn chính thức. Mỗi nguồn có tên + URL mở tab mới. Bài trước/Bài tiếp đi theo thứ tự danh sách với filter và sort hiện tại.  
@@ -322,6 +332,8 @@ Hiển thị summary, hardware, software/AI, lý do áp dụng, hiệu quả/met
 Trên toàn trang **Chi tiết giải pháp**, văn bản căn đầu dòng và xuống hàng theo cột nội dung của từng khối, với giãn dòng và khoảng cách nhất quán cho nội dung cùng vai trò. Áp dụng cho tiêu đề dài, tóm tắt, thông tin đầu trang, các mục nội dung, nhãn và ghi chú đánh giá. Dòng tiếp theo của mục danh sách thẳng với nội dung mục. Giữ cấp bậc tiêu đề, kiểu trình bày có chủ đích của biểu mẫu và số liệu, cùng bố cục hiện có. Trên màn hình hẹp, văn bản dài ngắt dòng tự nhiên và không làm tràn ngang.
 
 **Nguồn:** `docs/BRD.md:782-795`.
+
+**CR-068 — Nội dung và khối phụ trong bảng xem đầy đủ:** nội dung, nguồn, previous/next và các khối phụ (Nguồn, Công nghệ, Quy mô, Cập nhật, Danh mục) hiển thị trong bảng xem đầy đủ (R-55); khối không có dữ liệu thì ẩn. Nhãn "Thiếu khỏi Sheet" và sửa thẻ giữ nguyên. Bài trước/Bài tiếp giữ ngữ cảnh và quy tắc CR-044 và CR-067.
 
 ### R-26 — Đổi status từ chi tiết
 Cho phép chuyển `new|archive` và đồng bộ hai chiều theo R-13; khóa thao tác khi `is_archived=TRUE`.  
@@ -364,6 +376,8 @@ Mỗi giải pháp có một `internal_note` duy nhất trong phạm vi lõi. Fe
 
 **Nguồn:** `spec/changes/2026-12-11-like-and-shortlist-feasible.md` (CR-044).
 
+**CR-068:** đường dẫn Đã thích thành `/solutions?liked=1` (Thư viện, R-54); link cũ `/?liked=1` (nêu ở đoạn CR-044 trên) chuyển sang đường dẫn này và giữ query. Mục sidebar "Đã thích" mở Thư viện.
+
 ### R-51 — Đánh dấu đã đọc, ẩn khỏi trang chủ (CR-044)
 Đã chốt: thẻ có nút **Đã đọc**; bài đã đọc ẩn khỏi trang chủ và xem ở mục sidebar "Đã đọc".
 - `is_read` (boolean, mặc định `false`) lưu trong DB, dùng chung cho mọi người; đồng bộ không ghi đè (R-12). **CR-061:** thêm `read_at` (timestamptz, cho phép rỗng): thời điểm bài chuyển từ chưa đọc sang đã đọc. Bấm Đã đọc hoặc bật Shortlist (R-27) lúc bài chưa đọc thì đặt `read_at` = lúc đó; bài đã đọc sẵn giữ nguyên; bỏ Đã đọc thì xoá `read_at`. Bài đã đọc từ trước CR-061 có `read_at` rỗng, không backfill. Đồng bộ không ghi đè `read_at`. Không trả `read_at` trong DTO. Không dùng `status` (nguồn từ Sheet) và không dùng `is_archived` (nghĩa là thiếu khỏi Sheet).
@@ -379,6 +393,8 @@ Mỗi giải pháp có một `internal_note` duy nhất trong phạm vi lõi. Fe
 
 **Nguồn:** `spec/changes/2026-12-11-like-and-shortlist-feasible.md` (CR-044, bổ sung của user; user chốt D8 "Ẩn, xem mục riêng").
 
+**CR-068:** đường dẫn Đã đọc thành `/solutions?read=1` (Thư viện, R-54); link cũ `/?read=1` (nêu ở đoạn CR-044 trên) chuyển sang đường dẫn này. Quy tắc ẩn bài đã đọc khỏi "Trang chủ" áp dụng cho cả Home và Thư viện không có cờ.
+
 ### R-52 — Giới hạn dữ liệu đọc từ DB (CR-062, phi chức năng)
 
 Yêu cầu phi chức năng: không đổi contract hay hành vi người dùng thấy. Danh sách, đếm, điều hướng Chi tiết và số đếm thẻ không đọc lại toàn bộ bảng `ai_solutions` cho mỗi request.
@@ -392,6 +408,31 @@ Yêu cầu phi chức năng: không đổi contract hay hành vi người dùng 
 - Công cụ đo egress và gate Postgres thật là công cụ kiểm thử, không phải yêu cầu sản phẩm.
 
 **Nguồn:** `spec/changes/2026-12-16-solutions-list-sql-pushdown.md` (CR-062); phương án và giới hạn: `tasks/feature-solutions-list-sql-pushdown/README.md`.
+
+### R-53 — Ngôn ngữ thị giác NTA và khung ứng dụng (CR-068)
+- **Token và font:** token màu lấy từ khối `:root` của `docs/design-preview/2026-12-17-redesign-nta-v2.html` (nền lavender nhạt, sidebar navy, màu chính tím xanh); font Be Vietnam Pro; chỉ giao diện sáng.
+- **Tài nguyên:** logo NTA, banner và các hình sóng trích từ bản xem trước (đã chốt Q2).
+- **Sidebar:** logo NTA chữ trắng, không khẩu hiệu; dòng "AI Solutions Hub" (bỏ "Không gian nội bộ"); thêm mục **Home**; giữ số đếm và nút đóng/mở (R-46, CR-030).
+- **Topbar:** ô tìm kiếm (phím `/` và Ctrl+K, R-22), trạng thái đồng bộ bên phải; không còn tiêu đề màn.
+- **Không thêm:** lượt xem, đánh giá sao, "Đề xuất", phiên bản, phần trăm tăng trưởng, nhà cung cấp, website, "Sử dụng ngay", "Cần hỗ trợ?", "Tìm hiểu thêm", chuông, trợ giúp, avatar, thẻ quảng cáo (giữ CR-004, CR-006). Khối không có dữ liệu thật thì ẩn.
+- **Nội dung mẫu không chép sang code:** đoạn "Giới thiệu", ba ô tính năng, danh sách gạch đầu dòng và ảnh video trong bản xem trước chỉ là nội dung mẫu, kể cả ở chế độ dữ liệu thật. Thay bằng trường thật của `SolutionDTO` (`summary`, `reason`, `operationDetails`, `impact`, `metrics`, `hardware`, `software`, `sources`, `videoUrl`).
+- **Không đổi:** API, DB, contract; bản in A4 của Hồ sơ giải pháp (R-33, CR-031).
+
+### R-54 — Home và Thư viện là hai màn (CR-068)
+- **Home** là `/`: banner với một nút "Khám phá thư viện", bốn số liệu, chip Lĩnh vực, bộ lọc, tab Mới/Lưu trữ, danh sách và phân trang.
+- **Thư viện giải pháp** là `/solutions` (đã chốt Q1): breadcrumb, tiêu đề, cùng bộ lọc và danh sách; không có banner và số liệu. Bỏ redirect `/solutions` → `/`.
+- **Bốn số liệu:** Giải pháp AI (mọi bài `is_archived=FALSE`, gồm cả đã đọc, không đổi theo bộ lọc), Danh sách rút gọn, Đã thích, Đã đọc (cùng số với sidebar). Bấm một số liệu mở danh sách tương ứng trong Thư viện.
+- **Danh sách rút gọn, Đã thích, Đã đọc** chỉ mở trong Thư viện: `/solutions?shortlisted=1`, `/solutions?liked=1`, `/solutions?read=1`.
+- **Link cũ** `/?shortlisted=…`, `/?liked=…`, `/?read=…` (giá trị `1` hoặc `true`, kể cả kết hợp nhiều cờ) chuyển sang `/solutions` và giữ toàn bộ query.
+- **Tab Mới/Lưu trữ** (CR-050), tự mở Lưu trữ (CR-066) và phân tab theo Sheet (CR-067) áp dụng ở cả Home và Thư viện không có cờ. Hai màn dùng chung bộ lọc đã nhớ (CR-054), số bài/trang và kiểu hiển thị.
+- Liên kết ở màn Phân tích mở Thư viện (`/solutions?status=…`, CR-050).
+
+### R-55 — Xem nhanh và xem đầy đủ (CR-068)
+- **Xem nhanh:** bảng bên phải; từ 1280px nằm cạnh danh sách, dưới mức đó phủ lên màn. Ảnh sát mép trên và hai bên; nút đóng nền tròn tối đè lên ảnh; Esc đóng. Home từ 1280px mở sẵn bài đầu danh sách; Thư viện chỉ mở khi người dùng chọn. Dạng danh sách dùng kiểu bảng của mẫu 3 (ảnh mockup ngoài repo). Dữ liệu lấy từ `SolutionDTO` của trang đang xem, không thêm request. Bài đang mở trong bảng mà rời danh sách (Thích, Danh sách rút gọn, Đã đọc hoặc không còn khớp bộ lọc) thì bảng đóng, không tự mở bài khác; lưu lỗi thì thẻ hiện lại nhưng bảng vẫn đóng. Quy tắc này gồm cả khi dữ liệu tự tải lại làm mất bài (đồng bộ Sheet, người khác sửa). Người dùng tự đổi trang hoặc bộ lọc thì Home mở bài đầu của danh sách mới.
+- **Điểm vào:** tiêu đề thẻ và "Xem chi tiết" mở xem nhanh (R-20; đã chốt Q4); vẫn là liên kết thật tới `/solutions/[id]`, Ctrl/giữa chuột mở trang đầy đủ.
+- **Xem đầy đủ:** bảng rộng bên phải, mép trên cách mép cửa sổ 14px (dưới 700px sát mép), URL `/solutions/[id]`, mở được trực tiếp và tải lại (R-24). Khi mở từ trong app, nền phía sau giữ màn đang mở (đã chốt Q7) và nút X, Esc, nền mờ hoặc Back đóng bảng về màn đó. Có đánh giá chưa lưu thì hỏi trước khi đóng bằng X, Esc, nền mờ.
+- **Bốn tab:** Tổng quan (`summary`, `reason`, `impact`, `metrics`, thư viện ảnh và lightbox); Tính năng (`operationDetails`, `hardware`, `software`); Nguồn & video (`sources`, `videoUrl`); Đánh giá (khả thi, ghi chú, Lưu; đổi tab không mất nội dung đang nhập). Khối phụ: Nguồn, Công nghệ, Quy mô, Cập nhật, Danh mục. Giữ sửa thẻ, Đã đọc cạnh tim, bài trước/sau, nhãn "Thiếu khỏi Sheet".
+- **Mở trực tiếp hoặc tải lại (đã chốt D1):** khi `/solutions/[id]` không được mở từ một màn trong app, nền là Thư viện `/solutions${query}` (`query` là ngữ cảnh đang có trên URL), bảng xem đầy đủ nằm trên. Nút X, Esc, nền mờ đóng bảng và chuyển tường minh sang `/solutions${query}` (không dùng lịch sử trình duyệt), kể cả sau khi dùng bài trước/sau. Back của trình duyệt trong trường hợp này rời app.
 
 ## 7. Compare Mode [DEPRECATED — CR-017]
 
@@ -579,12 +620,15 @@ Các quyết định ảnh hưởng phạm vi/contract/schema đã được ch�
 
 39. **CR-062 (2026-12-16, user yêu cầu và duyệt plan):** danh sách, đếm và điều hướng Chi tiết đọc hai pha (chỉ mục nhẹ, rồi đầy đủ cho các bài của trang); `GET /api/tags` đếm từ cùng ảnh chụp; ảnh chụp trong bộ nhớ vô hiệu khi ghi qua API, ghi ngoài API hiện sau tối đa TTL 300 giây (`SOLUTION_INDEX_TTL_MS`). Giữ contract; chấp nhận request đếm `pageSize=1` đọc tối đa một dòng đầy đủ; hoãn gom 8 request đếm của Library; không làm lớp LRU cho dòng đầy đủ (đã bỏ khỏi phạm vi). Thêm R-52 (phi chức năng); làm rõ câu CR-021 về đếm (chỉ thêm nghĩa). CR-062 không thêm migration, môi trường cần 0010 và 0011 đã áp. Chi tiết: `spec/updates/2026-12-16-solutions-list-sql-pushdown.md`.
 
+40. **CR-068 (2026-12-17, user chốt Q1–Q7 theo phương án đề xuất, và D1 — mở trực tiếp `/solutions/[id]` thì nền là Thư viện, đóng về `/solutions${query}`):** đổi ngôn ngữ thị giác theo bản xem trước `docs/design-preview/2026-12-17-redesign-nta-v2.html` (chế độ dữ liệu thật): tách Home `/` và Thư viện `/solutions` (bỏ redirect `/solutions` → `/`); xem nhanh và xem đầy đủ dạng bảng; URL cũ `/?shortlisted|liked|read` chuyển sang `/solutions?…`. Thay đổi URL là breaking nên MAJOR. Không đổi API, DB, contract, migration; bản in A4 (CR-031) không đổi. Đóng PENDING-UI-01. Chưa implement tại thời điểm phát hành (scope 77, `implementationStatus: planned`). Chi tiết: `spec/updates/2026-12-17-redesign-ui-nta.md`.
+
 ### Còn mở — gate
 
 1. **OPEN-01 — Email provider:** provider, sender/recipients và tên secrets; chặn implementation Email ở Phase 3.
-2. **PENDING-UI-01 — Visual reference:** design tokens, visual language và detailed screen specs chờ mẫu bên ngoài từ Product Owner; chặn chia task UI và code UI production.
+2. **PENDING-UI-01 — Visual reference:** [ĐÓNG — CR-068, 2026-12-17] bản xem trước `docs/design-preview/2026-12-17-redesign-nta-v2.html` do user duyệt là visual reference; token, ngôn ngữ thị giác và screen spec nằm ở R-53 đến R-55.
+3. **CR-068 — Đích đóng xem đầy đủ khi mở trực tiếp:** [ĐÓNG — 2026-12-17, user chốt D1] nền là Thư viện `/solutions${query}`, nút đóng chuyển sang đó, Back rời app (R-55).
 
-**Gate:** Không chia task/code UI trước khi PENDING-UI-01 được chốt; không build notification Email trước OPEN-01. Các quyết định đã chốt ở trên không được builder tự thay đổi.
+**Gate:** PENDING-UI-01 và mục 3 đã đóng (CR-068), gate UI không còn chặn; không build notification Email trước OPEN-01. Các quyết định đã chốt ở trên không được builder tự thay đổi.
 
 ---
 

@@ -222,10 +222,11 @@ export function LibrarySelect<Value extends string>({
               : 'absolute z-30',
             !inline && (pill
               ? cn(
-                  // Mobile: bottom-sheet cố định; từ `sm` mới neo theo nút.
-                  'w-72 max-w-[calc(100vw-2rem)] max-sm:fixed max-sm:inset-x-4 max-sm:bottom-4 max-sm:top-auto max-sm:w-auto',
+                  // Đến 700px hàng lọc là vùng cuộn ngang (overflow kẹp panel): panel thành bottom-sheet cố định
+                  // ra ngoài hàng. Mốc `max-[701px]`/`min-[701px]` bù khít nhau (cùng mốc với hàng ở library-filters).
+                  'w-72 max-w-[calc(100vw-2rem)] max-[701px]:fixed max-[701px]:inset-x-4 max-[701px]:bottom-4 max-[701px]:top-auto max-[701px]:w-auto',
                   placement.alignRight ? 'right-0' : 'left-0',
-                  placement.above ? 'sm:bottom-full' : 'sm:top-full',
+                  placement.above ? 'min-[701px]:bottom-full' : 'min-[701px]:top-full',
                 )
               : cn('inset-x-0 rounded-[var(--radius-md)]', placement.above ? 'bottom-full' : 'top-full')),
           )}

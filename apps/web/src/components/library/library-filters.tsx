@@ -9,6 +9,8 @@ import { useScopedShortlistCount, type FilterCounts } from '@/lib/filter-counts'
 import { BOOLEAN_FILTER_KEYS, clearedQuery, FILTER_VALUES, librarySection, PILL_FILTER_KEYS, selectedFilterValues, type FilterKey, type LibraryQuery, type LibrarySection } from '@/lib/library-query';
 import { FEASIBILITY, SCALE_LABEL, TECH_LABEL } from '@/lib/solution-view';
 import { findTag, labelFor, tagOptions, type TagGroup, type TagOption } from '@/lib/use-tags';
+import { cn } from '@/lib/utils';
+import { DomainChips, type DomainChipOption } from './domain-chips';
 import { LibrarySelect } from './library-select';
 import { DateRangeFilter, dateRangeLabel } from './date-range-filter';
 
@@ -39,7 +41,8 @@ const ENUM_LABEL: Partial<Record<FilterKey, Record<string, string>>> = {
 };
 
 const booleanFilters: ReadonlySet<FilterKey> = new Set(BOOLEAN_FILTER_KEYS);
-const SELECT_KEYS = PILL_FILTER_KEYS.filter((key) => !booleanFilters.has(key));
+/** Lĩnh vực chọn bằng chip (R-21); các nhóm còn lại nằm sau nút phễu. */
+const SELECT_KEYS = PILL_FILTER_KEYS.filter((key) => !booleanFilters.has(key) && key !== 'domain');
 
 function optionsFor(key: FilterKey, groups: TagGroup[]): TagOption[] {
   if (key === 'domain') return tagOptions(groups, 'domain');
@@ -65,7 +68,13 @@ interface LibraryFiltersProps {
 type FilterCountsProps = { counts: FilterCounts; countedGroups: TagGroup[]; tagCountsReady: boolean };
 type FilterSelectProps = LibraryFiltersProps & FilterCountsProps & { field: PillKey };
 
-function FilterSelect({ field, query, groups, counts, countedGroups, tagCountsReady, onChange }: FilterSelectProps) {
+type OptionListProps = Pick<LibraryFiltersProps, 'query' | 'groups'> & FilterCountsProps;
+
+/**
+ * Lựa chọn của một nhóm filter kèm số bài (CR-055): dùng cho select và chip Lĩnh vực.
+ * Số đếm dùng chung khoá với các số đếm khác, không đổi theo tìm kiếm hay bộ lọc đang chọn.
+ */
+function optionsWithCounts(field: PillKey, { query, groups, counts, countedGroups, tagCountsReady }: OptionListProps): DomainChipOption[] {
   const selected = selectedFilterValues(query, field);
   const scoped = librarySection(query) !== 'home';
   const catalog = optionsFor(field, groups);
@@ -82,7 +91,7 @@ function FilterSelect({ field, query, groups, counts, countedGroups, tagCountsRe
       if (!choices.has(slug)) choices.set(slug, { slug, displayLabel: slug });
     }
   }
-  const options: { value: string; label: string; count?: number; color?: string | null }[] = [
+  const options: DomainChipOption[] = [
     { value: '', label: 'Tất cả' },
   ];
   const missingTagCount = scoped && tagCountsReady && (field === 'domain' || field === 'tags') ? 0 : undefined;
@@ -92,7 +101,12 @@ function FilterSelect({ field, query, groups, counts, countedGroups, tagCountsRe
       options.push({ value: slug, label: displayLabel, count, color: colorOf(field, slug, catalog) });
     }
   }
+  return options;
+}
 
+function FilterSelect({ field, query, groups, counts, countedGroups, tagCountsReady, onChange }: FilterSelectProps) {
+  const selected = selectedFilterValues(query, field);
+  const options = optionsWithCounts(field, { query, groups, counts, countedGroups, tagCountsReady });
   return (
     <LibrarySelect
       pill
@@ -185,7 +199,7 @@ function ShortlistToggle({ query, onChange, onSectionChange }: LibraryFiltersPro
     <button
       type="button"
       aria-pressed={active}
-      aria-label={section === 'shortlisted' ? `${label}, về Trang chủ` : label}
+      aria-label={section === 'shortlisted' ? `${label}, về Thư viện` : label}
       onClick={toggle}
       className={
         active
@@ -194,7 +208,7 @@ function ShortlistToggle({ query, onChange, onSectionChange }: LibraryFiltersPro
       }
     >
       <Star aria-hidden="true" className="size-4 shrink-0 text-[var(--warn-ink)]" />
-      {section === 'shortlisted' ? 'Về Trang chủ' : 'Đã chọn'}
+      {section === 'shortlisted' ? 'Về Thư viện' : 'Đã chọn'}
       {count !== undefined ? (
         <span aria-hidden="true" className="tabular-nums">{count}</span>
       ) : null}
@@ -202,18 +216,65 @@ function ShortlistToggle({ query, onChange, onSectionChange }: LibraryFiltersPro
   );
 }
 
-export function LibraryFilters(props: LibraryFiltersProps & FilterCountsProps & SectionChangeProps) {
+interface RowSlots {
+  /** Đứng đầu hàng chip (Sắp xếp). */
+  leading?: React.ReactNode;
+  /** Đứng cuối hàng chip (chọn dạng lưới/danh sách). */
+  trailing?: React.ReactNode;
+}
+
+export function LibraryFilters(props: LibraryFiltersProps & FilterCountsProps & SectionChangeProps & RowSlots) {
+  const { query, onChange, leading, trailing } = props;
+  const hiddenActive = SELECT_KEYS.some((key) => selectedFilterValues(query, key).length > 0)
+    || Boolean(query.shortlisted)
+    || Boolean(query.updatedFrom || query.updatedTo);
+  // Đóng mặc định (R-21): bộ lọc còn lại nằm sau nút phễu; mở sẵn chỉ khi URL đang có bộ lọc nằm trong hàng ẩn.
+  const [open, setOpen] = React.useState(hiddenActive);
+  // Vừa bật một bộ lọc đang nằm trong hàng ẩn (bấm thẻ trên bài viết) thì tự mở hàng đó ra.
+  React.useEffect(() => {
+    if (hiddenActive) setOpen(true);
+  }, [hiddenActive]);
+  const filtersId = React.useId();
+  const domainOptions = optionsWithCounts('domain', props);
+  const selectedDomains = selectedFilterValues(query, 'domain');
   return (
     <div className="flex flex-col gap-3">
-      <div role="group" aria-label="Bộ lọc" className="mt-3 flex flex-wrap items-center gap-2 border-t border-dashed border-line-soft pt-3">
-        <span aria-hidden="true" className="inline-flex items-center gap-1.5 pr-1 text-xs font-bold tracking-wider text-ink-faint uppercase">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        {leading}
+        <DomainChips
+          options={domainOptions}
+          selected={selectedDomains}
+          onChange={(next) => onChange({ ...query, domain: next.join(',') || undefined })}
+        />
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? filtersId : undefined}
+          aria-label="Bộ lọc"
+          title="Bộ lọc"
+          onClick={() => setOpen((value) => !value)}
+          className={cn(
+            'flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border focus-visible:outline-2 focus-visible:outline-brand',
+            open ? 'border-brand bg-brand-soft text-brand' : 'border-input bg-surface text-ink hover:bg-surface-sage',
+          )}
+        >
           <ListFilter aria-hidden="true" className="size-4" />
-          Lọc
-        </span>
-        {SELECT_KEYS.map((key) => <FilterSelect key={key} field={key} {...props} />)}
-        <ShortlistToggle {...props} />
-        <DateRangeFilter {...props} />
+        </button>
+        {trailing}
       </div>
+      {open ? (
+        <div
+          id={filtersId}
+          role="group"
+          aria-label="Bộ lọc"
+          // p-1.5 + -m-1.5: vòng focus (2px + offset 3px) nằm trong phần đệm, layout không đổi.
+          className="-m-1.5 flex items-center gap-2 overflow-x-auto p-1.5 [scrollbar-width:none] min-[701px]:flex-wrap min-[701px]:overflow-x-visible"
+        >
+          {SELECT_KEYS.map((key) => <FilterSelect key={key} field={key} {...props} />)}
+          <ShortlistToggle {...props} />
+          <DateRangeFilter {...props} />
+        </div>
+      ) : null}
       <ActiveFilters {...props} />
     </div>
   );

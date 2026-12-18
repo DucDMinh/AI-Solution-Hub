@@ -64,22 +64,22 @@ export function NewsClusterPanel({ cluster, onViewDeal }: {
   const imageDeals = cluster.deals.filter((deal) => deal.group === 'image');
   const chatDeals = cluster.deals.filter((deal) => deal.group === 'chat');
   return (
-    <section aria-label={`Cụm tin ${cluster.code}`} className="@container/panel min-w-0 rounded-[var(--radius-md)] border border-line-strong bg-surface shadow-xs">
-      <header className="flex min-h-10 min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line-strong px-3 py-2">
+    <section aria-label={`Cụm tin ${cluster.code}`} className="@container/panel flex min-w-0 flex-col gap-3 rounded-[var(--radius-lg)] border border-line bg-surface p-[1.125rem] shadow-sm">
+      <header className="flex min-h-10 min-w-0 flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <Badge variant="outline" className="min-w-0 break-words rounded-full font-medium text-ink">{cluster.code}</Badge>
           <span aria-hidden="true" className="text-ink-muted">·</span>
           <time className="text-sm whitespace-nowrap text-ink-muted" dateTime={cluster.updatedOn}>{formatNewsDate(cluster.updatedOn)}</time>
           <span aria-hidden="true" className="text-ink-muted">·</span>
-          <h2 className="min-w-0 break-words text-base font-semibold">{cluster.title}</h2>
+          <h2 className="min-w-0 break-words border-l-4 border-brand pl-[0.5625rem] text-[0.9375rem] leading-tight font-bold">{cluster.title}</h2>
         </div>
         <Badge variant="success" className="ml-auto shrink-0 rounded-full font-medium">{cluster.deals.length} deal</Badge>
       </header>
-      <div className="grid min-w-0 gap-3 px-3 py-3 @min-[29rem]/panel:grid-cols-2">
+      <div className="grid min-w-0 gap-3 @min-[29rem]/panel:grid-cols-2">
         <SummaryBlock group="image" count={imageDeals.length} text={cluster.imageSummary} />
         <SummaryBlock group="chat" count={chatDeals.length} text={cluster.chatSummary} />
       </div>
-      <div className="grid min-w-0 gap-4 rounded-b-[var(--radius-md)] border-t border-line bg-surface-muted px-3 pt-4 pb-3 @min-[43rem]/panel:grid-cols-2">
+      <div className="grid min-w-0 gap-4 border-t border-line pt-3 @min-[38rem]/panel:grid-cols-2">
         {NEWS_GROUP_ORDER.map((group) => (
           <DealGroup key={group} group={group} deals={group === 'image' ? imageDeals : chatDeals} onViewDeal={onViewDeal} />
         ))}

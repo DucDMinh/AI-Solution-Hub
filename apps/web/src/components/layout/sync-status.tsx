@@ -84,7 +84,7 @@ export function SyncStatus({ pathname }: { pathname: string }) {
   const status = useSyncStatus(pathname);
   return (
     /* Dưới `md` chiếm một hàng riêng để không đẩy Header tràn ngang hay bóp tiêu đề màn. */
-    <div className="flex w-full min-w-0 items-center justify-between gap-2 md:w-auto md:justify-end">
+    <div className="ml-auto flex min-w-0 items-center justify-end gap-2">
       <SyncSummary {...summaryOf(status)} />
     </div>
   );

@@ -20,8 +20,8 @@ export function PortfolioSettingsForm({ settings, onChange }: {
   const id = React.useId();
   const set = (patch: Partial<PortfolioSettings>) => onChange({ ...settings, ...patch });
   return (
-    <section aria-labelledby={`${id}-heading`} className="mb-6 space-y-3 print:hidden">
-      <h2 id={`${id}-heading`} className="text-xl font-bold">Cấu hình hồ sơ</h2>
+    <section aria-labelledby={`${id}-heading`} className="space-y-3 rounded-[var(--radius-lg)] border border-line bg-surface p-[1.125rem] shadow-sm print:hidden">
+      <h2 id={`${id}-heading`} className="border-l-4 border-brand pl-[0.5625rem] text-[0.9375rem] leading-tight font-bold">Cấu hình hồ sơ</h2>
       <div className="grid gap-3 md:grid-cols-2">
         <div>
           <Label htmlFor={`${id}-title`}>Tên hồ sơ</Label>

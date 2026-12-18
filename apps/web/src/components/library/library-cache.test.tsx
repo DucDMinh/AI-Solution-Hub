@@ -8,13 +8,14 @@ import { mockSolutions } from '@/lib/solutions-fixture';
 import { LibraryScreen } from './library-screen';
 
 const url = vi.hoisted(() => ({ search: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }) }));
 
 afterEach(() => {
   url.search = '';
   cleanup();
   vi.unstubAllGlobals();
   window.localStorage.clear();
+  window.history.replaceState(null, '', '/');
 });
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -45,7 +46,7 @@ function stubList(refresh: Promise<Response>, items = mockSolutions.slice(0, 2),
 
 /** Giữ PicksProvider (nơi lưu thay đổi) và chỉ mount lại LibraryScreen, như khi rời rồi quay lại màn. */
 function Harness({ show }: { show: boolean }) {
-  return <PicksProvider>{show ? <LibraryScreen /> : null}</PicksProvider>;
+  return <PicksProvider>{show ? <LibraryScreen variant={window.location.pathname === '/' ? 'home' : 'library'} /> : null}</PicksProvider>;
 }
 
 describe('LibraryScreen quay lại từ cache (CR-051)', () => {
@@ -174,7 +175,7 @@ function ReadCountHarness({ show }: { show: boolean }) {
   return (
     <PicksProvider>
       <ReadCount />
-      {show ? <LibraryScreen /> : null}
+      {show ? <LibraryScreen variant={window.location.pathname === '/' ? 'home' : 'library'} /> : null}
     </PicksProvider>
   );
 }
@@ -190,6 +191,7 @@ describe('CR-061: bật Shortlist đánh dấu Đã đọc và cache CR-051', ()
     const goTo = (search: string) => {
       url.search = search;
       rerender(<ReadCountHarness show={false} />);
+      window.history.replaceState(null, '', search ? `/solutions?${search}` : '/');
       rerender(<ReadCountHarness show />);
     };
 

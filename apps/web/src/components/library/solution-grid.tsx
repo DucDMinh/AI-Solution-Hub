@@ -1,14 +1,18 @@
 import * as React from 'react';
 import type { SolutionDTO } from '@aih/contracts';
-import { usePicks } from '@/components/layout/picks-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { LibraryQuery, LibraryView } from '@/lib/library-query';
 import type { TagOption } from '@/lib/use-tags';
 import { cn } from '@/lib/utils';
-import { SolutionCard } from './solution-card';
+import { SolutionCard, type OpenQuickViewHandler } from './solution-card';
+import { SolutionRow } from './solution-row';
 
-function gridClass(view: LibraryView): string {
-  return cn('grid gap-4', view === 'grid' ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1');
+/** Khi bảng xem nhanh đứng cạnh lưới (từ xl), lưới theo mẫu auto-fill 262px để không thành 3 cột hẹp (R-55). */
+function gridClass(view: LibraryView, beside = false): string {
+  const columns = view === 'grid'
+    ? cn('grid-cols-1 min-[701px]:grid-cols-2', beside ? 'xl:grid-cols-[repeat(auto-fill,minmax(262px,1fr))]' : 'xl:grid-cols-3')
+    : 'grid-cols-1';
+  return cn('grid gap-4', columns);
 }
 
 export function SolutionGridSkeleton() {
@@ -28,21 +32,23 @@ export function SolutionGridSkeleton() {
 
 interface SolutionGridProps {
   solutions: SolutionDTO[];
-  fetchedBefore: number;
   view: LibraryView;
   query: LibraryQuery;
   domains: TagOption[];
   tagLabels: TagOption[];
   onToggleTag: (slug: string) => void;
+  onOpen: OpenQuickViewHandler;
+  beside?: boolean;
 }
 
-export function SolutionGrid({ solutions, fetchedBefore, ...cardProps }: SolutionGridProps) {
-  const { withEdits } = usePicks();
+export function SolutionGrid({ solutions, view, beside, ...cardProps }: SolutionGridProps) {
   return (
-    <ul className={gridClass(cardProps.view)}>
+    <ul className={gridClass(view, beside)}>
       {solutions.map((solution) => (
         <li key={solution.id} className="flex min-w-0 flex-col">
-          <SolutionCard solution={withEdits(solution, fetchedBefore)} {...cardProps} />
+          {view === 'grid'
+            ? <SolutionCard solution={solution} {...cardProps} />
+            : <SolutionRow solution={solution} {...cardProps} />}
         </li>
       ))}
     </ul>

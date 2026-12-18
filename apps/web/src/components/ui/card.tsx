@@ -4,7 +4,8 @@ import { cn } from '@/lib/utils';
 export type CardProps = React.HTMLAttributes<HTMLDivElement>;
 
 export function Card({ className, ...props }: CardProps) {
-  return <div className={cn('rounded-xl border border-line bg-card text-card-foreground shadow-sm', className)} {...props} />;
+  // Theo .card của mẫu NTA v2: nền surface-soft, radius 11px, bóng tím xanh.
+  return <div className={cn('rounded-[11px] border border-line bg-surface-soft text-card-foreground shadow-sm', className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: CardProps) {

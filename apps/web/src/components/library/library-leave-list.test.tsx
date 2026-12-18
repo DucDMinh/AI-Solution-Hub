@@ -6,10 +6,11 @@ import { ToastProvider } from '@/components/common/toast-provider';
 import { PicksProvider, usePicks } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
 import { LibraryScreen } from './library-screen';
+import { openFilterRow } from './library-filter-row.fixture';
 
 // CR-057: thẻ rời danh sách ngay khi không còn khớp điều kiện lọc, API để sau.
 const url = vi.hoisted(() => ({ search: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }) }));
 
 type Picks = ReturnType<typeof usePicks>;
 type PatchBody = { is_liked?: boolean; is_read?: boolean; is_shortlisted?: boolean; feasibility?: SolutionDTO['feasibility'] };
@@ -99,19 +100,21 @@ function Capture() {
 }
 
 function Shell({ show }: { show: boolean }) {
+  const variant = window.location.pathname === '/' ? 'home' : 'library';
   return (
     <ToastProvider>
       <PicksProvider>
         <Capture />
-        {show ? <LibraryScreen /> : null}
+        {show ? <LibraryScreen variant={variant} /> : null}
       </PicksProvider>
     </ToastProvider>
   );
 }
 
-function mountAt(search: string, seed: SolutionDTO[]) {
+/** Có cờ danh sách thì là Thư viện (CR-068), còn lại mặc định là Home. */
+function mountAt(search: string, seed: SolutionDTO[], path = /(shortlisted|liked|read)=/.test(search) ? '/solutions' : '/') {
   url.search = search;
-  window.history.replaceState(null, '', search ? `/?${search}` : '/');
+  window.history.replaceState(null, '', search ? `${path}?${search}` : path);
   const api = fakeApi(seed);
   vi.stubGlobal('fetch', api.fetch);
   const view = render(<Shell show />);
@@ -128,7 +131,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const link = (title: string) => screen.queryByRole('link', { name: `Chi tiết: ${title}` });
+const link = (title: string) => screen.queryByRole('link', { name: `Xem chi tiết: ${title}` });
 const likeButton = (title: string) => screen.findByRole<HTMLButtonElement>('button', { name: `Thích: ${title}` });
 const bookmarkButton = (title: string) => screen.findByRole<HTMLButtonElement>('button', { name: `Danh sách rút gọn: ${title}` });
 /** Chỉ các GET danh sách (pageSize=10), không tính đếm (pageSize=1) và Shortlist (pageSize=100). */
@@ -198,7 +201,7 @@ describe('Thư viện gỡ thẻ ngay khi không còn khớp (CR-057)', () => {
   ])('lưu form ở Chi tiết (is_shortlisted false) khi PATCH còn treo, quay về Thư viện (%s): đúng 1 GET danh sách mới sau khi lưu', async (_label, count, search) => {
     const seed = Array.from({ length: count }, (_, index) => row(index + 1, { isShortlisted: true, feasibility: 'feasible' }));
     const { api, view } = mountAt(search, seed);
-    await screen.findByRole('link', { name: 'Chi tiết: Bài 1' });
+    await screen.findByRole('link', { name: 'Xem chi tiết: Bài 1' });
 
     const saving = latest!.saveEvaluation('row-1', { is_shortlisted: false, feasibility: 'pending' });
     await waitFor(() => expect(api.pending()).toBe(1));
@@ -358,7 +361,7 @@ describe('Thư viện gỡ thẻ ngay khi không còn khớp (CR-057)', () => {
 
   it('CR-061 6c: lưu Khả thi ở Chi tiết (đặt Đã đọc) rồi về Trang chủ: bài không còn trên Trang chủ, không cần tải lại trang', async () => {
     const { api, view } = mountAt('', [row(1)]);
-    await screen.findByRole('link', { name: 'Chi tiết: Bài 1' });
+    await screen.findByRole('link', { name: 'Xem chi tiết: Bài 1' });
 
     const saving = latest!.saveEvaluation('row-1', { feasibility: 'feasible', is_shortlisted: true, is_read: true });
     await waitFor(() => expect(api.pending()).toBe(1));
@@ -372,7 +375,7 @@ describe('Thư viện gỡ thẻ ngay khi không còn khớp (CR-057)', () => {
 
   it('CR-061 6c: lưu Khả thi ở Chi tiết lỗi thì bài vẫn hiện trên Trang chủ', async () => {
     const { api, view } = mountAt('', [row(1)]);
-    await screen.findByRole('link', { name: 'Chi tiết: Bài 1' });
+    await screen.findByRole('link', { name: 'Xem chi tiết: Bài 1' });
 
     const saving = latest!.saveEvaluation('row-1', { feasibility: 'feasible', is_shortlisted: true, is_read: true }).then(() => 'ok', () => 'lỗi');
     await waitFor(() => expect(api.pending()).toBe(1));
@@ -385,10 +388,11 @@ describe('Thư viện gỡ thẻ ngay khi không còn khớp (CR-057)', () => {
   });
 
   it('AC9: đổi mục chỉ tải danh sách của mục mới, không phát thêm request', async () => {
-    const { api } = mountAt('', [row(1, { isLiked: true }), row(2, { isShortlisted: true })]);
+    const { api } = mountAt('', [row(1, { isLiked: true }), row(2, { isShortlisted: true })], '/solutions');
     await likeButton('Bài 1');
     const before = listCalls(api).length;
 
+    openFilterRow();
     fireEvent.click(screen.getByRole('button', { name: /Chỉ mục đã chọn/ }));
     await waitFor(() => expect(listCalls(api)).toHaveLength(before + 1));
     expect(listCalls(api).slice(before).every((path) => path.includes('shortlisted=true'))).toBe(true);
@@ -396,7 +400,7 @@ describe('Thư viện gỡ thẻ ngay khi không còn khớp (CR-057)', () => {
 
   it('AC10: quay lại từ Chi tiết, bản cache không hiện lại thẻ đã lưu không còn khớp', async () => {
     const { api, view } = mountAt('feasibility=pending', [row(1)]);
-    await screen.findByRole('link', { name: 'Chi tiết: Bài 1' });
+    await screen.findByRole('link', { name: 'Xem chi tiết: Bài 1' });
 
     const saving = latest!.saveEvaluation('row-1', { feasibility: 'feasible' });
     await act(() => api.settle('ok'));

@@ -3,48 +3,77 @@
 :root {
   color-scheme: light;
 
+  /* Bảng màu NTA v2 (mẫu docs/design-preview/2026-12-17-redesign-nta-v2.html, :root). Giữ tên biến để màn chưa sửa tự đổi theo. */
+
+  /* sidebar tối (navy) */
+  --nav: #19213d;
+  --nav-deep: #151c36;
+  --nav-ink: #f0f1fb;
+  --nav-muted: #c3c7e4;
+  --nav-active: #313763;
+
   /* canvas & surfaces */
-  --canvas: #f7f8f3;
+  --canvas: #f6f6fd;
   --surface: #ffffff;
-  --surface-raised: #fcfdf9;
-  --surface-muted: #fbfcf8;
-  --surface-sunken: #f1f4ee;
-  --surface-sage: #e8efe4;
+  --surface-raised: #ffffff;
+  --surface-muted: #f8f8fe;
+  --surface-soft: #f8f8fe;
+  --surface-sunken: #efeffd;
+  /* --surface-sage là tên cũ của nền lavender nhạt: giữ tên, trỏ về họ --lav. */
+  --surface-sage: #efeffd;
+
+  /* lavender (thay cho xanh lá cũ) */
+  --lav: #efeffd;
+  --lav-2: #e2e4fe;
 
   /* text */
-  --ink: #1c2922;
-  --ink-soft: #46584c;
-  --ink-muted: #57675e;
-  --ink-faint: #647468;
+  --ink: #111640;
+  --ink-soft: #2f355f;
+  --ink-muted: #5a608a;
+  /* Mẫu chưa định nghĩa; #62688e đạt 4.74+ trên mọi nền sáng của app (placeholder, chữ phụ). */
+  --ink-faint: #62688e;
 
   /* lines */
-  --line: #dfe6dc;
-  --line-strong: #cdd8cc;
-  --line-soft: #edf0e9;
+  --line: #e6e7f6;
+  --line-strong: #d6d8ef;
+  --line-soft: #f0f0fa;
 
   /* brand */
-  --brand: #234e39;
-  --brand-hover: #173c2c;
-  --brand-deep: #142d25;
-  --brand-soft: #e8f0e0;
-  --lime: #d9ed9b;
-  --lime-hover: #e7f7b5;
-  --lime-ink: #263f24;
-  --focus: #49885e;
+  --brand: #5446ee;
+  --brand-hover: #4636d8;
+  --brand-2: #7a4cf6;
+  --brand-ink: #3a2fd0;
+  /* --brand-deep là tên cũ của nền tối: trỏ về navy sidebar (toast, logo tile). */
+  --brand-deep: #19213d;
+  --brand-soft: #efeffd;
+  /* Giao diện mới không dùng lime: ánh xạ sang lavender để token cũ không còn màu xanh lá. */
+  --lime: #e2e4fe;
+  --lime-hover: #efeffd;
+  --lime-ink: #3a2fd0;
+  --focus: #5446ee;
 
-  /* status pairs */
-  --success-ink: #265840;
-  --success-bg: #e1f0e3;
-  --info-ink: #2f5267;
-  --info-bg: #e4edf1;
-  --warn-ink: #805216;
-  --warn-bg: #f8eed9;
+  /* gradient CTA (dùng qua bg-[image:var(--grad)], không khai trong @theme) */
+  --grad: linear-gradient(100deg, #5457f4, #7b46f4);
+  --like: #e4336b;
+
+  /* status pairs: ink trên bg đều ≥ 4.5:1 (đo ở design-tokens §12) */
+  --ok: #0f7a4c;
+  --ok-bg: #dcf5e9;
+  --warn: #8a5a05;
+  --warn-bg: #fdf0d2;
+  --bad: #b4303f;
+  --bad-bg: #fde6e9;
+  --success-ink: var(--ok);
+  --success-bg: var(--ok-bg);
+  --info-ink: var(--brand-ink);
+  --info-bg: var(--lav-2);
+  --warn-ink: var(--warn);
   --orange-ink: #863e14;
   --orange-bg: #fae8d8;
-  --danger-ink: #953a31;
-  --danger-bg: #f8e7e4;
-  --neutral-ink: #3f5547;
-  --neutral-bg: #edf1e9;
+  --danger-ink: var(--bad);
+  --danger-bg: var(--bad-bg);
+  --neutral-ink: var(--ink-muted);
+  --neutral-bg: var(--lav);
   --purple-ink: #594477;
   --purple-bg: #eee8f3;
 
@@ -57,16 +86,17 @@
   --popover-foreground: var(--ink);
   --primary: var(--brand);
   --primary-foreground: var(--surface);
-  --secondary: var(--surface-sage);
-  --secondary-foreground: var(--brand);
-  --muted: var(--surface-sunken);
+  --secondary: var(--lav);
+  --secondary-foreground: var(--brand-ink);
+  --muted: var(--lav);
   --muted-foreground: var(--ink-muted);
   --accent: var(--brand-soft);
-  --accent-foreground: var(--brand);
+  --accent-foreground: var(--brand-ink);
   --destructive: var(--danger-ink);
   --destructive-foreground: var(--surface);
   --border: var(--line);
-  --input: var(--line-strong);
+  /* Viền điều khiển (input, textarea, select) cần ≥ 3:1 trên nền trắng và canvas; line-strong mẫu chỉ 1.41:1 nên dùng riêng. */
+  --input: #8488bb;
   --ring: var(--focus);
   --radius: 14px;
 
@@ -79,14 +109,14 @@
   --radius-2xl: 16px;
   --radius-pill: 999px;
 
-  /* shadow tint xanh, không shadow đen */
-  --shadow-xs: 0 1px 2px rgba(34, 59, 36, 0.06);
-  --shadow-sm: 0 2px 6px rgba(34, 59, 36, 0.06);
-  --shadow-md: 0 5px 18px rgba(31, 61, 38, 0.1);
-  --shadow-lg: 0 10px 30px rgba(24, 45, 32, 0.14);
-  --shadow-dock: 0 4px 22px rgba(28, 53, 33, 0.16);
-  --shadow-overlay: 0 16px 70px rgba(16, 41, 26, 0.28);
-  --shadow-float: 0 1px 10px rgba(21, 39, 17, 0.15);
+  /* shadow tint tím xanh (không shadow đen, không tint xanh lá) */
+  --shadow-xs: 0 1px 2px rgba(40, 40, 130, 0.05);
+  --shadow-sm: 0 2px 10px rgba(40, 40, 130, 0.07);
+  --shadow-md: 0 8px 26px rgba(40, 40, 130, 0.12);
+  --shadow-lg: 0 14px 36px rgba(40, 40, 130, 0.16);
+  --shadow-dock: 0 6px 24px rgba(40, 40, 130, 0.16);
+  --shadow-overlay: 0 16px 70px rgba(25, 33, 61, 0.3);
+  --shadow-float: 0 2px 12px rgba(25, 33, 61, 0.18);
 
   /* z-index */
   --z-dock: 8;
@@ -139,6 +169,18 @@
   --color-lime-hover: var(--lime-hover);
   --color-lime-ink: var(--lime-ink);
 
+  --color-nav: var(--nav);
+  --color-nav-deep: var(--nav-deep);
+  --color-nav-ink: var(--nav-ink);
+  --color-nav-muted: var(--nav-muted);
+  --color-nav-active: var(--nav-active);
+  --color-lav: var(--lav);
+  --color-lav-2: var(--lav-2);
+  --color-surface-soft: var(--surface-soft);
+  --color-like: var(--like);
+  --color-brand-2: var(--brand-2);
+  --color-brand-ink: var(--brand-ink);
+
   --font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 
@@ -183,6 +225,11 @@
   }
 }
 
+/* Nền tối (sidebar, banner): viền focus trắng vì #5446ee trên navy không đạt 3:1 (đo ở design-tokens §12). */
+[data-surface='dark'] :focus-visible {
+  outline-color: #ffffff;
+}
+
 /* Icon-only buttons must set aria-label; Button size="icon" reserves a 44px hit area. */
 .icon-only,
 [data-icon-only] {
@@ -190,9 +237,9 @@
   block-size: 44px;
 }
 
-/* Native <dialog> backdrop scrim: rgba(19,39,29,.55) + blur(3px) per design tokens §10. */
+/* Native <dialog> backdrop scrim: rgba(25,33,61,.55) + blur(3px) per design tokens §10 (tông navy, không xanh lá). */
 dialog::backdrop {
-  background: rgba(19, 39, 29, 0.55);
+  background: rgba(25, 33, 61, 0.55);
   backdrop-filter: blur(3px);
 }
 
@@ -245,9 +292,9 @@ dialog::backdrop {
 
 /* Preview trên màn: canvas giả lập, tờ 210mm có bóng, xếp dọc; wrapper cuộn ngang trên hẹp. */
 .portfolio-preview {
-  background: #e1e9f1;
+  background: var(--surface);
   overflow-x: auto;
-  padding: 16px 12px 32px;
+  padding: 1.125rem;
 }
 
 .portfolio-doc {
