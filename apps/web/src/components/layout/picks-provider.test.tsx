@@ -309,6 +309,7 @@ describe('PicksProvider: quay lại Thư viện sau lưu ở Chi tiết (CR-056)
     await expectFeasibleCount('2');
 
     fireEvent.click(screen.getByRole('button', { name: 'Mở bài A' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Đánh giá' }));
     fireEvent.click(await screen.findByRole('radio', { name: 'Khả thi' }));
     fireEvent.click(screen.getByRole('button', { name: 'Lưu đánh giá' }));
     await screen.findByText('Đã lưu đánh giá.');
@@ -336,6 +337,7 @@ describe('PicksProvider: quay lại Thư viện sau lưu ở Chi tiết (CR-056)
     expect(screen.queryByText(rowA.title)).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Mở bài A' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Đánh giá' }));
     fireEvent.click(await screen.findByRole('radio', { name: 'Khả thi' }));
     fireEvent.click(screen.getByRole('button', { name: 'Lưu đánh giá' }));
     await screen.findByText('Đã lưu đánh giá.');

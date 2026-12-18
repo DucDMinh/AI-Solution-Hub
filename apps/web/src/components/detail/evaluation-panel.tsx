@@ -11,11 +11,17 @@ import { FEASIBILITY } from '@/lib/solution-view';
 import { EVALUATION_LEVELS, NOTE_MAX_LENGTH, useEvaluation } from '@/lib/use-evaluation';
 import { useUnsavedWarning } from './use-unsaved-warning';
 
-/** Lưu các trường người dùng đã sửa khi bấm Lưu (R-28). */
-export function EvaluationPanel({ solution }: { solution: SolutionDTO }) {
+/** Lưu các trường người dùng đã sửa khi bấm Lưu (R-28). `dirtyRef` để bảng đầy đủ hỏi trước khi đóng. */
+export function EvaluationPanel({ solution, dirtyRef }: { solution: SolutionDTO; dirtyRef?: { current: boolean } }) {
   const { saveEvaluation } = usePicks();
   const form = useEvaluation({ solution, saveEvaluation });
   useUnsavedWarning(form.dirty);
+  React.useEffect(() => {
+    if (!dirtyRef) return undefined;
+    dirtyRef.current = form.dirty;
+    // Form unmount (đang tải bài khác): không để cờ chưa lưu của form cũ làm bảng hỏi xác nhận oan.
+    return () => { dirtyRef.current = false; };
+  }, [dirtyRef, form.dirty]);
   return (
     <Card className="p-4">
       <form onSubmit={form.save} aria-busy={form.saving} className="flex flex-col gap-3">

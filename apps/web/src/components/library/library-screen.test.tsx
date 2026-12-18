@@ -387,6 +387,7 @@ describe('LibraryScreen', () => {
     }));
     render(<PicksProvider><LibraryScreen /><DetailScreen id={stored.id} query="" /></PicksProvider>);
     expect((await cardOf(stored.title)).getByText('Khả thi')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Đánh giá' }));
     const radio = await screen.findByRole('radio', { name: 'Không khả thi' });
     holdNextList = true;
     act(() => refreshResources());

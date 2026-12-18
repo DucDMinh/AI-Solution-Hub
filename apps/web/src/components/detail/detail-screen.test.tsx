@@ -58,6 +58,12 @@ function renderDetail(detail: () => Response, query = '', tagGroups: TagGroupFix
   );
 }
 
+/** Tab Tính năng ẩn cho tới khi chọn (R-55): mở tab rồi mới lấy khối Giải pháp. */
+async function featuresSection(): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByRole('tab', { name: 'Tính năng' }));
+  return (await screen.findByRole('heading', { name: /^Giải pháp$/ })).closest('section')!;
+}
+
 /** Giá trị `<dd>` đi kèm `<dt>` có nhãn cho trước trong khối meta của header. */
 function metaValue(label: string): string | null {
   return screen.getByText(label).nextElementSibling?.textContent ?? null;
@@ -143,7 +149,7 @@ describe('DetailScreen', () => {
   ])('hiển thị từng bước theo nhãn gốc: $text', async ({ text, markers, body }) => {
     const solution = { ...mockSolutions[0], operationDetails: text };
     renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
-    const section = (await screen.findByRole('heading', { name: /^Giải pháp$/ })).closest('section')!;
+    const section = await featuresSection();
     const rows = within(section).getAllByRole('listitem');
 
     expect(rows.map((row) => row.firstElementChild?.textContent?.trim())).toEqual(markers);
@@ -157,7 +163,7 @@ describe('DetailScreen', () => {
   ])('giữ đoạn văn khi các số không tạo thành bước: %s', async (operationDetails) => {
     const solution = { ...mockSolutions[0], operationDetails };
     renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
-    const section = (await screen.findByRole('heading', { name: /^Giải pháp$/ })).closest('section')!;
+    const section = await featuresSection();
 
     expect(within(section).queryByRole('list')).toBeNull();
     expect(section.querySelector('p')?.textContent).toBe(operationDetails);
@@ -167,7 +173,6 @@ describe('DetailScreen', () => {
     renderDetail(() => json({ data: mockSolutions[0], previousId: null, nextId: 's2' }), '?sort=oldest');
     expect((await screen.findByRole('link', { name: 'Giải pháp sau' })).getAttribute('href')).toBe('/solutions/s2?sort=oldest');
     expect(screen.queryByRole('link', { name: 'Giải pháp trước' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Về Thư viện' }).getAttribute('href')).toBe('/solutions?sort=oldest');
   });
 
   it.each(['shortlisted', 'liked', 'read'])('?%s=1: gọi API bằng true, link vẫn giữ dạng 1', async (key) => {
@@ -189,7 +194,6 @@ describe('DetailScreen', () => {
 
     expect((await screen.findByRole('link', { name: 'Giải pháp sau' })).getAttribute('href')).toBe(`/solutions/s2${query}`);
     expect(screen.getByRole('link', { name: 'Giải pháp trước' }).getAttribute('href')).toBe(`/solutions/s0${query}`);
-    expect(screen.getByRole('link', { name: 'Về Thư viện' }).getAttribute('href')).toBe(`/solutions${query}`);
     expect(fetcher.mock.calls.map(([path]) => path)).toContain(`/api/solutions/s1?sort=oldest&${key}=true`);
   });
 
@@ -212,14 +216,16 @@ describe('DetailScreen', () => {
   it('ảnh lỗi → fallback', async () => {
     const solution = { ...mockSolutions[0], imageUrl: 'https://example.com/hong.jpg' };
     renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
-    fireEvent.error(await screen.findByRole('img', { name: solution.title }));
-    expect(screen.getByRole('img', { name: `Chưa có ảnh: ${solution.title}` })).toBeTruthy();
+    // Banner đầu bài và thư viện ảnh của tab Tổng quan cùng hiển thị ảnh đầu (R-55): lỗi cả hai.
+    const images = await screen.findAllByRole('img', { name: solution.title });
+    for (const image of images) fireEvent.error(image);
+    expect(screen.getAllByRole('img', { name: `Chưa có ảnh: ${solution.title}` })).toHaveLength(images.length);
   });
 
   it('404 → trạng thái không tìm thấy', async () => {
     renderDetail(() => json({ error: { code: 'SOLUTION_NOT_FOUND', message: 'x' } }, 404));
     expect(await screen.findByRole('heading', { name: 'Không tìm thấy giải pháp' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Về Thư viện' }).getAttribute('href')).toBe('/solutions');
+    // "Về Thư viện" là nút đóng bảng theo chế độ (R-25): kiểm trong full-view-panel.test.tsx.
   });
 
   it('header có năm triển khai, ngày cập nhật và tag theo display label', async () => {
@@ -240,10 +246,11 @@ describe('DetailScreen', () => {
 
     expect(await screen.findByRole('heading', { name: solution.title })).toBeTruthy();
     // Tag định nghĩa nạp sau detail: chờ tới khi header hiển thị display label thay cho slug.
-    expect(await screen.findByText('Du lịch')).toBeTruthy();
+    // "Du lịch" xuất hiện ở header (Lĩnh vực) và khối phụ Thông tin khác (Danh mục).
+    expect((await screen.findAllByText('Du lịch')).length).toBeGreaterThan(0);
     expect(metaValue('Lĩnh vực')).toBe('Du lịch');
     expect(metaValue('Năm triển khai')).toBe(solution.deployYear);
-    expect(metaValue('Ngày cập nhật')).toBe(new Date(solution.updatedAt).toLocaleDateString('vi-VN'));
+    expect(metaValue('Cập nhật')).toBe(new Date(solution.updatedAt).toLocaleDateString('vi-VN'));
 
     const tagList = screen.getByRole('list', { name: 'Thẻ' });
     expect(within(tagList).getByText('Camera AI')).toBeTruthy();
@@ -252,32 +259,35 @@ describe('DetailScreen', () => {
     expect(within(tagList).getByText('pos')).toBeTruthy();
   });
 
-  it('thanh dính có đúng ba nút, Shortlist duy nhất trên trang; header không còn nút (CR-061)', async () => {
+  it('đầu bảng có Thích và Đã đọc cạnh tiêu đề, Danh sách rút gọn ở cụm nút (CR-061, Q5)', async () => {
     const solution = mockSolutions[0];
     renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
 
-    // <header> nằm trong <article> nên không có role banner.
     const header = (await screen.findByRole('heading', { name: solution.title })).closest('header')!;
-    const bar = screen.getByRole('group', { name: 'Hành động' });
-    expect(within(header).queryByRole('button', { name: /^(Thích|Danh sách rút gọn|Đã đọc):/ })).toBeNull();
-    expect(within(bar).getAllByRole('button')).toHaveLength(3);
-    expect(within(bar).getByRole('button', { name: `Danh sách rút gọn: ${solution.title}` })).toBeTruthy();
+    expect(within(header).getByRole('button', { name: `Thích: ${solution.title}` })).toBeTruthy();
+    expect(within(header).getByRole('button', { name: `Đã đọc: ${solution.title}` })).toBeTruthy();
+    expect(within(header).getByRole('button', { name: `Danh sách rút gọn: ${solution.title}` })).toBeTruthy();
+    // Thanh gọn còn ẩn nên Shortlist vẫn duy nhất trên bảng; không có So sánh (CR-061).
     expect(screen.getAllByRole('button', { name: /^Danh sách rút gọn:/ })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: `So sánh: ${solution.title}` })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Hành động' })).toBeNull();
   });
 
-  it('thanh dính là ô riêng ngoài khối header và nội dung, cùng article (CR-061)', async () => {
+  it('thanh gọn ẩn cho tới khi tiêu đề cuộn khỏi bảng, rồi có đủ Thích, Danh sách rút gọn, Đã đọc (Q5)', async () => {
+    const observers: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = [];
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) { observers.push(callback); }
+      observe() {}
+      disconnect() {}
+    });
     const solution = mockSolutions[0];
     renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
-    const header = (await screen.findByRole('heading', { name: solution.title })).closest('header')!;
-    const bar = screen.getByRole('group', { name: 'Hành động' });
-    const column = header.parentElement!;
-    expect(bar.parentElement?.tagName).toBe('ARTICLE');
-    expect(column.contains(bar)).toBe(false);
-    expect(column.querySelector('aside')).not.toBeNull();
-    expect(bar.className).toContain('sticky');
-    expect(bar.className).toContain('md:col-start-2');
+    await screen.findByRole('heading', { name: solution.title });
+    expect(screen.queryByRole('group', { name: 'Hành động nhanh' })).toBeNull();
+
+    act(() => observers.forEach((callback) => callback([{ isIntersecting: false }])));
+    const bar = screen.getByRole('group', { name: 'Hành động nhanh' });
+    expect(within(bar).getAllByRole('button')).toHaveLength(3);
+    expect(within(bar).getByRole('button', { name: `Danh sách rút gọn: ${solution.title}` })).toBeTruthy();
   });
 
   it('hiển thị độc lập hai thẻ trùng slug thuộc nhóm Sheet và tùy chỉnh', async () => {
@@ -360,7 +370,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
    * `server.data` là bản đang nằm ở DB. `holdNextGet` giữ GET kế tiếp; `holdNextPatch` giữ PATCH kế tiếp
    * tới khi `releasePatch()`, để dựng race giữa Shortlist và form. `gets` đếm GET chi tiết.
    */
-  function renderLive(
+  async function renderLive(
     initial: typeof mockSolutions[number] = base,
     neighbours = { previousId: null as string | null, nextId: null as string | null },
   ) {
@@ -405,6 +415,8 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
         <DetailScreen id="s1" query="" />
       </PicksProvider>,
     );
+    // Form đánh giá nằm ở tab Đánh giá (ẩn khi chưa chọn): mở sẵn để các thao tác radio/ghi chú như trước.
+    fireEvent.click(await screen.findByRole('tab', { name: 'Đánh giá' }));
     return server;
   }
 
@@ -417,7 +429,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
   };
 
   it('hiện dữ liệu nguồn mới, giữ ghi chú đang nhập, không về skeleton', async () => {
-    const server = renderLive();
+    const server = await renderLive();
     await screen.findByRole('heading', { name: base.title });
     type('đang gõ dở');
     const field = note();
@@ -432,7 +444,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
   });
 
   it('form chưa sửa nhận đánh giá mới, không báo chưa lưu', async () => {
-    const server = renderLive();
+    const server = await renderLive();
     await screen.findByRole('heading', { name: base.title });
     server.data = { ...base, feasibility: 'feasible', internalNote: 'người khác vừa sửa' };
 
@@ -443,7 +455,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
   });
 
   it('bản vừa lưu không che dữ liệu tải sau đó', async () => {
-    const server = renderLive();
+    const server = await renderLive();
     await screen.findByRole('heading', { name: base.title });
     await save();
     server.data = { ...server.data, title: 'Tên sau đồng bộ' };
@@ -456,7 +468,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
   });
 
   it('nháp ghi chú rồi bật Shortlist và Lưu chỉ cập nhật note, giữ Khả thi', async () => {
-    const server = renderLive();
+    const server = await renderLive();
     const shortlist = await screen.findByRole('button', { name: `Danh sách rút gọn: ${base.title}` });
     expect(screen.getByRole('button', { name: `Thích: ${base.title}` })).toBeTruthy();
     type('ghi chú nháp');
@@ -474,7 +486,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
   });
 
   it.each(['thành công', 'thất bại'] as const)('bỏ Shortlist chuyển khả thi ngay, giữ ghi chú nháp khi lưu %s', async (outcome) => {
-    const server = renderLive({ ...base, feasibility: 'feasible', isShortlisted: true });
+    const server = await renderLive({ ...base, feasibility: 'feasible', isShortlisted: true });
     server.rejectPatch = outcome === 'thất bại';
     const shortlist = await screen.findByRole<HTMLButtonElement>('button', { name: `Danh sách rút gọn: ${base.title}` });
     type('ghi chú nháp');
@@ -492,7 +504,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
   });
 
   it('GET gửi trước khi lưu, về sau khi lưu: không lùi đánh giá vừa lưu', async () => {
-    const server = renderLive();
+    const server = await renderLive();
     await screen.findByRole('heading', { name: base.title });
     server.data = { ...base, title: 'Tên từ GET cũ' };
     server.holdNextGet = true;
@@ -516,7 +528,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
     const saveForm = () => fireEvent.click(screen.getByRole('button', { name: 'Lưu đánh giá' }));
 
     it('chọn radio chưa Lưu không gửi PATCH và không đổi nút đầu trang', async () => {
-      const server = renderLive(unshortlisted);
+      const server = await renderLive(unshortlisted);
       await screen.findByRole('heading', { name: base.title });
       choose('Khả thi');
       expect(server.patches).toHaveLength(0);
@@ -524,7 +536,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
     });
 
     it('Lưu Khả thi bật nút đầu trang, Lưu Cần xem xét tắt nút; mỗi lần gửi đúng cờ', async () => {
-      const server = renderLive(unshortlisted);
+      const server = await renderLive(unshortlisted);
       await screen.findByRole('heading', { name: base.title });
       choose('Khả thi');
       saveForm();
@@ -541,7 +553,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
     });
 
     it('lưu lỗi: nút đầu trang không đổi, giữ radio và ghi chú nháp, có thông báo', async () => {
-      const server = renderLive(unshortlisted);
+      const server = await renderLive(unshortlisted);
       server.rejectPatch = true;
       await screen.findByRole('heading', { name: base.title });
       type('ghi chú nháp');
@@ -555,7 +567,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
     });
 
     it('chọn Không khả thi, bấm Shortlist rồi Lưu: lựa chọn của form áp dụng cho cả khả thi lẫn Shortlist', async () => {
-      const server = renderLive(unshortlisted);
+      const server = await renderLive(unshortlisted);
       await screen.findByRole('heading', { name: base.title });
       choose('Không khả thi');
       type('Chi phí cao');
@@ -574,7 +586,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
     });
 
     it('chọn radio khi PATCH Shortlist còn treo: lựa chọn giữ lại, Lưu sau đó gửi đúng cờ', async () => {
-      const server = renderLive(unshortlisted);
+      const server = await renderLive(unshortlisted);
       await screen.findByRole('heading', { name: base.title });
       server.holdNextPatch = true;
       fireEvent.click(shortlistButton());
@@ -595,7 +607,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
     });
 
     it('bấm Lưu khi PATCH Shortlist còn treo: Lưu chờ PATCH xong rồi mới gửi', async () => {
-      const server = renderLive(unshortlisted);
+      const server = await renderLive(unshortlisted);
       await screen.findByRole('heading', { name: base.title });
       server.holdNextPatch = true;
       fireEvent.click(shortlistButton());
@@ -615,7 +627,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
     });
 
     it('lưu Khả thi, bỏ Shortlist, rồi Lưu ghi chú: không đưa Shortlist trở lại', async () => {
-      const server = renderLive(unshortlisted);
+      const server = await renderLive(unshortlisted);
       await screen.findByRole('heading', { name: base.title });
       choose('Khả thi');
       saveForm();
@@ -635,7 +647,7 @@ describe('DetailScreen: làm mới nền sau đồng bộ', () => {
     });
 
     it('lưu form không phát sinh GET chi tiết mới, giữ Bài trước và Bài tiếp', async () => {
-      const server = renderLive(unshortlisted, { previousId: 's0', nextId: 's2' });
+      const server = await renderLive(unshortlisted, { previousId: 's0', nextId: 's2' });
       await screen.findByRole('heading', { name: base.title });
       const getsBefore = server.gets;
       choose('Khả thi');

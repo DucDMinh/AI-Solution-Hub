@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { flushSync } from 'react-dom';
 import type { SolutionDTO } from '@aih/contracts';
+import { useFullViewOpen } from '@/components/detail/full-view-context';
 
 /** Ngưỡng xl (1280px, R-55): từ đây bảng xem nhanh nằm cạnh danh sách; dưới đó phủ lên kèm nền mờ. */
 const WIDE_QUERY = '(min-width: 1280px)';
@@ -60,6 +61,8 @@ function focusIsLost(): boolean {
  */
 export function useQuickView({ shown, loadedIds, apiQuery, autoOpen, fallbackRef }: QuickViewArgs) {
   const wide = useIsWide();
+  // Bảng xem đầy đủ phủ lên: xem nhanh giữ trạng thái, không tự mở bài và không nhận Esc/Ctrl+K.
+  const fullOpen = useFullViewOpen();
   const [open, setOpen] = React.useState<OpenState | null>(null);
   const autoOpenAllowed = React.useRef(true);
   /** Truy vấn mà tải nền vừa làm mất bài đang mở. */
@@ -84,10 +87,10 @@ export function useQuickView({ shown, loadedIds, apiQuery, autoOpen, fallbackRef
       else if (loadedIds && open.query === apiQuery) heldQuery.current = apiQuery;
       if (focusIsLost()) fallbackRef.current?.focus({ preventScroll: true });
     }
-    const first = autoOpen && wide && autoOpenAllowed.current && heldQuery.current === null ? shown[0] : undefined;
+    const first = !fullOpen && autoOpen && wide && autoOpenAllowed.current && heldQuery.current === null ? shown[0] : undefined;
     if (first) setOpen({ id: first.id, query: apiQuery, manual: false, trigger: null });
-    else if (open) setOpen(null);
-  }, [open, shown, loadedIds, apiQuery, autoOpen, wide, fallbackRef]);
+    else if (open && !fullOpen) setOpen(null);
+  }, [open, shown, loadedIds, apiQuery, autoOpen, wide, fallbackRef, fullOpen]);
 
   /** Đóng theo người dùng: không mở lại bài nào trong lượt này. `restore` = đưa focus về nơi mở bảng nếu focus đang ở trong bảng hoặc đã mất. */
   const dismiss = React.useCallback((restore: boolean) => {
@@ -100,7 +103,7 @@ export function useQuickView({ shown, loadedIds, apiQuery, autoOpen, fallbackRef
   }, [open, fallbackRef]);
 
   React.useEffect(() => {
-    if (!open) return undefined;
+    if (!open || fullOpen) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.isComposing) return;
       // Esc của popover khác (Khoảng ngày...) có thể đến sau listener này trong cùng lượt; đợi xong mới quyết định.
@@ -110,18 +113,18 @@ export function useQuickView({ shown, loadedIds, apiQuery, autoOpen, fallbackRef
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, dismiss]);
+  }, [open, dismiss, fullOpen]);
 
   // Hộp thoại phủ lên (dưới xl): Ctrl/Cmd+K đóng bảng trước để ô tìm kiếm (listener bubble của search-box) lấy được focus.
   React.useEffect(() => {
-    if (!open || wide) return undefined;
+    if (!open || wide || fullOpen) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey)) return;
       flushSync(() => dismiss(false));
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [open, wide, dismiss]);
+  }, [open, wide, dismiss, fullOpen]);
 
   const openSolution = React.useCallback((solution: SolutionDTO, trigger: HTMLElement) => {
     setOpen({ id: solution.id, query: apiQuery, manual: true, trigger });

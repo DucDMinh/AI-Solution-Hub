@@ -11,6 +11,7 @@ import { Topbar } from './topbar';
 import { TopbarSearch, TopbarSearchSlot } from './topbar-search';
 import { isListPath } from '@/lib/library-paths';
 import { parseLibraryQuery } from '@/lib/library-query';
+import { shellPathFor, useFullView } from '@/components/detail/full-view-context';
 import { cn } from '@/lib/utils';
 
 /** Tách riêng để `useSearchParams` nằm trong Suspense (yêu cầu của Next khi prerender). */
@@ -64,6 +65,9 @@ const NAV_CLOSED_STYLE = { '--shell-nav': '0px' } as React.CSSProperties;
 
 export function AppShell({ children, counts = {} }: AppShellProps) {
   const pathname = usePathname();
+  // Màn nền khi bảng xem đầy đủ phủ lên chi tiết: quyết định ô tìm trên topbar và sidebar đang chọn.
+  const { backgroundPath } = useFullView();
+  const shellPath = shellPathFor(pathname, backgroundPath);
   const [searchSlot, setSearchSlot] = React.useState<HTMLDivElement | null>(null);
   const [open, setOpen] = useDrawer(pathname);
   // Trạng thái sidebar desktop: không lưu storage/cookie/URL, không reset theo route — mỗi lần tải là mở.
@@ -99,14 +103,14 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
   // Nút đóng chỉ gắn ở bản desktop và chỉ khi mở; fallback Suspense cũng nhận để nút không biến mất lúc tải.
   const desktopNavProps = { onCloseNav: navOpen ? toggleNav : undefined, navCloseRef };
   const desktopSidebar = (
-    <React.Suspense fallback={<SidebarContent pathname={pathname} counts={counts} {...desktopNavProps} />}>
-      <QuerySidebar pathname={pathname} counts={counts} {...desktopNavProps} />
+    <React.Suspense fallback={<SidebarContent pathname={shellPath} counts={counts} {...desktopNavProps} />}>
+      <QuerySidebar pathname={shellPath} counts={counts} {...desktopNavProps} />
     </React.Suspense>
   );
   // Bản drawer không bao giờ nhận nút đóng (trùng nút X sẵn có của drawer).
   const drawerSidebar = (
-    <React.Suspense fallback={<SidebarContent pathname={pathname} counts={counts} />}>
-      <QuerySidebar pathname={pathname} counts={counts} />
+    <React.Suspense fallback={<SidebarContent pathname={shellPath} counts={counts} />}>
+      <QuerySidebar pathname={shellPath} counts={counts} />
     </React.Suspense>
   );
 
@@ -146,7 +150,7 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
         <div className="contents print:hidden">
           <OfflineBanner />
           <Topbar
-            search={isListPath(pathname) ? <div ref={setSearchSlot} /> : <TopbarSearch key={pathname} />}
+            search={isListPath(shellPath) ? <div ref={setSearchSlot} /> : <TopbarSearch key={shellPath} />}
             menuOpen={open}
             onMenu={() => setOpen(true)}
             menuRef={menuRef}
@@ -154,7 +158,7 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
             onToggleNav={toggleNav}
             navToggleRef={navToggleRef}
           >
-            <SyncStatus pathname={pathname} />
+            <SyncStatus pathname={shellPath} />
           </Topbar>
         </div>
         <main id="main" tabIndex={-1} className="mx-auto max-w-[1728px] px-4 pt-6 pb-14 lg:px-8 xl:px-12">

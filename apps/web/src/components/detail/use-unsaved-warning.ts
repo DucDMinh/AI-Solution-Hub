@@ -5,6 +5,14 @@ import * as React from 'react';
 const MESSAGE = 'Đánh giá chưa được lưu. Rời trang?';
 
 /**
+ * Hỏi trước khi đóng bảng bằng cách không đi qua click `a[href]` (X, Esc, nền mờ, router.back/replace).
+ * `true` = được phép rời.
+ */
+export function confirmDiscard(dirty: boolean): boolean {
+  return !dirty || window.confirm(MESSAGE);
+}
+
+/**
  * `beforeunload` chỉ bắt reload/đóng tab. Next <Link> điều hướng phía client nên phải chặn click
  * ở capture phase (trước handler của Link). Nút Back của trình duyệt không chặn được.
  */
