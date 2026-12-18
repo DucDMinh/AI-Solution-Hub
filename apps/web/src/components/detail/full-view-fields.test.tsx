@@ -184,6 +184,13 @@ describe('bấm ra ngoài bảng xem đầy đủ đóng cả xem nhanh phía sa
     expect(screen.getByTestId('quick-dismiss').textContent).toBe('1');
   });
 
+  it('click bắn thẳng lên document khi đánh giá chưa lưu không ném lỗi', async () => {
+    renderWithProbe();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Đánh giá' }));
+    fireEvent.change(screen.getByLabelText(/Ghi chú nội bộ/), { target: { value: 'nháp' } });
+    expect(() => document.dispatchEvent(new MouseEvent('click', { bubbles: true }))).not.toThrow();
+  });
+
   it('từ chối bỏ đánh giá chưa lưu thì xem nhanh không bị đóng', async () => {
     vi.stubGlobal('confirm', vi.fn(() => false));
     renderWithProbe();

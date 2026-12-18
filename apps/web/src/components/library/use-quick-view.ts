@@ -102,6 +102,14 @@ export function useQuickView({ shown, loadedIds, apiQuery, autoOpen, fallbackRef
     setOpen(null);
   }, [quickDismiss]);
 
+  // Bảng đầy đủ vừa đóng mà focus đã mất (nút mở bảng bị gỡ cùng xem nhanh): đưa focus về thanh công cụ thay vì rơi về body.
+  const wasFullOpen = React.useRef(fullOpen);
+  React.useEffect(() => {
+    const closed = wasFullOpen.current && !fullOpen;
+    wasFullOpen.current = fullOpen;
+    if (closed && focusIsLost()) fallbackRef.current?.focus({ preventScroll: true });
+  }, [fullOpen, fallbackRef]);
+
   /** Đóng theo người dùng: không mở lại bài nào trong lượt này. `restore` = đưa focus về nơi mở bảng nếu focus đang ở trong bảng hoặc đã mất. */
   const dismiss = React.useCallback((restore: boolean) => {
     autoOpenAllowed.current = false;

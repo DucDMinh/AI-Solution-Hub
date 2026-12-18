@@ -31,3 +31,6 @@ test-results/
 Thumbs.db
 .vscode/
 .idea/
+
+# File html (bản xem trước, sơ đồ) không đưa vào git
+*.html

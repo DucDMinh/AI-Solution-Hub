@@ -25,7 +25,7 @@ export function useUnsavedWarning(dirty: boolean): void {
     };
     const onClick = (event: MouseEvent) => {
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      const link = (event.target as Element | null)?.closest('a[href]');
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
       if (!link || link.getAttribute('target') === '_blank' || link.getAttribute('href')?.startsWith('#')) return;
       if (window.confirm(MESSAGE)) return;
       event.preventDefault();

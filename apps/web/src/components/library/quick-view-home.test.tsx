@@ -1,10 +1,12 @@
+import * as React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { closeByX, findPanel, panelFor, resetState, row, setLocation, shell, stubApi, stubWide, titleLink } from './quick-view.fixture';
 import { refreshResources } from '@/lib/use-resource';
+import { FullViewProvider, useFullView } from '@/components/detail/full-view-context';
 
 const url = vi.hoisted(() => ({ search: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.search), useRouter: () => ({ push: vi.fn() }), usePathname: () => '/' }));
 
 afterEach(() => {
   url.search = '';
@@ -168,4 +170,23 @@ it('tải nền làm tab Mới hết bài, màn tự sang Lưu trữ: Home vẫn
   await titleLink('Bài 2');
   await settle();
   expect(panelFor('Bài 2')).toBeNull();
+});
+
+function DismissButton() {
+  return <button type="button" onClick={useFullView().dismissQuickView}>nền mờ</button>;
+}
+
+it('bấm ra ngoài bảng xem đầy đủ (dismissQuickView) đóng xem nhanh và Home không tự mở lại', async () => {
+  stubWide(true);
+  stubApi([row(1), row(2)]);
+  url.search = '';
+  setLocation('home', '');
+  const view = render(<FullViewProvider><DismissButton />{shell('home')}</FullViewProvider>);
+  await findPanel('Bài 1');
+  fireEvent.click(screen.getByRole('button', { name: 'nền mờ' }));
+  await waitFor(() => expect(panelFor('Bài 1')).toBeNull());
+  await settle();
+  expect(panelFor('Bài 1')).toBeNull();
+  expect(panelFor('Bài 2')).toBeNull();
+  view.unmount();
 });
