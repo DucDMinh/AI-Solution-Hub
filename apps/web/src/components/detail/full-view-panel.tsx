@@ -17,15 +17,17 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:n
  */
 function useCloseFullView(query: string, direct: boolean, dirtyRef: { current: boolean }) {
   const router = useRouter();
-  return React.useCallback(() => {
-    if (!confirmDiscard(dirtyRef.current)) return;
+  /** Trả về `false` khi người dùng từ chối bỏ đánh giá chưa lưu (bảng vẫn mở). */
+  return React.useCallback((): boolean => {
+    if (!confirmDiscard(dirtyRef.current)) return false;
     if (direct) router.replace(`${LIBRARY_PATH}${query}`);
     else router.back();
+    return true;
   }, [direct, query, router, dirtyRef]);
 }
 
 /** Esc đóng bảng, trừ khi một <dialog> con (lightbox, hộp sửa thẻ) đang mở: nó đóng trước. */
-function useEscapeToClose(close: () => void) {
+function useEscapeToClose(close: () => unknown) {
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return;
@@ -90,7 +92,7 @@ function usePortalHost(): HTMLElement | null {
 
 /** Bảng xem đầy đủ (R-55): một `role="dialog"` ở body, nền mờ, nút đóng và Esc đều qua `close`. */
 export function FullViewPanel({ id, query }: { id: string; query: string }) {
-  const { directMounted } = useFullView();
+  const { directMounted, dismissQuickView } = useFullView();
   const titleId = React.useId();
   const dirtyRef = React.useRef(false);
   const sectionRef = React.useRef<HTMLElement>(null);
@@ -101,7 +103,7 @@ export function FullViewPanel({ id, query }: { id: string; query: string }) {
   if (!host) return null;
   return createPortal(
     <div className="print:hidden">
-      <div aria-hidden="true" data-testid="full-view-backdrop" onClick={close} className="fixed inset-0 z-[var(--z-scrim)] bg-[rgba(150,150,205,.18)]" />
+      <div aria-hidden="true" data-testid="full-view-backdrop" onClick={() => { if (close()) dismissQuickView(); }} className="fixed inset-0 z-[var(--z-scrim)] bg-[rgba(150,150,205,.18)]" />
       <section
         ref={sectionRef}
         role="dialog"

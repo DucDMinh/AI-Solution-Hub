@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { flushSync } from 'react-dom';
 import type { SolutionDTO } from '@aih/contracts';
-import { useFullViewOpen } from '@/components/detail/full-view-context';
+import { useFullView, useFullViewOpen } from '@/components/detail/full-view-context';
 
 /** Ngưỡng xl (1280px, R-55): từ đây bảng xem nhanh nằm cạnh danh sách; dưới đó phủ lên kèm nền mờ. */
 const WIDE_QUERY = '(min-width: 1280px)';
@@ -63,6 +63,7 @@ export function useQuickView({ shown, loadedIds, apiQuery, autoOpen, fallbackRef
   const wide = useIsWide();
   // Bảng xem đầy đủ phủ lên: xem nhanh giữ trạng thái, không tự mở bài và không nhận Esc/Ctrl+K.
   const fullOpen = useFullViewOpen();
+  const { quickDismiss } = useFullView();
   const [open, setOpen] = React.useState<OpenState | null>(null);
   const autoOpenAllowed = React.useRef(true);
   /** Truy vấn mà tải nền vừa làm mất bài đang mở. */
@@ -91,6 +92,15 @@ export function useQuickView({ shown, loadedIds, apiQuery, autoOpen, fallbackRef
     if (first) setOpen({ id: first.id, query: apiQuery, manual: false, trigger: null });
     else if (open && !fullOpen) setOpen(null);
   }, [open, shown, loadedIds, apiQuery, autoOpen, wide, fallbackRef, fullOpen]);
+
+  // Người dùng bấm ra ngoài bảng đầy đủ: xem nhanh phía sau đóng theo và không tự mở lại.
+  const seenDismiss = React.useRef(quickDismiss);
+  React.useEffect(() => {
+    if (seenDismiss.current === quickDismiss) return;
+    seenDismiss.current = quickDismiss;
+    autoOpenAllowed.current = false;
+    setOpen(null);
+  }, [quickDismiss]);
 
   /** Đóng theo người dùng: không mở lại bài nào trong lượt này. `restore` = đưa focus về nơi mở bảng nếu focus đang ở trong bảng hoặc đã mất. */
   const dismiss = React.useCallback((restore: boolean) => {

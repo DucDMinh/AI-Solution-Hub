@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { PicksProvider } from '@/components/layout/picks-provider';
 import { mockSolutions } from '@/lib/solutions-fixture';
-import { FullViewProvider, shellPathFor } from './full-view-context';
+import { FullViewProvider, shellPathFor, useFullView } from './full-view-context';
 import { SlotFullView } from './full-view-panel';
 
 // Phủ trường theo tab, nhãn lưu trữ, ẩn dữ liệu rỗng, bàn phím, focus và hỏi xác nhận của bảng xem đầy đủ (R-55).
@@ -158,5 +158,38 @@ describe('shellPathFor: màn nằm sau lớp nền', () => {
     expect(shellPathFor('/solutions/s1', '/')).toBe('/');
     expect(shellPathFor('/solutions/s1', null)).toBe('/solutions');
     expect(shellPathFor('/news', '/')).toBe('/news');
+  });
+});
+
+function Probe() {
+  return <output data-testid="quick-dismiss">{useFullView().quickDismiss}</output>;
+}
+
+describe('bấm ra ngoài bảng xem đầy đủ đóng cả xem nhanh phía sau', () => {
+  function renderWithProbe() {
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => (
+      path.includes('/api/tags') || path.includes('shortlisted=true') ? json({ data: [] }) : json({ data: full, previousId: null, nextId: null })
+    )));
+    return render(
+      <PicksProvider><FullViewProvider><Probe /><SlotFullView id="s1" query="" /></FullViewProvider></PicksProvider>,
+    );
+  }
+
+  it('nền mờ báo xem nhanh đóng; X và Esc thì không', async () => {
+    renderWithProbe();
+    await screen.findByRole('tablist');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByTestId('quick-dismiss').textContent).toBe('0');
+    fireEvent.click(screen.getByTestId('full-view-backdrop'));
+    expect(screen.getByTestId('quick-dismiss').textContent).toBe('1');
+  });
+
+  it('từ chối bỏ đánh giá chưa lưu thì xem nhanh không bị đóng', async () => {
+    vi.stubGlobal('confirm', vi.fn(() => false));
+    renderWithProbe();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Đánh giá' }));
+    fireEvent.change(screen.getByLabelText(/Ghi chú nội bộ/), { target: { value: 'nháp' } });
+    fireEvent.click(screen.getByTestId('full-view-backdrop'));
+    expect(screen.getByTestId('quick-dismiss').textContent).toBe('0');
   });
 });
