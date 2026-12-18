@@ -3,13 +3,13 @@
 import * as React from 'react';
 import { X } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
-import { CoverImage } from '@/components/library/cover-image';
+import { AutoCover } from '@/components/library/cover-image';
 import { PickButtons } from '@/components/library/pick-buttons';
 import { formatUpdated } from '@/components/library/solution-card';
 import { TagDot } from '@/components/tags/tag-dot';
 import { TagEditor } from '@/components/tags/tag-editor';
 import { Badge } from '@/components/ui/badge';
-import { FEASIBILITY, imageUrls, parseSources, splitPipe, STATUS } from '@/lib/solution-view';
+import { FEASIBILITY, parseSources, splitPipe, STATUS } from '@/lib/solution-view';
 import { findTag, labelFor, resolveTag, takenColors, tagOptions, useTagGroups } from '@/lib/use-tags';
 import { ExternalLink } from './content-sections';
 
@@ -32,7 +32,6 @@ export function DetailHeader({ solution, titleId, titleRef, onClose }: DetailHea
   const domainOptions = tagOptions(groups, 'domain');
   const domainTag = findTag(domainOptions, solution.domain);
   const firstSource = parseSources(solution.sources).find((source) => source.url);
-  const banner = imageUrls(solution)[0];
   const feasibility = FEASIBILITY[solution.feasibility];
   const status = STATUS[solution.status];
   const info: [string, string][] = [
@@ -53,8 +52,8 @@ export function DetailHeader({ solution, titleId, titleRef, onClose }: DetailHea
           </button>
         ) : null}
       </div>
-      <div className="overflow-hidden rounded-[var(--radius-xl)]">
-        <CoverImage solution={solution} src={banner} className="max-h-64" />
+      <div className="relative overflow-hidden rounded-[var(--radius-xl)]">
+        <AutoCover solution={solution} className="max-h-64" />
       </div>
       <div className="flex items-start gap-3">
         <h2 id={titleId} ref={titleRef} tabIndex={-1} className="min-w-0 flex-1 text-2xl leading-tight font-bold text-ink outline-none">{solution.title}</h2>

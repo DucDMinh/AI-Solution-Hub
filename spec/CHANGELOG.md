@@ -4,7 +4,7 @@
 
 | Version | Ngày | Loại | Thay đổi | Scope sinh |
 |---|---|---|---|---|
-| 23.3.0 | 2026-12-18 | MINOR | CR-069 Phase 1 đã triển khai placeholder theo giải pháp ở Home/Thư viện, Xem nhanh, Chi tiết và Hồ sơ (R-20, R-24, R-33, R-55). Phase 2 lấy ảnh bìa từ nguồn qua tác vụ nền chờ duyệt riêng (R-10, R-16, R-52 và quy tắc ưu tiên ảnh ở R-20). | 86 (kế hoạch), 87 (Phase 1) |
+| 23.3.0 | 2026-12-18 | MINOR | CR-069 hoàn tất hai giai đoạn. Placeholder theo giải pháp ở Home/Thư viện, Xem nhanh, Chi tiết và Hồ sơ (R-20, R-24, R-33, R-55). Tác vụ nền sau đồng bộ lấy ảnh từ trang nguồn cho giải pháp thiếu ảnh Sheet (R-10, R-16, R-52). | 86 (kế hoạch), 87 (Phase 1), 88 (hoàn tất) |
 | 23.2.0 | 2026-12-18 | MINOR | CR-068 (user chốt trực tiếp trong chat 2026-12-18): thanh lọc Thư viện một hàng, bỏ chip nhìn thấy số giải pháp (đảo phần hiển thị của CR-032/CR-053; số tổng chỉ còn trong vùng aria-live ẩn); thẻ tag hover chỉ đổi nền pill, sát nhau hơn; bảng xem đầy đủ 860px (trước 775px); thanh gọn dính không nền; X và Esc chỉ đóng bảng đầy đủ, bấm nền mờ đóng cả xem nhanh. Sửa R-20, R-21, R-24, R-55, ghi chú lịch sử file html đã xoá. Không đổi API/DB/contract/URL. | 85 (Phase 6) |
 | 23.1.1 | 2026-12-17 | PATCH | CR-068 (user duyệt): làm rõ R-55, tải nền làm mất bài đang mở trong xem nhanh thì đóng bảng, không mở bài khác; đổi trang hoặc bộ lọc thì Home mở bài đầu. | 83 (Phase 4) |
 | 23.1.0 | 2026-12-17 | MINOR | CR-068 (user duyệt): chốt hành vi xem nhanh khi bài đang mở rời danh sách (R-55); tab Cụm tin chia hai cột từ 1101px thay cho `lg` (CR-047). Test-scope 82 phát hành khi đóng Phase 4. | 82 (Phase 4) |

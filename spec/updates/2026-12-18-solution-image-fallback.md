@@ -2,11 +2,11 @@
 
 - **Ngày** 2026-12-18
 - **Phiên bản** 23.2.0 → 23.3.0 (MINOR)
-- **Test scope** 85 → 86 (kế hoạch) → 87 (Phase 1, `implementationStatus: partial`)
+- **Test scope** 85 → 86 (kế hoạch) → 87 (Phase 1, `partial`) → 88 (Phase 2, `complete`)
 - **Trigger** `feature-update` (MODIFY)
-- **Trạng thái** Phase 1 đã triển khai và nghiệm thu. Phase 2 chờ người dùng duyệt riêng.
+- **Trạng thái** Hai giai đoạn đã triển khai và qua review. Phase 2 thực hiện các yêu cầu đã phát hành trong 23.3.0.
 
-Nguồn yêu cầu [CR-069](../changes/2026-12-18-solution-image-fallback.md). Mốc kiểm phiên bản là `origin/staging` tại `9de196a1417e644fa570e63dae1929beeded3bec`.
+Nguồn yêu cầu là change request CR-069. Mốc kiểm phiên bản là `origin/staging` tại `9de196a1417e644fa570e63dae1929beeded3bec` (scope 85).
 
 ## Phase 1 · Placeholder trên giao diện
 
@@ -16,10 +16,12 @@ Nguồn yêu cầu [CR-069](../changes/2026-12-18-solution-image-fallback.md). M
 
 ## Phase 2 · Ảnh bìa từ metadata trang nguồn
 
-Các yêu cầu dưới đây còn chờ duyệt riêng để triển khai Phase 2. Scope 87 bàn giao Phase 1.
+Scope 88 bàn giao Phase 2 cùng các kiểm tra hồi quy của Phase 1.
 
 - **R-10, R-16** — Sau khi đồng bộ Solutions thành công, tác vụ nền xét giải pháp hiện diện trong Sheet, thiếu ảnh cột Q và có nguồn. Duyệt link theo thứ tự trong `sources_json`, lấy `og:image` hoặc `twitter:image` hợp lệ đầu tiên. Chỉ kết nối HTTP(S) tới IP công khai đã kiểm tra, kể cả qua chuyển hướng. Giới hạn số trang, đồng thời, chuyển hướng, thời gian và kích thước phản hồi. Lưu thời điểm thử và áp dụng khoảng nghỉ. Lỗi được ghi tổng hợp nội bộ trong `sync_logs`. Phản hồi đồng bộ và trạng thái chính độc lập với tác vụ này.
-- **R-20, R-24, R-33, R-55** — Đề xuất `autoCoverUrl` tùy chọn trên API, giữ `imageUrl` là ảnh Sheet. Bề mặt web dùng ảnh Sheet trước, ảnh tự lấy kế tiếp khi Sheet thiếu, rồi placeholder nếu ảnh thiếu hoặc tải lỗi. Hồ sơ giữ cùng cách hiển thị giữa bản xem trước và bản in: ảnh từ Sheet hoặc placeholder.
+- **R-20, R-24, R-33, R-55** — API trả `autoCoverUrl` tùy chọn và giữ `imageUrl` là ảnh Sheet. Giao diện dùng ảnh Sheet trước, ảnh tự lấy kế tiếp khi Sheet thiếu, rồi placeholder nếu ảnh thiếu hoặc tải lỗi. Xem nhanh và Chi tiết hiện nhãn “Ảnh từ nguồn” sau khi ảnh tự lấy tải thành công. Bản xem trước và bản in Hồ sơ dùng ảnh Sheet hoặc placeholder.
 - **R-52** — Lưu URL gốc trong `auto_cover_url`. Truy vấn phục vụ giải pháp chỉ lấy cột này khi đọc dữ liệu đầy đủ. Giữ cột ngoài chỉ mục nhẹ. Đồng bộ giữ quyền ghi ngược Sheet ở cột E, lưu ảnh tự lấy độc lập với `images_json`.
 
-Mức giới hạn đề xuất để duyệt trong kế hoạch Phase 2: tối đa 8 lượt thử trang nguồn mỗi đợt, 2 kết nối đồng thời, 8 giây cho đợt lấy ảnh, 3 giây mỗi nguồn tính cả DNS và chuyển hướng, tối đa 2 chuyển hướng mỗi nguồn và 256 KiB HTML sau giải nén. Thử lại mỗi giải pháp sớm nhất sau 24 giờ.
+Mỗi đợt thử tối đa 8 trang nguồn, 2 kết nối đồng thời và kéo dài tối đa 8 giây. Mỗi nguồn có tối đa 3 giây tính cả DNS và chuyển hướng, tối đa 2 chuyển hướng và 256 KiB HTML sau giải nén. Thử lại mỗi giải pháp sớm nhất sau 24 giờ.
+
+Migration `0012_auto_cover_source_image.sql` đã qua 6 ca trên Postgres 16 cục bộ. Trước khi push bản phát hành staging, đặt `DATABASE_URL` từ `DATABASE_URL_STAGING` đã xác minh trỏ đúng DB staging độc lập với production, rồi chạy `pnpm run db:migrate`. Sau khi staging chạy bản mới, smoke test lịch đồng bộ qua `pg_cron` và thời gian phản hồi `pg_net`. Production dùng cùng migration khi promote.

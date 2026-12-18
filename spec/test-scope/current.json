@@ -1,15 +1,45 @@
 {
   "specVersion": "23.3.0",
-  "scopeVersion": 87,
-  "generatedAt": "2026-12-18T11:53:37+07:00",
+  "scopeVersion": 88,
+  "generatedAt": "2026-12-18T08:29:45.625Z",
   "trigger": "feature-update",
   "workItem": "feature/solution-image-fallback",
-  "implementationStatus": "partial",
-  "phase": "phase-1",
-  "specRefs": ["R-20", "R-24", "R-33", "R-55"],
-  "changeRequests": ["CR-069"],
+  "implementationStatus": "complete",
+  "phase": "phase-2",
+  "specRefs": [
+    "R-10",
+    "R-16",
+    "R-20",
+    "R-24",
+    "R-33",
+    "R-52",
+    "R-55"
+  ],
+  "changeRequests": [
+    "CR-069"
+  ],
   "changed": {
     "files": [
+      "apps/api/src/__tests__/api-solutions-auto-cover-url.test.ts",
+      "apps/api/src/__tests__/api-sync-auto-cover.test.ts",
+      "apps/api/src/__tests__/auto-cover-fetch.test.ts",
+      "apps/api/src/__tests__/auto-cover-meta.test.ts",
+      "apps/api/src/__tests__/auto-cover-migration.test.ts",
+      "apps/api/src/__tests__/auto-cover-real-pg.gate.test.ts",
+      "apps/api/src/__tests__/auto-cover-runner.test.ts",
+      "apps/api/src/__tests__/auto-cover-sources.test.ts",
+      "apps/api/src/__tests__/auto-cover-ssrf.test.ts",
+      "apps/api/src/__tests__/solution-columns.test.ts",
+      "apps/api/src/app.ts",
+      "apps/api/src/modules/solutions/auto-cover/errors.ts",
+      "apps/api/src/modules/solutions/auto-cover/fetch-page.ts",
+      "apps/api/src/modules/solutions/auto-cover/meta-image.ts",
+      "apps/api/src/modules/solutions/auto-cover/runner.ts",
+      "apps/api/src/modules/solutions/auto-cover/sources.ts",
+      "apps/api/src/modules/solutions/auto-cover/ssrf.ts",
+      "apps/api/src/modules/solutions/serialize.ts",
+      "apps/api/src/modules/sync/routes.ts",
+      "apps/api/src/server.ts",
       "apps/web/src/components/detail/content-sections.tsx",
       "apps/web/src/components/detail/detail-header.tsx",
       "apps/web/src/components/detail/detail-screen.test.tsx",
@@ -20,29 +50,50 @@
       "apps/web/src/components/library/quick-view.test.tsx",
       "apps/web/src/components/library/quick-view.tsx",
       "apps/web/src/components/library/solution-card.tsx",
+      "apps/web/src/components/library/solution-cover.test.tsx",
       "apps/web/src/components/library/solution-row.tsx",
       "apps/web/src/components/portfolio/portfolio-document.test.tsx",
-      "apps/web/src/components/portfolio/portfolio-document.tsx"
+      "apps/web/src/components/portfolio/portfolio-document.tsx",
+      "apps/web/src/lib/layer0-lib.test.ts",
+      "apps/web/src/lib/solution-view.ts",
+      "docs/API_SPEC.md",
+      "docs/DESIGN.md",
+      "docs/ERD.md",
+      "packages/contracts/src/solution.ts",
+      "packages/db/drizzle/0012_auto_cover_source_image.sql",
+      "packages/db/drizzle/meta/0012_snapshot.json",
+      "packages/db/drizzle/meta/_journal.json",
+      "packages/db/src/schema/solutions.ts",
+      "packages/db/src/schema/sync.ts"
     ],
     "modules": [
       "Ảnh bìa và placeholder tại Home/Thư viện, Xem nhanh, Chi tiết và gallery",
-      "Dải ảnh Hồ sơ trong bản xem trước và bản in A4"
+      "Dải ảnh Hồ sơ trong bản xem trước và bản in A4",
+      "Tác vụ lấy ảnh nguồn sau đồng bộ và ghi cảnh báo nội bộ",
+      "Migration Drizzle 0012, DTO giải pháp và cache đọc"
     ]
   },
   "impact": {
     "direct": [
       "Hiển thị ảnh Sheet hoặc placeholder với ảnh thiếu, lỗi, tải được và gallery chứa nhiều trạng thái ảnh.",
       "Dùng placeholder 16:9 với chữ viết tắt, màu theo công nghệ và tên truy cập theo giải pháp cho khối ảnh thiếu hoặc lỗi.",
-      "Đợi ảnh chính tải thành công trước khi mở lightbox. Đóng dialog và trả focus về nút phóng to nếu ảnh trong dialog tải lỗi."
+      "Đợi ảnh chính tải thành công trước khi mở lightbox. Đóng dialog và trả focus về nút phóng to nếu ảnh trong dialog tải lỗi.",
+      "Sau sync thành công, tác vụ nền duyệt nguồn theo thứ tự, chọn og:image hoặc twitter:image hợp lệ và lưu URL riêng.",
+      "Kiểm giới hạn số nguồn, kết nối đồng thời, thời gian kể cả DNS, chuyển hướng, dung lượng sau giải nén và khoảng nghỉ 24 giờ.",
+      "Kiểm địa chỉ công khai tại mỗi kết nối và chuyển hướng bằng DNS và transport giả lập."
     ],
     "dependents": [
       "Xem nhanh giữ nút đóng trong vùng riêng trên khung ảnh hoặc placeholder.",
-      "Bản xem trước và in A4 cùng dùng ảnh Sheet hoặc placeholder khi bật Ảnh. Giới hạn chờ ảnh khi in là 8 giây."
+      "Bản xem trước và in A4 cùng dùng ảnh Sheet hoặc placeholder khi bật Ảnh. Giới hạn chờ ảnh khi in là 8 giây.",
+      "Danh sách và Chi tiết đọc autoCoverUrl qua truy vấn đầy đủ, làm mới cache sau khi ghi. Chỉ mục nhẹ giữ nguyên.",
+      "Xem nhanh và Chi tiết hiện nhãn Ảnh từ nguồn khi ảnh tự lấy tải xong. Hồ sơ giữ ảnh Sheet hoặc placeholder."
     ],
     "regression": [
       "Điều hướng, kích thước khung ảnh và bố cục lưới/danh sách ở 375, 1024, 1280 và 1536 px.",
       "Đổi giữa các giải pháp và ảnh trong gallery đặt lại trạng thái tải. Các ảnh khác còn dùng được vẫn chọn được.",
-      "Tắt Ảnh ẩn dải ảnh trong bản xem trước và bản in. Bản in giữ khổ A4 và nội dung đọc được."
+      "Tắt Ảnh ẩn dải ảnh trong bản xem trước và bản in. Bản in giữ khổ A4 và nội dung đọc được.",
+      "Ảnh Sheet luôn được ưu tiên. Đồng bộ kế tiếp giữ URL tự lấy, không đổi images_json hoặc phạm vi ghi ngược Sheet.",
+      "Thiếu metadata, lỗi mạng hoặc trang chặn bot chỉ ghi cảnh báo nội bộ, không đổi trạng thái sync và không ảnh hưởng Tin tức hoặc Telegram."
     ]
   },
   "acceptance": [
@@ -50,7 +101,11 @@
     "Placeholder có tỷ lệ 16:9, khác nhau theo giải pháp, tương phản ít nhất 4,5:1 và role img với tên truy cập bắt đầu bằng Chưa có ảnh.",
     "Ảnh tải chậm chỉ mở được lightbox sau khi tải thành công. Ảnh chính trả 404 hiện placeholder. Lỗi ảnh trong dialog đóng dialog và trả focus về nút phóng to.",
     "Bốn bố cục ở 375, 1024, 1280 và 1536 px giữ nút đóng Xem nhanh dễ dùng và không tràn ngang.",
-    "Bản xem trước và in A4 khớp cách hiển thị ảnh. Bật Ảnh có ảnh Sheet hoặc placeholder. Tắt Ảnh ẩn dải ảnh."
+    "Bản xem trước và in A4 khớp cách hiển thị ảnh. Bật Ảnh có ảnh Sheet hoặc placeholder. Tắt Ảnh ẩn dải ảnh.",
+    "Đồng bộ trả kết quả trước khi lấy ảnh xong. Kiểm giới hạn phản hồi lịch pg_net trên staging khi phát hành.",
+    "Chỉ thử giải pháp đang hiện diện, chưa có ảnh Sheet hoặc ảnh tự lấy. Lúc ghi, kiểm lại ảnh Sheet và nguồn hiện tại. Cùng một giải pháp giữ khoảng nghỉ 24 giờ và tiếp tục đúng vị trí khi cạn ngân sách.",
+    "Giải pháp có ảnh cột Q giữ ảnh Sheet. Thiếu ảnh Sheet thì dùng ảnh nguồn. Ảnh đã chọn tải lỗi thì dùng placeholder.",
+    "Migration 0012 chỉ thêm cột. Kiểm migration trên Postgres thật và xác minh đường áp staging trước push."
   ],
-  "risk": "medium"
+  "risk": "high"
 }

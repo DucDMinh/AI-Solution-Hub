@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/card';
-import { imageUrls, STATUS } from '@/lib/solution-view';
+import { coverImage, STATUS } from '@/lib/solution-view';
 import { CoverImage } from './cover-image';
 import { SolutionFooter, SolutionMeta, SolutionTags, detailHref, quickViewClick, type SolutionCardContentProps } from './solution-card';
 
@@ -12,7 +12,7 @@ import { SolutionFooter, SolutionMeta, SolutionTags, detailHref, quickViewClick,
  * ở ngoài hàng đó; nút pick thứ tự [Thích, Danh sách rút gọn, Đã đọc] như dạng lưới.
  */
 export function SolutionRow({ solution, query, domains, tagLabels, onToggleTag, onOpen }: SolutionCardContentProps) {
-  const src = imageUrls(solution)[0];
+  const src = coverImage(solution);
   const status = STATUS[solution.status];
   const href = detailHref(solution, query);
   return (

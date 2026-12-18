@@ -1,0 +1,215 @@
+// @vitest-environment node
+// Fetch trang nguồn có giới hạn: không tự theo redirect quá 2 lần, chặn đích redirect riêng tư,
+// cắt stream vượt256 KiB SAU giải nén, timeout mỗi nguồn và không gửi credentials.
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { Readable } from 'node:stream';
+import { brotliCompressSync, deflateSync, gzipSync } from 'node:zlib';
+import { describe, expect, it } from 'vitest';
+import { AutoCoverError } from '../modules/solutions/auto-cover/errors.ts';
+import {
+  fetchPageHtml, httpTransport, type FetchPageOptions, type Transport, type TransportRequest, type TransportResponse,
+} from '../modules/solutions/auto-cover/fetch-page.ts';
+
+const PAGE = 'https://source.test/articles/one';
+const SOURCE_IP = { address: '93.184.216.34', family: 4 } as const;
+
+/** DNS giả cho `source.test`: test không bao giờ chạm DNS hệ thống. */
+const lookupAll = async (hostname: string): Promise<Array<{ address: string; family: number }>> =>
+  (hostname === 'source.test' ? [SOURCE_IP] : []);
+
+function options(transport: Transport, timeoutMs = 1000): FetchPageOptions {
+  return { transport, lookupAll, timeoutMs };
+}
+
+function response(init: { status?: number; headers?: Record<string, string>; body?: Buffer | string } = {}): TransportResponse {
+  return {
+    statusCode: init.status ?? 200,
+    headers: init.headers ?? {},
+    body: Readable.from([Buffer.from(init.body ?? '')]),
+  };
+}
+
+function transportOf(
+  handler: (request: TransportRequest, index: number) => TransportResponse | Promise<TransportResponse>,
+): { transport: Transport; requests: TransportRequest[] } {
+  const requests: TransportRequest[] = [];
+  const transport: Transport = async (request) => {
+    requests.push(request);
+    return handler(request, requests.length - 1);
+  };
+  return { transport, requests };
+}
+
+async function reasonOf(run: () => Promise<unknown>): Promise<string> {
+  try {
+    await run();
+  } catch (error) {
+    if (error instanceof AutoCoverError) return error.reason;
+    return `không phải AutoCoverError: ${String(error)}`;
+  }
+  return 'không ném lỗi';
+}
+
+describe('fetchPageHtml — trang hợp lệ', () => {
+  it('trả HTML và URL trang cuối, ghim IP đã kiểm tra, không gửi cookie/authorization', async () => {
+    const { transport, requests } = transportOf(() => response({ body: '<html>ok</html>' }));
+    const page = await fetchPageHtml(PAGE, options(transport));
+    expect(page).toEqual({ finalUrl: PAGE, html: '<html>ok</html>' });
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.pinned).toEqual({ address: SOURCE_IP.address, family: 4 });
+    const headers = Object.fromEntries(Object.entries(requests[0]?.headers ?? {}).map(([key, value]) => [key.toLowerCase(), value]));
+    expect(headers.cookie).toBeUndefined();
+    expect(headers.authorization).toBeUndefined();
+  });
+
+  it('giải nén gzip/deflate/brotli rồi mới đo dung lượng', async () => {
+    const html = `<html>${'x'.repeat(1024)}</html>`;
+    const cases: Array<[string, Buffer]> = [
+      ['gzip', gzipSync(Buffer.from(html))],
+      ['deflate', deflateSync(Buffer.from(html))],
+      ['br', brotliCompressSync(Buffer.from(html))],
+    ];
+    for (const [encoding, body] of cases) {
+      const { transport } = transportOf(() => response({ body, headers: { 'content-encoding': encoding } }));
+      const page = await fetchPageHtml(PAGE, options(transport));
+      expect(page.html, encoding).toBe(html);
+    }
+  });
+
+  it('đích chuyển hướng tương đối được resolve theo URL hiện tại', async () => {
+    const { transport, requests } = transportOf((_request, index) => (index === 0
+      ? response({ status: 302, headers: { location: '/next/page' } })
+      : response({ body: 'đến nơi' })));
+    const page = await fetchPageHtml(PAGE, options(transport));
+    expect(page.finalUrl).toBe('https://source.test/next/page');
+    expect(page.html).toBe('đến nơi');
+    expect(requests).toHaveLength(2);
+  });
+});
+
+describe('fetchPageHtml — chặn', () => {
+  it('scheme khác http/https bị từ chối trước khi chạm DNS/transport', async () => {
+    const { transport, requests } = transportOf(() => response());
+    expect(await reasonOf(() => fetchPageHtml('ftp://source.test/x', options(transport)))).toBe('invalid_url');
+    expect(requests).toHaveLength(0);
+  });
+
+  it('URL credentials bị từ chối trước khi chạm DNS/transport', async () => {
+    const { transport, requests } = transportOf(() => response());
+    expect(await reasonOf(() => fetchPageHtml('https://user:pass@source.test/x', options(transport)))).toBe('invalid_url');
+    expect(requests).toHaveLength(0);
+  });
+
+  it('hostname resolve ra IP riêng tư → blocked_address, không gọi transport', async () => {
+    const { transport, requests } = transportOf(() => response());
+    const privateLookup = async (): Promise<Array<{ address: string; family: number }>> =>
+      [{ address: '10.0.0.7', family: 4 }];
+    expect(await reasonOf(() => fetchPageHtml('http://internal.test/x', { transport, lookupAll: privateLookup, timeoutMs: 1000 })))
+      .toBe('blocked_address');
+    expect(requests).toHaveLength(0);
+  });
+
+  it('redirect đến IP riêng tư bị chặn ở đúng hop đó', async () => {
+    const { transport, requests } = transportOf(() => response({ status: 302, headers: { location: 'http://127.0.0.1/secret' } }));
+    expect(await reasonOf(() => fetchPageHtml(PAGE, options(transport)))).toBe('blocked_address');
+    expect(requests).toHaveLength(1);
+  });
+
+  it('redirect tới hostname phân giải ra IP nội bộ cũng bị chặn', async () => {
+    const { transport, requests } = transportOf(() => response({ status: 302, headers: { location: 'http://intranet.test/x' } }));
+    const intranetLookup = async (hostname: string): Promise<Array<{ address: string; family: number }>> =>
+      (hostname === 'intranet.test' ? [{ address: '192.168.0.10', family: 4 }] : lookupAll(hostname));
+    expect(await reasonOf(() => fetchPageHtml(PAGE, { transport, lookupAll: intranetLookup, timeoutMs: 1000 })))
+      .toBe('blocked_address');
+    expect(requests).toHaveLength(1);
+  });
+
+  it('redirect sang scheme không phải http/https bị từ chối', async () => {
+    const { transport } = transportOf(() => response({ status: 301, headers: { location: 'file:///etc/passwd' } }));
+    expect(await reasonOf(() => fetchPageHtml(PAGE, options(transport)))).toBe('invalid_url');
+  });
+
+  it('quá2 lần chuyển hướng → too_many_redirects (đúng2 lần vẫn hợp lệ)', async () => {
+    const hop = (target: string): TransportResponse => response({ status: 302, headers: { location: target } });
+    const twoRedirects = transportOf((_request, index) => (index < 2
+      ? hop(`https://source.test/hop${index + 1}`)
+      : response({ body: 'xong' })));
+    await expect(fetchPageHtml(PAGE, options(twoRedirects.transport)))
+      .resolves.toMatchObject({ finalUrl: 'https://source.test/hop2', html: 'xong' });
+
+    const threeRedirects = transportOf((_request, index) => hop(`https://source.test/hop${index + 1}`));
+    expect(await reasonOf(() => fetchPageHtml(PAGE, options(threeRedirects.transport)))).toBe('too_many_redirects');
+  });
+
+  it('không 2xx → http_status', async () => {
+    const { transport } = transportOf(() => response({ status: 403, body: 'chặn bot' }));
+    expect(await reasonOf(() => fetchPageHtml(PAGE, options(transport)))).toBe('http_status');
+  });
+
+  it('HTML vượt256 KiB SAU giải nénom → too_large (gzip nén nhỏ vẫn bị cắt)', async () => {
+    const big = `<html>${'y'.repeat(300 * 1024)}</html>`;
+    const { transport } = transportOf(() => response({ body: gzipSync(Buffer.from(big)), headers: { 'content-encoding': 'gzip' } }));
+    expect(await reasonOf(() => fetchPageHtml(PAGE, options(transport)))).toBe('too_large');
+  });
+
+  it('content-encoding lạ → unsupported_encoding', async () => {
+    const { transport } = transportOf(() => response({ body: 'dữ liệu', headers: { 'content-encoding': 'zstd' } }));
+    expect(await reasonOf(() => fetchPageHtml(PAGE, options(transport)))).toBe('unsupported_encoding');
+  });
+
+  it('body không bao giờ kết thúc → timeout theo ngân sách nguồn', async () => {
+    const hanging = new Readable({ read() { /* không bao giờ đẩy dữ liệu */ } });
+    const { transport } = transportOf(() => ({ statusCode: 200, headers: {}, body: hanging }));
+    expect(await reasonOf(() => fetchPageHtml(PAGE, options(transport, 40)))).toBe('timeout');
+    hanging.destroy();
+  });
+
+  it('transport ném lỗi mạng → network; ném AutoCoverError thì giữ nguyên lý do', async () => {
+    const networkFail = transportOf(() => { throw new Error('ECONNRESET'); });
+    expect(await reasonOf(() => fetchPageHtml(PAGE, options(networkFail.transport)))).toBe('network');
+    const blocked = transportOf(() => { throw new AutoCoverError('blocked_address'); });
+    expect(await reasonOf(() => fetchPageHtml(PAGE, options(blocked.transport)))).toBe('blocked_address');
+  });
+
+  it('DNS lookup treo → timeout theo ngân sách nguồn, không gọi transport', async () => {
+    const { transport, requests } = transportOf(() => response());
+    const hangingLookup = (): Promise<Array<{ address: string; family: number }>> => new Promise(() => { /* treo */ });
+    const started = Date.now();
+    expect(await reasonOf(() => fetchPageHtml(PAGE, { transport, lookupAll: hangingLookup, timeoutMs: 40 })))
+      .toBe('timeout');
+    expect(requests).toHaveLength(0);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it('hết ngân sách thời gian trước hop kế tiếp → timeout, không gọi thêm transport', async () => {
+    const { transport, requests } = transportOf(() => response({ status: 302, headers: { location: 'https://source.test/next' } }));
+    expect(await reasonOf(() => fetchPageHtml(PAGE, options(transport, -1)))).toBe('timeout');
+    expect(requests).toHaveLength(0);
+  });
+});
+
+describe('httpTransport (server local, không mạng ngoài)', () => {
+  it('kết nối đúng IP đã ghim dù hostname không phân giải được bằng DNS hệ thống', async () => {
+    const server = createServer((_request, res) => {
+      res.writeHead(200, { 'content-type': 'text/html', 'content-encoding': 'gzip' });
+      res.end(gzipSync(Buffer.from('<meta property="og:image" content="/a.jpg">')));
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as AddressInfo;
+    try {
+      const fetched = await httpTransport({
+        url: new URL(`http://khong-ton-tai.test:${port}/`),
+        pinned: { address: '127.0.0.1', family: 4 },
+        timeoutMs: 2000,
+        headers: { accept: 'text/html' },
+      });
+      const chunks: Buffer[] = [];
+      for await (const chunk of fetched.body) chunks.push(chunk as Buffer);
+      expect(fetched.statusCode).toBe(200);
+      expect(Buffer.concat(chunks).length).toBeGreaterThan(0);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+});

@@ -37,6 +37,29 @@ export function imageUrls(solution: SolutionDTO): string[] {
   return splitPipe(solution.imageUrl).map(safeHttpUrl).filter((url): url is string => url !== null);
 }
 
+/** Ảnh tự lấy từ trang nguồn (CR-069): chỉ http/https, thiếu/không hợp lệ thì undefined. */
+export function autoCoverImage(solution: Pick<SolutionDTO, 'autoCoverUrl'>): string | undefined {
+  return solution.autoCoverUrl ? safeHttpUrl(solution.autoCoverUrl) ?? undefined : undefined;
+}
+
+/** Ảnh bìa dùng cho thẻ/danh sách/Xem nhanh/Chi tiết: Sheet luôn thắng, Sheet thiếu mới dùng ảnh tự lấy. */
+export function coverImage(solution: SolutionDTO): string | undefined {
+  return imageUrls(solution)[0] ?? autoCoverImage(solution);
+}
+
+/** Đang định dùng ảnh tự lấy làm bìa (Sheet không có ảnh hợp lệ); dùng để gắn nhãn "Ảnh từ nguồn". */
+export function isAutoCover(solution: SolutionDTO): boolean {
+  return imageUrls(solution).length === 0 && autoCoverImage(solution) !== undefined;
+}
+
+/** Ảnh thư viện Chi tiết: giữ nguyên danh sách ảnh Sheet (không trộn ảnh tự lấy); Sheet thiếu thì ảnh tự lấy làm ảnh duy nhất. */
+export function galleryImages(solution: SolutionDTO): string[] {
+  const sheet = imageUrls(solution);
+  if (sheet.length > 0) return sheet;
+  const auto = autoCoverImage(solution);
+  return auto ? [auto] : [];
+}
+
 export type VideoEmbed = { kind: 'youtube' | 'file'; src: string } | { kind: 'link'; src: string };
 
 function youtubeId(url: URL): string | null {

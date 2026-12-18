@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { TagDot } from '@/components/tags/tag-dot';
 import { Card } from '@/components/ui/card';
 import { detailContextQueryString, homeTab, selectedFilterValues, type LibraryQuery } from '@/lib/library-query';
-import { FEASIBILITY, imageUrls, solutionTagSlugs, STATUS } from '@/lib/solution-view';
+import { coverImage, FEASIBILITY, solutionTagSlugs, STATUS } from '@/lib/solution-view';
 import { findTag, labelFor, type TagOption } from '@/lib/use-tags';
 import { cn } from '@/lib/utils';
 import { CoverImage } from './cover-image';
@@ -147,7 +147,7 @@ export function SolutionFooter({ solution, href, buttons, onOpen }: {
 
 /** Ảnh thật được crop; placeholder giữ tỉ lệ 16:9. Nhãn trạng thái và tim nằm trên bìa (R-20). */
 function SolutionCover({ solution }: { solution: SolutionDTO }) {
-  const src = imageUrls(solution)[0];
+  const src = coverImage(solution);
   const status = STATUS[solution.status];
   return (
     <div className="relative shrink-0 overflow-hidden bg-surface-sage">

@@ -37,6 +37,8 @@ export interface SolutionRowForSerialize {
   synced_at: string | Date | null;
   notified_at: string | Date | null;
   is_archived: boolean;
+  /** URL ảnh tự lấy từ nguồn (CR-069); thiếu cột (hàng chiếu/fixture cũ) coi như null. */
+  auto_cover_url?: string | null;
 }
 
 function iso(value: string | Date | null | undefined): string | null {
@@ -71,6 +73,21 @@ function sourceString(value: unknown): string | undefined {
   return parts.length > 0 ? parts.join(' || ') : undefined;
 }
 
+// Ảnh tự lấy (CR-069): chỉ trả URL http/https tuyệt đối còn parse được; null/rỗng/rác → bỏ hẳn
+// khỏi DTO (client cũ không vỡ, không nhận giá trị không dùng được).
+function autoCoverUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
+    return trimmed;
+  } catch {
+    return undefined;
+  }
+}
+
 export function serializeSolution(row: SolutionRowForSerialize): SolutionDTO {
   const updatedAt = iso(row.sheet_updated_at) ?? iso(row.synced_at) ?? `${dateOnly(row.added_date)}T00:00:00.000Z`;
   const statusUpdatedAt = iso(row.status_updated_at) ?? `${dateOnly(row.added_date)}T00:00:00.000Z`;
@@ -80,6 +97,8 @@ export function serializeSolution(row: SolutionRowForSerialize): SolutionDTO {
   const notifiedAt = iso(row.notified_at);
   const deployYear = row.deploy_year == null || row.deploy_year === '' ? null : String(row.deploy_year);
   const techType = row.tech_type === 'hybrid' ? 'hybrid' : 'software';
+  // Chỉ thêm trường khi URL dùng được; thiếu/rác thì client cũ không thấy key này.
+  const coverUrl = autoCoverUrl(row.auto_cover_url);
 
   return SolutionSchema.parse({
     id: row.id,
@@ -99,6 +118,7 @@ export function serializeSolution(row: SolutionRowForSerialize): SolutionDTO {
     sources: sourceString(row.sources_json),
     operationDetails: row.operation_details,
     imageUrl: pipe(row.images_json),
+    ...(coverUrl ? { autoCoverUrl: coverUrl } : {}),
     videoUrl: pipe(row.videos_json),
     tags: pipe(row.tags_json),
     scaleTier: row.scale_tier === 'small' || row.scale_tier === 'medium' || row.scale_tier === 'large' ? row.scale_tier : undefined,

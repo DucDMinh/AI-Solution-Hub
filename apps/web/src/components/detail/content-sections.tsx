@@ -2,7 +2,7 @@ import * as React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
 import { formatUpdated } from '@/components/library/solution-card';
-import { parseSources, safeHttpUrl, splitPipe, videoEmbed, type VideoEmbed, SCALE_LABEL, TECH_LABEL, imageUrls } from '@/lib/solution-view';
+import { galleryImages, parseSources, safeHttpUrl, splitPipe, videoEmbed, type VideoEmbed, SCALE_LABEL, TECH_LABEL } from '@/lib/solution-view';
 import { MediaGallery } from './media-gallery';
 import { SolutionSteps } from './solution-steps';
 
@@ -38,7 +38,7 @@ function Video({ video, label }: { video: VideoEmbed; label: string }) {
 /** Tab Tổng quan: giới thiệu, vấn đề, kết quả (impact + metrics) và thư viện ảnh có lightbox. */
 export function OverviewBody({ solution }: { solution: SolutionDTO }) {
   const metrics = splitPipe(solution.metrics);
-  const images = imageUrls(solution);
+  const images = galleryImages(solution);
   return (
     <div className="flex flex-col gap-6">
       <MediaGallery key={solution.id} images={images} solution={solution} />

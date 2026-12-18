@@ -88,6 +88,10 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 | `sources_json` | JSONB | Parsed `{name,url}` từ Sheet O |
 | `operation_details` | TEXT | Sheet P |
 | `images_json` | JSONB | URL array từ Sheet Q |
+| `auto_cover_url` | TEXT nullable | URL ảnh bìa tự lấy từ metadata nguồn (CR-069 Phase 2, migration 0012); không ghi đè `images_json`, không ghi ngược Sheet; chỉ đọc ở truy vấn dữ liệu đầy đủ, ngoài `LIST_INDEX_COLUMNS`; ảnh Sheet luôn thắng khi hiển thị |
+| `auto_cover_attempted_at` | TIMESTAMPTZ nullable | Mốc thử nguồn gần nhất (claim nguyên tử, khoảng nghỉ tối thiểu 24 giờ); không backfill |
+| `auto_cover_cursor` | INTEGER nullable | Vị trí nguồn tiếp theo khi hết ngân sách giữa danh sách; reset khi `sources_json` đổi |
+| `auto_cover_sources_key` | TEXT nullable | Fingerprint `md5(sources_json::text)` để phát hiện nguồn đổi và không nhận kết quả cũ |
 | `videos_json` | JSONB | URL array từ Sheet R |
 | `tags_json` | JSONB | Sheet tag slug array |
 | `scale_tier` | VARCHAR(16) nullable | `small|medium|large` |
@@ -110,6 +114,7 @@ Indexes: unique `token_hash`; (`user_id`, `revoked_at`, `expires_at`) cho revoca
 
 - Sync không ghi đè `feasibility`, `internal_note`, `is_shortlisted`, `is_liked`, `is_read`, `read_at`, `custom_tags`.
 - Migration `packages/db/drizzle/0010_solution_read_at.sql` chỉ `ADD COLUMN read_at` (không DEFAULT, không backfill, không DROP). Bài đã `is_read=true` trước đó có `read_at IS NULL`.
+- Migration `packages/db/drizzle/0012_auto_cover_source_image.sql` (CR-069 Phase 2) chỉ `ADD COLUMN` 4 cột `auto_cover_*` trên `ai_solutions` và `auto_cover_warnings` trên `sync_logs`; không DROP, không backfill, không sửa migration cũ. Sync UPSERT vẫn chỉ cập nhật `SOURCE_COLUMNS`, nên không ghi đè `auto_cover_*`; `auto_cover_url` và các cột hỗ trợ nằm ngoài chỉ mục nhẹ.
 - `is_archived=true`: ẩn khỏi main list, khóa status, vẫn xem/evaluate/shortlist/tag; cấm Portfolio mới.
 - `status` và `is_archived` là hai khái niệm độc lập.
 - CR-060 gửi các bài có hàng chờ đến hạn trong `telegram_deliveries`. Hàng chờ được tạo cho `id` mới của đợt đồng bộ và người đăng ký có lĩnh vực phù hợp.
@@ -157,6 +162,7 @@ Constraints/indexes:
 | `updated_rows` | INTEGER default 0 | |
 | `restored_rows` | INTEGER default 0 | |
 | `error_message` | TEXT nullable | Sanitized aggregate error |
+| `auto_cover_warnings` | INTEGER NOT NULL DEFAULT 0 | Tổng số cảnh báo nội bộ của tác vụ lấy ảnh nguồn (CR-069 Phase 2); không đưa vào `error_message` hay DTO trạng thái sync |
 
 Index (`started_at DESC`) cho 10 logs gần nhất. Row-level validation details thuộc Phase 4.
 

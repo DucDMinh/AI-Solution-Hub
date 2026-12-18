@@ -230,6 +230,49 @@ describe('DetailScreen', () => {
     expect(screen.queryByRole('button', { name: 'Phóng to ảnh' })).toBeNull();
   });
 
+  // CR-069 — ảnh tự lấy: Sheet thiếu mới dùng, nhãn chỉ hiện sau khi ảnh tải xong.
+  it('ảnh tự lấy làm bìa đầu trang và gallery khi Sheet thiếu; gắn nhãn sau khi tải, mất khi lỗi', async () => {
+    const auto = 'https://source.example/og.jpg';
+    const solution = { ...mockSolutions[0], imageUrl: undefined, autoCoverUrl: auto };
+    renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
+    const images = await screen.findAllByRole('img', { name: solution.title });
+    expect(images).toHaveLength(2); // banner đầu Chi tiết + ảnh chính gallery
+    images.forEach((image) => expect(image.getAttribute('src')).toBe(auto));
+    expect(screen.queryByText('Ảnh từ nguồn')).toBeNull();
+
+    images.forEach((image) => fireEvent.load(image));
+    // Nhãn ở đầu Chi tiết; gallery không lặp nhãn trên cùng trang.
+    expect(screen.getAllByText('Ảnh từ nguồn')).toHaveLength(1);
+    // Ảnh tự lấy của gallery tải xong thì lightbox vẫn mở được như ảnh Sheet.
+    const trigger = screen.getByRole('button', { name: 'Phóng to ảnh' });
+    expect(trigger.hasAttribute('disabled')).toBe(false);
+
+    // Ảnh tự lấy lỗi → placeholder ở cả hai chỗ, nhãn biến mất, không mở lightbox.
+    fireEvent.error((await screen.findAllByRole('img', { name: solution.title }))[0]);
+    fireEvent.error((await screen.findAllByRole('img', { name: solution.title }))[0]);
+    expect(screen.getAllByRole('img', { name: `Chưa có ảnh: ${solution.title}` })).toHaveLength(2);
+    expect(screen.queryByText('Ảnh từ nguồn')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Phóng to ảnh' })).toBeNull();
+  });
+
+  it('Sheet có ảnh thì đầu trang và gallery chỉ dùng ảnh Sheet, không trộn ảnh tự lấy', async () => {
+    const auto = 'https://source.example/og.jpg';
+    const first = 'https://sheet.example/a.jpg';
+    const second = 'https://sheet.example/b.jpg';
+    const solution = { ...mockSolutions[0], imageUrl: `${first}|${second}`, autoCoverUrl: auto };
+    renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
+    const images = await screen.findAllByRole('img', { name: solution.title });
+    // banner + ảnh chính gallery (thumbnail có alt rỗng nên không khớp theo tên).
+    expect(images).toHaveLength(2);
+    images.forEach((image) => expect([first, second]).toContain(image.getAttribute('src')));
+    // Cả thumbnail lẫn ảnh chính: chỉ ảnh Sheet, không bức nào là ảnh tự lấy.
+    const allSources = Array.from(document.querySelectorAll('img'), (image) => image.getAttribute('src'));
+    expect(allSources).toHaveLength(4);
+    allSources.forEach((src) => expect([first, second]).toContain(src));
+    images.forEach((image) => fireEvent.load(image));
+    expect(screen.queryByText('Ảnh từ nguồn')).toBeNull();
+  });
+
   it('gallery vẫn chọn được ảnh khác khi ảnh chính lỗi', async () => {
     const goodUrl = 'https://example.com/anh-tot.jpg';
     const solution = { ...mockSolutions[0], imageUrl: `https://example.com/hong.jpg|${goodUrl}` };

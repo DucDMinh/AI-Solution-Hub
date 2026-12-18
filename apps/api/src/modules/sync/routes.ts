@@ -29,7 +29,7 @@ const routes: FastifyPluginAsync = async (app) => {
     // `claimed` chỉ bật khi đã giữ chỗ được `running`; 409/503 không được vô hiệu cache (không có ghi nào).
     let claimed = false;
     try {
-      return await runSync(app.pool, client, (error) => {
+      const result = await runSync(app.pool, client, (error) => {
         // Chỉ log mã và message: lỗi pg có thể mang theo giá trị dòng dữ liệu trong `detail`.
         const { code, message } = error as { code?: string; message?: string };
         request.log.error({ code, message }, 'sync failed');
@@ -39,6 +39,13 @@ const routes: FastifyPluginAsync = async (app) => {
           app.solutionCache.invalidate();
         },
       });
+      // Ảnh nguồn (CR-069) chạy nền SAU khi Solutions thành công: không await để không giữ
+      // response, không đổi status/DTO và không đụng Tin tức/Telegram. Lỗi runner đã được nuốt
+      // bên trong (`createAutoCoverRunner` không ném) nên `.catch` chỉ là lưới an toàn cuối.
+      if (result.status === 'success' && app.autoCover) {
+        void app.autoCover.run(result.syncId).catch(() => undefined);
+      }
+      return result;
     } finally {
       // Lần cuối sau `dispatchPending` (đã await trong runSync): phủ `notified_at` và mọi lỗi giữa chừng.
       if (claimed) app.solutionCache.invalidate();

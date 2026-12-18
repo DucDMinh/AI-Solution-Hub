@@ -3,7 +3,8 @@ import {
   canonicalTabQuery, clearedQuery, detailApiQueryString, detailContextQueryString, homeTab, libraryQueryString, normalizeDateRange,
   parseLibraryQuery, PILL_FILTER_KEYS, readStoredPageSize, solutionsApiQueryString, tabFromUrl, todayInVietnam,
 } from './library-query';
-import { parseSources, safeHttpUrl, videoEmbed } from './solution-view';
+import { mockSolutions } from './solutions-fixture';
+import { autoCoverImage, coverImage, galleryImages, imageUrls, isAutoCover, parseSources, safeHttpUrl, videoEmbed } from './solution-view';
 
 // Giờ hệ thống chỉ mock trong vài test CR-033; trả lại đồng hồ thật cho các test khác.
 afterEach(() => vi.useRealTimers());
@@ -27,6 +28,44 @@ describe('solution-view', () => {
       { name: 'A', url: 'https://example.com/a' },
       { name: 'B', url: null },
     ]);
+  });
+
+  // CR-069 — chọn ảnh bìa: Sheet luôn thắng, thiếu mới dùng ảnh tự lấy.
+  const base = mockSolutions[0];
+  const sheet = 'https://sheet.example/anh.jpg';
+  const auto = 'https://source.example/og.jpg';
+
+  it('autoCoverUrl chỉ nhận http/https', () => {
+    expect(autoCoverImage({ autoCoverUrl: auto })).toBe(auto);
+    expect(autoCoverImage({ autoCoverUrl: 'javascript:alert(1)' })).toBeUndefined();
+    expect(autoCoverImage({ autoCoverUrl: 'data:image/png;base64,AAAA' })).toBeUndefined();
+    expect(autoCoverImage({})).toBeUndefined();
+  });
+
+  it('coverImage: Sheet thắng ảnh tự lấy; Sheet thiếu/rác mới dùng ảnh tự lấy; cả hai thiếu thì undefined', () => {
+    expect(coverImage({ ...base, imageUrl: sheet, autoCoverUrl: auto })).toBe(sheet);
+    expect(coverImage({ ...base, imageUrl: undefined, autoCoverUrl: auto })).toBe(auto);
+    expect(coverImage({ ...base, imageUrl: 'javascript:alert(1)', autoCoverUrl: auto })).toBe(auto);
+    expect(coverImage({ ...base, imageUrl: sheet, autoCoverUrl: 'javascript:alert(1)' })).toBe(sheet);
+    expect(coverImage({ ...base, imageUrl: undefined, autoCoverUrl: undefined })).toBeUndefined();
+    expect(coverImage({ ...base, imageUrl: undefined, autoCoverUrl: 'javascript:alert(1)' })).toBeUndefined();
+  });
+
+  it('isAutoCover đúng khi Sheet không có ảnh hợp lệ và có ảnh tự lấy dùng được', () => {
+    expect(isAutoCover({ ...base, imageUrl: undefined, autoCoverUrl: auto })).toBe(true);
+    expect(isAutoCover({ ...base, imageUrl: sheet, autoCoverUrl: auto })).toBe(false);
+    expect(isAutoCover({ ...base, imageUrl: undefined, autoCoverUrl: undefined })).toBe(false);
+    expect(isAutoCover({ ...base, imageUrl: undefined, autoCoverUrl: 'ftp://x/y' })).toBe(false);
+  });
+
+  it('galleryImages giữ nguyên danh sách Sheet, không trộn ảnh tự lấy; Sheet thiếu thì ảnh tự lấy làm ảnh duy nhất', () => {
+    expect(galleryImages({ ...base, imageUrl: `${sheet}|https://sheet.example/anh2.jpg`, autoCoverUrl: auto })).toEqual([
+      sheet,
+      'https://sheet.example/anh2.jpg',
+    ]);
+    expect(galleryImages({ ...base, imageUrl: undefined, autoCoverUrl: auto })).toEqual([auto]);
+    expect(galleryImages({ ...base, imageUrl: undefined, autoCoverUrl: undefined })).toEqual([]);
+    expect(imageUrls({ ...base, imageUrl: undefined, autoCoverUrl: auto })).toEqual([]);
   });
 });
 

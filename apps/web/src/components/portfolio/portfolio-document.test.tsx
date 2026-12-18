@@ -174,6 +174,23 @@ describe('PortfolioDocument', () => {
     expect(renderDocument({ includeImages: false }).container.querySelector('.pf-images')).toBeNull();
   });
 
+  // CR-069 — Hồ sơ (preview lẫn bản in A4) chỉ dùng ảnh Sheet, tuyệt đối không nạp ảnh tự lấy.
+  it('không bao giờ render autoCoverUrl: thiếu ảnh Sheet thì placeholder, có thì chỉ ảnh Sheet', () => {
+    const auto = 'https://source.example/og.jpg';
+    const { container } = renderDocument({}, [
+      { ...full, imageUrl: undefined, autoCoverUrl: auto },
+      { ...bare, autoCoverUrl: auto },
+      { ...full, id: 'sheet-only', title: 'Ảnh sheet', autoCoverUrl: auto },
+    ]);
+    const srcs = Array.from(container.querySelectorAll('img'), (image) => image.getAttribute('src'));
+    expect(srcs).not.toContain(auto);
+    expect(container.innerHTML).not.toContain('source.example/og.jpg');
+    expect(screen.getByRole('img', { name: `Chưa có ảnh: ${full.title}` })).toBeTruthy();
+    expect(screen.getByRole('img', { name: `Chưa có ảnh: ${bare.title}` })).toBeTruthy();
+    expect(srcs).toContain('https://example.com/a.jpg');
+    expect(srcs).not.toContain('https://example.com/og.jpg');
+  });
+
   it('nguồn: in cả tên và URL, URL không an toàn không thành link', () => {
     const { container } = renderDocument({}, [
       { ...full, sources: `${full.sources} || https://example.com/bare || javascript:alert(3)` },

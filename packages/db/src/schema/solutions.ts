@@ -51,6 +51,14 @@ export const aiSolutions = pgTable(
     scrolledAt: timestamp('scrolled_at', { withTimezone: true }),
     customTags: jsonb('custom_tags').notNull().default([]),
     evaluatedAt: timestamp('evaluated_at', { withTimezone: true }),
+    // CR-069: ảnh tự lấy từ trang nguồn. Sync KHÔNG ghi các cột này (chỉ app tự lấy ảnh ghi),
+    // `imageUrl` vẫn là ảnh Sheet và `images_json` không đổi.
+    autoCoverUrl: text('auto_cover_url'),
+    // Mốc lượt thử gần nhất: vừa là khoảng nghỉ 24h, vừa là thứ tự claim (ưu tiên lượt cũ nhất).
+    autoCoverAttemptedAt: timestamp('auto_cover_attempted_at', { withTimezone: true }),
+    // Vị trí duyệt sources_json để lượt sau tiếp tục phần chưa thử; fingerprint reset khi nguồn đổi.
+    autoCoverCursor: integer('auto_cover_cursor'),
+    autoCoverSourcesKey: text('auto_cover_sources_key'),
     syncedAt: timestamp('synced_at', { withTimezone: true }).notNull().defaultNow(),
     notifiedAt: timestamp('notified_at', { withTimezone: true }),
     isArchived: boolean('is_archived').notNull().default(false),

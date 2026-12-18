@@ -6,10 +6,10 @@ import { ArrowRight, Check, X } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
 import { Badge } from '@/components/ui/badge';
 import type { LibraryQuery, LibraryView } from '@/lib/library-query';
-import { imageUrls, parseSources, splitPipe, TECH_LABEL, type SourceLink } from '@/lib/solution-view';
+import { parseSources, splitPipe, TECH_LABEL, type SourceLink } from '@/lib/solution-view';
 import { labelFor, type TagOption } from '@/lib/use-tags';
 import { cn } from '@/lib/utils';
-import { CoverImage } from './cover-image';
+import { AutoCover } from './cover-image';
 import { PickButtons, type TextLabels } from './pick-buttons';
 import { SolutionTags, detailHref, formatUpdated } from './solution-card';
 import type { OpenQuickView } from './use-quick-view';
@@ -143,10 +143,9 @@ function ListBody({ solution, domains }: BodyProps) {
 }
 
 function QuickCover({ solution, tall }: { solution: SolutionDTO; tall: boolean }) {
-  const src = imageUrls(solution)[0];
   return (
-    <div className="overflow-hidden bg-surface-sage">
-      <CoverImage solution={solution} src={src} className={tall ? 'h-[13.625rem]' : 'h-[12.25rem]'} />
+    <div className="relative overflow-hidden bg-surface-sage">
+      <AutoCover solution={solution} className={tall ? 'h-[13.625rem]' : 'h-[12.25rem]'} />
     </div>
   );
 }

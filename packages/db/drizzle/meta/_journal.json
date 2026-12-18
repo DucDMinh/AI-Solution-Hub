@@ -78,6 +78,13 @@
       "when": 1797405636693,
       "tag": "0011_solution_scrolled_at",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797578072472,
+      "tag": "0012_auto_cover_source_image",
+      "breakpoints": true
     }
   ]
 }
