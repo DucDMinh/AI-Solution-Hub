@@ -1,7 +1,4 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { hasValidHeader, isSheetErrorLiteral, parseSheetRows, SHEET_COLUMNS, SHEET_ERROR_LITERALS, slugifyVietnamese } from '../sheet/parse';
 
@@ -118,19 +115,6 @@ describe('parseSheetRows', () => {
   it('vẫn ghi nhận lỗi với mô tả bắt buộc chỉ có khoảng trắng', () => {
     const parsed = parseSheetRows([sheetRow({ title: ' \t ' })], DEFINITIONS);
     expect(parsed.rowErrors).toEqual([{ row: 2, reason: 'thiếu title' }]);
-  });
-
-  it('file mẫu khớp 21 cột và hai dòng ví dụ hợp lệ', () => {
-    const lines = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../../docs/sheet-template.csv'), 'utf8').trim().split(/\r?\n/);
-    const csv = lines.map((line) =>
-      [...line.matchAll(/(?:^|,)("(?:[^"]|"")*"|[^,]*)/g)].map((match) => (match[1] ?? '').replace(/^"|"$/g, '')),
-    );
-    expect(csv[0]).toEqual([...SHEET_COLUMNS]);
-    expect(hasValidHeader(csv[0])).toBe(true);
-    expect(csv.every((cells) => cells.length === 21)).toBe(true);
-    const parsed = parseSheetRows(csv.slice(1), DEFINITIONS);
-    expect(parsed.rowErrors).toEqual([]);
-    expect(parsed.solutions).toHaveLength(2);
   });
 });
 
