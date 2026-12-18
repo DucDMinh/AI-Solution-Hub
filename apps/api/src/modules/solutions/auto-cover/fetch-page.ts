@@ -18,7 +18,7 @@ export const PER_SOURCE_TIMEOUT_MS = 3_000;
 const REQUEST_HEADERS: Record<string, string> = {
   accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
   'accept-encoding': 'gzip, deflate, br',
-  'user-agent': 'AI-Solution-Hub/1.0 (tự lấy ảnh nguồn)',
+  'user-agent': 'AI-Solution-Hub/1.0',
 };
 
 export interface TransportRequest {

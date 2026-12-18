@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Fetch trang nguồn có giới hạn: không tự theo redirect quá 2 lần, chặn đích redirect riêng tư,
 // cắt stream vượt256 KiB SAU giải nén, timeout mỗi nguồn và không gửi credentials.
-import { createServer } from 'node:http';
+import { createServer, validateHeaderValue } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Readable } from 'node:stream';
 import { brotliCompressSync, deflateSync, gzipSync } from 'node:zlib';
@@ -75,6 +75,15 @@ describe('fetchPageHtml — trang hợp lệ', () => {
       const page = await fetchPageHtml(PAGE, options(transport));
       expect(page.html, encoding).toBe(html);
     }
+  });
+
+  it('gửi User-Agent mặc định hợp lệ với Node HTTP', async () => {
+    const { transport } = transportOf(({ headers }) => {
+      validateHeaderValue('user-agent', headers['user-agent']);
+      return response({ body: '<html>ok</html>' });
+    });
+    const page = await fetchPageHtml(PAGE, options(transport));
+    expect(page.html).toBe('<html>ok</html>');
   });
 
   it('đích chuyển hướng tương đối được resolve theo URL hiện tại', async () => {
