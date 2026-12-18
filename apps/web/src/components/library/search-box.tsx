@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 function useSearchShortcut(ref: React.RefObject<HTMLInputElement | null>) {
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
+      const target = event.target instanceof Element ? event.target : null;
       const command = event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey);
       const slash = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey;
       const editing = target?.closest('input, textarea, select, [role="combobox"], [contenteditable]');

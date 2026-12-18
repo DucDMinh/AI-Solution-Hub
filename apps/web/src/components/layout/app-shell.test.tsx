@@ -147,6 +147,16 @@ describe('AppShell', () => {
     expect(document.activeElement).toBe(input);
   });
 
+  it('phím bắn thẳng lên window/document (không có phần tử đích) không ném lỗi và Ctrl+K vẫn focus ô tìm', () => {
+    url.path = '/analytics';
+    render(<AppShell>x</AppShell>);
+    const input = within(screen.getByRole('banner')).getByRole('searchbox');
+    expect(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', cancelable: true }))).not.toThrow();
+    expect(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }))).not.toThrow();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true }));
+    expect(document.activeElement).toBe(input);
+  });
+
   it('không còn link tài khoản / đăng nhập', () => {
     render(<AppShell>x</AppShell>);
     const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
