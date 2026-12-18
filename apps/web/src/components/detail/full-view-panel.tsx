@@ -109,7 +109,7 @@ export function FullViewPanel({ id, query }: { id: string; query: string }) {
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={trapTab}
-        className="fixed top-[14px] right-0 bottom-0 z-[var(--z-scrim)] flex w-[775px] max-w-full flex-col overflow-hidden rounded-tl-[14px] bg-surface-soft shadow-[-14px_0_40px_rgba(40,40,120,.14)] outline-none max-[699px]:top-0 max-[699px]:rounded-none"
+        className="fixed top-[14px] right-0 bottom-0 z-[var(--z-scrim)] flex w-[860px] max-w-full flex-col overflow-hidden rounded-tl-[14px] bg-surface-soft shadow-[-14px_0_40px_rgba(40,40,120,.14)] outline-none max-[699px]:top-0 max-[699px]:rounded-none"
       >
         <div data-full-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-6">
           <DetailScreen id={id} query={query} titleId={titleId} dirtyRef={dirtyRef} onClose={close} />

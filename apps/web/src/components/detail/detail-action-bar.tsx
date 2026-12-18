@@ -5,7 +5,7 @@ import type { SolutionDTO } from '@aih/contracts';
 import { PickButtons } from '@/components/library/pick-buttons';
 
 /**
- * Thanh gọn dính ở đỉnh bảng (Q5): chỉ hiện khi tiêu đề đã cuộn khỏi vùng nhìn thấy của bảng.
+ * Thanh gọn dính ở đỉnh bảng (Q5): ba nút nổi, không có nền, chỉ hiện khi tiêu đề đã cuộn khỏi vùng nhìn thấy của bảng.
  * Đủ Thích, Danh sách rút gọn, Đã đọc. Không có IntersectionObserver (jsdom) thì thanh ẩn.
  */
 export function DetailActionBar({ solution, watchRef }: { solution: SolutionDTO; watchRef: React.RefObject<HTMLElement | null> }) {
@@ -23,9 +23,12 @@ export function DetailActionBar({ solution, watchRef }: { solution: SolutionDTO;
       role="group"
       aria-label="Hành động nhanh"
       hidden={!compact}
-      className={compact ? 'sticky top-0 z-10 flex flex-wrap items-center justify-end gap-2 border-b border-line bg-surface py-2' : 'hidden'}
+      // Chỉ ba nút nổi ở đỉnh bảng: hàng cao 0 nên không có thanh nền trắng và không đẩy nội dung xuống.
+      className={compact ? 'sticky top-0 z-10 flex h-0 items-start justify-end' : 'hidden'}
     >
-      <PickButtons solution={solution} variant="square" buttons={['like', 'shortlist', 'read']} holdFocus />
+      <div className="flex items-center gap-2 pt-2">
+        <PickButtons solution={solution} variant="square" buttons={['like', 'shortlist', 'read']} holdFocus />
+      </div>
     </div>
   );
 }
