@@ -101,7 +101,7 @@ export function FullViewPanel({ id, query }: { id: string; query: string }) {
   if (!host) return null;
   return createPortal(
     <div className="print:hidden">
-      <div aria-hidden="true" data-testid="full-view-backdrop" onClick={close} className="fixed inset-0 z-[var(--z-scrim)] bg-black/40" />
+      <div aria-hidden="true" data-testid="full-view-backdrop" onClick={close} className="fixed inset-0 z-[var(--z-scrim)] bg-[rgba(150,150,205,.18)]" />
       <section
         ref={sectionRef}
         role="dialog"
@@ -109,7 +109,7 @@ export function FullViewPanel({ id, query }: { id: string; query: string }) {
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={trapTab}
-        className="fixed inset-x-0 top-[14px] bottom-[14px] z-[var(--z-scrim)] mx-auto flex w-[min(775px,100%)] flex-col overflow-hidden rounded-[var(--radius-2xl)] border border-line bg-surface shadow-md outline-none max-[699px]:top-0 max-[699px]:bottom-0 max-[699px]:w-full max-[699px]:rounded-none"
+        className="fixed top-[14px] right-0 bottom-0 z-[var(--z-scrim)] flex w-[775px] max-w-full flex-col overflow-hidden rounded-tl-[14px] bg-surface-soft shadow-[-14px_0_40px_rgba(40,40,120,.14)] outline-none max-[699px]:top-0 max-[699px]:rounded-none"
       >
         <div data-full-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-6">
           <DetailScreen id={id} query={query} titleId={titleId} dirtyRef={dirtyRef} onClose={close} />
