@@ -1,8 +1,8 @@
 import * as React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { FullViewProvider, useFullView } from '@/components/detail/full-view-context';
-import { closeByX, findPanel, resetState, row, setLocation, shell, stubApi, stubWide, titleLink } from './quick-view.fixture';
+import { findPanel, resetState, row, setLocation, shell, stubApi, stubWide, titleLink } from './quick-view.fixture';
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(''),
@@ -26,7 +26,7 @@ function mount() {
 const toggleFull = () => fireEvent.click(screen.getByRole('button', { name: 'đổi bảng đầy đủ' }));
 const backdrop = () => screen.queryByTestId('quick-view-backdrop');
 
-it('dưới xl: bảng đầy đủ mở thì xem nhanh (z-15, nền inert) rút khỏi màn hình và cây a11y, đóng bảng đầy đủ thì hiện lại nguyên trạng', async () => {
+it('dưới xl: bảng đầy đủ mở thì xem nhanh (z-15, nền inert) rút khỏi màn hình và cây a11y, đóng bảng đầy đủ thì xem nhanh đóng theo', async () => {
   stubWide(false);
   stubApi([row(1)]);
   mount();
@@ -44,14 +44,10 @@ it('dưới xl: bảng đầy đủ mở thì xem nhanh (z-15, nền inert) rút
   expect(screen.queryByRole('dialog', { name: 'Xem nhanh: Bài 1' })).toBeNull();
   expect(backdrop()?.className).toContain('invisible');
 
+  // Đóng bảng đầy đủ thì xem nhanh đóng theo (CR-079), không hiện lại và không để lại backdrop.
   toggleFull();
-  const back = await findPanel('Bài 1');
-  expect(back).toBe(panel);
-  expect(back.getAttribute('aria-hidden')).toBeNull();
-  expect(back.className).not.toContain('invisible');
-  expect(backdrop()?.className).not.toContain('invisible');
-  closeByX();
-  expect(document.querySelector('aside[data-quick-view]')).toBeNull();
+  await waitFor(() => expect(document.querySelector('aside[data-quick-view]')).toBeNull());
+  expect(backdrop()).toBeNull();
 });
 
 it('từ xl: bảng xem nhanh nằm cạnh danh sách, dưới lớp phủ của bảng đầy đủ, không bị ẩn', async () => {

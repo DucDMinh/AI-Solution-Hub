@@ -4,6 +4,7 @@
 
 | Version | Ngày | Loại | Thay đổi | Scope sinh |
 |---|---|---|---|---|
+| 23.7.0 | 2026-12-21 | MINOR | CR-079: đóng bảng Xem đầy đủ bằng X, Esc, nền mờ hoặc Back thì đóng cả bảng Xem nhanh phía sau; mở Xem đầy đủ thẳng không làm hiện Xem nhanh; Home không mở lại bài đầu (R-55 sửa, thay quy tắc 23.2.0 chỉ nền mờ đóng cả hai). | 98 |
 | 23.6.0 | 2026-12-21 | — (không đổi) | CR-078 (bug): dưới xl, bảng Xem nhanh ẩn (invisible, aria-hidden) khi Xem đầy đủ đang mở nên không còn phủ lên và che nút đóng của bảng đầy đủ; từ xl không đổi (R-55 không đổi hành vi). | 97 |
 | 23.6.0 | 2026-12-21 | MINOR | CR-074: bảng Xem nhanh và Xem đầy đủ trượt vào từ mép phải (220 ms, nền mờ 180 ms) khi người dùng bấm mở; không hiệu ứng khi Home tự mở sẵn, mở thẳng/tải lại `/solutions/[id]`, đổi bài trong bảng đang mở, bài trước/sau, và khi đóng; tôn trọng `prefers-reduced-motion` (R-55 thêm; giữ R-24). | 93 |
 | 23.5.0 | 2026-12-21 | MINOR | CR-073: Xem nhanh nổi bật hơn và chạy suốt chiều cao Home/Thư viện từ 1280px: bảng neo mép phải, đầu bảng ngay dưới topbar, chạy tới đáy cửa sổ, không nằm dưới banner; bài đang mở được đánh dấu trên thẻ bên trái (R-55 sửa; giữ R-53, R-54). Triển khai chờ build. | 92 |

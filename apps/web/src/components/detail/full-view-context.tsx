@@ -16,9 +16,6 @@ export interface FullViewState {
   directMounted: boolean;
   /** Đường dẫn màn nền gần nhất không phải chi tiết; null khi mở thẳng từ đầu. */
   backgroundPath: string | null;
-  /** Tăng mỗi lần người dùng bấm ra ngoài bảng đầy đủ: xem nhanh phía sau đóng theo. */
-  quickDismiss: number;
-  dismissQuickView: () => void;
   setSlotMounted: (mounted: boolean) => void;
   setDirectMounted: (mounted: boolean) => void;
 }
@@ -27,8 +24,6 @@ const CLOSED: FullViewState = {
   slotMounted: false,
   directMounted: false,
   backgroundPath: null,
-  quickDismiss: 0,
-  dismissQuickView: () => undefined,
   setSlotMounted: () => undefined,
   setDirectMounted: () => undefined,
 };
@@ -58,8 +53,6 @@ export function FullViewProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [slotMounted, setSlotMounted] = React.useState(false);
   const [directMounted, setDirectMounted] = React.useState(false);
-  const [quickDismiss, setQuickDismiss] = React.useState(0);
-  const dismissQuickView = React.useCallback(() => setQuickDismiss((count) => count + 1), []);
   const backgroundRef = React.useRef<string | null>(null);
   // Ghi trong render là an toàn: giá trị chỉ phụ thuộc pathname và chạy lại cho cùng kết quả.
   if (!isDetailPath(pathname)) backgroundRef.current = pathname;
@@ -67,10 +60,8 @@ export function FullViewProvider({ children }: { children: React.ReactNode }) {
     slotMounted,
     directMounted,
     backgroundPath: backgroundRef.current,
-    quickDismiss,
-    dismissQuickView,
     setSlotMounted,
     setDirectMounted,
-  }), [slotMounted, directMounted, pathname, quickDismiss, dismissQuickView]);
+  }), [slotMounted, directMounted, pathname]);
   return <FullViewContext.Provider value={value}>{children}</FullViewContext.Provider>;
 }
