@@ -31,7 +31,8 @@ export function HomeStats() {
     read: readCount,
   };
   return (
-    <ul className="mb-5 grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 min-[1101px]:grid-cols-4">
+    // Theo cột trái (@container của màn, CR-073): bảng xem nhanh mở làm cột hẹp hơn viewport.
+    <ul className="mb-5 grid grid-cols-1 gap-3 @min-[30rem]:grid-cols-2 @min-[45rem]:grid-cols-4">
       {STATS.map(({ key, label, href, icon: Icon, tile }) => (
         <li key={key}>
           <Link

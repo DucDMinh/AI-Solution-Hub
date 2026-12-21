@@ -1,0 +1,47 @@
+{
+  "specVersion": "23.4.1",
+  "scopeVersion": 91,
+  "generatedAt": "2026-12-21T10:10:00+07:00",
+  "trigger": "bug-fix",
+  "workItem": "bug/auto-cover-oversize-head",
+  "implementationStatus": "complete",
+  "phase": "phase-1",
+  "specRefs": [
+    "R-16"
+  ],
+  "changeRequests": [
+    "CR-072"
+  ],
+  "changed": {
+    "files": [
+      "apps/api/src/modules/solutions/auto-cover/fetch-page.ts",
+      "apps/api/src/modules/solutions/auto-cover/errors.ts",
+      "apps/api/src/__tests__/auto-cover-fetch.test.ts",
+      "apps/api/src/__tests__/auto-cover-meta.test.ts"
+    ],
+    "modules": [
+      "Tác vụ nền lấy ảnh nguồn (tải trang nguồn)"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Trang nguồn có HTML sau giải nén vượt 256 KiB không còn bị bỏ: tác vụ đọc 256 KiB đầu, dừng và hủy kết nối rồi lấy og:image hoặc twitter:image nếu có.",
+      "Trang vượt giới hạn mà phần đầu không có ảnh: không lỗi, không lưu ảnh, giải pháp giữ placeholder; nguồn kế tiếp vẫn được thử theo thứ tự sources_json.",
+      "Thẻ meta bị cắt ở biên 256 KiB không tạo ra URL ảnh sai."
+    ],
+    "dependents": [
+      "Giới hạn bộ nhớ sau giải nén (gzip/deflate/br bomb), timeout 3 giây mỗi nguồn gồm mọi hop, tối đa 2 chuyển hướng, chặn IP không công khai, không credentials, User-Agent AI-Solution-Hub/1.0.",
+      "Ngân sách 8 lượt nguồn/đợt, 2 đồng thời, 8 giây, nghỉ 24 giờ mỗi bài, thứ tự nguồn; ảnh Sheet luôn ưu tiên hơn ảnh nguồn; images_json và cột E Sheet không bị ghi."
+    ],
+    "regression": [
+      "Nguồn trả HTTP 403/429, hết thời gian hoặc không có metadata ảnh vẫn chỉ ghi cảnh báo tổng hợp, không làm lượt đồng bộ lỗi.",
+      "Mã lỗi too_large không còn xuất hiện trong cảnh báo lấy ảnh."
+    ]
+  },
+  "acceptance": [
+    "Trang nguồn vượt 256 KiB có og:image trong phần đầu: giải pháp thiếu ảnh Sheet nhận auto_cover_url sau lượt đồng bộ.",
+    "Trang khổng lồ không có metadata ảnh: không lỗi, không lưu URL, vẫn hiển thị placeholder.",
+    "R-16 và R-20 còn lại (ưu tiên ảnh Sheet, placeholder, giới hạn tải, kiểm tra địa chỉ, nghỉ 24 giờ) không đổi."
+  ],
+  "risk": "medium"
+}
