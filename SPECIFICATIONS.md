@@ -1,5 +1,5 @@
 ---
-spec_version: 23.4.0
+spec_version: 23.4.1
 updated_at: 2026-12-21
 ---
 
@@ -110,7 +110,7 @@ Header hiển thị thời điểm sync gần nhất `DD/MM/YYYY HH:mm`, số `n
 
 **CR-012 (đã bị CR-028 thay thế) — nút "Cập nhật ngay" trên Header:** không còn hiệu lực từ spec 7.0.0. Header và màn Đồng bộ **không còn bất kỳ nút/kích hoạt đồng bộ thủ công nào** ("Cập nhật ngay", "Đồng bộ ngay"); không còn chỗ nào ở web gọi `POST /api/sync`. Giữ nguyên phần hiển thị: Header tóm tắt trạng thái, giờ Việt Nam, số mới của lượt gần nhất; màn Đồng bộ hiển thị lượt gần nhất và lỗi nguyên văn; cả hai vẫn hỏi lại mỗi 5 giây khi đang chạy và tải lại dữ liệu đang hiển thị khi lượt kết thúc. Đồng bộ chỉ chạy theo lịch tự động (R-10/R-44); khi cần chạy tay dùng `POST /api/sync` bằng curl/script (README ghi cách dùng).
 
-**CR-069 — Lấy ảnh bìa từ nguồn (Phase 2):** Sau bước đồng bộ Solutions thành công, có thể xử lý nền các giải pháp hiện diện trong Sheet, thiếu ảnh ở cột Q và có link nguồn. Duyệt nguồn theo thứ tự `sources_json`. Chọn ảnh hợp lệ từ `og:image`, hoặc `twitter:image` nếu trang không có `og:image` hợp lệ. Lưu URL vào `auto_cover_url` và ghi thời điểm thử riêng. Giữ nguyên `images_json` và phạm vi ghi ngược Sheet ở cột E. Có giới hạn số trang, đồng thời, thời gian, dung lượng, số chuyển hướng và khoảng nghỉ giữa các lần thử. Chỉ truy cập HTTP(S) trên IP công khai đã kiểm tra tại lúc kết nối, kể cả khi chuyển hướng. Lỗi lấy ảnh ghi cảnh báo tổng hợp nội bộ trong `sync_logs`, độc lập với trạng thái, lỗi và thời gian chờ của lượt đồng bộ. Lượt thất bại, trang chặn bot hoặc trang thiếu ảnh vẫn dùng placeholder khi chưa có ảnh khác.
+**CR-069 — Lấy ảnh bìa từ nguồn (Phase 2):** Sau bước đồng bộ Solutions thành công, có thể xử lý nền các giải pháp hiện diện trong Sheet, thiếu ảnh ở cột Q và có link nguồn. Duyệt nguồn theo thứ tự `sources_json`. Chọn ảnh hợp lệ từ `og:image`, hoặc `twitter:image` nếu trang không có `og:image` hợp lệ. Lưu URL vào `auto_cover_url` và ghi thời điểm thử riêng. Giữ nguyên `images_json` và phạm vi ghi ngược Sheet ở cột E. Có giới hạn số trang, đồng thời, thời gian, dung lượng, số chuyển hướng và khoảng nghỉ giữa các lần thử. Trang nguồn vượt giới hạn dung lượng thì chỉ đọc phần đầu tới giới hạn rồi tìm ảnh trong phần đã đọc, không coi là lỗi (CR-072). Chỉ truy cập HTTP(S) trên IP công khai đã kiểm tra tại lúc kết nối, kể cả khi chuyển hướng. Lỗi lấy ảnh ghi cảnh báo tổng hợp nội bộ trong `sync_logs`, độc lập với trạng thái, lỗi và thời gian chờ của lượt đồng bộ. Lượt thất bại, trang chặn bot hoặc trang thiếu ảnh vẫn dùng placeholder khi chưa có ảnh khác.
 
 **CR-023 — Kết quả phần Tin tức:** thông báo kết quả và Header phản ánh cả kết quả Tin tức (trạng thái, số dòng nhập, lỗi). `status` của lượt vẫn là kết quả Solutions; Tin tức hiển thị riêng. Khi Tin tức không được cấu hình, giao diện và thông báo không đổi. Lịch sử/bảng nhật ký đồng bộ đã bỏ theo CR-019.
 

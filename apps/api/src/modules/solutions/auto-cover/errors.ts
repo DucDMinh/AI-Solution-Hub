@@ -7,7 +7,6 @@ export type AutoCoverFailure =
   | 'timeout'
   | 'too_many_redirects'
   | 'http_status'
-  | 'too_large'
   | 'unsupported_encoding'
   | 'network'
   | 'no_image';

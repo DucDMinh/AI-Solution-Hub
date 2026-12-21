@@ -1,51 +1,47 @@
 {
-  "specVersion": "23.4.0",
-  "scopeVersion": 90,
-  "generatedAt": "2026-12-21T09:40:00+07:00",
+  "specVersion": "23.4.1",
+  "scopeVersion": 91,
+  "generatedAt": "2026-12-21T10:10:00+07:00",
   "trigger": "bug-fix",
-  "workItem": "bug/quick-view-no-auto-reopen",
+  "workItem": "bug/auto-cover-oversize-head",
   "implementationStatus": "complete",
   "phase": "phase-1",
   "specRefs": [
-    "R-55"
+    "R-16"
   ],
   "changeRequests": [
-    "CR-071"
+    "CR-072"
   ],
   "changed": {
     "files": [
-      "apps/web/src/components/library/use-quick-view.ts",
-      "apps/web/src/components/library/library-screen.tsx",
-      "apps/web/src/components/library/quick-view-home.test.tsx",
-      "apps/web/src/components/library/quick-view.fixture.tsx"
+      "apps/api/src/modules/solutions/auto-cover/fetch-page.ts",
+      "apps/api/src/modules/solutions/auto-cover/errors.ts",
+      "apps/api/src/__tests__/auto-cover-fetch.test.ts",
+      "apps/api/src/__tests__/auto-cover-meta.test.ts"
     ],
     "modules": [
-      "Xem nhanh (Home) khi đổi trang, bộ lọc, tìm kiếm"
+      "Tác vụ nền lấy ảnh nguồn (tải trang nguồn)"
     ]
   },
   "impact": {
     "direct": [
-      "Home từ 1280px, xem nhanh đang mở (tự mở hoặc bấm chọn): bấm Trang sau, đổi bộ lọc hoặc tìm kiếm khiến bài đang mở rời danh sách thì bảng đóng và không có bảng nào tự hiện.",
-      "Sau khi bảng đóng do đổi trang/bộ lọc/tìm kiếm, bấm một bài thì bảng mở bình thường.",
-      "Đổi trang hoặc bộ lọc nhiều lần liên tiếp không làm bảng tự mở.",
-      "Bài đang mở vẫn nằm trong danh sách mới (đổi bộ lọc) thì bảng giữ nguyên."
+      "Trang nguồn có HTML sau giải nén vượt 256 KiB không còn bị bỏ: tác vụ đọc 256 KiB đầu, dừng và hủy kết nối rồi lấy og:image hoặc twitter:image nếu có.",
+      "Trang vượt giới hạn mà phần đầu không có ảnh: không lỗi, không lưu ảnh, giải pháp giữ placeholder; nguồn kế tiếp vẫn được thử theo thứ tự sources_json.",
+      "Thẻ meta bị cắt ở biên 256 KiB không tạo ra URL ảnh sai."
     ],
     "dependents": [
-      "Home mở sẵn bài đầu khi tải lần đầu từ 1280px, không cướp focus.",
-      "Kéo cửa sổ dưới 1280px đóng bảng mở sẵn, kéo rộng lại mở lại.",
-      "Bài rời danh sách do Thích, Rút gọn, Đã đọc, Khả thi hoặc tải nền thì bảng đóng, không mở bài khác; focus về thanh công cụ nếu bị mất.",
-      "Thư viện không tự mở bài nào; bảng do người dùng mở cũng đóng khi đổi bộ lọc làm bài rời danh sách."
+      "Giới hạn bộ nhớ sau giải nén (gzip/deflate/br bomb), timeout 3 giây mỗi nguồn gồm mọi hop, tối đa 2 chuyển hướng, chặn IP không công khai, không credentials, User-Agent AI-Solution-Hub/1.0.",
+      "Ngân sách 8 lượt nguồn/đợt, 2 đồng thời, 8 giây, nghỉ 24 giờ mỗi bài, thứ tự nguồn; ảnh Sheet luôn ưu tiên hơn ảnh nguồn; images_json và cột E Sheet không bị ghi."
     ],
     "regression": [
-      "Tải nền làm trang cuối rỗng (tự lùi trang) và tab Mới hết bài (tự sang Lưu trữ): Home không mở bài khác.",
-      "Người dùng đóng bảng (X, Esc) hoặc bấm ra ngoài bảng xem đầy đủ: không tự mở lại.",
-      "Xem đầy đủ phủ lên: xem nhanh phía sau giữ trạng thái."
+      "Nguồn trả HTTP 403/429, hết thời gian hoặc không có metadata ảnh vẫn chỉ ghi cảnh báo tổng hợp, không làm lượt đồng bộ lỗi.",
+      "Mã lỗi too_large không còn xuất hiện trong cảnh báo lấy ảnh."
     ]
   },
   "acceptance": [
-    "Trên Home từ 1280px, đang mở xem nhanh rồi đổi trang, bộ lọc hoặc tìm kiếm khiến bài đó rời danh sách thì không bảng nào tự hiện cho tới khi người dùng bấm bài.",
-    "Mở sẵn lần tải đầu và mở lại sau khi kéo rộng cửa sổ vẫn hoạt động.",
-    "R-55 các hành vi còn lại (đóng khi bài rời danh sách, focus, xem đầy đủ) không đổi."
+    "Trang nguồn vượt 256 KiB có og:image trong phần đầu: giải pháp thiếu ảnh Sheet nhận auto_cover_url sau lượt đồng bộ.",
+    "Trang khổng lồ không có metadata ảnh: không lỗi, không lưu URL, vẫn hiển thị placeholder.",
+    "R-16 và R-20 còn lại (ưu tiên ảnh Sheet, placeholder, giới hạn tải, kiểm tra địa chỉ, nghỉ 24 giờ) không đổi."
   ],
   "risk": "medium"
 }

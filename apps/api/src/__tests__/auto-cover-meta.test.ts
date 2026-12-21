@@ -78,4 +78,15 @@ describe('extractCoverImageUrl', () => {
     const html = '<meta name="og:image" content="https://cdn.test/name-og.jpg">';
     expect(extractCoverImageUrl(html, PAGE)).toBe('https://cdn.test/name-og.jpg');
   });
+
+  it('thẻ meta cụt ở cuối (chưa có ">") không khớp, không ra URL cụt', () => {
+    const html = '<html><head><meta property="og:image" content="https://cdn.test/cut.jpg';
+    expect(extractCoverImageUrl(html, PAGE)).toBeNull();
+  });
+
+  it('thẻ meta cụt đứng sau thẻ hợp lệ vẫn lấy thẻ hợp lệ', () => {
+    const html = '<meta property="og:image" content="https://cdn.test/ok.jpg">'
+      + '<meta property="og:image" content="https://cdn.test/cut.jpg';
+    expect(extractCoverImageUrl(html, PAGE)).toBe('https://cdn.test/ok.jpg');
+  });
 });

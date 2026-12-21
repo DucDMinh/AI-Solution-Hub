@@ -1,6 +1,7 @@
-// Tải trang nguồn để đọc metadata ảnh, với các giới hạn của CR-069: tối đa2 lần chuyển hướng
-// (tự kiểm lại toàn bộ điều kiện ở mỗi đích), timeout cho MỌI hop của một nguồn, cắt stream khi
-// vượt256 KiB SAU giải nén, và chỉ kết nối tới IP công khai đã kiểm tra (xem ssrf.ts).
+// Tải trang nguồn để đọc metadata ảnh, với các giới hạn của CR-069: tối đa 2 lần chuyển hướng
+// (tự kiểm lại toàn bộ điều kiện ở mỗi đích), timeout cho MỌI hop của một nguồn, và chỉ đọc 256 KiB
+// ĐẦU SAU giải nén (vượt thì cắt, không lỗi: og:image nằm trong <head>), kết nối chỉ tới IP công
+// khai đã kiểm tra (xem ssrf.ts).
 import http from 'node:http';
 import https from 'node:https';
 import type { Readable } from 'node:stream';
@@ -124,8 +125,9 @@ function decodeStream(source: Readable, encoding: string): Readable {
 }
 
 /**
- * Đọc stream tới `maxBytes` (sau giải nén) với hạn chót; quá hạn hoặc vượt dung lượng thì hủy
- * cả hai stream ngay — gzip bomb cũng chỉ tạo ra tối đa `maxBytes` byte trong bộ nhớ.
+ * Đọc stream sau giải nén tới đúng `maxBytes` byte đầu rồi resolve phần đã đọc; chạm `maxBytes` thì
+ * cắt chunk cho vừa, hủy cả stream giải nén lẫn nguồn ngay (gzip bomb chỉ tạo ra tối đa `maxBytes`).
+ * Quá hạn hoặc lỗi mạng vẫn reject; trang lớn không phải lỗi vì og:image thường nằm ở đầu <head>.
  */
 function collect(stream: Readable, source: Readable, maxBytes: number, timeoutMs: number): Promise<Buffer> {
   return new Promise<Buffer>((resolve, reject) => {
@@ -146,12 +148,11 @@ function collect(stream: Readable, source: Readable, maxBytes: number, timeoutMs
       Math.max(timeoutMs, 1),
     );
     stream.on('data', (chunk: Buffer) => {
-      size += chunk.length;
-      if (size > maxBytes) {
-        finish(new AutoCoverError('too_large', `Trang nguồn vượt ${maxBytes} byte sau giải nén`));
-        return;
-      }
-      chunks.push(chunk);
+      if (settled) return;
+      const kept = chunk.length > maxBytes - size ? chunk.subarray(0, maxBytes - size) : chunk;
+      chunks.push(kept);
+      size += kept.length;
+      if (size >= maxBytes) finish();
     });
     stream.on('end', () => finish());
     stream.on('error', (error: unknown) => finish(networkError(error)));
