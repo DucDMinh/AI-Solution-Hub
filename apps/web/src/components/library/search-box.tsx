@@ -57,7 +57,7 @@ export function SearchBox({ value, onSearch, live = true }: { value: string; onS
         placeholder="Tìm theo tên, địa điểm, phần cứng..."
         value={text}
         onChange={(event) => setText(event.target.value)}
-        className="rounded-xl bg-surface-soft pl-9 lg:pr-20"
+        className="rounded-xl bg-surface-soft pl-9 text-ellipsis lg:pr-20"
       />
       <kbd aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 hidden h-5 -translate-y-1/2 place-items-center rounded-md bg-[var(--lav-2)] px-1.5 text-xs text-ink-soft lg:grid">
         Ctrl + K

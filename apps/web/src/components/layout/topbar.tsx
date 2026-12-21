@@ -55,7 +55,7 @@ interface TopbarProps {
 
 export function Topbar({ search, menuOpen, onMenu, menuRef, navOpen, onToggleNav, navToggleRef, children }: TopbarProps) {
   return (
-    <header className="sticky top-0 z-[var(--z-topbar)] flex min-h-[70px] flex-wrap items-center gap-2.5 border-b border-line bg-canvas/95 px-4 py-2 backdrop-blur-md lg:px-5">
+    <header className="sticky top-0 z-[var(--z-topbar)] flex min-h-[70px] items-center gap-2.5 border-b border-line bg-canvas/95 px-4 py-2 backdrop-blur-md lg:flex-wrap lg:px-5">
       <Button
         ref={menuRef}
         size="icon"
@@ -85,7 +85,8 @@ export function Topbar({ search, menuOpen, onMenu, menuRef, navOpen, onToggleNav
           <PanelLeftOpen aria-hidden="true" className="size-5" />
         </Button>
       ) : null}
-      <div className="order-last min-w-0 basis-full lg:order-none lg:max-w-[503px] lg:flex-1 lg:basis-auto">{search}</div>
+      {/* CR-077: dưới lg cả hàng chỉ một dòng: nút mở điều hướng, ô tìm (giãn lấp phần còn lại), dấu đồng bộ. Không wrap. */}
+      <div className="min-w-0 flex-1 lg:max-w-[503px] lg:basis-auto">{search}</div>
       {children}
     </header>
   );
