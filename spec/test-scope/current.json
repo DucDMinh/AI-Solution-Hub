@@ -1,55 +1,45 @@
 {
   "specVersion": "23.6.0",
-  "scopeVersion": 94,
-  "generatedAt": "2026-12-21T16:00:00+07:00",
+  "scopeVersion": 95,
+  "generatedAt": "2026-12-21T17:00:00+07:00",
   "trigger": "bug-fix",
-  "workItem": "bug/mobile-layout",
+  "workItem": "bug/mobile-drawer-close-sticky",
   "implementationStatus": "built",
   "phase": "change-request",
   "specRefs": [
-    "R-46",
-    "R-21",
-    "R-22"
+    "R-46"
   ],
   "changeRequests": [
-    "CR-075"
+    "CR-076"
   ],
   "changed": {
     "files": [
-      "apps/web/src/components/layout/mobile-drawer.tsx",
-      "apps/web/src/components/layout/app-shell.tsx",
       "apps/web/src/components/layout/sidebar.tsx",
-      "apps/web/src/components/library/library-pagination.tsx",
-      "apps/web/src/components/library/search-box.tsx"
+      "apps/web/src/components/layout/mobile-drawer.tsx"
     ],
     "modules": [
-      "Ngăn kéo menu trên điện thoại: nút X cùng hàng logo (MobileDrawerCloseButton, closeSlot của SidebarContent)",
-      "Phân trang Library: dưới sm Trước / Trang n/N / Sau một hàng, ô Số bài/trang xuống hàng riêng",
-      "Ô tìm topbar: nhãn Ctrl + K chỉ hiện từ lg, dưới lg không đè placeholder"
+      "Ngăn kéo menu trên điện thoại: hàng logo + nút «Đóng điều hướng» dính trên cùng khi menu cuộn; nút X luôn 44x44 kể cả khi chữ phóng to"
     ]
   },
   "impact": {
     "direct": [
-      "Điện thoại (428px): mở ngăn kéo, nút X nằm cùng hàng logo, logo không tụt xuống (mobile-drawer-close.test.tsx).",
-      "Điện thoại: phân trang Trước / Trang n/N / Sau một hàng; ô Số bài/trang hàng riêng; từ sm bố cục cũ (library-pagination.test.tsx).",
-      "Dưới 1024px: ô tìm không có nhãn Ctrl + K, placeholder đọc đủ; từ 1024px nhãn hiện lại (search-box.test.tsx)."
+      "Điện thoại: mở ngăn kéo khi menu cao hơn màn hình (màn thấp, xoay ngang, chữ phóng to), cuộn menu: nút X và logo vẫn ở trên cùng, bấm X đóng được (mobile-drawer-close.test.tsx).",
+      "Chữ phóng 130%/160%: nút X vẫn vuông 44x44."
     ],
     "dependents": [
-      "Mọi màn có sidebar trên điện thoại (Home, Thư viện, Chi tiết, Đã thích, Đã đọc, Danh sách rút gọn, Hồ sơ): mở/đóng ngăn kéo, điều hướng, đóng bằng X, Esc, nền mờ.",
-      "Mọi danh sách dùng LibraryPagination trên điện thoại: Home, Thư viện, Danh sách rút gọn, Đã thích, Đã đọc.",
-      "Ô tìm topbar của Home và Thư viện: gõ lọc, Enter, phím / và Ctrl+K đưa con trỏ vào ô."
+      "Mọi màn có sidebar trên điện thoại: mở/đóng ngăn kéo, điều hướng, đóng bằng X, Esc, nền mờ."
     ],
     "regression": [
-      "Từ 1024px: sidebar đóng/mở như cũ (R-46), nhãn Ctrl + K hiện, nút X của sidebar desktop vẫn ở hàng logo.",
-      "Ngăn kéo mobile: focus vào trong, Esc/X/nền mờ đóng, trả focus về nút menu, khoá cuộn nền không đổi.",
-      "Phân trang từ sm trở lên và các trang đầu/cuối (nút bị vô hiệu đúng); đổi Số bài/trang vẫn hoạt động."
+      "Từ 1024px: sidebar desktop đóng/mở như cũ (R-46), hàng logo không sticky, nút «Thanh điều hướng» vẫn ở hàng logo.",
+      "Ngăn kéo mobile khi menu vừa màn hình (390x844, 428x926, 768x1024): logo ở y=16, X cùng hàng, không cuộn.",
+      "Focus vào trong khi mở, Esc/X/nền mờ đóng, trả focus về nút menu."
     ]
   },
   "acceptance": [
-    "Trên điện thoại (428px) nút X của ngăn kéo nằm cùng hàng logo; logo không tụt xuống.",
-    "Trên điện thoại phân trang hiển thị Trước, Trang n/N, Sau trên một hàng; ô Số bài/trang nằm hàng riêng.",
-    "Dưới 1024px ô tìm không có nhãn Ctrl + K và placeholder hiển thị đủ; từ 1024px nhãn hiện như cũ; Ctrl+K và / vẫn đưa con trỏ vào ô tìm.",
-    "Không đổi dữ liệu, bộ lọc, điều hướng và hành vi ngăn kéo ở mọi kích thước màn hình."
+    "Trên điện thoại màn thấp (360x640, 844x390), cuộn hết menu: nút «Đóng điều hướng» và logo vẫn nhìn thấy ở trên cùng.",
+    "Chữ phóng 130%/160%: nút X vẫn 44x44, không bị kéo dài.",
+    "Menu vừa màn hình và sidebar desktop không đổi.",
+    "Không đổi dữ liệu, điều hướng và hành vi đóng/mở ngăn kéo."
   ],
-  "risk": "medium"
+  "risk": "low"
 }

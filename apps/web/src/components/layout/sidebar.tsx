@@ -145,7 +145,8 @@ export function SidebarContent({ onCloseNav, navCloseRef, closeSlot, ...sidebar 
   return (
     <div className="relative isolate flex min-h-full flex-col gap-5 bg-linear-to-b from-nav to-nav-deep p-2 text-nav-ink">
       <Image src="/brand/sidebar-wave.jpg" alt="" width={207} height={167} className="pointer-events-none absolute right-0 bottom-0 -z-10 h-auto w-full opacity-90 [mask-image:linear-gradient(transparent,black_34%)]" />
-      <div className="flex items-center gap-1 px-1 pt-2">
+      {/* Drawer mobile (có `closeSlot`): hàng logo + X dính trên cùng khi menu cao hơn màn hình (CR-076). Offset âm bù p-2 của khung nên logo vẫn ở y=16, không nhảy khi dính. Desktop không đổi. */}
+      <div className={closeSlot ? 'sticky top-0 z-10 -mx-2 -mt-2 flex items-center gap-1 bg-nav px-3 pt-4' : 'flex items-center gap-1 px-1 pt-2'}>
         <div className="min-w-0">
           <Image src="/brand/nta-logo-white.png" alt="NTA" width={128} height={36} className="h-auto max-w-full" />
           <p className="mt-1 text-xs font-semibold">AI Solutions Hub</p>

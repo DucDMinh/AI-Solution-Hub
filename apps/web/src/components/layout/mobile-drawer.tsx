@@ -14,7 +14,7 @@ interface MobileDrawerProps {
 /** Nút X của drawer: app-shell đặt vào hàng logo (qua `closeSlot` của SidebarContent), không tự chiếm hàng. */
 export function MobileDrawerCloseButton({ onClose }: { onClose: () => void }) {
   return (
-    <Button size="icon" variant="ghost" aria-label="Đóng điều hướng" className="ml-auto shrink-0 text-nav-ink hover:bg-nav-active hover:text-nav-ink" onClick={onClose}>
+    <Button size="icon" variant="ghost" aria-label="Đóng điều hướng" className="ml-auto size-11 min-h-0! shrink-0 self-center text-nav-ink hover:bg-nav-active hover:text-nav-ink" onClick={onClose}>
       <X aria-hidden="true" className="size-5" />
     </Button>
   );
