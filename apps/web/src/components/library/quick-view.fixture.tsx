@@ -22,6 +22,8 @@ export function row(index: number, patch: Partial<SolutionDTO> = {}): SolutionDT
 function matchesServer(item: SolutionDTO, params: URLSearchParams): boolean {
   const read = params.get('read');
   if (read !== null && item.isRead !== (read === 'true')) return false;
+  const search = params.get('search');
+  if (search && !item.title.includes(search)) return false;
   const status = params.get('status');
   if (status && !status.split(',').includes(item.status)) return false;
   if (params.get('liked') === 'true' && !item.isLiked) return false;

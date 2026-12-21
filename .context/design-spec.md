@@ -192,7 +192,7 @@
 - Từ 1280px bảng nằm cạnh danh sách dưới topbar, rộng 345px (dạng danh sách 360px, từ 1440px 415px), lưới chuyển auto-fill tối thiểu 262px. Dưới 1280px bảng phủ lên, có nền mờ, bẫy Tab; Esc và Ctrl+K đóng.
 - Ảnh hoặc placeholder sát mép trên và hai bên. Nút đóng tròn nền tối nằm trên khung, ngoài vùng chữ của placeholder. Lưới gồm tiêu đề kèm Thích, thẻ bấm để lọc, tóm tắt, "Kết quả & hiệu quả", năm triển khai, cập nhật và khối "Thông tin khác" (dòng rỗng ẩn). Danh sách gồm nhãn lĩnh vực, tóm tắt, kết quả và bảng thông tin. Cuối bảng có liên kết "Xem đầy đủ" và nút Danh sách rút gọn dạng chữ.
 - Home từ 1280px mở sẵn bài đầu danh sách; Thư viện chỉ mở khi người dùng chọn. Dữ liệu lấy từ trang đang xem, không gọi thêm request.
-- Đóng bằng X, Esc, nền mờ (dưới 1280px). Bài rời danh sách do thao tác người dùng (Thích, Rút gọn, Đã đọc, Khả thi) hoặc tải nền làm mất bài thì bảng đóng và không tự mở bài khác cho tới khi người dùng đổi trang hoặc bộ lọc.
+- Đóng bằng X, Esc, nền mờ (dưới 1280px). Bài rời danh sách do thao tác người dùng (Thích, Rút gọn, Đã đọc, Khả thi) , tải nền làm mất bài hoặc người dùng đổi trang, bộ lọc, tìm kiếm khiến bài rời danh sách thì bảng đóng và không tự mở bài khác; bảng chỉ mở lại khi người dùng chọn bài (CR-071).
 
 #### Xem đầy đủ (`/solutions/[id]`, `full-view-panel.tsx`)
 - Dialog neo phải, rộng 860px (max 100%), mép trên 14px; bo góc trái 14px; dưới 700px sát mép trên và không bo.
