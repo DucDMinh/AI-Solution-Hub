@@ -4,10 +4,12 @@
   "generatedAt": "2026-12-21T10:58:00+07:00",
   "trigger": "feature-update",
   "workItem": "feature/home-quick-view-fullheight",
-  "implementationStatus": "pending-build",
+  "implementationStatus": "built",
   "phase": "change-request",
   "specRefs": [
-    "R-55"
+    "R-55",
+    "R-53",
+    "R-54"
   ],
   "changeRequests": [
     "CR-073"
@@ -17,7 +19,11 @@
       "apps/web/src/components/library/library-screen.tsx",
       "apps/web/src/components/library/quick-view.tsx",
       "apps/web/src/components/library/home-stats.tsx",
-      "apps/web/src/components/library/home-hero.tsx"
+      "apps/web/src/components/library/home-hero.tsx",
+      "apps/web/src/components/library/library-results.tsx",
+      "apps/web/src/components/library/solution-grid.tsx",
+      "apps/web/src/components/library/solution-card.tsx",
+      "apps/web/src/components/library/solution-row.tsx"
     ],
     "modules": [
       "Home và Thư viện: bố cục bảng Xem nhanh từ 1280px (LibraryScreen dùng chung)"
@@ -45,7 +51,8 @@
     "Bảng Xem nhanh nổi bật hơn bản cũ theo mockup và vẫn đúng token NTA (R-53 đến R-55); không giảm tương phản chữ.",
     "Bài đang mở được đánh dấu trên thẻ bên trái bằng viền nhấn.",
     "Giữ CR-071: đổi trang, bộ lọc hoặc tìm kiếm không tự mở lại bảng; Esc/X đóng bảng.",
-    "Dưới 1280px giữ kiểu phủ lên màn kèm nền mờ."
+    "Dưới 1280px giữ kiểu phủ lên màn kèm nền mờ.",
+    "Không vỡ bố cục ở 1280, 1440, 1920px; bảng đóng thì màn về đầy chiều rộng; cuộn danh sách không cuộn bảng."
   ],
   "risk": "high"
 }

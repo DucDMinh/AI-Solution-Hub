@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/card';
 import { coverImage, STATUS } from '@/lib/solution-view';
+import { cn } from '@/lib/utils';
 import { CoverImage } from './cover-image';
 import { SolutionFooter, SolutionMeta, SolutionTags, detailHref, quickViewClick, type SolutionCardContentProps } from './solution-card';
 
@@ -11,12 +12,12 @@ import { SolutionFooter, SolutionMeta, SolutionTags, detailHref, quickViewClick,
  * Hàng dạng danh sách: bìa nằm trong hàng đầu (cạnh tiêu đề), địa điểm và liên kết Chi tiết
  * ở ngoài hàng đó; nút pick thứ tự [Thích, Danh sách rút gọn, Đã đọc] như dạng lưới.
  */
-export function SolutionRow({ solution, query, domains, tagLabels, onToggleTag, onOpen }: SolutionCardContentProps) {
+export function SolutionRow({ solution, query, domains, tagLabels, onToggleTag, onOpen, active }: SolutionCardContentProps) {
   const src = coverImage(solution);
   const status = STATUS[solution.status];
   const href = detailHref(solution, query);
   return (
-    <Card className="flex min-w-0 flex-1 flex-col overflow-hidden">
+    <Card className={cn('flex min-w-0 flex-1 flex-col overflow-hidden', active && 'ring-2 ring-brand')}>
       <div className="flex items-start gap-3 p-3 sm:gap-4 min-[701px]:items-center min-[701px]:gap-7">
         <div className="relative w-24 shrink-0 self-center overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface-sage sm:w-36 xl:w-48">
           <CoverImage solution={solution} src={src} placeholderSize="row" />
@@ -29,6 +30,7 @@ export function SolutionRow({ solution, query, domains, tagLabels, onToggleTag, 
             <Link
               href={href}
               onClick={quickViewClick(solution, onOpen)}
+              aria-current={active ? 'true' : undefined}
               className="line-clamp-2 min-h-11 rounded-[var(--radius-md)] hover:underline focus-visible:outline-2 focus-visible:outline-brand"
             >
               {solution.title}

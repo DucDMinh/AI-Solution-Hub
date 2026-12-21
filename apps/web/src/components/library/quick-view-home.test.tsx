@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { closeByX, findPanel, panelFor, resetState, row, setLocation, shell, stubApi, stubWide, titleLink } from './quick-view.fixture';
+import { cardOf, closeByX, findPanel, panelFor, resetState, row, setLocation, shell, stubApi, stubWide, titleLink } from './quick-view.fixture';
 import { refreshResources } from '@/lib/use-resource';
 import { FullViewProvider, useFullView } from '@/components/detail/full-view-context';
 
@@ -264,4 +264,44 @@ it('bấm ra ngoài bảng xem đầy đủ (dismissQuickView) đóng xem nhanh 
   expect(panelFor('Bài 1')).toBeNull();
   expect(panelFor('Bài 2')).toBeNull();
   view.unmount();
+});
+
+/** Khung thẻ (Card) của bài: phần tử đầu tiên bên trong `li` (mang ring). `aria-current` nằm trên link tiêu đề. */
+const cardRootOf = async (title: string) => (await cardOf(title)).firstElementChild as HTMLElement;
+const currentOf = async (title: string) => (await cardOf(title)).querySelector('h3 a')!.getAttribute('aria-current');
+
+it('CR-073: bài đang mở được đánh dấu (ring + aria-current) ở lưới và danh sách, bài khác không; đóng bảng thì mất', async () => {
+  stubWide(true);
+  stubApi([row(1), row(2)]);
+  open('home');
+  await findPanel('Bài 1');
+  const first = await cardRootOf('Bài 1');
+  const second = await cardRootOf('Bài 2');
+  expect(await currentOf('Bài 1')).toBe('true');
+  expect(first.classList.contains('ring-2') && first.classList.contains('ring-brand')).toBe(true);
+  expect(await currentOf('Bài 2')).toBeNull();
+  expect(second.classList.contains('ring-brand')).toBe(false);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Xem dạng danh sách' }));
+  const listed = await cardRootOf('Bài 1');
+  expect(await currentOf('Bài 1')).toBe('true');
+  expect(listed.classList.contains('ring-brand')).toBe(true);
+  expect(await currentOf('Bài 2')).toBeNull();
+
+  closeByX();
+  await waitFor(async () => expect(await currentOf('Bài 1')).toBeNull());
+  expect(listed.classList.contains('ring-brand')).toBe(false);
+});
+
+it('CR-073: bấm bài khác thì dấu đánh dấu chuyển sang bài mới', async () => {
+  stubWide(false);
+  stubApi([row(1), row(2)]);
+  open('library');
+  fireEvent.click(await titleLink('Bài 1'));
+  await findPanel('Bài 1');
+  expect(await currentOf('Bài 1')).toBe('true');
+  fireEvent.click(await titleLink('Bài 2'));
+  await findPanel('Bài 2');
+  expect(await currentOf('Bài 1')).toBeNull();
+  expect(await currentOf('Bài 2')).toBe('true');
 });

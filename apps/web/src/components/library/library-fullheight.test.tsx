@@ -55,6 +55,17 @@ it('CR-073: từ xl bảng neo mép phải, đầu ngang topbar, chạy tới đ
   expect(classes).not.toContain('xl:border');
 });
 
+it('CR-073: từ xl bảng nền trắng, viền đậm và bóng đổ sang trái; dưới xl giữ nền, viền và bóng cũ', async () => {
+  stubWide(true);
+  stubApi([row(1)]);
+  open('home');
+  const classes = (await findPanel('Bài 1')).className.split(/\s+/);
+  for (const token of ['bg-surface-soft', 'border-line', 'shadow-md', 'xl:bg-surface', 'xl:border-line-strong', 'xl:shadow-[-10px_0_28px_rgba(40,40,130,0.12)]']) {
+    expect(classes).toContain(token);
+  }
+  expect(classes).not.toContain('xl:shadow-xs');
+});
+
 it('CR-073: số liệu Home đổi cột theo container (cột trái), không còn theo viewport', async () => {
   stubWide(true);
   stubApi([row(1)]);

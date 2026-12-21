@@ -259,6 +259,7 @@ export function LibraryScreen({ variant = 'home' }: { variant?: LibraryVariant }
             onToggleTag={toggleTag}
             onOpen={quick.openSolution}
             beside={quick.wide && quick.current !== null}
+            activeId={quick.current?.solution.id}
             otherTab={otherTabHint}
           />
         </div>

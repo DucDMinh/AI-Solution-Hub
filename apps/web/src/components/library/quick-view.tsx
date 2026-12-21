@@ -221,7 +221,9 @@ export function QuickView({ open, wide, view, query, domains, tagLabels, onToggl
         className={cn(
           'fixed inset-y-0 right-0 z-[15] flex w-[min(25rem,100%)] flex-col overflow-hidden border-l border-line bg-surface-soft shadow-md outline-none print:hidden',
           // CR-073: từ xl bảng neo mép phải, đầu bảng ngang topbar và chạy tới đáy cửa sổ (-mt/-mr/-mb bù padding của main).
-          'xl:sticky xl:-mt-6 xl:-mr-5 xl:-mb-14 xl:top-[71px] xl:right-auto xl:bottom-auto xl:z-auto xl:h-[calc(100dvh-71px)] xl:w-[21.5625rem] xl:shrink-0 xl:shadow-xs',
+          // Từ xl nền trắng và viền đậm hơn để tách khỏi danh sách; bóng đổ sang trái cùng màu với --shadow-md.
+          'xl:sticky xl:-mt-6 xl:-mr-5 xl:-mb-14 xl:top-[71px] xl:right-auto xl:bottom-auto xl:z-auto xl:h-[calc(100dvh-71px)] xl:w-[21.5625rem] xl:shrink-0',
+          'xl:bg-surface xl:border-line-strong xl:shadow-[-10px_0_28px_rgba(40,40,130,0.12)]',
           list && 'xl:w-[22.5rem] min-[1440px]:w-[25.9375rem]',
         )}
       >

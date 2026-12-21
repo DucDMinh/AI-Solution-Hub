@@ -26,6 +26,8 @@ export interface SolutionTagsProps {
 
 export interface SolutionCardContentProps extends SolutionTagsProps {
   onOpen: OpenQuickViewHandler;
+  /** Bài đang mở trong bảng xem nhanh: viền nổi (ring ngoài, không bị cắt bởi overflow-hidden của thẻ). */
+  active?: boolean;
 }
 
 /** Bấm thường mở xem nhanh; Ctrl/Cmd/Shift/Alt giữ hành vi trình duyệt để mở trang đầy đủ (Q4). */
@@ -163,10 +165,10 @@ function SolutionCover({ solution }: { solution: SolutionDTO }) {
 }
 
 /** Thẻ dạng lưới: bìa + nội dung; `flex-1` để Card kéo hết chiều cao hàng của `<li>` (CR-015). */
-export function SolutionCard({ solution, query, domains, tagLabels, onToggleTag, onOpen }: SolutionCardContentProps) {
+export function SolutionCard({ solution, query, domains, tagLabels, onToggleTag, onOpen, active }: SolutionCardContentProps) {
   const href = detailHref(solution, query);
   return (
-    <Card className="flex min-w-0 flex-1 flex-col overflow-hidden">
+    <Card className={cn('flex min-w-0 flex-1 flex-col overflow-hidden', active && 'ring-2 ring-brand')}>
       <SolutionCover solution={solution} />
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-4">
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -175,6 +177,7 @@ export function SolutionCard({ solution, query, domains, tagLabels, onToggleTag,
             <Link
               href={href}
               onClick={quickViewClick(solution, onOpen)}
+              aria-current={active ? 'true' : undefined}
               className="line-clamp-2 min-h-11 rounded-[var(--radius-md)] hover:underline focus-visible:outline-2 focus-visible:outline-brand"
             >
               {solution.title}
