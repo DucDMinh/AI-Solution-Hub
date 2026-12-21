@@ -83,6 +83,8 @@ interface SidebarContentProps extends SidebarProps {
   onCloseNav?: () => void;
   /** Ref nút đóng: AppShell focus vào đây sau khi sidebar mở (pending-focus, xem app-shell). */
   navCloseRef?: React.Ref<HTMLButtonElement>;
+  /** Nút đóng của drawer mobile: đặt cuối hàng logo để không chiếm hàng riêng và đẩy logo xuống. */
+  closeSlot?: React.ReactNode;
 }
 
 function NavEntry({ item, ...sidebar }: SidebarProps & { item: NavItem }) {
@@ -139,7 +141,7 @@ function NavEntry({ item, ...sidebar }: SidebarProps & { item: NavItem }) {
   );
 }
 
-export function SidebarContent({ onCloseNav, navCloseRef, ...sidebar }: SidebarContentProps) {
+export function SidebarContent({ onCloseNav, navCloseRef, closeSlot, ...sidebar }: SidebarContentProps) {
   return (
     <div className="relative isolate flex min-h-full flex-col gap-5 bg-linear-to-b from-nav to-nav-deep p-2 text-nav-ink">
       <Image src="/brand/sidebar-wave.jpg" alt="" width={207} height={167} className="pointer-events-none absolute right-0 bottom-0 -z-10 h-auto w-full opacity-90 [mask-image:linear-gradient(transparent,black_34%)]" />
@@ -164,6 +166,7 @@ export function SidebarContent({ onCloseNav, navCloseRef, ...sidebar }: SidebarC
             <PanelLeftClose aria-hidden="true" className="size-5" />
           </Button>
         ) : null}
+        {closeSlot}
       </div>
       <nav aria-label="Điều hướng chính" className="flex flex-col gap-5">
         {NAV_GROUPS.map((group) => (

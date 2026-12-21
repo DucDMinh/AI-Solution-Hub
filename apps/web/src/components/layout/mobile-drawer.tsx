@@ -11,6 +11,15 @@ interface MobileDrawerProps {
   children: React.ReactNode;
 }
 
+/** Nút X của drawer: app-shell đặt vào hàng logo (qua `closeSlot` của SidebarContent), không tự chiếm hàng. */
+export function MobileDrawerCloseButton({ onClose }: { onClose: () => void }) {
+  return (
+    <Button size="icon" variant="ghost" aria-label="Đóng điều hướng" className="ml-auto shrink-0 text-nav-ink hover:bg-nav-active hover:text-nav-ink" onClick={onClose}>
+      <X aria-hidden="true" className="size-5" />
+    </Button>
+  );
+}
+
 /** Drawer dùng <dialog> modal: browser lo focus trap + inert nền; Esc và scrim đóng. */
 export function MobileDrawer({ open, onClose, returnFocusRef, children }: MobileDrawerProps) {
   const ref = React.useRef<HTMLDialogElement>(null);
@@ -47,11 +56,6 @@ export function MobileDrawer({ open, onClose, returnFocusRef, children }: Mobile
       }}
       className="m-0 hidden h-dvh max-h-none w-52 max-w-[85vw] bg-nav text-nav-ink p-0 open:block"
     >
-      <div className="sticky top-0 z-10 flex justify-end bg-nav p-1">
-        <Button size="icon" variant="ghost" aria-label="Đóng điều hướng" className="text-nav-ink hover:bg-nav-active hover:text-nav-ink" onClick={onClose}>
-          <X aria-hidden="true" className="size-5" />
-        </Button>
-      </div>
       {children}
     </dialog>
   );
