@@ -1,5 +1,11 @@
+import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { PicksProvider } from '@/components/layout/picks-provider';
+import { ToastProvider } from '@/components/common/toast-provider';
+import { parseLibraryQuery } from '@/lib/library-query';
+import { QuickView } from './quick-view';
+import type { OpenQuickView } from './use-quick-view';
 import { closeByX, findPanel, panelFor, resetState, row, setLocation, shell, stubApi, stubWide, titleLink } from './quick-view.fixture';
 
 const url = vi.hoisted(() => ({ search: '' }));
@@ -137,6 +143,85 @@ describe('Xem nhanh · mở và đóng', () => {
     last.focus();
     fireEvent.keyDown(panel, { key: 'Tab' });
     expect(document.activeElement).toBe(close);
+  });
+});
+
+describe('Xem nhanh · trượt khi mở (CR-074)', () => {
+  it.each([false, true])('bấm thẻ để mở thì bảng có hiệu ứng trượt, tắt khi người dùng bật giảm chuyển động (wide=%s)', async (wide) => {
+    stubWide(wide);
+    stubApi([row(1)]);
+    open('library');
+    fireEvent.click(await titleLink('Bài 1'));
+    const panel = await findPanel('Bài 1');
+    expect(panel.className).toContain('animate-panel-in');
+    expect(panel.className).toContain('motion-reduce:animate-none');
+  });
+
+  it('dưới xl nền mờ có hiệu ứng riêng', async () => {
+    stubWide(false);
+    stubApi([row(1)]);
+    open('library');
+    fireEvent.click(await titleLink('Bài 1'));
+    await findPanel('Bài 1');
+    expect(screen.getByTestId('quick-view-backdrop').className).toContain('animate-scrim-in');
+  });
+
+  it('Home tự mở sẵn bài đầu không trượt', async () => {
+    stubWide(true);
+    stubApi([row(1), row(2)]);
+    open('home');
+    const panel = await findPanel('Bài 1');
+    expect(panel.className).not.toContain('animate-panel-in');
+  });
+
+  it('đang tải truy vấn (holdSession) làm bảng tạm unmount thì bài trở lại không trượt; đóng thật rồi bấm lại thì trượt', () => {
+    stubApi([row(1)]);
+    const solution = row(1);
+    const query = parseLibraryQuery({});
+    const tree = (open: OpenQuickView | null, holdSession = false) => (
+      <ToastProvider>
+        <PicksProvider>
+          <QuickView
+            open={open} wide={false} view="grid" query={query} domains={[]} tagLabels={[]}
+            onToggleTag={() => undefined} onClose={() => undefined} holdSession={holdSession}
+          />
+        </PicksProvider>
+      </ToastProvider>
+    );
+    const panelOf = () => document.querySelector<HTMLElement>('[data-quick-view]');
+    const view = render(tree({ solution, manual: true }));
+    expect(panelOf()?.className).toContain('animate-panel-in');
+
+    view.rerender(tree(null, true));
+    expect(panelOf()).toBeNull();
+    view.rerender(tree({ solution, manual: true }, true));
+    expect(panelOf()?.className).not.toContain('animate-panel-in');
+
+    view.rerender(tree(null, false));
+    expect(panelOf()).toBeNull();
+    view.rerender(tree({ solution, manual: true }, false));
+    expect(panelOf()?.className).toContain('animate-panel-in');
+  });
+
+  it('Home tự mở rồi bấm thẻ khác khi bảng đang mở: không trượt', async () => {
+    stubWide(true);
+    stubApi([row(1), row(2)]);
+    open('home');
+    await findPanel('Bài 1');
+    fireEvent.click(await titleLink('Bài 2'));
+    const panel = await findPanel('Bài 2');
+    expect(panel.className).not.toContain('animate-panel-in');
+  });
+
+  it('Home đóng rồi người dùng bấm thẻ: bảng mở lại có trượt', async () => {
+    stubWide(true);
+    stubApi([row(1), row(2)]);
+    open('home');
+    await findPanel('Bài 1');
+    closeByX();
+    await waitFor(() => expect(panelFor('Bài 1')).toBeNull());
+    fireEvent.click(await titleLink('Bài 2'));
+    expect((await findPanel('Bài 2')).className).toContain('animate-panel-in');
   });
 });
 

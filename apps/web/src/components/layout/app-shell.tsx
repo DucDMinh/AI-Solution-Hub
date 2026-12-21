@@ -146,7 +146,8 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
           {drawerSidebar}
         </div>
       </MobileDrawer>
-      <div className="min-w-0">
+      {/* overflow-x-clip (không dùng hidden): bảng xem nhanh trượt từ mép phải không sinh thanh cuộn ngang; sticky vẫn chạy. */}
+      <div className="min-w-0 overflow-x-clip">
         <div className="contents print:hidden">
           <OfflineBanner />
           <Topbar

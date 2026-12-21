@@ -174,3 +174,64 @@ describe('bảng xem đầy đủ: một dialog và đóng theo nơi bắt đầ
     expect(document.body.style.overflow).toBe('');
   });
 });
+
+describe('bảng xem đầy đủ: trượt chỉ khi mở từ trong app (CR-074)', () => {
+  // Module giữ thời điểm bảng vừa đóng: chỉ đổi giờ Date, còn timer thật để waitFor chạy bình thường.
+  let base = 0;
+  beforeEach(() => {
+    base = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(base + 1000);
+  });
+  afterEach(() => {
+    // Đưa giờ về mốc thật trước khi unmount, để thời điểm đóng không nằm trong tương lai của các test sau.
+    vi.setSystemTime(base);
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('mở từ trong app: section và nền mờ có hiệu ứng, section có motion-reduce:animate-none', async () => {
+    renderSlot();
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.className).toContain('animate-panel-in');
+    expect(dialog.className).toContain('motion-reduce:animate-none');
+    expect(screen.getByTestId('full-view-backdrop').className).toContain('animate-scrim-in');
+  });
+
+  it('mở thẳng hoặc tải lại /solutions/[id]: không trượt', async () => {
+    renderDirect('');
+    await screen.findByRole('dialog');
+    expect(screen.getByRole('dialog').className).not.toContain('animate-panel-in');
+    expect(screen.getByTestId('full-view-backdrop').className).not.toContain('animate-scrim-in');
+  });
+
+  it('bài trước/sau: bảng cũ còn sống khi bảng mới render thì bảng mới không trượt lại', async () => {
+    const tree = (slot: boolean) => (
+      <PicksProvider>
+        <FullViewProvider>
+          <DirectFullView id="s1" query="" />
+          {slot ? <SlotFullView id="s2" query="" /> : null}
+        </FullViewProvider>
+      </PicksProvider>
+    );
+    const { rerender } = render(tree(false));
+    await waitFor(() => expect(document.body.style.overflow).toBe('hidden'));
+    rerender(tree(true));
+    await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1));
+    expect(screen.getByRole('dialog').className).not.toContain('animate-panel-in');
+  });
+
+  it('mở lại ngay sau khi bảng vừa đóng (chưa quá 300 ms) không trượt; sau đó mới trượt', async () => {
+    const first = renderSlot();
+    await screen.findByRole('dialog');
+    first.unmount();
+    renderSlot();
+    await screen.findByRole('dialog');
+    expect(screen.getByRole('dialog').className).not.toContain('animate-panel-in');
+    cleanup();
+
+    vi.setSystemTime(base + 2000);
+    renderSlot();
+    expect((await screen.findByRole('dialog')).className).toContain('animate-panel-in');
+  });
+});

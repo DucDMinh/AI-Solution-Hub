@@ -192,24 +192,46 @@ export interface QuickViewProps {
   tagLabels: TagOption[];
   onToggleTag: (slug: string) => void;
   onClose: () => void;
+  /** Đang tải truy vấn chưa có cache: `open` còn nhưng chưa có bài để hiện; không coi là đóng thật. */
+  holdSession?: boolean;
 }
 
-/** Bảng xem nhanh (R-55): cạnh danh sách từ xl, phủ lên kèm nền mờ dưới xl; dữ liệu là bài đang có trong danh sách. */
-export function QuickView({ open, wide, view, query, domains, tagLabels, onToggleTag, onClose }: QuickViewProps) {
+interface QuickViewPanelProps extends Omit<QuickViewProps, 'open' | 'holdSession'> {
+  open: OpenQuickView;
+  /** Phiên mở của `QuickView` (sống qua các lần panel mount lại trong cùng phiên). */
+  session: React.RefObject<boolean>;
+}
+
+/**
+ * Bảng đang mở. Chỉ mount khi có bài nên `slide` đọc lúc mount: bấm để mở thì trượt vào.
+ * Trong cùng một phiên (đến khi bảng đóng thật) panel mount lại không trượt, kể cả khi tải lại dữ liệu
+ * làm `current` tạm null; Home tự mở sẵn hoặc đổi thẻ khi đang mở cũng không trượt (CR-074).
+ */
+function OpenQuickViewPanel({ open, wide, view, query, domains, tagLabels, onToggleTag, onClose, session }: QuickViewPanelProps) {
   const panelRef = React.useRef<HTMLElement>(null);
-  const solutionId = open?.solution.id;
-  const manual = open?.manual ?? false;
+  const [slide] = React.useState(() => !session.current && open.manual);
+  const solutionId = open.solution.id;
+  const manual = open.manual;
+  React.useEffect(() => {
+    session.current = true;
+  }, [session]);
   React.useEffect(() => {
     if (manual) panelRef.current?.focus({ preventScroll: true });
   }, [manual, solutionId]);
-  if (!open) return null;
 
   const { solution } = open;
   const list = view === 'list';
   const textLabels: TextLabels = list ? 'save' : 'list';
   return (
     <>
-      {wide ? null : <div aria-hidden="true" data-testid="quick-view-backdrop" onClick={onClose} className="fixed inset-0 z-[14] bg-black/40 print:hidden" />}
+      {wide ? null : (
+        <div
+          aria-hidden="true"
+          data-testid="quick-view-backdrop"
+          onClick={onClose}
+          className={cn('fixed inset-0 z-[14] bg-black/40 print:hidden', slide && 'animate-scrim-in motion-reduce:animate-none')}
+        />
+      )}
       <aside
         ref={panelRef}
         data-quick-view
@@ -225,6 +247,7 @@ export function QuickView({ open, wide, view, query, domains, tagLabels, onToggl
           'xl:sticky xl:-mt-6 xl:-mr-5 xl:-mb-14 xl:top-[71px] xl:right-auto xl:bottom-auto xl:z-auto xl:h-[calc(100dvh-71px)] xl:w-[21.5625rem] xl:shrink-0',
           'xl:bg-surface xl:border-line-strong xl:shadow-[-10px_0_28px_rgba(40,40,130,0.12)]',
           list && 'xl:w-[22.5rem] min-[1440px]:w-[25.9375rem]',
+          slide && 'animate-panel-in motion-reduce:animate-none',
         )}
       >
         <CloseButton onClose={onClose} />
@@ -238,4 +261,16 @@ export function QuickView({ open, wide, view, query, domains, tagLabels, onToggl
       </aside>
     </>
   );
+}
+
+/** Bảng xem nhanh (R-55): cạnh danh sách từ xl, phủ lên kèm nền mờ dưới xl; dữ liệu là bài đang có trong danh sách. */
+export function QuickView({ open, holdSession = false, ...rest }: QuickViewProps) {
+  // Không unmount cùng panel nên giữ được cờ phiên. Phiên kết thúc khi bảng đóng thật;
+  // `holdSession` (đang tải truy vấn chưa có cache, `current` tạm null) thì giữ phiên.
+  const session = React.useRef(false);
+  React.useEffect(() => {
+    if (!open && !holdSession) session.current = false;
+  }, [open, holdSession]);
+  if (!open) return null;
+  return <OpenQuickViewPanel open={open} session={session} {...rest} />;
 }

@@ -114,12 +114,16 @@ it('Home từ xl đổi bộ lọc: bài đang mở còn trong danh sách mới 
   await findPanel('Bài 1');
   fireEvent.click(await titleLink('Bài 3'));
   await findPanel('Bài 3');
+  const before = panelFor('Bài 3');
   navigate(view, 'home', 'feasibility=feasible');
   await titleLink('Bài 2');
   await settle();
   // Bài 3 không phải bài đầu của danh sách mới: bảng giữ nguyên chứ không phải đóng rồi mở lại bài đầu.
   expect(panelFor('Bài 3')).toBeTruthy();
   expect(panelFor('Bài 2')).toBeNull();
+  // CR-074: nếu bảng bị gỡ rồi dựng lại trong lúc tải truy vấn mới thì không trượt vào lần nữa.
+  const after = panelFor('Bài 3');
+  if (after !== before) expect(after?.className).not.toContain('animate-panel-in');
 });
 
 it('Home từ xl tìm kiếm khi bảng đang mở: bài rời kết quả thì bảng đóng và không mở bài đầu kết quả mới (CR-071)', async () => {

@@ -1,58 +1,52 @@
 {
-  "specVersion": "23.5.0",
-  "scopeVersion": 92,
-  "generatedAt": "2026-12-21T10:58:00+07:00",
+  "specVersion": "23.6.0",
+  "scopeVersion": 93,
+  "generatedAt": "2026-12-21T15:00:00+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/home-quick-view-fullheight",
+  "workItem": "feature/panel-slide-in",
   "implementationStatus": "built",
   "phase": "change-request",
   "specRefs": [
     "R-55",
-    "R-53",
-    "R-54"
+    "R-24"
   ],
   "changeRequests": [
-    "CR-073"
+    "CR-074"
   ],
   "changed": {
     "files": [
-      "apps/web/src/components/library/library-screen.tsx",
+      "apps/web/src/app/globals.css",
       "apps/web/src/components/library/quick-view.tsx",
-      "apps/web/src/components/library/home-stats.tsx",
-      "apps/web/src/components/library/home-hero.tsx",
-      "apps/web/src/components/library/library-results.tsx",
-      "apps/web/src/components/library/solution-grid.tsx",
-      "apps/web/src/components/library/solution-card.tsx",
-      "apps/web/src/components/library/solution-row.tsx"
+      "apps/web/src/components/detail/full-view-panel.tsx",
+      "apps/web/src/components/layout/app-shell.tsx"
     ],
     "modules": [
-      "Home và Thư viện: bố cục bảng Xem nhanh từ 1280px (LibraryScreen dùng chung)"
+      "Bảng Xem nhanh và Xem đầy đủ: hiệu ứng trượt vào khi mở (CSS keyframes, cờ chốt lúc mount); app-shell overflow-x-clip"
     ]
   },
   "impact": {
     "direct": [
-      "Từ 1280px, Home mở sẵn bảng Xem nhanh: bảng neo mép phải, đầu bảng ngay dưới topbar, chạy tới đáy cửa sổ; banner và nội dung nằm bên trái, không còn nằm dưới banner.",
-      "Thư viện có cùng bố cục khi người dùng mở bảng Xem nhanh từ 1280px.",
-      "Bảng nổi bật hơn (nền trắng, viền, bóng đổ) và bài đang mở có viền nhấn trên thẻ bên trái."
+      "Bấm tiêu đề thẻ hoặc 'Xem chi tiết': bảng Xem nhanh trượt vào từ mép phải (~220 ms), nền mờ dưới 1280px hiện dần (~180 ms).",
+      "Bấm 'Xem đầy đủ' (mở từ trong app): bảng Xem đầy đủ trượt vào từ mép phải, nền mờ hiện dần.",
+      "prefers-reduced-motion: reduce thì hiện ngay, không chuyển động."
     ],
     "dependents": [
-      "Token NTA (R-53, R-54) và tương phản chữ trong bảng và thẻ.",
-      "Hành vi CR-071: không tự mở lại khi đổi trang/lọc/tìm kiếm; Esc/X đóng; focus; Xem đầy đủ; Thích, Rút gọn, Đã đọc; bảng đóng khi bài rời danh sách.",
-      "Dưới 1280px: phủ lên màn kèm nền mờ như cũ."
+      "Home tự mở sẵn bài đầu khi tải trang: KHÔNG trượt. Mở thẳng hoặc tải lại /solutions/[id] (R-24): KHÔNG trượt.",
+      "Đổi thẻ khi bảng đang mở, bài trước/sau trong bảng đầy đủ: KHÔNG trượt lại. Đóng (X/Esc/Back/nền mờ): không hiệu ứng, bảng gỡ ngay.",
+      "Hành vi CR-071 (không tự mở lại khi đổi trang/lọc/tìm kiếm), CR-073 (bố cục chạy suốt chiều cao), focus vào bảng, trả focus khi đóng."
     ],
     "regression": [
-      "Bố cục 1280, 1440, 1920px không vỡ; khi bảng đóng, Home và Thư viện về bố cục đầy chiều rộng.",
-      "Cuộn danh sách không làm bảng Xem nhanh cuộn theo.",
-      "Xem đầy đủ và điểm vào từ tiêu đề thẻ / Xem chi tiết (R-20, R-24) không đổi."
+      "Không xuất hiện thanh cuộn ngang trong lúc bảng Xem nhanh trượt ở 1280/1440/1920px.",
+      "Topbar sticky, bảng Xem nhanh sticky và cuộn trang vẫn đúng sau khi app-shell thêm overflow-x-clip.",
+      "Bảng Xem đầy đủ: Esc, X, Back, nền mờ, trước/sau, hộp thoại con, khoá cuộn nền không đổi."
     ]
   },
   "acceptance": [
-    "Từ 1280px, Home và Thư viện khi bảng Xem nhanh mở: bảng neo mép phải, đầu bảng ngay dưới topbar, chạy tới đáy cửa sổ, không nằm dưới banner.",
-    "Bảng Xem nhanh nổi bật hơn bản cũ theo mockup và vẫn đúng token NTA (R-53 đến R-55); không giảm tương phản chữ.",
-    "Bài đang mở được đánh dấu trên thẻ bên trái bằng viền nhấn.",
-    "Giữ CR-071: đổi trang, bộ lọc hoặc tìm kiếm không tự mở lại bảng; Esc/X đóng bảng.",
-    "Dưới 1280px giữ kiểu phủ lên màn kèm nền mờ.",
-    "Không vỡ bố cục ở 1280, 1440, 1920px; bảng đóng thì màn về đầy chiều rộng; cuộn danh sách không cuộn bảng."
+    "Bấm 'Xem chi tiết' thì bảng Xem nhanh trượt vào từ mép phải thay vì hiện ngay.",
+    "Bấm 'Xem đầy đủ' thì bảng Xem đầy đủ trượt vào từ mép phải, nền mờ hiện mượt.",
+    "Không thanh cuộn ngang trong lúc trượt; nội dung bên trái không bị đẩy lệch ngoài việc co lại có sẵn của CR-073.",
+    "Home tự mở sẵn, mở thẳng/tải lại /solutions/[id], bài trước/sau: không trượt.",
+    "prefers-reduced-motion: reduce thì không chuyển động."
   ],
   "risk": "high"
 }

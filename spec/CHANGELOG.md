@@ -4,6 +4,7 @@
 
 | Version | Ngày | Loại | Thay đổi | Scope sinh |
 |---|---|---|---|---|
+| 23.6.0 | 2026-12-21 | MINOR | CR-074: bảng Xem nhanh và Xem đầy đủ trượt vào từ mép phải (220 ms, nền mờ 180 ms) khi người dùng bấm mở; không hiệu ứng khi Home tự mở sẵn, mở thẳng/tải lại `/solutions/[id]`, đổi bài trong bảng đang mở, bài trước/sau, và khi đóng; tôn trọng `prefers-reduced-motion` (R-55 thêm; giữ R-24). | 93 |
 | 23.5.0 | 2026-12-21 | MINOR | CR-073: Xem nhanh nổi bật hơn và chạy suốt chiều cao Home/Thư viện từ 1280px: bảng neo mép phải, đầu bảng ngay dưới topbar, chạy tới đáy cửa sổ, không nằm dưới banner; bài đang mở được đánh dấu trên thẻ bên trái (R-55 sửa; giữ R-53, R-54). Triển khai chờ build. | 92 |
 | 23.4.1 | 2026-12-21 | PATCH | CR-072: làm rõ R-16 (CR-069), trang nguồn vượt giới hạn dung lượng chỉ đọc phần đầu tới giới hạn rồi tìm ảnh, không coi là lỗi; ngưỡng 256 KiB không đổi. Đã triển khai trong mã nguồn. | 91 |
 | 23.4.0 | 2026-12-21 | MINOR | CR-071: Home không mở bài đầu của danh sách mới khi người dùng đổi trang, bộ lọc hoặc tìm kiếm khiến bài đang mở rời danh sách; bảng đóng và chỉ mở lại khi người dùng chọn bài (R-55, thay quy tắc 23.1.1). | 90 |

@@ -282,6 +282,7 @@ export function LibraryScreen({ variant = 'home' }: { variant?: LibraryVariant }
         tagLabels={tagLabels}
         onToggleTag={toggleTag}
         onClose={quick.close}
+        holdSession={loadedIds === undefined}
       />
     </div>
   );
