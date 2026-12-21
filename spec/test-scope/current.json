@@ -1,52 +1,55 @@
 {
   "specVersion": "23.6.0",
-  "scopeVersion": 93,
-  "generatedAt": "2026-12-21T15:00:00+07:00",
-  "trigger": "feature-update",
-  "workItem": "feature/panel-slide-in",
+  "scopeVersion": 94,
+  "generatedAt": "2026-12-21T16:00:00+07:00",
+  "trigger": "bug-fix",
+  "workItem": "bug/mobile-layout",
   "implementationStatus": "built",
   "phase": "change-request",
   "specRefs": [
-    "R-55",
-    "R-24"
+    "R-46",
+    "R-21",
+    "R-22"
   ],
   "changeRequests": [
-    "CR-074"
+    "CR-075"
   ],
   "changed": {
     "files": [
-      "apps/web/src/app/globals.css",
-      "apps/web/src/components/library/quick-view.tsx",
-      "apps/web/src/components/detail/full-view-panel.tsx",
-      "apps/web/src/components/layout/app-shell.tsx"
+      "apps/web/src/components/layout/mobile-drawer.tsx",
+      "apps/web/src/components/layout/app-shell.tsx",
+      "apps/web/src/components/layout/sidebar.tsx",
+      "apps/web/src/components/library/library-pagination.tsx",
+      "apps/web/src/components/library/search-box.tsx"
     ],
     "modules": [
-      "Bảng Xem nhanh và Xem đầy đủ: hiệu ứng trượt vào khi mở (CSS keyframes, cờ chốt lúc mount); app-shell overflow-x-clip"
+      "Ngăn kéo menu trên điện thoại: nút X cùng hàng logo (MobileDrawerCloseButton, closeSlot của SidebarContent)",
+      "Phân trang Library: dưới sm Trước / Trang n/N / Sau một hàng, ô Số bài/trang xuống hàng riêng",
+      "Ô tìm topbar: nhãn Ctrl + K chỉ hiện từ lg, dưới lg không đè placeholder"
     ]
   },
   "impact": {
     "direct": [
-      "Bấm tiêu đề thẻ hoặc 'Xem chi tiết': bảng Xem nhanh trượt vào từ mép phải (~220 ms), nền mờ dưới 1280px hiện dần (~180 ms).",
-      "Bấm 'Xem đầy đủ' (mở từ trong app): bảng Xem đầy đủ trượt vào từ mép phải, nền mờ hiện dần.",
-      "prefers-reduced-motion: reduce thì hiện ngay, không chuyển động."
+      "Điện thoại (428px): mở ngăn kéo, nút X nằm cùng hàng logo, logo không tụt xuống (mobile-drawer-close.test.tsx).",
+      "Điện thoại: phân trang Trước / Trang n/N / Sau một hàng; ô Số bài/trang hàng riêng; từ sm bố cục cũ (library-pagination.test.tsx).",
+      "Dưới 1024px: ô tìm không có nhãn Ctrl + K, placeholder đọc đủ; từ 1024px nhãn hiện lại (search-box.test.tsx)."
     ],
     "dependents": [
-      "Home tự mở sẵn bài đầu khi tải trang: KHÔNG trượt. Mở thẳng hoặc tải lại /solutions/[id] (R-24): KHÔNG trượt.",
-      "Đổi thẻ khi bảng đang mở, bài trước/sau trong bảng đầy đủ: KHÔNG trượt lại. Đóng (X/Esc/Back/nền mờ): không hiệu ứng, bảng gỡ ngay.",
-      "Hành vi CR-071 (không tự mở lại khi đổi trang/lọc/tìm kiếm), CR-073 (bố cục chạy suốt chiều cao), focus vào bảng, trả focus khi đóng."
+      "Mọi màn có sidebar trên điện thoại (Home, Thư viện, Chi tiết, Đã thích, Đã đọc, Danh sách rút gọn, Hồ sơ): mở/đóng ngăn kéo, điều hướng, đóng bằng X, Esc, nền mờ.",
+      "Mọi danh sách dùng LibraryPagination trên điện thoại: Home, Thư viện, Danh sách rút gọn, Đã thích, Đã đọc.",
+      "Ô tìm topbar của Home và Thư viện: gõ lọc, Enter, phím / và Ctrl+K đưa con trỏ vào ô."
     ],
     "regression": [
-      "Không xuất hiện thanh cuộn ngang trong lúc bảng Xem nhanh trượt ở 1280/1440/1920px.",
-      "Topbar sticky, bảng Xem nhanh sticky và cuộn trang vẫn đúng sau khi app-shell thêm overflow-x-clip.",
-      "Bảng Xem đầy đủ: Esc, X, Back, nền mờ, trước/sau, hộp thoại con, khoá cuộn nền không đổi."
+      "Từ 1024px: sidebar đóng/mở như cũ (R-46), nhãn Ctrl + K hiện, nút X của sidebar desktop vẫn ở hàng logo.",
+      "Ngăn kéo mobile: focus vào trong, Esc/X/nền mờ đóng, trả focus về nút menu, khoá cuộn nền không đổi.",
+      "Phân trang từ sm trở lên và các trang đầu/cuối (nút bị vô hiệu đúng); đổi Số bài/trang vẫn hoạt động."
     ]
   },
   "acceptance": [
-    "Bấm 'Xem chi tiết' thì bảng Xem nhanh trượt vào từ mép phải thay vì hiện ngay.",
-    "Bấm 'Xem đầy đủ' thì bảng Xem đầy đủ trượt vào từ mép phải, nền mờ hiện mượt.",
-    "Không thanh cuộn ngang trong lúc trượt; nội dung bên trái không bị đẩy lệch ngoài việc co lại có sẵn của CR-073.",
-    "Home tự mở sẵn, mở thẳng/tải lại /solutions/[id], bài trước/sau: không trượt.",
-    "prefers-reduced-motion: reduce thì không chuyển động."
+    "Trên điện thoại (428px) nút X của ngăn kéo nằm cùng hàng logo; logo không tụt xuống.",
+    "Trên điện thoại phân trang hiển thị Trước, Trang n/N, Sau trên một hàng; ô Số bài/trang nằm hàng riêng.",
+    "Dưới 1024px ô tìm không có nhãn Ctrl + K và placeholder hiển thị đủ; từ 1024px nhãn hiện như cũ; Ctrl+K và / vẫn đưa con trỏ vào ô tìm.",
+    "Không đổi dữ liệu, bộ lọc, điều hướng và hành vi ngăn kéo ở mọi kích thước màn hình."
   ],
-  "risk": "high"
+  "risk": "medium"
 }

@@ -74,3 +74,4 @@
 
 - 2026-12-08 — CR-002: bản rút gọn bàn giao nhanh (hoãn cron/worker, ghi ngược Sheet, tag manager, thông báo, backup, export server). Xem spec/updates/2026-12-08-mvp-scope.md.
 - 2026-12-08 — CR-006: bỏ hai dòng chân sidebar; không đổi requirement, không bump version. Đã implement, nằm trong scope 6.
+- 2026-12-21 — CR-075: sửa bố cục điện thoại: nút X ngăn kéo menu cùng hàng logo; phân trang dưới sm Trước / Trang / Sau một hàng, Số bài/trang hàng riêng; nhãn Ctrl + K chỉ hiện từ lg. Chỉ sửa bố cục, không đổi requirement, không bump version. Đã implement, nằm trong scope 94.
