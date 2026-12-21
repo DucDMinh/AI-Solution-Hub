@@ -9,6 +9,7 @@ import type { SheetsClient } from './modules/sync/sheets-client.ts';
 import type { Notifier } from './modules/notifications/config.ts';
 import type { TelegramBot } from './modules/notifications/telegram-bot.ts';
 import { createSolutionCache, parseSolutionCacheTtl, type SolutionCache } from './modules/solutions/solution-cache.ts';
+import { createAutoCoverRunner, type AutoCoverRunner } from './modules/solutions/auto-cover/runner.ts';
 
 export interface TelegramWebhookConfig {
   bot: TelegramBot;
@@ -34,6 +35,8 @@ declare module 'fastify' {
     syncCronToken: string | null;
     /** Cache ảnh chụp `ai_solutions` theo instance (CR-063); không tải trước, không timer. */
     solutionCache: SolutionCache;
+    /** Tác vụ nền tự lấy ảnh nguồn sau sync Solutions (CR-069); `null` = tắt (mặc định test). */
+    autoCover: AutoCoverRunner | null;
   }
 }
 
@@ -53,6 +56,10 @@ export interface BuildAppOptions {
   telegramWebhook?: TelegramWebhookConfig;
   /** Test truyền token cron; thiếu thì route đọc env `SYNC_CRON_TOKEN` (CR-027). */
   syncCronToken?: string;
+  /** Test inject runner tự lấy ảnh (CR-069); thiếu thì dùng `enableAutoCover`. */
+  autoCover?: AutoCoverRunner | null;
+  /** Bật runner thật từ pool + invalidate cache (server.ts truyền; test mặc định tắt). */
+  enableAutoCover?: boolean;
 }
 
 /** Pool session riêng cho `cron.*`; không có env → `null` (route trả 503, không tự dùng `DATABASE_URL`). */
@@ -78,6 +85,18 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.decorate('notifier', options.notifier ?? null);
   app.decorate('telegramWebhook', options.telegramWebhook ?? null);
   app.decorate('syncCronToken', options.syncCronToken ?? null);
+  // Runner nền CR-069: test inject qua `options.autoCover`; production bật `enableAutoCover`.
+  // `onImageWritten` vô hiệu cache để lần đọc kế tiếp thấy URL vừa ghi; lỗi chỉ ghi log.
+  const autoCover = options.autoCover !== undefined
+    ? options.autoCover
+    : options.enableAutoCover
+      ? createAutoCoverRunner({
+          pool,
+          onImageWritten: () => app.solutionCache.invalidate(),
+          onError: (error) => app.log.error({ err: error }, 'auto cover run failed'),
+        })
+      : null;
+  app.decorate('autoCover', autoCover);
   registerErrors(app);
   await registerRequestContext(app);
   await registerAutoload(app);

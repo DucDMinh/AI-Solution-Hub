@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { closeByX, findPanel, panelFor, resetState, row, setLocation, shell, stubApi, stubWide, titleLink } from './quick-view.fixture';
+import { cardOf, closeByX, findPanel, panelFor, resetState, row, setLocation, shell, stubApi, stubWide, titleLink } from './quick-view.fixture';
 import { refreshResources } from '@/lib/use-resource';
 import { FullViewProvider, useFullView } from '@/components/detail/full-view-context';
 
@@ -51,16 +51,92 @@ it('người dùng đóng thì Home không tự mở lại khi đổi bộ lọc
   expect(panelFor('Bài 2')).toBeNull();
 });
 
-it('Home từ xl đổi trang: bài đang mở không còn trên trang thì mở bài đầu trang mới, không hiện bài cũ', async () => {
+it('Home từ xl đổi trang: bài đang mở rời trang thì bảng đóng và không mở bài đầu trang mới (CR-071)', async () => {
   stubWide(true);
   stubApi(Array.from({ length: 12 }, (_, index) => row(index + 1)));
   const view = open('home', 'pageSize=10');
   await findPanel('Bài 1');
   fireEvent.click(await screen.findByRole('button', { name: 'Trang sau' }));
-  await findPanel('Bài 11');
-  expect(panelFor('Bài 1')).toBeNull();
+  await titleLink('Bài 11');
+  await settle();
+  expect(screen.queryByRole('complementary', { name: /^Xem nhanh:/ })).toBeNull();
   navigate(view, 'home', 'pageSize=10&page=1');
+  await titleLink('Bài 1');
+  await settle();
+  expect(screen.queryByRole('complementary', { name: /^Xem nhanh:/ })).toBeNull();
+});
+
+it('Home từ xl đổi trang nhiều lần liên tiếp: không tự mở bài nào (CR-071)', async () => {
+  stubWide(true);
+  stubApi(Array.from({ length: 25 }, (_, index) => row(index + 1)));
+  open('home', 'pageSize=10');
   await findPanel('Bài 1');
+  fireEvent.click(await screen.findByRole('button', { name: 'Trang sau' }));
+  await titleLink('Bài 11');
+  await settle();
+  fireEvent.click(await screen.findByRole('button', { name: 'Trang sau' }));
+  await titleLink('Bài 21');
+  await settle();
+  expect(screen.queryByRole('complementary', { name: /^Xem nhanh:/ })).toBeNull();
+});
+
+it('Home từ xl sau khi bảng đóng do đổi trang: bấm một bài thì bảng mở bình thường (CR-071)', async () => {
+  stubWide(true);
+  stubApi(Array.from({ length: 12 }, (_, index) => row(index + 1)));
+  open('home', 'pageSize=10');
+  await findPanel('Bài 1');
+  fireEvent.click(await screen.findByRole('button', { name: 'Trang sau' }));
+  await titleLink('Bài 11');
+  await settle();
+  expect(screen.queryByRole('complementary', { name: /^Xem nhanh:/ })).toBeNull();
+  fireEvent.click(await titleLink('Bài 11'));
+  await findPanel('Bài 11');
+});
+
+it('Home từ xl đổi bộ lọc khi bảng mở bằng bấm: bài rời danh sách thì bảng đóng, không mở bài đầu mới (CR-071)', async () => {
+  stubWide(true);
+  stubApi([row(1), row(2, { feasibility: 'feasible' })]);
+  const view = open('home');
+  await findPanel('Bài 1');
+  fireEvent.click(await titleLink('Bài 2'));
+  await findPanel('Bài 2');
+  navigate(view, 'home', 'feasibility=pending');
+  await titleLink('Bài 1');
+  await settle();
+  expect(panelFor('Bài 2')).toBeNull();
+  expect(panelFor('Bài 1')).toBeNull();
+});
+
+it('Home từ xl đổi bộ lọc: bài đang mở còn trong danh sách mới thì bảng giữ nguyên (CR-071)', async () => {
+  stubWide(true);
+  stubApi([row(1), row(2, { feasibility: 'feasible' }), row(3, { feasibility: 'feasible' })]);
+  const view = open('home');
+  await findPanel('Bài 1');
+  fireEvent.click(await titleLink('Bài 3'));
+  await findPanel('Bài 3');
+  const before = panelFor('Bài 3');
+  navigate(view, 'home', 'feasibility=feasible');
+  await titleLink('Bài 2');
+  await settle();
+  // Bài 3 không phải bài đầu của danh sách mới: bảng giữ nguyên chứ không phải đóng rồi mở lại bài đầu.
+  expect(panelFor('Bài 3')).toBeTruthy();
+  expect(panelFor('Bài 2')).toBeNull();
+  // CR-074: nếu bảng bị gỡ rồi dựng lại trong lúc tải truy vấn mới thì không trượt vào lần nữa.
+  const after = panelFor('Bài 3');
+  if (after !== before) expect(after?.className).not.toContain('animate-panel-in');
+});
+
+it('Home từ xl tìm kiếm khi bảng đang mở: bài rời kết quả thì bảng đóng và không mở bài đầu kết quả mới (CR-071)', async () => {
+  stubWide(true);
+  stubApi([row(1), row(2)]);
+  const view = open('home');
+  await findPanel('Bài 1');
+  navigate(view, 'home', `search=${encodeURIComponent('Bài 2')}`);
+  await titleLink('Bài 2');
+  await settle();
+  expect(screen.queryByRole('complementary', { name: /^Xem nhanh:/ })).toBeNull();
+  fireEvent.click(await titleLink('Bài 2'));
+  await findPanel('Bài 2');
 });
 
 it('Thư viện từ xl không mở sẵn bài nào', async () => {
@@ -136,7 +212,9 @@ it('tải nền làm mất bài đang mở: Home đóng bảng, không mở bài
   expect(panelFor('Bài 1')).toBeNull();
   expect(panelFor('Bài 2')).toBeNull();
   navigate(view, 'home', 'feasibility=feasible');
-  await findPanel('Bài 3');
+  await titleLink('Bài 3');
+  await settle();
+  expect(screen.queryByRole('complementary', { name: /^Xem nhanh:/ })).toBeNull();
 });
 
 /** Tải nền bỏ bài đầu tiên của `rows` khớp `id`, rồi chờ màn ổn định. */
@@ -153,7 +231,8 @@ it('tải nền làm trang cuối rỗng, màn tự lùi trang: Home vẫn khôn
   open('home', 'pageSize=10');
   await findPanel('Bài 1');
   fireEvent.click(await screen.findByRole('button', { name: 'Trang sau' }));
-  await findPanel('Bài 11');
+  await titleLink('Bài 11');
+  await settle();
   await dropInBackground(rows, 11);
   await titleLink('Bài 1');
   await settle();
@@ -189,4 +268,44 @@ it('bấm ra ngoài bảng xem đầy đủ (dismissQuickView) đóng xem nhanh 
   expect(panelFor('Bài 1')).toBeNull();
   expect(panelFor('Bài 2')).toBeNull();
   view.unmount();
+});
+
+/** Khung thẻ (Card) của bài: phần tử đầu tiên bên trong `li` (mang ring). `aria-current` nằm trên link tiêu đề. */
+const cardRootOf = async (title: string) => (await cardOf(title)).firstElementChild as HTMLElement;
+const currentOf = async (title: string) => (await cardOf(title)).querySelector('h3 a')!.getAttribute('aria-current');
+
+it('CR-073: bài đang mở được đánh dấu (ring + aria-current) ở lưới và danh sách, bài khác không; đóng bảng thì mất', async () => {
+  stubWide(true);
+  stubApi([row(1), row(2)]);
+  open('home');
+  await findPanel('Bài 1');
+  const first = await cardRootOf('Bài 1');
+  const second = await cardRootOf('Bài 2');
+  expect(await currentOf('Bài 1')).toBe('true');
+  expect(first.classList.contains('ring-2') && first.classList.contains('ring-brand')).toBe(true);
+  expect(await currentOf('Bài 2')).toBeNull();
+  expect(second.classList.contains('ring-brand')).toBe(false);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Xem dạng danh sách' }));
+  const listed = await cardRootOf('Bài 1');
+  expect(await currentOf('Bài 1')).toBe('true');
+  expect(listed.classList.contains('ring-brand')).toBe(true);
+  expect(await currentOf('Bài 2')).toBeNull();
+
+  closeByX();
+  await waitFor(async () => expect(await currentOf('Bài 1')).toBeNull());
+  expect(listed.classList.contains('ring-brand')).toBe(false);
+});
+
+it('CR-073: bấm bài khác thì dấu đánh dấu chuyển sang bài mới', async () => {
+  stubWide(false);
+  stubApi([row(1), row(2)]);
+  open('library');
+  fireEvent.click(await titleLink('Bài 1'));
+  await findPanel('Bài 1');
+  expect(await currentOf('Bài 1')).toBe('true');
+  fireEvent.click(await titleLink('Bài 2'));
+  await findPanel('Bài 2');
+  expect(await currentOf('Bài 1')).toBeNull();
+  expect(await currentOf('Bài 2')).toBe('true');
 });

@@ -6,7 +6,7 @@ import { backfillTagColors } from './modules/tags/colors.ts';
 export async function startServer(): Promise<void> {
   const env = loadEnv();
   const pool = createDb();
-  const app = await buildApp({ logger: true, pool });
+  const app = await buildApp({ logger: true, pool, enableAutoCover: true });
   await app.listen({ port: env.PORT, host: '0.0.0.0' });
   // Gán màu cho thẻ cũ một lần sau khi đã mở cổng, để lock chờ không làm chậm việc bind port; lỗi chỉ ghi log.
   void backfillTagColors(pool)

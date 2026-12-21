@@ -39,16 +39,18 @@ interface SolutionGridProps {
   onToggleTag: (slug: string) => void;
   onOpen: OpenQuickViewHandler;
   beside?: boolean;
+  /** Id bài đang mở trong bảng xem nhanh (chỉ khi bảng mở). */
+  activeId?: string;
 }
 
-export function SolutionGrid({ solutions, view, beside, ...cardProps }: SolutionGridProps) {
+export function SolutionGrid({ solutions, view, beside, activeId, ...cardProps }: SolutionGridProps) {
   return (
     <ul className={gridClass(view, beside)}>
       {solutions.map((solution) => (
         <li key={solution.id} className="flex min-w-0 flex-col">
           {view === 'grid'
-            ? <SolutionCard solution={solution} {...cardProps} />
-            : <SolutionRow solution={solution} {...cardProps} />}
+            ? <SolutionCard solution={solution} active={solution.id === activeId} {...cardProps} />
+            : <SolutionRow solution={solution} active={solution.id === activeId} {...cardProps} />}
         </li>
       ))}
     </ul>

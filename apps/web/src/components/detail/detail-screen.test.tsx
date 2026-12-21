@@ -220,6 +220,73 @@ describe('DetailScreen', () => {
     const images = await screen.findAllByRole('img', { name: solution.title });
     for (const image of images) fireEvent.error(image);
     expect(screen.getAllByRole('img', { name: `Chưa có ảnh: ${solution.title}` })).toHaveLength(images.length);
+    expect(screen.queryByRole('button', { name: 'Phóng to ảnh' })).toBeNull();
+  });
+
+  it('thiếu ảnh → placeholder ở cả đầu trang lẫn gallery', async () => {
+    const solution = { ...mockSolutions[0], imageUrl: undefined };
+    renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
+    expect(await screen.findAllByRole('img', { name: `Chưa có ảnh: ${solution.title}` })).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Phóng to ảnh' })).toBeNull();
+  });
+
+  // CR-069 — ảnh tự lấy: Sheet thiếu mới dùng, nhãn chỉ hiện sau khi ảnh tải xong.
+  it('ảnh tự lấy làm bìa đầu trang và gallery khi Sheet thiếu; gắn nhãn sau khi tải, mất khi lỗi', async () => {
+    const auto = 'https://source.example/og.jpg';
+    const solution = { ...mockSolutions[0], imageUrl: undefined, autoCoverUrl: auto };
+    renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
+    const images = await screen.findAllByRole('img', { name: solution.title });
+    expect(images).toHaveLength(2); // banner đầu Chi tiết + ảnh chính gallery
+    images.forEach((image) => expect(image.getAttribute('src')).toBe(auto));
+    expect(screen.queryByText('Ảnh từ nguồn')).toBeNull();
+
+    images.forEach((image) => fireEvent.load(image));
+    // Nhãn ở đầu Chi tiết; gallery không lặp nhãn trên cùng trang.
+    expect(screen.getAllByText('Ảnh từ nguồn')).toHaveLength(1);
+    // Ảnh tự lấy của gallery tải xong thì lightbox vẫn mở được như ảnh Sheet.
+    const trigger = screen.getByRole('button', { name: 'Phóng to ảnh' });
+    expect(trigger.hasAttribute('disabled')).toBe(false);
+
+    // Ảnh tự lấy lỗi → placeholder ở cả hai chỗ, nhãn biến mất, không mở lightbox.
+    fireEvent.error((await screen.findAllByRole('img', { name: solution.title }))[0]);
+    fireEvent.error((await screen.findAllByRole('img', { name: solution.title }))[0]);
+    expect(screen.getAllByRole('img', { name: `Chưa có ảnh: ${solution.title}` })).toHaveLength(2);
+    expect(screen.queryByText('Ảnh từ nguồn')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Phóng to ảnh' })).toBeNull();
+  });
+
+  it('Sheet có ảnh thì đầu trang và gallery chỉ dùng ảnh Sheet, không trộn ảnh tự lấy', async () => {
+    const auto = 'https://source.example/og.jpg';
+    const first = 'https://sheet.example/a.jpg';
+    const second = 'https://sheet.example/b.jpg';
+    const solution = { ...mockSolutions[0], imageUrl: `${first}|${second}`, autoCoverUrl: auto };
+    renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
+    const images = await screen.findAllByRole('img', { name: solution.title });
+    // banner + ảnh chính gallery (thumbnail có alt rỗng nên không khớp theo tên).
+    expect(images).toHaveLength(2);
+    images.forEach((image) => expect([first, second]).toContain(image.getAttribute('src')));
+    // Cả thumbnail lẫn ảnh chính: chỉ ảnh Sheet, không bức nào là ảnh tự lấy.
+    const allSources = Array.from(document.querySelectorAll('img'), (image) => image.getAttribute('src'));
+    expect(allSources).toHaveLength(4);
+    allSources.forEach((src) => expect([first, second]).toContain(src));
+    images.forEach((image) => fireEvent.load(image));
+    expect(screen.queryByText('Ảnh từ nguồn')).toBeNull();
+  });
+
+  it('gallery vẫn chọn được ảnh khác khi ảnh chính lỗi', async () => {
+    const goodUrl = 'https://example.com/anh-tot.jpg';
+    const solution = { ...mockSolutions[0], imageUrl: `https://example.com/hong.jpg|${goodUrl}` };
+    renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
+    const trigger = await screen.findByRole('button', { name: 'Phóng to ảnh' });
+    fireEvent.error(within(trigger).getByRole('img', { name: solution.title }));
+    expect(screen.queryByRole('button', { name: 'Phóng to ảnh' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ảnh 2' }));
+    const second = screen.getByRole('button', { name: 'Phóng to ảnh' });
+    const secondImage = within(second).getByRole('img', { name: solution.title });
+    expect(secondImage.getAttribute('src')).toBe(goodUrl);
+    expect(second.hasAttribute('disabled')).toBe(true);
+    fireEvent.load(secondImage);
+    expect(second.hasAttribute('disabled')).toBe(false);
   });
 
   it('404 → trạng thái không tìm thấy', async () => {
@@ -342,18 +409,36 @@ describe('DetailScreen', () => {
     expect(frame.getAttribute('src')).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
   });
 
-  it('ảnh có lightbox: bấm ảnh mở dialog phóng to', async () => {
+  it('ảnh có lightbox: chỉ bấm mở dialog phóng to sau khi ảnh tải xong', async () => {
     const solution = { ...mockSolutions[0], imageUrl: 'https://example.com/anh.jpg' };
     renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
 
     const trigger = await screen.findByRole('button', { name: 'Phóng to ảnh' });
+    fireEvent.click(trigger);
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('img', { name: `Phóng to: ${solution.title}` })).toBeNull();
 
+    fireEvent.load(within(trigger).getByRole('img', { name: solution.title }));
     fireEvent.click(trigger);
 
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: `Ảnh phóng to: ${solution.title}` })).toBeTruthy();
     expect(within(dialog).getByRole('img', { name: `Phóng to: ${solution.title}` })).toBeTruthy();
+  });
+
+  it('ảnh riêng trong lightbox lỗi thì đóng dialog và trả focus về ảnh chính', async () => {
+    const solution = { ...mockSolutions[0], imageUrl: 'https://example.com/anh.jpg' };
+    renderDetail(() => json({ data: solution, previousId: null, nextId: null }));
+
+    const trigger = await screen.findByRole('button', { name: 'Phóng to ảnh' });
+    fireEvent.load(within(trigger).getByRole('img', { name: solution.title }));
+    fireEvent.click(trigger);
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.error(within(dialog).getByRole('img', { name: `Phóng to: ${solution.title}` }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.activeElement).toBe(trigger);
+    expect(within(trigger).getByRole('img', { name: solution.title })).toBeTruthy();
   });
 });
 

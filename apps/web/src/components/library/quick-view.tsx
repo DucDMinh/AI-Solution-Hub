@@ -6,10 +6,10 @@ import { ArrowRight, Check, X } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
 import { Badge } from '@/components/ui/badge';
 import type { LibraryQuery, LibraryView } from '@/lib/library-query';
-import { imageUrls, parseSources, splitPipe, TECH_LABEL, type SourceLink } from '@/lib/solution-view';
+import { parseSources, splitPipe, TECH_LABEL, type SourceLink } from '@/lib/solution-view';
 import { labelFor, type TagOption } from '@/lib/use-tags';
 import { cn } from '@/lib/utils';
-import { CoverImage } from './cover-image';
+import { AutoCover } from './cover-image';
 import { PickButtons, type TextLabels } from './pick-buttons';
 import { SolutionTags, detailHref, formatUpdated } from './solution-card';
 import type { OpenQuickView } from './use-quick-view';
@@ -143,26 +143,21 @@ function ListBody({ solution, domains }: BodyProps) {
 }
 
 function QuickCover({ solution, tall }: { solution: SolutionDTO; tall: boolean }) {
-  const src = imageUrls(solution)[0];
-  if (!src) return null;
   return (
-    <div className={cn('overflow-hidden bg-surface-sage', tall ? 'h-[13.625rem]' : 'h-[12.25rem]')}>
-      <CoverImage key={src} src={src} alt={solution.title} className="h-full" />
+    <div className="relative overflow-hidden bg-surface-sage">
+      <AutoCover solution={solution} className={tall ? 'h-[13.625rem]' : 'h-[12.25rem]'} />
     </div>
   );
 }
 
-/** Nút đóng: đè lên ảnh khi có ảnh; không có ảnh thì nằm riêng một hàng để không chồng nút Thích. */
-function CloseButton({ overImage, onClose }: { overImage: boolean; onClose: () => void }) {
+/** Nút đóng nằm trên bìa, ngoài vùng chữ của placeholder. */
+function CloseButton({ onClose }: { onClose: () => void }) {
   return (
     <button
       type="button"
       onClick={onClose}
       aria-label="Đóng xem nhanh"
-      className={cn(
-        'grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-brand',
-        overImage ? 'absolute top-3 right-3 z-10 bg-black/55 text-white hover:bg-black/70 focus-visible:outline-white' : 'text-ink-muted hover:bg-lav',
-      )}
+      className="absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-full bg-black/55 text-white hover:bg-black/70 focus-visible:outline-2 focus-visible:outline-white"
     >
       <X aria-hidden="true" className="size-5" />
     </button>
@@ -197,25 +192,46 @@ export interface QuickViewProps {
   tagLabels: TagOption[];
   onToggleTag: (slug: string) => void;
   onClose: () => void;
+  /** Đang tải truy vấn chưa có cache: `open` còn nhưng chưa có bài để hiện; không coi là đóng thật. */
+  holdSession?: boolean;
 }
 
-/** Bảng xem nhanh (R-55): cạnh danh sách từ xl, phủ lên kèm nền mờ dưới xl; dữ liệu là bài đang có trong danh sách. */
-export function QuickView({ open, wide, view, query, domains, tagLabels, onToggleTag, onClose }: QuickViewProps) {
+interface QuickViewPanelProps extends Omit<QuickViewProps, 'open' | 'holdSession'> {
+  open: OpenQuickView;
+  /** Phiên mở của `QuickView` (sống qua các lần panel mount lại trong cùng phiên). */
+  session: React.RefObject<boolean>;
+}
+
+/**
+ * Bảng đang mở. Chỉ mount khi có bài nên `slide` đọc lúc mount: bấm để mở thì trượt vào.
+ * Trong cùng một phiên (đến khi bảng đóng thật) panel mount lại không trượt, kể cả khi tải lại dữ liệu
+ * làm `current` tạm null; Home tự mở sẵn hoặc đổi thẻ khi đang mở cũng không trượt (CR-074).
+ */
+function OpenQuickViewPanel({ open, wide, view, query, domains, tagLabels, onToggleTag, onClose, session }: QuickViewPanelProps) {
   const panelRef = React.useRef<HTMLElement>(null);
-  const solutionId = open?.solution.id;
-  const manual = open?.manual ?? false;
+  const [slide] = React.useState(() => !session.current && open.manual);
+  const solutionId = open.solution.id;
+  const manual = open.manual;
+  React.useEffect(() => {
+    session.current = true;
+  }, [session]);
   React.useEffect(() => {
     if (manual) panelRef.current?.focus({ preventScroll: true });
   }, [manual, solutionId]);
-  if (!open) return null;
 
   const { solution } = open;
   const list = view === 'list';
-  const hasImage = imageUrls(solution).length > 0;
   const textLabels: TextLabels = list ? 'save' : 'list';
   return (
     <>
-      {wide ? null : <div aria-hidden="true" data-testid="quick-view-backdrop" onClick={onClose} className="fixed inset-0 z-[14] bg-black/40 print:hidden" />}
+      {wide ? null : (
+        <div
+          aria-hidden="true"
+          data-testid="quick-view-backdrop"
+          onClick={onClose}
+          className={cn('fixed inset-0 z-[14] bg-black/40 print:hidden', slide && 'animate-scrim-in motion-reduce:animate-none')}
+        />
+      )}
       <aside
         ref={panelRef}
         data-quick-view
@@ -226,13 +242,15 @@ export function QuickView({ open, wide, view, query, domains, tagLabels, onToggl
         onKeyDown={wide ? undefined : trapTab}
         className={cn(
           'fixed inset-y-0 right-0 z-[15] flex w-[min(25rem,100%)] flex-col overflow-hidden border-l border-line bg-surface-soft shadow-md outline-none print:hidden',
-          'xl:sticky xl:top-[71px] xl:right-auto xl:bottom-auto xl:z-auto xl:h-[calc(100dvh-82px)] xl:w-[21.5625rem] xl:shrink-0 xl:rounded-[var(--radius-2xl)] xl:border xl:shadow-xs',
+          // CR-073: từ xl bảng neo mép phải, đầu bảng ngang topbar và chạy tới đáy cửa sổ (-mt/-mr/-mb bù padding của main).
+          // Từ xl nền trắng và viền đậm hơn để tách khỏi danh sách; bóng đổ sang trái cùng màu với --shadow-md.
+          'xl:sticky xl:-mt-6 xl:-mr-5 xl:-mb-14 xl:top-[71px] xl:right-auto xl:bottom-auto xl:z-auto xl:h-[calc(100dvh-71px)] xl:w-[21.5625rem] xl:shrink-0',
+          'xl:bg-surface xl:border-line-strong xl:shadow-[-10px_0_28px_rgba(40,40,130,0.12)]',
           list && 'xl:w-[22.5rem] min-[1440px]:w-[25.9375rem]',
+          slide && 'animate-panel-in motion-reduce:animate-none',
         )}
       >
-        <div className={hasImage ? undefined : 'flex justify-end px-2 pt-2'}>
-          <CloseButton overImage={hasImage} onClose={onClose} />
-        </div>
+        <CloseButton onClose={onClose} />
         <div key={solution.id} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <QuickCover solution={solution} tall={!list} />
           {list
@@ -243,4 +261,16 @@ export function QuickView({ open, wide, view, query, domains, tagLabels, onToggl
       </aside>
     </>
   );
+}
+
+/** Bảng xem nhanh (R-55): cạnh danh sách từ xl, phủ lên kèm nền mờ dưới xl; dữ liệu là bài đang có trong danh sách. */
+export function QuickView({ open, holdSession = false, ...rest }: QuickViewProps) {
+  // Không unmount cùng panel nên giữ được cờ phiên. Phiên kết thúc khi bảng đóng thật;
+  // `holdSession` (đang tải truy vấn chưa có cache, `current` tạm null) thì giữ phiên.
+  const session = React.useRef(false);
+  React.useEffect(() => {
+    if (!open && !holdSession) session.current = false;
+  }, [open, holdSession]);
+  if (!open) return null;
+  return <OpenQuickViewPanel open={open} session={session} {...rest} />;
 }

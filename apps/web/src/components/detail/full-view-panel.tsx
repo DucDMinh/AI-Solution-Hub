@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { LibraryScreen } from '@/components/library/library-screen';
 import { LIBRARY_PATH } from '@/lib/library-paths';
+import { cn } from '@/lib/utils';
 import { DetailScreen } from './detail-screen';
 import { useFullView } from './full-view-context';
 import { confirmDiscard } from './use-unsaved-warning';
@@ -42,6 +43,14 @@ function useEscapeToClose(close: () => unknown) {
 /** Đếm bảng đang khoá cuộn: bài trước/sau làm hai bảng mount/unmount lệch nhau, chỉ trả giá trị gốc khi bảng cuối đóng. */
 let scrollLocks = 0;
 let overflowBeforeLock = '';
+/** Thời điểm bảng gần nhất đóng: bảng mở ngay sau đó (qua khoảng trống của slot) không trượt lại. */
+let lastPanelClosedAt = 0;
+const RECENT_CLOSE_MS = 300;
+
+/** Chỉ trượt khi mở từ trong app và không có bảng khác đang sống hoặc vừa đóng (CR-074). */
+function slideInAllowed(fromSlot: boolean): boolean {
+  return fromSlot && scrollLocks === 0 && Date.now() - lastPanelClosedAt >= RECENT_CLOSE_MS;
+}
 
 /** Khoá cuộn nền, đưa focus vào bảng; khi đóng trả focus về nơi đã mở (nếu còn trong DOM). */
 function useDialogFocus(sectionRef: React.RefObject<HTMLElement | null>, host: HTMLElement | null) {
@@ -56,6 +65,7 @@ function useDialogFocus(sectionRef: React.RefObject<HTMLElement | null>, host: H
     sectionRef.current?.focus({ preventScroll: true });
     return () => {
       scrollLocks -= 1;
+      lastPanelClosedAt = Date.now();
       if (scrollLocks === 0) document.body.style.overflow = overflowBeforeLock;
       // Đợi commit: nền đang inert đến khi bảng unmount xong mới nhận focus.
       window.setTimeout(() => {
@@ -91,8 +101,10 @@ function usePortalHost(): HTMLElement | null {
 }
 
 /** Bảng xem đầy đủ (R-55): một `role="dialog"` ở body, nền mờ, nút đóng và Esc đều qua `close`. */
-export function FullViewPanel({ id, query }: { id: string; query: string }) {
+export function FullViewPanel({ id, query, fromSlot }: { id: string; query: string; fromSlot: boolean }) {
   const { directMounted, dismissQuickView } = useFullView();
+  // Chốt ở render đầu: lúc đó bảng cũ (bài trước/sau) còn sống nên scrollLocks > 0 và không trượt lại (CR-074).
+  const [slide] = React.useState(() => slideInAllowed(fromSlot));
   const titleId = React.useId();
   const dirtyRef = React.useRef(false);
   const sectionRef = React.useRef<HTMLElement>(null);
@@ -103,7 +115,12 @@ export function FullViewPanel({ id, query }: { id: string; query: string }) {
   if (!host) return null;
   return createPortal(
     <div className="print:hidden">
-      <div aria-hidden="true" data-testid="full-view-backdrop" onClick={() => { if (close()) dismissQuickView(); }} className="fixed inset-0 z-[var(--z-scrim)] bg-[rgba(150,150,205,.18)]" />
+      <div
+        aria-hidden="true"
+        data-testid="full-view-backdrop"
+        onClick={() => { if (close()) dismissQuickView(); }}
+        className={cn('fixed inset-0 z-[var(--z-scrim)] bg-[rgba(150,150,205,.18)]', slide && 'animate-scrim-in motion-reduce:animate-none')}
+      />
       <section
         ref={sectionRef}
         role="dialog"
@@ -111,7 +128,10 @@ export function FullViewPanel({ id, query }: { id: string; query: string }) {
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={trapTab}
-        className="fixed top-[14px] right-0 bottom-0 z-[var(--z-scrim)] flex w-[860px] max-w-full flex-col overflow-hidden rounded-tl-[14px] bg-surface-soft shadow-[-14px_0_40px_rgba(40,40,120,.14)] outline-none max-[699px]:top-0 max-[699px]:rounded-none"
+        className={cn(
+          'fixed top-[14px] right-0 bottom-0 z-[var(--z-scrim)] flex w-[860px] max-w-full flex-col overflow-hidden rounded-tl-[14px] bg-surface-soft shadow-[-14px_0_40px_rgba(40,40,120,.14)] outline-none max-[699px]:top-0 max-[699px]:rounded-none',
+          slide && 'animate-panel-in motion-reduce:animate-none',
+        )}
       >
         <div data-full-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-6">
           <DetailScreen id={id} query={query} titleId={titleId} dirtyRef={dirtyRef} onClose={close} />
@@ -135,7 +155,7 @@ export function DirectFullView({ id, query }: { id: string; query: string }) {
         <LibraryScreen variant="library" />
       </React.Suspense>
       {/* Bài trước/sau trong chế độ B mở bảng thứ hai ở slot @full; bảng này nhường chỗ, không giữ Esc hay form. */}
-      {slotMounted ? null : <FullViewPanel id={id} query={query} />}
+      {slotMounted ? null : <FullViewPanel id={id} query={query} fromSlot={false} />}
     </>
   );
 }
@@ -147,5 +167,5 @@ export function SlotFullView({ id, query }: { id: string; query: string }) {
     setSlotMounted(true);
     return () => setSlotMounted(false);
   }, [setSlotMounted]);
-  return <FullViewPanel id={id} query={query} />;
+  return <FullViewPanel id={id} query={query} fromSlot />;
 }

@@ -6,7 +6,7 @@ import {
   filterAndSortSolutions, parseListQuery, solutionTagLabels, type RawSolutionRow,
 } from '../modules/solutions/list-query.ts';
 import {
-  LIST_INDEX_COLUMNS, LIST_INDEX_SQL, TAG_DEFINITION_COLUMNS, TAG_DEFINITION_ORDER_BY, TAG_LABELS_SQL,
+  LIST_INDEX_COLUMNS, LIST_INDEX_SQL, PAGE_ROWS_SQL, DETAIL_ROW_SQL, TAG_DEFINITION_COLUMNS, TAG_DEFINITION_ORDER_BY, TAG_LABELS_SQL,
 } from '../modules/solutions/solution-columns.ts';
 import { solutionsTableHandler } from './mock-pool.ts';
 
@@ -55,6 +55,16 @@ describe('LIST_INDEX_COLUMNS', () => {
   it('giữ các cột mà comparator CR-061 và lọc đọc, không còn scrolled_at (CR-067)', () => {
     expect(LIST_INDEX_COLUMNS).toEqual(expect.arrayContaining(['read_at', 'is_read', 'is_liked', 'status', 'synced_at']));
     expect(LIST_INDEX_COLUMNS).not.toContain('scrolled_at');
+  });
+
+  it('cột auto-cover không nằm ở pha chỉ mục, nhưng tồn tại trong schema Drizzle và đọc đầy đủ ở pha 2 (CR-069)', () => {
+    for (const column of ['auto_cover_url', 'auto_cover_attempted_at', 'auto_cover_cursor', 'auto_cover_sources_key']) {
+      expect(LIST_INDEX_COLUMNS, column).not.toContain(column);
+      expect(DB_COLUMNS, column).toContain(column);
+    }
+    // Pha 2 và Chi tiết đọc `SELECT *` → luôn thấy auto_cover_url.
+    expect(PAGE_ROWS_SQL).toBe('SELECT * FROM ai_solutions WHERE id = ANY($1::text[])');
+    expect(DETAIL_ROW_SQL).toBe('SELECT * FROM ai_solutions WHERE id = $1 LIMIT 1');
   });
 });
 

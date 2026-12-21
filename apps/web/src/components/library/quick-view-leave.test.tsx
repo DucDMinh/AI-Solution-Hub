@@ -64,6 +64,21 @@ it('Đã đọc làm bài rời trên Home: không tự mở bài khác khi Home
   expect(panelFor('Bài 2')).toBeNull();
 });
 
+it('lưu lỗi khi bỏ Thích trong bảng làm bài rời ?liked=1: bài hiện lại và focus quay về đúng nút cùng nhãn trong thẻ (CR-057)', async () => {
+  stubWide(false);
+  stubApi([row(1, { isLiked: true }), row(2, { isLiked: true })], { failPatch: true });
+  open('library', 'liked=1');
+  fireEvent.click(await titleLink('Bài 1'));
+  const panel = await findPanel('Bài 1');
+  const like = within(panel).getByRole('button', { name: 'Thích: Bài 1' });
+  like.focus();
+  fireEvent.click(like);
+  await waitFor(() => expect(panelFor('Bài 1')).toBeNull());
+  // Mutation check: nếu `inFocusZone` chỉ còn `resultsRef.contains`, focus trong bảng không được nhớ và test phải đỏ.
+  const restored = await screen.findByRole('button', { name: 'Thích: Bài 1' });
+  await waitFor(() => expect(document.activeElement).toBe(restored));
+});
+
 it('Thích trong bảng đồng bộ với thẻ: nút Thích của thẻ đổi theo', async () => {
   stubWide(false);
   stubApi([row(1)]);

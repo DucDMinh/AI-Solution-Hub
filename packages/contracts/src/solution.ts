@@ -32,6 +32,7 @@ export const SolutionSchema = z.object({
   sources: z.string().optional(),
   operationDetails: z.string().min(1),
   imageUrl: z.string().optional(),
+  autoCoverUrl: z.string().optional(),
   videoUrl: z.string().optional(),
   tags: z.string().optional(),
   scaleTier: ScaleTierSchema.optional(),

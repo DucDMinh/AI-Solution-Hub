@@ -9,7 +9,8 @@ import { ArrowRight } from 'lucide-react';
  */
 export function HomeHero() {
   return (
-    <section className="relative isolate mb-5 overflow-hidden rounded-[var(--radius-2xl)] bg-[linear-gradient(100deg,#1d2058_0%,#232a6e_45%,#1b2160_100%)] px-5 py-7 text-white sm:px-11 sm:pt-10">
+    // Theo cột trái (@container, CR-073): bảng xem nhanh mở làm cột hẹp hơn viewport.
+    <section className="relative isolate mb-5 overflow-hidden rounded-[var(--radius-2xl)] bg-[linear-gradient(100deg,#1d2058_0%,#232a6e_45%,#1b2160_100%)] px-5 py-7 text-white @min-[40rem]:px-11 @min-[40rem]:pt-10">
       <Image
         src="/brand/hero.jpg"
         alt=""
@@ -20,7 +21,7 @@ export function HomeHero() {
       <h1 className="text-[clamp(1.75rem,1.35rem+1.4vw,2.1875rem)] leading-tight font-extrabold tracking-tight">
         AI Solutions Hub
       </h1>
-      <p className="mt-1.5 max-w-[420px] text-sm leading-[1.85] text-[#eceefe]">
+      <p className="mt-1.5 max-w-[420px] @max-[44rem]:max-w-[17rem] text-sm leading-[1.85] text-[#eceefe]">
         Khám phá, đánh giá và ứng dụng các giải pháp AI vào công việc tại NTA Solution
       </p>
       <div className="mt-4">

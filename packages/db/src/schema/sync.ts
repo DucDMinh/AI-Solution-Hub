@@ -12,6 +12,8 @@ export const syncLogs = pgTable(
     newAdded: integer('new_added').notNull().default(0),
     updatedRows: integer('updated_rows').notNull().default(0),
     restoredRows: integer('restored_rows').notNull().default(0),
+    // CR-069: số cảnh báo tự lấy ảnh tổng hợp của đợt; KHÔNG nằm trong error_message/DTO sync.
+    autoCoverWarnings: integer('auto_cover_warnings').notNull().default(0),
     errorMessage: text('error_message'),
   },
   (table) => ({

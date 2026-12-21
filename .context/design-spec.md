@@ -189,10 +189,11 @@
 
 #### Xem nhanh (`quick-view.tsx`, `use-quick-view.ts`)
 - Bấm tiêu đề hoặc "Xem chi tiết" mở bảng; Ctrl/Cmd/Shift/Alt/giữa chuột giữ hành vi link tới `/solutions/[id]`.
-- Từ 1280px bảng nằm cạnh danh sách dưới topbar, rộng 345px (dạng danh sách 360px, từ 1440px 415px), lưới chuyển auto-fill tối thiểu 262px. Dưới 1280px bảng phủ lên, có nền mờ, bẫy Tab; Esc và Ctrl+K đóng.
-- Ảnh sát mép trên và hai bên; nút đóng tròn nền tối trên ảnh (không có ảnh thì nằm riêng một hàng). Lưới: tiêu đề kèm Thích, thẻ bấm để lọc, tóm tắt, "Kết quả & hiệu quả", năm triển khai, cập nhật, khối "Thông tin khác" (dòng rỗng ẩn). Danh sách: lĩnh vực làm nhãn, tóm tắt, kết quả, bảng thông tin. Chân: "Xem đầy đủ" (link thật) và Danh sách rút gọn dạng chữ.
+- Từ 1280px bảng neo mép phải cửa sổ, đầu bảng ngay dưới topbar và chạy tới đáy cửa sổ (dính `top: 71px`, cao `100dvh - 71px`), nằm cạnh cả banner, số liệu, bộ lọc, danh sách và phân trang (CR-073); rộng 345px (dạng danh sách 360px, từ 1440px 415px), lưới chuyển auto-fill tối thiểu 262px. Nền `surface` trắng, viền `line-strong`, bóng đổ sang trái `-10px 0 28px rgba(40,40,130,.12)`. Cột trái dùng container query: số liệu 2x2 khi cột hẹp. Thẻ bài đang mở có `ring-2 ring-brand`; link tiêu đề của thẻ mang `aria-current="true"`. Dưới 1280px bảng phủ lên, có nền mờ, bẫy Tab; Esc và Ctrl+K đóng.
+- CR-074 chuyển động: bấm mở thì bảng Xem nhanh và Xem đầy đủ trượt vào từ mép phải 220 ms `cubic-bezier(.22,1,.36,1)`, nền mờ hiện dần 180 ms; không có hiệu ứng đóng, khi Home tự mở sẵn, khi mở thẳng/tải lại, khi đổi bài trong bảng đang mở; `prefers-reduced-motion` hiện ngay.
+- Ảnh hoặc placeholder sát mép trên và hai bên. Nút đóng tròn nền tối nằm trên khung, ngoài vùng chữ của placeholder. Lưới gồm tiêu đề kèm Thích, thẻ bấm để lọc, tóm tắt, "Kết quả & hiệu quả", năm triển khai, cập nhật và khối "Thông tin khác" (dòng rỗng ẩn). Danh sách gồm nhãn lĩnh vực, tóm tắt, kết quả và bảng thông tin. Cuối bảng có liên kết "Xem đầy đủ" và nút Danh sách rút gọn dạng chữ.
 - Home từ 1280px mở sẵn bài đầu danh sách; Thư viện chỉ mở khi người dùng chọn. Dữ liệu lấy từ trang đang xem, không gọi thêm request.
-- Đóng bằng X, Esc, nền mờ (dưới 1280px). Bài rời danh sách do thao tác người dùng (Thích, Rút gọn, Đã đọc, Khả thi) hoặc tải nền làm mất bài thì bảng đóng và không tự mở bài khác cho tới khi người dùng đổi trang hoặc bộ lọc.
+- Đóng bằng X, Esc, nền mờ (dưới 1280px). Bài rời danh sách do thao tác người dùng (Thích, Rút gọn, Đã đọc, Khả thi) , tải nền làm mất bài hoặc người dùng đổi trang, bộ lọc, tìm kiếm khiến bài rời danh sách thì bảng đóng và không tự mở bài khác; bảng chỉ mở lại khi người dùng chọn bài (CR-071).
 
 #### Xem đầy đủ (`/solutions/[id]`, `full-view-panel.tsx`)
 - Dialog neo phải, rộng 860px (max 100%), mép trên 14px; bo góc trái 14px; dưới 700px sát mép trên và không bo.
@@ -612,7 +613,7 @@
 | Shell | Drawer + topbar 2 hàng | Drawer | Sidebar pin 208px + nút đóng trong sidebar hàng logo khi mở / nút mở ở topbar khi đóng (CR-026, CR-030) |
 | Library | 1 cột card, hàng lọc cuộn ngang, popover thành bottom-sheet; 2 tab Mới/Lưu trữ cùng một hàng (CR-050) | 2 cột card, filter wrap, toolbar 1 hàng | 3 cột card, toolbar 1 hàng |
 | Xem đầy đủ (R-55) | Bảng toàn màn, max 100% | Bảng neo phải, max 100%, mép trên 14px | Bảng 860px neo phải, Thư viện ở nền |
-| Xem nhanh (R-55) | Phủ lên, nền mờ, bẫy Tab | Phủ lên, nền mờ | Cạnh danh sách, không nền mờ |
+| Xem nhanh (R-55) | Phủ lên, nền mờ, bẫy Tab | Phủ lên, nền mờ | Neo phải từ dưới topbar tới đáy cửa sổ, cạnh toàn bộ nội dung màn, không nền mờ (CR-073) |
 | Compare | Matrix cuộn ngang, label sticky 120px | 2 cột + label | 3 cột + label |
 | Portfolio | Form → preview, preview mở dialog | 1 cột | 2 cột form/preview |
 | Analytics | 1 cột panel, bar full width | 2 cột | 2 cột, panel rộng hơn |
@@ -625,6 +626,7 @@
 ## 6. Accessibility (bắt buộc)
 
 - **Contrast:** mọi cặp text/nền theo token §1 đạt ≥4.5:1; focus ring ≥3:1. Không dùng `--ink-faint` cho label.
+- **Placeholder ảnh giải pháp (CR-069 Phase 1):** Tỷ lệ 16:9, chữ viết tắt từ tên, dấu hiệu “Chưa có ảnh” và tên truy cập bắt đầu bằng “Chưa có ảnh”. Phần mềm dùng nền `--lav-2` với chữ `--brand-ink` (6,71:1). Kết hợp dùng nền `--nav-active` với chữ `--nav-ink` (10,06:1). Khung áp dụng khi thiếu ảnh hoặc tải lỗi trên Home, Thư viện, Xem nhanh, Chi tiết và Hồ sơ. Khi bật Ảnh ở Hồ sơ, bản xem trước và bản in dùng chung khung.
 - **Keyboard:** mọi action tới được bằng Tab; thứ tự focus theo DOM; dialog trap focus + trả focus về trigger; `Esc` đóng dialog/drawer.
 - **Touch target:** ≥44×44px cho mọi control, kể cả icon button trong bảng.
 - **Form:** label luôn hiển thị (không placeholder-as-label), `aria-describedby` cho helper/error, error `role="alert"`.

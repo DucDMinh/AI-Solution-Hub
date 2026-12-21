@@ -26,6 +26,8 @@ interface LibraryResultsProps {
   onOpen: OpenQuickViewHandler;
   /** Bảng xem nhanh đang đứng cạnh lưới (từ xl). */
   beside: boolean;
+  /** Bài đang mở trong bảng xem nhanh, để đánh dấu thẻ. */
+  activeId?: string;
   otherTab?: OtherTab;
 }
 
