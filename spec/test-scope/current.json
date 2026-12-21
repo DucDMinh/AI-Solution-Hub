@@ -1,46 +1,47 @@
 {
   "specVersion": "23.6.0",
-  "scopeVersion": 96,
-  "generatedAt": "2026-12-21T18:00:00+07:00",
-  "trigger": "feature-update",
-  "workItem": "feature/mobile-topbar-search-inline",
+  "scopeVersion": 97,
+  "generatedAt": "2026-12-21T16:42:50+07:00",
+  "trigger": "bug-fix",
+  "workItem": "bug/full-view-cannot-close",
   "implementationStatus": "built",
   "phase": "change-request",
   "specRefs": [
-    "R-53",
-    "R-22"
+    "R-55"
   ],
   "changeRequests": [
-    "CR-077"
+    "CR-078"
   ],
   "changed": {
     "files": [
-      "apps/web/src/components/layout/topbar.tsx",
-      "apps/web/src/components/library/search-box.tsx"
+      "apps/web/src/components/library/quick-view.tsx",
+      "apps/web/src/components/library/quick-view-behind-full.test.tsx",
+      "docs/DESIGN.md"
     ],
     "modules": [
-      "Topbar dưới lg: nút Mở điều hướng, ô tìm (giãn) và dấu đồng bộ cùng một hàng, cao 70px; input ô tìm cắt placeholder bằng dấu …"
+      "Xem nhanh dưới xl (<1280px): khi Xem đầy đủ đang mở thì bảng Xem nhanh và nền mờ ẩn (invisible, aria-hidden) để không phủ lên bảng đầy đủ; từ xl không đổi."
     ]
   },
   "impact": {
     "direct": [
-      "Điện thoại (320, 360, 390, 428, 768px): topbar một hàng cao 70px; ô tìm giãn lấp phần giữa nút menu và chấm trạng thái, cao 44px, chữ 16px; chấm 8x8 không rớt hàng, không có thanh cuộn ngang.",
-      "Placeholder bị cắt bằng dấu … khi hết chỗ (topbar.test.tsx khoá cấu trúc class)."
+      "Dưới xl (1100x800; 390x844 điện thoại): Home và Thư viện, bấm Xem chi tiết rồi Xem đầy đủ chỉ thấy bảng đầy đủ; nút đóng của bảng đầy đủ bấm được.",
+      "quick-view-behind-full.test.tsx khoá aria-hidden và class invisible của bảng Xem nhanh khi Xem đầy đủ mở."
     ],
     "dependents": [
-      "Mọi màn có topbar dưới lg: Home, Thư viện (ô tìm đưa lên topbar bằng portal), Tin tức, Phân tích và các màn dùng TopbarSearch (Enter mở /solutions?search=...)."
+      "Home và Thư viện: đóng bảng đầy đủ rồi bảng Xem nhanh hiện lại đúng bài đang mở, không tự trượt lại, không tự mở bài khác (R-55, CR-071, CR-074).",
+      "Focus và tab order sau khi đóng bảng đầy đủ: quay về nút đã mở hoặc fallback (use-quick-view.ts)."
     ],
     "regression": [
-      "Từ lg (1024, 1280): header 70px, ô tìm x228 rộng 503, nhãn Ctrl + K hiện, không đổi.",
-      "Thứ tự Tab: nút Mở điều hướng, ô tìm, rồi các phần còn lại; Ctrl+K và / đưa focus vào ô tìm.",
-      "Bảng Xem nhanh (xl:top-[71px]) và Xem đầy đủ (top-[14px]) không phụ thuộc chiều cao topbar dưới lg."
+      "Từ xl (1440x900): Xem nhanh và Xem đầy đủ mở/đóng bằng nút X, Esc, nền mờ không đổi.",
+      "Bảng Xem nhanh dưới xl: nút X, Esc và nền mờ đóng được khi bảng đầy đủ chưa mở.",
+      "Hiệu ứng trượt vào/ra (CR-074, prefers-reduced-motion) không đổi.",
+      "Điều hướng Bài trước/Bài tiếp trong bảng đầy đủ giữ nguyên ngữ cảnh."
     ]
   },
   "acceptance": [
-    "Dưới lg, nút mở sidebar, ô tìm và chấm trạng thái trên cùng một hàng ở 320/360/390/428/768px; header cao 70px.",
-    "Nút mở sidebar 44x44, ô tìm cao 44, chữ 16px; không tràn ngang ở 320px.",
-    "Từ lg giữ nguyên bố cục.",
-    "Phím tắt, label và thứ tự Tab không đổi."
+    "Dưới 1280px: bấm Xem đầy đủ trong Xem nhanh thì chỉ thấy bảng đầy đủ; không còn bảng Xem nhanh chồng lên, không còn phần Xem nhanh che nút đóng hay phủ trọn bảng trên điện thoại (390px).",
+    "Dưới 1280px: nút đóng (X), phím Esc và nền mờ của bảng đầy đủ đóng được; đóng xong bảng Xem nhanh hiện lại đúng bài đang mở.",
+    "Từ 1280px: hành vi Xem nhanh và Xem đầy đủ không đổi."
   ],
-  "risk": "low"
+  "risk": "medium"
 }
