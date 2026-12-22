@@ -1,52 +1,54 @@
 {
-  "specVersion": "23.6.0",
-  "scopeVersion": 93,
-  "generatedAt": "2026-12-21T15:00:00+07:00",
+  "specVersion": "23.7.0",
+  "scopeVersion": 98,
+  "generatedAt": "2026-12-21T18:00:00+07:00",
   "trigger": "feature-update",
-  "workItem": "feature/panel-slide-in",
+  "workItem": "feature/close-quick-view-with-full",
   "implementationStatus": "built",
   "phase": "change-request",
   "specRefs": [
-    "R-55",
-    "R-24"
+    "R-55"
   ],
   "changeRequests": [
-    "CR-074"
+    "CR-079"
   ],
   "changed": {
     "files": [
-      "apps/web/src/app/globals.css",
-      "apps/web/src/components/library/quick-view.tsx",
+      "apps/web/src/components/library/use-quick-view.ts",
+      "apps/web/src/components/detail/full-view-context.tsx",
       "apps/web/src/components/detail/full-view-panel.tsx",
-      "apps/web/src/components/layout/app-shell.tsx"
+      "apps/web/src/components/library/quick-view-close-with-full.test.tsx",
+      "apps/web/src/components/library/quick-view-behind-full.test.tsx",
+      "apps/web/src/components/library/quick-view-home.test.tsx",
+      "apps/web/src/components/detail/full-view-fields.test.tsx",
+      "SPECIFICATIONS.md",
+      "docs/DESIGN.md"
     ],
     "modules": [
-      "Bảng Xem nhanh và Xem đầy đủ: hiệu ứng trượt vào khi mở (CSS keyframes, cờ chốt lúc mount); app-shell overflow-x-clip"
+      "Xem đầy đủ và Xem nhanh (Home, Thư viện): đóng Xem đầy đủ bằng X, Esc, nền mờ hoặc Back thì Xem nhanh đóng theo; cơ chế quickDismiss/dismissQuickView được thay bằng việc Xem nhanh tự đóng khi cờ Xem đầy đủ chuyển từ mở sang đóng."
     ]
   },
   "impact": {
     "direct": [
-      "Bấm tiêu đề thẻ hoặc 'Xem chi tiết': bảng Xem nhanh trượt vào từ mép phải (~220 ms), nền mờ dưới 1280px hiện dần (~180 ms).",
-      "Bấm 'Xem đầy đủ' (mở từ trong app): bảng Xem đầy đủ trượt vào từ mép phải, nền mờ hiện dần.",
-      "prefers-reduced-motion: reduce thì hiện ngay, không chuyển động."
+      "Mở Xem nhanh rồi Xem đầy đủ, đóng bằng X, Esc hoặc nền mờ: về danh sách, không còn bảng nào mở, ở Home và Thư viện, dưới và từ 1280px.",
+      "Back của trình duyệt khi đang ở Xem đầy đủ (mở từ trong app): về danh sách với cả hai bảng đóng.",
+      "Xem đầy đủ mở thẳng từ danh sách hoặc tải lại /solutions/[id]: đóng không làm hiện Xem nhanh."
     ],
     "dependents": [
-      "Home tự mở sẵn bài đầu khi tải trang: KHÔNG trượt. Mở thẳng hoặc tải lại /solutions/[id] (R-24): KHÔNG trượt.",
-      "Đổi thẻ khi bảng đang mở, bài trước/sau trong bảng đầy đủ: KHÔNG trượt lại. Đóng (X/Esc/Back/nền mờ): không hiệu ứng, bảng gỡ ngay.",
-      "Hành vi CR-071 (không tự mở lại khi đổi trang/lọc/tìm kiếm), CR-073 (bố cục chạy suốt chiều cao), focus vào bảng, trả focus khi đóng."
+      "Home từ 1280px: sau khi đóng Xem đầy đủ không tự mở lại bài đầu (R-55, CR-071); chỉ mở lại khi người dùng chọn bài, có hiệu ứng trượt (CR-074).",
+      "Focus sau khi đóng: về thẻ đã mở (hoặc thanh công cụ nếu thẻ không còn), body không còn inert hay overflow hidden.",
+      "Bài trước/sau trong Xem đầy đủ không làm Xem nhanh đóng sớm."
     ],
     "regression": [
-      "Không xuất hiện thanh cuộn ngang trong lúc bảng Xem nhanh trượt ở 1280/1440/1920px.",
-      "Topbar sticky, bảng Xem nhanh sticky và cuộn trang vẫn đúng sau khi app-shell thêm overflow-x-clip.",
-      "Bảng Xem đầy đủ: Esc, X, Back, nền mờ, trước/sau, hộp thoại con, khoá cuộn nền không đổi."
+      "Esc và nút X của Xem nhanh khi Xem đầy đủ chưa mở không đổi.",
+      "Đánh giá chưa lưu: từ chối bỏ thì Xem đầy đủ và Xem nhanh đều không đóng.",
+      "Dưới 1280px Xem nhanh vẫn ẩn (invisible, aria-hidden) trong lúc Xem đầy đủ mở (CR-078)."
     ]
   },
   "acceptance": [
-    "Bấm 'Xem chi tiết' thì bảng Xem nhanh trượt vào từ mép phải thay vì hiện ngay.",
-    "Bấm 'Xem đầy đủ' thì bảng Xem đầy đủ trượt vào từ mép phải, nền mờ hiện mượt.",
-    "Không thanh cuộn ngang trong lúc trượt; nội dung bên trái không bị đẩy lệch ngoài việc co lại có sẵn của CR-073.",
-    "Home tự mở sẵn, mở thẳng/tải lại /solutions/[id], bài trước/sau: không trượt.",
-    "prefers-reduced-motion: reduce thì không chuyển động."
+    "Đóng Xem đầy đủ (X, Esc, nền mờ, Back) thì Xem nhanh cũng đóng, ở Home và Thư viện, dưới và từ 1280px; không còn bảng nào mở.",
+    "Đóng Xem đầy đủ mở thẳng từ danh sách không làm hiện Xem nhanh.",
+    "Home không tự mở lại Xem nhanh bài đầu sau khi đóng; focus về thẻ đã mở; không inert/overflow hidden còn sót."
   ],
-  "risk": "high"
+  "risk": "medium"
 }

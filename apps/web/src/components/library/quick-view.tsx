@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, X } from 'lucide-react';
 import type { SolutionDTO } from '@aih/contracts';
+import { useFullViewOpen } from '@/components/detail/full-view-context';
 import { Badge } from '@/components/ui/badge';
 import type { LibraryQuery, LibraryView } from '@/lib/library-query';
 import { parseSources, splitPipe, TECH_LABEL, type SourceLink } from '@/lib/solution-view';
@@ -219,6 +220,9 @@ function OpenQuickViewPanel({ open, wide, view, query, domains, tagLabels, onTog
     if (manual) panelRef.current?.focus({ preventScroll: true });
   }, [manual, solutionId]);
 
+  // Dưới xl bảng phủ lên (z-15) cao hơn bảng đầy đủ (z-11): đang nằm sau bảng đó thì ẩn khỏi màn hình và cây a11y,
+  // vẫn mount để giữ cuộn và trạng thái; từ xl bảng nằm cạnh danh sách, dưới lớp phủ của bảng đầy đủ nên không cần ẩn.
+  const behindFull = useFullViewOpen() && !wide;
   const { solution } = open;
   const list = view === 'list';
   const textLabels: TextLabels = list ? 'save' : 'list';
@@ -229,7 +233,7 @@ function OpenQuickViewPanel({ open, wide, view, query, domains, tagLabels, onTog
           aria-hidden="true"
           data-testid="quick-view-backdrop"
           onClick={onClose}
-          className={cn('fixed inset-0 z-[14] bg-black/40 print:hidden', slide && 'animate-scrim-in motion-reduce:animate-none')}
+          className={cn('fixed inset-0 z-[14] bg-black/40 print:hidden', slide && 'animate-scrim-in motion-reduce:animate-none', behindFull && 'invisible')}
         />
       )}
       <aside
@@ -238,6 +242,7 @@ function OpenQuickViewPanel({ open, wide, view, query, domains, tagLabels, onTog
         tabIndex={-1}
         role={wide ? undefined : 'dialog'}
         aria-modal={wide ? undefined : true}
+        aria-hidden={behindFull || undefined}
         aria-label={`Xem nhanh: ${solution.title}`}
         onKeyDown={wide ? undefined : trapTab}
         className={cn(
@@ -248,6 +253,7 @@ function OpenQuickViewPanel({ open, wide, view, query, domains, tagLabels, onTog
           'xl:bg-surface xl:border-line-strong xl:shadow-[-10px_0_28px_rgba(40,40,130,0.12)]',
           list && 'xl:w-[22.5rem] min-[1440px]:w-[25.9375rem]',
           slide && 'animate-panel-in motion-reduce:animate-none',
+          behindFull && 'invisible',
         )}
       >
         <CloseButton onClose={onClose} />

@@ -1,0 +1,46 @@
+{
+  "specVersion": "23.6.0",
+  "scopeVersion": 96,
+  "generatedAt": "2026-12-21T18:00:00+07:00",
+  "trigger": "feature-update",
+  "workItem": "feature/mobile-topbar-search-inline",
+  "implementationStatus": "built",
+  "phase": "change-request",
+  "specRefs": [
+    "R-53",
+    "R-22"
+  ],
+  "changeRequests": [
+    "CR-077"
+  ],
+  "changed": {
+    "files": [
+      "apps/web/src/components/layout/topbar.tsx",
+      "apps/web/src/components/library/search-box.tsx"
+    ],
+    "modules": [
+      "Topbar dưới lg: nút Mở điều hướng, ô tìm (giãn) và dấu đồng bộ cùng một hàng, cao 70px; input ô tìm cắt placeholder bằng dấu …"
+    ]
+  },
+  "impact": {
+    "direct": [
+      "Điện thoại (320, 360, 390, 428, 768px): topbar một hàng cao 70px; ô tìm giãn lấp phần giữa nút menu và chấm trạng thái, cao 44px, chữ 16px; chấm 8x8 không rớt hàng, không có thanh cuộn ngang.",
+      "Placeholder bị cắt bằng dấu … khi hết chỗ (topbar.test.tsx khoá cấu trúc class)."
+    ],
+    "dependents": [
+      "Mọi màn có topbar dưới lg: Home, Thư viện (ô tìm đưa lên topbar bằng portal), Tin tức, Phân tích và các màn dùng TopbarSearch (Enter mở /solutions?search=...)."
+    ],
+    "regression": [
+      "Từ lg (1024, 1280): header 70px, ô tìm x228 rộng 503, nhãn Ctrl + K hiện, không đổi.",
+      "Thứ tự Tab: nút Mở điều hướng, ô tìm, rồi các phần còn lại; Ctrl+K và / đưa focus vào ô tìm.",
+      "Bảng Xem nhanh (xl:top-[71px]) và Xem đầy đủ (top-[14px]) không phụ thuộc chiều cao topbar dưới lg."
+    ]
+  },
+  "acceptance": [
+    "Dưới lg, nút mở sidebar, ô tìm và chấm trạng thái trên cùng một hàng ở 320/360/390/428/768px; header cao 70px.",
+    "Nút mở sidebar 44x44, ô tìm cao 44, chữ 16px; không tràn ngang ở 320px.",
+    "Từ lg giữ nguyên bố cục.",
+    "Phím tắt, label và thứ tự Tab không đổi."
+  ],
+  "risk": "low"
+}

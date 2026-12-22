@@ -4,6 +4,8 @@
 
 | Version | Ngày | Loại | Thay đổi | Scope sinh |
 |---|---|---|---|---|
+| 23.7.0 | 2026-12-21 | MINOR | CR-079: đóng bảng Xem đầy đủ bằng X, Esc, nền mờ hoặc Back thì đóng cả bảng Xem nhanh phía sau; mở Xem đầy đủ thẳng không làm hiện Xem nhanh; Home không mở lại bài đầu (R-55 sửa, thay quy tắc 23.2.0 chỉ nền mờ đóng cả hai). | 98 |
+| 23.6.0 | 2026-12-21 | — (không đổi) | CR-078 (bug): dưới xl, bảng Xem nhanh ẩn (invisible, aria-hidden) khi Xem đầy đủ đang mở nên không còn phủ lên và che nút đóng của bảng đầy đủ; từ xl không đổi (R-55 không đổi hành vi). | 97 |
 | 23.6.0 | 2026-12-21 | MINOR | CR-074: bảng Xem nhanh và Xem đầy đủ trượt vào từ mép phải (220 ms, nền mờ 180 ms) khi người dùng bấm mở; không hiệu ứng khi Home tự mở sẵn, mở thẳng/tải lại `/solutions/[id]`, đổi bài trong bảng đang mở, bài trước/sau, và khi đóng; tôn trọng `prefers-reduced-motion` (R-55 thêm; giữ R-24). | 93 |
 | 23.5.0 | 2026-12-21 | MINOR | CR-073: Xem nhanh nổi bật hơn và chạy suốt chiều cao Home/Thư viện từ 1280px: bảng neo mép phải, đầu bảng ngay dưới topbar, chạy tới đáy cửa sổ, không nằm dưới banner; bài đang mở được đánh dấu trên thẻ bên trái (R-55 sửa; giữ R-53, R-54). Triển khai chờ build. | 92 |
 | 23.4.1 | 2026-12-21 | PATCH | CR-072: làm rõ R-16 (CR-069), trang nguồn vượt giới hạn dung lượng chỉ đọc phần đầu tới giới hạn rồi tìm ảnh, không coi là lỗi; ngưỡng 256 KiB không đổi. Đã triển khai trong mã nguồn. | 91 |
@@ -74,3 +76,6 @@
 
 - 2026-12-08 — CR-002: bản rút gọn bàn giao nhanh (hoãn cron/worker, ghi ngược Sheet, tag manager, thông báo, backup, export server). Xem spec/updates/2026-12-08-mvp-scope.md.
 - 2026-12-08 — CR-006: bỏ hai dòng chân sidebar; không đổi requirement, không bump version. Đã implement, nằm trong scope 6.
+- 2026-12-21 — CR-075: sửa bố cục điện thoại: nút X ngăn kéo menu cùng hàng logo; phân trang dưới sm Trước / Trang / Sau một hàng, Số bài/trang hàng riêng; nhãn Ctrl + K chỉ hiện từ lg. Chỉ sửa bố cục, không đổi requirement, không bump version. Đã implement, nằm trong scope 94.
+- 2026-12-21 — CR-076: ngăn kéo menu điện thoại: hàng logo + nút X dính trên cùng khi menu cuộn (hồi quy CR-075); nút X luôn 44x44 khi chữ phóng to. Chỉ sửa bố cục, không đổi requirement, không bump version. Đã implement, nằm trong scope 95.
+- 2026-12-21 — CR-077: topbar điện thoại (dưới lg) một hàng: nút mở điều hướng, ô tìm giãn và dấu đồng bộ cùng hàng, cao 70px thay vì 115px; placeholder cắt bằng «…» khi hết chỗ. Chỉ sửa bố cục, không đổi requirement, không bump version. Đã implement, nằm trong scope 96.

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { MobileDrawer } from './mobile-drawer';
+import { MobileDrawer, MobileDrawerCloseButton } from './mobile-drawer';
 import { OfflineBanner } from './offline-banner';
 import { SidebarContent, type NavCounts } from './sidebar';
 import { SkipLink } from './skip-link';
@@ -20,11 +20,13 @@ function QuerySidebar({
   counts,
   onCloseNav,
   navCloseRef,
+  closeSlot,
 }: {
   pathname: string;
   counts: NavCounts;
   onCloseNav?: () => void;
   navCloseRef?: React.Ref<HTMLButtonElement>;
+  closeSlot?: React.ReactNode;
 }) {
   const { shortlisted, liked, read } = parseLibraryQuery(Object.fromEntries(useSearchParams()));
   const router = useRouter();
@@ -38,6 +40,7 @@ function QuerySidebar({
       navigate={router.push}
       onCloseNav={onCloseNav}
       navCloseRef={navCloseRef}
+      closeSlot={closeSlot}
     />
   );
 }
@@ -107,10 +110,12 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
       <QuerySidebar pathname={shellPath} counts={counts} {...desktopNavProps} />
     </React.Suspense>
   );
-  // Bản drawer không bao giờ nhận nút đóng (trùng nút X sẵn có của drawer).
+  // Bản drawer không nhận `onCloseNav` (không có nút "Thanh điều hướng"); nút X của drawer nằm cuối hàng logo.
+  const closeDrawer = () => setOpen(false);
+  const drawerClose = <MobileDrawerCloseButton onClose={closeDrawer} />;
   const drawerSidebar = (
-    <React.Suspense fallback={<SidebarContent pathname={shellPath} counts={counts} />}>
-      <QuerySidebar pathname={shellPath} counts={counts} />
+    <React.Suspense fallback={<SidebarContent pathname={shellPath} counts={counts} closeSlot={drawerClose} />}>
+      <QuerySidebar pathname={shellPath} counts={counts} closeSlot={drawerClose} />
     </React.Suspense>
   );
 
@@ -140,7 +145,7 @@ export function AppShell({ children, counts = {} }: AppShellProps) {
         {/* Wrapper cuộn có chiều rộng cố định: cột lưới co về 0 thì nav không xuống dòng. */}
         <div className="h-dvh w-52 overflow-y-auto">{desktopSidebar}</div>
       </aside>
-      <MobileDrawer open={open} onClose={() => setOpen(false)} returnFocusRef={menuRef}>
+      <MobileDrawer open={open} onClose={closeDrawer} returnFocusRef={menuRef}>
         {/* Link chỉ đổi query (Shortlist) không đổi pathname, nên đóng drawer ngay khi bấm link. */}
         <div className="contents" onClick={(event) => (event.target as HTMLElement).closest('a') && setOpen(false)}>
           {drawerSidebar}

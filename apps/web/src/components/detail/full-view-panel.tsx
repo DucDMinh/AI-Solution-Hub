@@ -102,7 +102,7 @@ function usePortalHost(): HTMLElement | null {
 
 /** Bảng xem đầy đủ (R-55): một `role="dialog"` ở body, nền mờ, nút đóng và Esc đều qua `close`. */
 export function FullViewPanel({ id, query, fromSlot }: { id: string; query: string; fromSlot: boolean }) {
-  const { directMounted, dismissQuickView } = useFullView();
+  const { directMounted } = useFullView();
   // Chốt ở render đầu: lúc đó bảng cũ (bài trước/sau) còn sống nên scrollLocks > 0 và không trượt lại (CR-074).
   const [slide] = React.useState(() => slideInAllowed(fromSlot));
   const titleId = React.useId();
@@ -118,7 +118,7 @@ export function FullViewPanel({ id, query, fromSlot }: { id: string; query: stri
       <div
         aria-hidden="true"
         data-testid="full-view-backdrop"
-        onClick={() => { if (close()) dismissQuickView(); }}
+        onClick={close}
         className={cn('fixed inset-0 z-[var(--z-scrim)] bg-[rgba(150,150,205,.18)]', slide && 'animate-scrim-in motion-reduce:animate-none')}
       />
       <section
