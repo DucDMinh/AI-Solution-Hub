@@ -1,0 +1,15 @@
+# Chỉ cho vào image những gì API cần; mặc định loại hết để không lọt file .env hay tài liệu nội bộ.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps
+apps/*
+!apps/api
+!packages
+**/node_modules
+**/dist
+**/.env*
+**/__tests__
+**/*.test.ts
