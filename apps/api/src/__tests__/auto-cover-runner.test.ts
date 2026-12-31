@@ -335,7 +335,8 @@ describe('runAutoCover — ngân sách, đồng thời, deadline', () => {
     const elapsed = Date.now() - started;
     expect(elapsed).toBeLessThan(500);
     expect(summary.fetches).toBeLessThan(8);
-    expect(requests.length).toBe(summary.fetches);
+    // Lượt tải được đếm trước khi gửi: sát deadline có thể hết giờ ở bước DNS nên không có request.
+    expect(requests.length).toBeLessThanOrEqual(summary.fetches);
     expect(summary.claimed).toBeLessThanOrEqual(3);
   });
 
