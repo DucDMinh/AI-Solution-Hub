@@ -2,7 +2,9 @@
 
 Chỉ API chuyển chỗ. Web vẫn ở Vercel, database vẫn ở Supabase, không cần migration.
 
-Trạng thái: đã chuẩn bị, **chưa chuyển**. `render.yaml` được giữ để quay lại khi cần.
+Trạng thái (2026-12-31): **đã dừng, API vẫn ở Render**. Gói free của Northflank chỉ mở region US Central và
+London, còn database Supabase ở Singapore (`ap-southeast-1`). Region Singapore cần nâng lên gói trả theo dùng.
+Các bước dưới đây chỉ dùng khi chấp nhận nâng gói hoặc chấp nhận độ trễ cao hơn.
 
 ## Cần biết trước
 
@@ -20,7 +22,8 @@ Trạng thái: đã chuẩn bị, **chưa chuyển**. `render.yaml` được gi�
 
 1. Đăng ký tại northflank.com, thêm thẻ, chọn gói Sandbox.
 2. Kết nối GitHub, chỉ cấp quyền cho repo này.
-3. Tạo project, region **Asia Southeast** (gần database Supabase ở Singapore nhất trong danh sách region).
+3. Tạo project, region **Asia - Southeast** (`asia-southeast`, Singapore, cùng nơi với database Supabase).
+   Region này không có trong gói Sandbox.
 
 ## 2. Tạo service
 
